@@ -35,6 +35,8 @@ public sealed class ClayRequiredFieldStyleTests
             }));
 
         Assert.Equal(highlight, field.FindAll(".clay-required-empty .mud-input-outlined").Count == 1);
+        Assert.Contains("clay-dropdown", field.Markup);
+        Assert.Equal("clay-dropdown-popover", field.FindComponent<MudSelect<int?>>().Instance.PopoverClass);
     }
 
     /// <summary>Справочник показывает заливку до выбора элемента.</summary>

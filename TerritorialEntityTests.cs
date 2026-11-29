@@ -55,6 +55,28 @@ public sealed class TerritorialEntityTests
         Assert.Equal("85", phone["CLID"].ToString());
     }
 
+    [Fact]
+    public void PhoneGridUsesParentDynamicContext()
+    {
+        var form = new TerritorialEntityForm();
+        var type = typeof(TerritorialEntityForm);
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        type.GetField("_id", flags)!.SetValue(form, 284);
+
+        type.GetMethod("ApplyTypes", flags)!.Invoke(form, [Array.Empty<TerritorialEntityOption>()]);
+        var options = (Clayzor.Lib.Web.Controls.Components.Grid.ClayGridOptions)type
+            .GetField("_phoneGridOptions", flags)!.GetValue(form)!;
+
+        Assert.True(options.Dynamic);
+        Assert.Equal(9993, options.DynamicGridId);
+        Assert.Equal("КодТерритории", options.DynamicContext!.Column);
+        Assert.Equal(284, options.DynamicContext.Value);
+        Assert.Equal("areaid", options.DynamicContext.CreateParameter);
+        Assert.False(options.AutoHeight);
+        Assert.True(options.FillAvailableHeight);
+        Assert.True(options.RegisterChildRefresh);
+    }
+
     [Theory]
     [InlineData("http://localhost:5650", true)]
     [InlineData("*", false)]
