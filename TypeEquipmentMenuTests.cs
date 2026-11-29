@@ -96,8 +96,8 @@ public sealed class TypeEquipmentMenuTests
             Script.Rows(Script.Row(("MenuValue", null)), Script.Row(("MenuValue", displayedName))));
         await using var context = CreateMenuContext(connection);
         var menu = context.Render<TypeEquipmentMenu>();
-        menu.WaitForAssertion(() => Assert.Equal(displayedName, menu.Find("tbody button").TextContent.Trim()));
-        Assert.Empty(menu.FindAll("tbody button b"));
+        menu.WaitForAssertion(() => Assert.Equal(displayedName, menu.Find("tbody tr td:last-child").TextContent.Trim()));
+        Assert.Empty(menu.FindAll("tbody button"));
         var grid = menu.FindComponent<ClayGrid<EquipmentType>>().Instance;
         var query = new ClayDataQuery
         {
@@ -116,7 +116,7 @@ public sealed class TypeEquipmentMenuTests
         await menu.InvokeAsync(() => grid.OnQueryChanged.InvokeAsync(query));
         var distinct = await menu.InvokeAsync(() => grid.DistinctValuesLoader!(name, query, 100));
 
-        Assert.Equal(displayedName, menu.Find("tbody button").TextContent.Trim());
+        Assert.Equal(displayedName, menu.Find("tbody tr td:last-child").TextContent.Trim());
         Assert.Equal(displayedName, Assert.Single(distinct.Values));
         Assert.True(distinct.HasBlanks);
         Assert.False(distinct.Capped);
