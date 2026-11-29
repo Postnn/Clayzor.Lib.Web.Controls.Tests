@@ -5,6 +5,7 @@ using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.TerritorialEntity;
 using Clayzor.Lib.Web.Controls.Components.Tree;
+using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Services;
 using Kesco.App.Web.Inventory.Components;
 using Kesco.App.Web.Inventory.Components.Pages.TerritorialEntity;
@@ -26,7 +27,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         var (context, script, form, tree) = RenderSearch();
         await using var testContext = context;
         await form.InvokeAsync(() => tree.HandleNodeClick(tree.RootNodes.Single()));
-        var originalUrl = form.Find("iframe").GetAttribute("src");
+        var originalGrid = GridOptions(form);
         script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
         script.Enqueue(Script.Rows(LookupRow("Переименованная область", 3)));
         script.Enqueue(Script.Rows(TreeRow("Переименованная область")));
@@ -34,24 +35,22 @@ public sealed class TerritorialEntitySearchRefreshTests
 
         await form.InvokeAsync(form.Instance.RefreshFromChildAsync);
 
-        Assert.Contains("Переименованная область", form.Find("iframe").GetAttribute("title"));
-        Assert.Equal(originalUrl, form.Find("iframe").GetAttribute("src"));
-        Assert.Contains("Parent=eq~5", Uri.UnescapeDataString(originalUrl!));
-        Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "refreshMetadataFrame");
+        Assert.Contains("Переименованная область", form.Find(".type-equipment-models h2").TextContent);
+        Assert.Same(originalGrid, GridOptions(form));
         Assert.Equal("Переименованная область", tree.RootNodes.Single().Text);
         Assert.Equal(["5"], ((IClayTreeView)tree).SelectedIds.ToArray());
         Assert.Empty(script);
     }
 
     [Fact]
-    public async Task ChildRenameReloadsTheExpandedLevelAndTheUnchangedMetadataUrl()
+    public async Task ChildRenameReloadsTheExpandedLevelAndTheUnchangedMetadataContext()
     {
         var (context, script, form, tree) = RenderSearch(hasChildren: true);
         await using var testContext = context;
         script.Enqueue(Script.Rows(TreeRow("Район", id: 8, parentId: 5)));
         await form.InvokeAsync(() => ((IClayTreeView)tree).ExpandAsync("5"));
         await form.InvokeAsync(() => tree.HandleNodeClick(tree.RootNodes.Single()));
-        var originalUrl = form.Find("iframe").GetAttribute("src");
+        var originalGrid = GridOptions(form);
         script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
         script.Enqueue(Script.Rows(LookupRow("Область", 3)));
         script.Enqueue(Script.Rows(TreeRow("Область", hasChildren: true)));
@@ -63,9 +62,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         Assert.Equal("Переименованный район", tree.RootNodes.Single().Children.Single().Text);
         Assert.Contains("5", tree.ExpandedIds);
         Assert.Equal(["5"], ((IClayTreeView)tree).SelectedIds.ToArray());
-        Assert.Equal(originalUrl, form.Find("iframe").GetAttribute("src"));
-        var refresh = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "refreshMetadataFrame");
-        Assert.Equal(originalUrl, refresh.Arguments[1]);
+        Assert.Same(originalGrid, GridOptions(form));
         Assert.Empty(script);
     }
 
@@ -82,9 +79,11 @@ public sealed class TerritorialEntitySearchRefreshTests
 
         await form.InvokeAsync(form.Instance.RefreshFromChildAsync);
 
-        Assert.Equal("Телефонные коды в Город", form.Find("iframe").GetAttribute("title"));
-        Assert.Contains("areaid=eq~5", Uri.UnescapeDataString(form.Find("iframe").GetAttribute("src")!));
-        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "refreshMetadataFrame");
+        Assert.Equal("Телефонные коды в Город", form.Find(".type-equipment-models h2").TextContent.Trim());
+        var options = GridOptions(form);
+        Assert.Equal(9993, options.DynamicGridId);
+        Assert.Equal("КодТерритории", options.DynamicContext!.Column);
+        Assert.Equal(5, options.DynamicContext.Value);
         Assert.Empty(script);
     }
 
@@ -94,34 +93,32 @@ public sealed class TerritorialEntitySearchRefreshTests
         var (context, script, form, tree) = RenderSearch();
         await using var testContext = context;
         await form.InvokeAsync(() => tree.HandleNodeClick(tree.RootNodes.Single()));
-        script.Enqueue(Script.Rows()); // Scoped check, before any unrestricted name/type lookup.
-        script.Enqueue(Script.Rows()); // No visible roots remain.
+        script.Enqueue(Script.Rows());
+        script.Enqueue(Script.Rows());
 
         await form.InvokeAsync(form.Instance.RefreshFromChildAsync);
 
-        Assert.Empty(form.FindAll("iframe"));
+        Assert.Empty(form.FindAll(".type-equipment-models"));
         Assert.Empty(tree.RootNodes);
-        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "refreshMetadataFrame");
         Assert.Empty(script);
     }
 
     [Fact]
-    public async Task FrameRefreshFailureIsReportedWhileTheTreeAndTitleStillRefresh()
+    public async Task SelectionUsesDynamicContextWithoutIframeOrForcedUrlFilter()
     {
-        var (context, script, form, tree) = RenderSearch(frameReady: false);
+        var (context, script, form, tree) = RenderSearch();
         await using var testContext = context;
+
         await form.InvokeAsync(() => tree.HandleNodeClick(tree.RootNodes.Single()));
-        script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
-        script.Enqueue(Script.Rows(LookupRow("Новое название", 3)));
-        script.Enqueue(Script.Rows(TreeRow("Новое название")));
-        script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
 
-        await form.InvokeAsync(form.Instance.RefreshFromChildAsync);
-
-        Assert.Equal("Территории в Новое название", form.Find("iframe").GetAttribute("title"));
-        Assert.Equal("Новое название", tree.RootNodes.Single().Text);
-        Assert.Contains("Не удалось обновить список и сведения о территории", form.Markup);
-        Assert.DoesNotContain("Перенос не подтверждён", form.Markup);
+        var options = GridOptions(form);
+        Assert.Empty(form.FindAll("iframe"));
+        Assert.True(options.Dynamic);
+        Assert.Equal(1030, options.DynamicGridId);
+        Assert.Equal("Parent", options.DynamicContext!.Column);
+        Assert.Equal(5, options.DynamicContext.Value);
+        Assert.Equal("parent", options.DynamicContext.CreateParameter);
+        Assert.False(options.RegisterChildRefresh);
         Assert.Empty(script);
     }
 
@@ -184,7 +181,7 @@ public sealed class TerritorialEntitySearchRefreshTests
     }
 
     private static (BunitContext Context, Queue<ScriptEntry> Script, IRenderedComponent<TerritorialEntitySearch> Form, ClayTreeView Tree) RenderSearch(
-        bool frameReady = true, bool hasChildren = false, string? returnQuery = null, bool initialChecked = false)
+        bool hasChildren = false, string? returnQuery = null, bool initialChecked = false)
     {
         var script = new Queue<ScriptEntry>();
         script.Enqueue(Script.Rows(Script.Row(("Id", 4))));
@@ -196,8 +193,6 @@ public sealed class TerritorialEntitySearchRefreshTests
         var connection = new ScriptedConnection(script, emulateEquipmentIdentity: false);
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.JSInterop.SetupModule("./js/territorialEntitySearch.js")
-            .Setup<bool>("refreshMetadataFrame", _ => true).SetResult(frameReady);
         var errorHandler = new FakeSqlErrorHandler();
         context.Services.AddSingleton<ISqlErrorHandler>(errorHandler);
         context.Services.AddScoped(_ => new DbManager("Server=fixture", errorHandler, () => connection));
@@ -207,6 +202,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         context.Services.AddMudServices();
         context.Services.AddClayTree(new ConfigurationBuilder().Build());
         context.ComponentFactories.AddStub<InventoryMainMenu>();
+        context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
         context.Render<MudPopoverProvider>();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/TerritorialEntity/TerritorialEntity_search?root=5" + returnQuery);
         var form = context.Render<TerritorialEntitySearch>();
@@ -217,6 +213,11 @@ public sealed class TerritorialEntitySearchRefreshTests
         });
         return (context, script, form, form.FindComponent<ClayTreeView>().Instance);
     }
+
+    private static ClayGridOptions GridOptions(IRenderedComponent<TerritorialEntitySearch> form) =>
+        (ClayGridOptions)typeof(TerritorialEntitySearch)
+            .GetField("_gridOptions", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(form.Instance)!;
 
     private static Dictionary<string, object?> TreeRow(string name, int type = 3, int id = 5, int? parentId = null,
         bool hasChildren = false) =>
