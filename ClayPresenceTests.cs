@@ -1,9 +1,12 @@
 using System.Security.Claims;
 using Bunit;
+using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Components.Presence;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
 
@@ -117,9 +120,11 @@ public sealed class ClayPresenceTests
     }
 
     [Fact]
-    public async Task PanelRechecksOnReconnectAndRejectsPreviousEntityResponse()
+    public async Task ToolbarShowsPresenceAutomaticallyAndRechecksOnReconnect()
     {
-        using var context = new BunitContext();
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
         var clock = new ManualClock();
         var auth = new AuthenticationStub();
         auth.Set("domain\\first");
@@ -140,24 +145,49 @@ public sealed class ClayPresenceTests
             checks++;
             return ValueTask.FromResult<ClayPresenceAccess?>(First);
         });
+        RenderFragment Toolbar() => builder =>
+        {
+            builder.OpenComponent<ClayToolbar>(0);
+            builder.CloseComponent();
+        };
+        RenderFragment Body(ClayPresenceTarget target) => builder =>
+        {
+            builder.OpenComponent<ClayPresencePanel>(0);
+            builder.AddAttribute(1, nameof(ClayPresencePanel.Target), target);
+            builder.CloseComponent();
+        };
 
         await circuit.OnConnectionUpAsync(null!, default);
-        var cut = context.Render<ClayPresencePanel>(parameters => parameters.Add(panel => panel.Target, old));
-        Assert.Contains("Подключение", cut.Markup);
-        cut.Render(parameters => parameters.Add(panel => panel.Target, current));
-        cut.WaitForAssertion(() => Assert.Contains("<trusted name>", cut.Find("li").TextContent));
-        Assert.Contains("&lt;trusted name&gt;", cut.Markup);
+        var cut = context.Render<ClayEntityForm>(parameters => parameters
+            .Add(form => form.Toolbar, Toolbar())
+            .Add(form => form.ChildContent, Body(old)));
+        cut.Render(parameters => parameters
+            .Add(form => form.Toolbar, Toolbar())
+            .Add(form => form.ChildContent, Body(current)));
+        cut.WaitForAssertion(() => Assert.Contains("<trusted name>", cut.Find(".clay-presence-indicator").GetAttribute("aria-label")));
+        Assert.Equal("1", cut.Find(".clay-presence-count").TextContent);
 
         await cut.InvokeAsync(() => oldAuthorization.SetResult(First));
         Assert.DoesNotContain("old entity", cut.Markup);
         Assert.Empty((await Heartbeat(store, Second)).Participants!);
 
         await cut.InvokeAsync(() => circuit.OnConnectionDownAsync(null!, default));
-        Assert.Contains("Не удалось получить сведения", cut.Markup);
+        Assert.Empty(cut.FindAll(".clay-presence-indicator"));
         Assert.DoesNotContain("trusted name", cut.Markup);
         await cut.InvokeAsync(() => circuit.OnConnectionUpAsync(null!, default));
-        cut.WaitForAssertion(() => Assert.Contains("<trusted name>", cut.Find("li").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("<trusted name>", cut.Find(".clay-presence-indicator").GetAttribute("aria-label")));
         Assert.Equal(2, checks);
+    }
+
+    [Fact]
+    public void IndicatorStaysHiddenWithoutOtherEditors()
+    {
+        using var context = new BunitContext();
+        var cut = context.Render<ClayPresenceIndicator>(parameters => parameters
+            .Add(indicator => indicator.Participants, Array.Empty<ClayPresenceAccess>()));
+
+        Assert.Empty(cut.FindAll(".clay-presence-indicator"));
+        Assert.DoesNotContain("Других редакторов", cut.Markup);
     }
 
     private static async Task<ClayPresenceSnapshot> Heartbeat(
