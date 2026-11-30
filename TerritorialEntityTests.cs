@@ -77,6 +77,19 @@ public sealed class TerritorialEntityTests
         Assert.True(options.RegisterChildRefresh);
     }
 
+    [Fact]
+    public void PhoneFieldsUseSharedCompactTextControls()
+    {
+        var form = new PhoneCodeEntityForm();
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        static Clayzor.Lib.Web.Controls.Components.Form.ClayTextOptions Options(object form, string name, System.Reflection.BindingFlags flags) =>
+            Assert.IsType<Clayzor.Lib.Web.Controls.Components.Form.ClayTextOptions>(form.GetType().GetField(name, flags)!.GetValue(form));
+
+        Assert.Equal("territorial-field-phone", Options(form, "_codeOptions", flags).Class);
+        Assert.Equal("territorial-field-phone", Options(form, "_lengthOptions", flags).Class);
+        Assert.Null(Options(form, "_commentOptions", flags).Class);
+    }
+
     [Theory]
     [InlineData("http://localhost:5650", true)]
     [InlineData("*", false)]
