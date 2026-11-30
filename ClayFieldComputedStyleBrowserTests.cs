@@ -35,7 +35,7 @@ public sealed class ClayFieldComputedStyleBrowserTests
             var layout = await RenderFieldsAsync(theme);
             var file = Path.Combine(fixtureRoot, theme.ToString() + ".html");
             await File.WriteAllTextAsync(file, "<!doctype html><meta charset=utf-8><style>" + mud +
-                "</style><style>" + clay + "</style>" + layout + Probe);
+                "</style><style>" + clay + "</style><style>*{transition:none!important}</style>" + layout + Probe);
             fixtures.Add((theme, file));
         }
 
@@ -76,6 +76,7 @@ public sealed class ClayFieldComputedStyleBrowserTests
             { Required = true, Label = "Поле", Disabled = disabled, ReadOnly = readOnly };
             void Add(string name, string markup) =>
                 result.Append($"<div data-case='{name}' data-state='{state}'>{markup}</div>");
+            var text = ctx.Render<ClayText>(a => a.Add(x => x.Options, Opt<ClayTextOptions>()).Add(x => x.Value, filled ? "Текст" : ""));
             var textbox = ctx.Render<ClayTextBox>(a => a.Add(x => x.Options, Opt<ClayTextBoxOptions>()).Add(x => x.Value, filled ? "Текст" : ""));
             var textarea = ctx.Render<ClayTextArea>(a => a.Add(x => x.Options, Opt<ClayTextAreaOptions>()).Add(x => x.Value, filled ? "Текст" : ""));
             var nativeOptions = Opt<ClayTextAreaOptions>();
@@ -95,6 +96,7 @@ public sealed class ClayFieldComputedStyleBrowserTests
                 .Add(x => x.ValueSelector, value => value.Id).Add(x => x.Value, filled ? 1 : (int?)null));
             if (state == "cleared")
             {
+                text.Render(a => a.Add(x => x.Value, ""));
                 textbox.Render(a => a.Add(x => x.Value, ""));
                 textarea.Render(a => a.Add(x => x.Value, ""));
                 native.Render(a => a.Add(x => x.Value, ""));
@@ -105,7 +107,7 @@ public sealed class ClayFieldComputedStyleBrowserTests
                 combo.Render(a => a.Add(x => x.Value, 0));
                 select.Render(a => a.Add(x => x.Value, (int?)null));
             }
-            Add("textbox", textbox.Markup); Add("textarea", textarea.Markup); Add("native-textarea", native.Markup);
+            Add("text", text.Markup); Add("textbox", textbox.Markup); Add("textarea", textarea.Markup); Add("native-textarea", native.Markup);
             Add("number", number.Markup); Add("date", date.Markup); Add("time", time.Markup);
             Add("dropdown", drop.Markup); Add("select", select.Markup);
             if (!disabled && !readOnly)
@@ -293,19 +295,30 @@ public sealed class ClayFieldComputedStyleBrowserTests
             const value = input.value ?? input.textContent.trim();
             if (state === "filled" && !value) errors.push(family + ": no displayed value");
             const focusTargets = ["empty","filled","cleared","button"].includes(state);
-            let outline, contrast, keyboardVisible;
+            let outline, contrast, keyboardVisible, focusWidth;
             if (focusTargets) {
                 input.focus();
                 keyboardVisible = input.matches(":focus-visible");
-                const style = [field,input].map(item => getComputedStyle(item))
-                    .find(item => item.outlineStyle !== "none" && parseFloat(item.outlineWidth) >= 2);
-                outline = style?.outlineColor;
+                const outlines = [field,input].map(item => getComputedStyle(item))
+                    .filter(item => item.outlineStyle !== "none" && parseFloat(item.outlineWidth) > 0);
+                const border = family === "select" ? input : field.querySelector(".mud-input-outlined-border");
+                const borderStyle = border ? getComputedStyle(border) : null;
+                const style = outlines[0] ??
+                    (borderStyle && parseFloat(borderStyle.borderTopWidth) >= 2 ? borderStyle : null);
+                const hasOutline = style && style.outlineStyle !== "none";
+                outline = hasOutline ? style.outlineColor : style?.borderTopColor;
+                focusWidth = hasOutline ? parseFloat(style.outlineWidth) : parseFloat(style?.borderTopWidth ?? "0");
                 const outlineLum = outline ? luminance(outline) : 0;
                 const fillLum = luminance(bg);
                 contrast = outline ? (Math.max(outlineLum,fillLum)+.05)/(Math.min(outlineLum,fillLum)+.05) : 0;
-                if (!keyboardVisible || contrast < 3) errors.push(family + " " + state + ": focus " + outline + " / " + contrast);
+                if (!keyboardVisible || contrast < 3 || focusWidth !== 2)
+                    errors.push(family + " " + state + ": focus " + outline + " / " + contrast + " / " + focusWidth + "px");
+                if (family !== "toolbar" && outlines.length > 0)
+                    errors.push(family + " " + state + ": unexpected additional focus outline");
+                if (family === "select" && getComputedStyle(input).boxShadow !== "none")
+                    errors.push(family + " " + state + ": unexpected additional focus shadow");
             }
-            samples.push({family,state,value,bg,keyboardVisible,outline,contrast});
+            samples.push({family,state,value,bg,keyboardVisible,outline,contrast,focusWidth});
         }
         const collection = document.querySelector("[data-collection-probe]");
         const collectionOutline = getComputedStyle(collection).outlineStyle;
