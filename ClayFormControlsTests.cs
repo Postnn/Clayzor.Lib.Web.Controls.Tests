@@ -44,7 +44,7 @@ public sealed class ClayFormControlsTests
         cut.Find("input").Input("Монголия");
 
         Assert.Equal("Монголия", value);
-        Assert.Equal("Название территории", cut.Find(".clay-field-label").TextContent.Trim());
+        Assert.Equal("Название территории:", cut.Find(".clay-field-label").TextContent.Trim());
         Assert.Equal(cut.Find("input").Id, cut.Find(".clay-field-label").GetAttribute("for"));
         Assert.Null(cut.Find("input").GetAttribute("placeholder"));
         Assert.Equal("80", cut.Find("input").GetAttribute("maxlength"));
@@ -64,7 +64,7 @@ public sealed class ClayFormControlsTests
             new ClayTextOptions { Label = "Сетевое имя", Required = true, LabelPlacement = ClayLabelPlacement.Left }));
 
         Assert.Contains("clay-field--left", cut.Markup);
-        Assert.Equal("Сетевое имя*", cut.Find(".clay-field-label").TextContent.Trim());
+        Assert.Equal("Сетевое имя:*", cut.Find(".clay-field-label").TextContent.Trim());
         Assert.Equal(cut.Find("input").Id, cut.Find(".clay-field-label").GetAttribute("for"));
     }
 

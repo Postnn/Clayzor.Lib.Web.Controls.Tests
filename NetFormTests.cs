@@ -78,7 +78,49 @@ public sealed partial class NetFormTests
 
         Assert.Contains("max-width:100%", page.Find(".clay-entity-form").GetAttribute("style"));
         Assert.Contains("max-width:100%", page.Find(".clay-entity-form-footer").GetAttribute("style"));
-        Assert.Single(page.FindAll(".mud-grid-item").Where(item => item.ClassList.Contains("equipment-ins-fields")));
+        Assert.Equal(2, page.FindAll(".mud-grid-item").Count(item => item.ClassList.Contains("equipment-ins-fields")));
+    }
+
+    /// <summary>Поля используют общие подписи Above, а обязательный заказчик получает метку.</summary>
+    [Fact]
+    public void Fields_UseSharedAboveLabelsAndRequiredMarker()
+    {
+        using var fixture = new NetFixture();
+        var page = fixture.Context.Render<NetPage>();
+        WaitForLoad(page);
+
+        var labels = page.FindAll(".clay-field > .clay-field-label");
+        Assert.Equal(["Розетка:", "Подключено:", "Примечание:", "Сотрудник:", "Заказчик:*", "Переключить на:", "Обменять с:"],
+            labels.Select(label => label.TextContent.Trim()));
+        Assert.All(labels, label => Assert.Contains("clay-field--above", label.ParentElement!.ClassList));
+        Assert.Empty(page.FindAll(".equipment-ins-label"));
+        Assert.NotNull(page.Find(".mud-grid.net-form-grid"));
+        Assert.All(page.FindAll("textarea"), area => Assert.Equal("4", area.GetAttribute("rows")));
+    }
+
+    /// <summary>Подтверждённое обновление заменяет ввод свежей записью и не закрывает форму.</summary>
+    [Fact]
+    public async Task Refresh_ConfirmedReload_ReplacesDraftWithoutClosing()
+    {
+        using var fixture = new NetFixture();
+        fixture.Context.JSInterop.Setup<bool>("clayDraftStore.replaceEditorScope", _ => true).SetResult(true);
+        fixture.AddLoad(description: "Свежая запись");
+        var provider = fixture.Context.Render<MudDialogProvider>();
+        var page = fixture.Context.Render<NetPage>();
+        WaitForLoad(page);
+        Model(page.Instance).Description = "Локальный ввод";
+        Render(page);
+
+        var refresh = Invoke(page, "RefreshAsync");
+        provider.WaitForAssertion(() => Assert.Contains("Отменить несохранённые изменения", provider.Markup));
+        await provider.FindAll("button").Single(button => button.TextContent.Trim() == "Да").ClickAsync();
+        await refresh;
+
+        page.WaitForAssertion(() => Assert.Equal("Свежая запись", Model(page.Instance).Description));
+        Assert.False(IsModified(page.Instance));
+        Assert.Contains(fixture.Context.JSInterop.Invocations, call => call.Identifier == "clayDraftStore.replaceEditorScope");
+        Assert.DoesNotContain(fixture.Context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
+        Assert.DoesNotContain(fixture.Connection.CommandLog, sql => sql.Contains("UPDATE vwЛокальнаяСеть"));
     }
 
     /// <summary>Некорректный ID показывает отсутствие записи без обращения к БД.</summary>
