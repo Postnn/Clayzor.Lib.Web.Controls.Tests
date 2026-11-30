@@ -29,7 +29,7 @@ public sealed class ClayFormControlsTests
         Assert.Contains("mud-input-outlined", cut.Markup);
     }
 
-    /// <summary>ClayText использует outlined-легенду и сохраняет механику TextBox.</summary>
+    /// <summary>ClayText использует общую внешнюю подпись и сохраняет механику TextBox.</summary>
     [Fact]
     public void ClayText_LabelRemainsVisibleAndBindingIsPreserved()
     {
@@ -44,12 +44,28 @@ public sealed class ClayFormControlsTests
         cut.Find("input").Input("Монголия");
 
         Assert.Equal("Монголия", value);
-        Assert.Equal("Название территории", cut.Find(".mud-input-label").TextContent.Trim());
+        Assert.Equal("Название территории", cut.Find(".clay-field-label").TextContent.Trim());
+        Assert.Equal(cut.Find("input").Id, cut.Find(".clay-field-label").GetAttribute("for"));
         Assert.Null(cut.Find("input").GetAttribute("placeholder"));
         Assert.Equal("80", cut.Find("input").GetAttribute("maxlength"));
         Assert.Contains("clay-text", cut.Markup);
-        Assert.Contains("mud-input-label-outlined", cut.Markup);
-        Assert.DoesNotContain("clay-text-label", cut.Markup);
+        Assert.Contains("clay-field--above", cut.Markup);
+        Assert.DoesNotContain("mud-input-label-outlined", cut.Markup);
+    }
+
+    /// <summary>Общий каркас поддерживает подпись слева с корректной связью label/input.</summary>
+    [Fact]
+    public void ClayText_SupportsLeftLabelPlacement()
+    {
+        using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var cut = ctx.Render<ClayText>(parameters => parameters.Add(component => component.Options,
+            new ClayTextOptions { Label = "Сетевое имя", Required = true, LabelPlacement = ClayLabelPlacement.Left }));
+
+        Assert.Contains("clay-field--left", cut.Markup);
+        Assert.Equal("Сетевое имя*", cut.Find(".clay-field-label").TextContent.Trim());
+        Assert.Equal(cut.Find("input").Id, cut.Find(".clay-field-label").GetAttribute("for"));
     }
 
     /// <summary>Нулевой MaxLength означает отсутствие прикладного ограничения и разрешает ручной ввод.</summary>

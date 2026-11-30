@@ -113,9 +113,22 @@ public sealed class ClayFieldComputedStyleBrowserTests
             if (!disabled && !readOnly)
                 Add("combo", combo.Markup);
         }
+        result.Append("<div data-left-field>");
+        result.Append(ctx.Render<ClayText>(a => a.Add(x => x.Options,
+            new ClayTextOptions { Label = "Слева", LabelPlacement = ClayLabelPlacement.Left })).Markup);
+        result.Append("</div>");
+        result.Append("<div data-alignment-field style='display:grid;grid-template-columns:144px 1fr;align-items:start;gap:8px'>");
+        result.Append(ctx.Render<ClayText>(a => a.Add(x => x.Options, new ClayTextOptions { Label = "Текст" })).Markup);
+        result.Append(ctx.Render<ClaySelect<Choice, int?>>(a => a
+            .Add(x => x.Options, new ClaySelectOptions { Label = "Список" })
+            .Add(x => x.Items, [item]).Add(x => x.TextSelector, value => value.Name)
+            .Add(x => x.ValueSelector, value => value.Id)).Markup);
+        result.Append("</div>");
         result.Append("<div data-case='toolbar' data-state='button'>");
         result.Append(ctx.Render<ClayToolbarButton>(a => a.Add(x => x.Options, new ClayToolbarButtonOptions { Text = "Действие" })).Markup);
         result.Append("</div>");
+        result.Append("<div class='clay-field'><div class='clay-field-control'><div class='mud-input-control'><div class='mud-input-control-helper-container px-2' data-validation-container><div class='mud-input-helper-text mud-input-error' data-validation='mud'>Заполните поле</div></div></div></div></div>");
+        result.Append("<div class='clay-select-validation' data-validation='select'>Выберите значение</div>");
         result.Append("<div class='clay-field-change' data-clay-field-changed><div class='clay-collection-field' data-collection-probe>");
         result.Append("<div class='clay-field-change' data-clean-field>");
         result.Append(ctx.Render<ClayNumber>(a => a.Add(x => x.Value, 1m)).Markup);
@@ -320,6 +333,29 @@ public sealed class ClayFieldComputedStyleBrowserTests
             }
             samples.push({family,state,value,bg,keyboardVisible,outline,contrast,focusWidth});
         }
+        const leftField = document.querySelector("[data-left-field] .clay-field--left");
+        const leftColumns = leftField ? getComputedStyle(leftField).gridTemplateColumns.split(" ").filter(Boolean) : [];
+        if (leftColumns.length !== 2) errors.push("left field: label and input are not in two columns");
+        const alignmentRoot = document.querySelector("[data-alignment-field]");
+        const alignmentInputs = alignmentRoot ? [...alignmentRoot.querySelectorAll("input")].map(e => e.getBoundingClientRect().top) : [];
+        const alignmentLabels = alignmentRoot ? [...alignmentRoot.querySelectorAll(".clay-field-label")].map(e => e.getBoundingClientRect().top) : [];
+        if (alignmentInputs.length !== 2 || alignmentLabels.length !== 2 ||
+            Math.abs(alignmentInputs[0] - alignmentInputs[1]) > .1 ||
+            Math.abs(alignmentLabels[0] - alignmentLabels[1]) > .1)
+            errors.push("alignment: external labels and inputs are not level");
+        const validationStyles = [...document.querySelectorAll("[data-validation]")].map(element => {
+            const style = getComputedStyle(element);
+            return {fontSize:style.fontSize,lineHeight:style.lineHeight,fontWeight:style.fontWeight,color:style.color};
+        });
+        if (validationStyles.length !== 2 || validationStyles.some(style =>
+            style.fontSize !== "13px" || style.lineHeight !== "16.25px" || style.fontWeight !== "400" ||
+            style.color !== validationStyles[0].color)) {
+            errors.push("validation: typography differs " + JSON.stringify(validationStyles));
+        }
+        const validationContainer = document.querySelector("[data-validation-container]");
+        const containerStyle = validationContainer ? getComputedStyle(validationContainer) : null;
+        if (!containerStyle || containerStyle.marginTop !== "0px" || containerStyle.paddingInlineStart !== "0px")
+            errors.push("validation: Mud helper container adds a second offset");
         const collection = document.querySelector("[data-collection-probe]");
         const collectionOutline = getComputedStyle(collection).outlineStyle;
         const childBorder = name => getComputedStyle(

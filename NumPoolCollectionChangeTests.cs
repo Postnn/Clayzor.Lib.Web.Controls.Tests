@@ -2,6 +2,7 @@ using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Web.Controls;
+using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Inventory.Components.Pages.Telefon;
@@ -47,5 +48,39 @@ public sealed class NumPoolCollectionChangeTests
         Assert.Empty(rendered.FindAll(marker));
         rendered.Render(p => p.Add(x => x.Links, [first]).Add(x => x.Editable, false));
         Assert.Empty(rendered.FindAll(marker));
+    }
+
+    [Theory]
+    [InlineData(NumPoolKind.Connection, 100)]
+    [InlineData(NumPoolKind.Customer, 100)]
+    [InlineData(NumPoolKind.Employee, 8)]
+    [InlineData(NumPoolKind.Phone, 8)]
+    public async Task GridPrecedesSelectorWithoutDuplicateSectionTitle(NumPoolKind kind, int maxItems)
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddSingleton(new ClayAppSettings());
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        context.Services.AddSingleton<ClayErrorService>();
+        context.Services.AddSingleton<ClayFormWindowService>();
+        context.Services.AddScoped(_ => new DbManager("Server=fixture", null,
+            () => new ScriptedConnection(new Queue<ScriptEntry>(), emulateEquipmentIdentity: false)));
+        context.Render<MudPopoverProvider>();
+        var rendered = context.Render<NumPoolUseSection>(p => p
+            .Add(x => x.Kind, kind)
+            .Add(x => x.Label, kind.ToString())
+            .Add(x => x.Links, [])
+            .Add(x => x.Editable, true));
+
+        Assert.Empty(rendered.FindAll("h2"));
+        var html = rendered.Find("section").InnerHtml;
+        var gridIndex = html.IndexOf("clay-collection-field", StringComparison.Ordinal);
+        var selectIndex = html.IndexOf("clay-select", StringComparison.Ordinal);
+        Assert.True(gridIndex >= 0, "В секции нет ClayGrid.");
+        Assert.True(selectIndex > gridIndex, "ClaySelect должен находиться под ClayGrid.");
+        Assert.Equal(maxItems, rendered.FindComponent<ClaySelect<NumPoolOption, int?>>().Instance.Options!.MaxItems);
+        if (kind == NumPoolKind.Employee)
+            Assert.NotNull(rendered.Find(".numpool-section-add > .clay-checkbox"));
     }
 }
