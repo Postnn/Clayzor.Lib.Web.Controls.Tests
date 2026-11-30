@@ -127,6 +127,22 @@ public sealed class ClayFormControlsTests
         Assert.Equal(winterUtc, invocations[1].Arguments.Single());
     }
 
+    /// <summary>Changed сохраняет дату и технический идентификатор недоступного автора.</summary>
+    [Fact]
+    public void Changed_UnknownAuthorKeepsAuditVisible()
+    {
+        using var ctx = new BunitContext();
+        var changedAt = new DateTime(2013, 3, 14, 20, 29, 21, DateTimeKind.Utc);
+        ctx.JSInterop.Setup<int>("clayGridTimeZone.getOffsetMinutes", invocation =>
+            Equals(invocation.Arguments.Single(), changedAt.ToString("O"))).SetResult(60);
+        var cut = ctx.Render<ClayChanged>(parameters => parameters
+            .Add(component => component.ChangedById, 0)
+            .Add(component => component.ChangedAt, changedAt));
+
+        cut.WaitForAssertion(() => Assert.Contains("14.03.2013 21:29:21", cut.Markup));
+        Assert.Contains("#0", cut.Find(".clay-changed-user").TextContent);
+    }
+
     /// <summary>LocalTime применяет смещение браузера на дату события, включая лето и зиму.</summary>
     [Fact]
     public void LocalTime_UsesOffsetAtRecordedUtcDate()
