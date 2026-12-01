@@ -307,10 +307,20 @@ public sealed class ClayFieldComputedStyleBrowserTests
             if (expectedYellow !== yellow) errors.push(family + " " + state + ": background " + bg);
             const value = input.value ?? input.textContent.trim();
             if (state === "filled" && !value) errors.push(family + ": no displayed value");
+            if (["text","textbox","textarea","native-textarea","number","dropdown","select"].includes(family) &&
+                getComputedStyle(input).paddingLeft !== "14px")
+                errors.push(family + " " + state + ": text padding " + getComputedStyle(input).paddingLeft);
             const focusTargets = ["empty","filled","cleared","button"].includes(state);
+            const selectTextInset = family === "select"
+                ? parseFloat(getComputedStyle(input).paddingLeft) + parseFloat(getComputedStyle(input).borderLeftWidth) : 0;
             let outline, contrast, keyboardVisible, focusWidth;
             if (focusTargets) {
                 input.focus();
+                if (family === "select") {
+                    const focusedInset = parseFloat(getComputedStyle(input).paddingLeft) + parseFloat(getComputedStyle(input).borderLeftWidth);
+                    if (focusedInset !== selectTextInset)
+                        errors.push(family + " " + state + ": text shifts on focus " + selectTextInset + "/" + focusedInset);
+                }
                 keyboardVisible = input.matches(":focus-visible");
                 const outlines = [field,input].map(item => getComputedStyle(item))
                     .filter(item => item.outlineStyle !== "none" && parseFloat(item.outlineWidth) > 0);
