@@ -41,7 +41,7 @@ public sealed class Eq10EditorReadinessTests
             RawRestore = async () =>
             {
                 rawCalls++;
-                var notes = dialog!.Find("input[data-draft-key='account.notes']");
+                var notes = dialog!.Find("textarea[data-draft-key='account.notes']");
                 if (!notes.HasAttribute("disabled"))
                     await notes.InputAsync("raw-test-note");
             },

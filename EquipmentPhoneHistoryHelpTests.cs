@@ -36,7 +36,7 @@ public sealed class EquipmentPhoneHistoryHelpTests
             { dialog => dialog.Save, _ => throw new InvalidOperationException("Неожиданное сохранение") },
         });
         var dialog = dialogs.FindComponent<EquipmentPhoneDialog>();
-        await dialog.FindComponent<ClayTextBox>().Find("input").InputAsync("Несохранённое примечание");
+        await dialog.FindComponent<ClayTextArea>().Find("textarea").InputAsync("Несохранённое примечание");
         var before = editor.CaptureDraftState();
         var publishedBefore = publications;
         var appliedBefore = applies;

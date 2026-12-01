@@ -114,6 +114,47 @@ public sealed class ClayFormControlsTests
         Assert.Equal("22.11.2026", cut.Find("input").GetAttribute("value"));
     }
 
+    /// <summary>ClayDateTime объединяет дату и время под общей подписью и сохраняет независимые настройки ввода.</summary>
+    [Fact]
+    public async Task DateTime_UsesSharedLabelLayoutAndDraftKeys()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var cut = ctx.Render<ClayDateTime>(parameters => parameters
+            .Add(component => component.Date, new DateTime(2026, 11, 22))
+            .Add(component => component.Time, new TimeSpan(14, 15, 16))
+            .Add(component => component.DateModified, true)
+            .Add(component => component.Options, new ClayDateTimeOptions
+            {
+                Label = "Начало", LabelPlacement = ClayLabelPlacement.Left, Required = true,
+                DateDraftKey = "period.date", TimeDraftKey = "period.time",
+            }));
+
+        Assert.Equal("Начало:*", cut.Find(".clay-field-label").TextContent.Trim());
+        Assert.NotNull(cut.Find(".clay-date-time.clay-date-time--with-time"));
+        Assert.Equal("22.11.2026", cut.Find("input").GetAttribute("value"));
+        Assert.Equal("14:15:16", cut.FindAll("input")[1].GetAttribute("value"));
+        Assert.NotNull(cut.Find("[data-draft-key='period.date']"));
+        Assert.NotNull(cut.Find("[data-draft-key='period.time']"));
+        Assert.NotNull(cut.Find("[data-clay-field-changed]"));
+    }
+
+    /// <summary>ClayDateTime может отображать только календарную дату.</summary>
+    [Fact]
+    public async Task DateTime_CanHideTime()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var cut = ctx.Render<ClayDateTime>(parameters => parameters
+            .Add(component => component.Options, new ClayDateTimeOptions { ShowTime = false }));
+
+        Assert.Single(cut.FindComponents<ClayDatePicker>());
+        Assert.Empty(cut.FindComponents<ClayTime>());
+        Assert.DoesNotContain("clay-date-time--with-time", cut.Markup);
+    }
+
     /// <summary>Changed запрашивает смещение на дату записи, учитывая сезонные переходы.</summary>
     [Fact]
     public void Changed_UsesOffsetAtRecordedUtcDate()

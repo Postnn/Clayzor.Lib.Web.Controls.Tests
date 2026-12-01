@@ -25,7 +25,7 @@ public sealed class EquipmentAccountDialogTests
 
         var dialog = provider.FindComponent<EquipmentAccountDialog>();
         dialog.WaitForAssertion(() => Assert.Contains("сохранение заблокировано", dialog.Markup));
-        await dialog.FindAll("input")[2].InputAsync("несохранённое примечание");
+        await dialog.Find("textarea[data-draft-key='account.notes']").InputAsync("несохранённое примечание");
         var readsBefore = connection.CommandLog.Count;
         await EquipmentPeriodDialogHelpTests.CheckHelpAndChangeThemeAsync(context, provider, popovers, "EquipmentLogin_form.aspx");
         Assert.Equal("несохранённое примечание", dialog.Instance.Notes);
@@ -106,7 +106,7 @@ public sealed class EquipmentAccountDialogTests
         dialog.WaitForAssertion(() => Assert.True(dialog.FindAll("button")
             .Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled")));
         await dialog.FindAll("input")[1].InputAsync("replacement-secret");
-        await dialog.FindAll("input")[2].InputAsync("changed notes");
+        await dialog.Find("textarea[data-draft-key='account.notes']").InputAsync("changed notes");
 
         Assert.True(dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
         Assert.False(reference.Result.IsCompleted);
@@ -134,7 +134,7 @@ public sealed class EquipmentAccountDialogTests
             RawRestore = async () =>
             {
                 var editor = await ready.Task;
-                await editor.Find("input[data-draft-key='account.notes']").InputAsync("fixture-local-raw");
+                await editor.Find("textarea[data-draft-key='account.notes']").InputAsync("fixture-local-raw");
             },
         };
         var reference = await context.Services.GetRequiredService<IDialogService>().ShowAsync<EquipmentAccountDialog>(

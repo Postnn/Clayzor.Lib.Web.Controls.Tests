@@ -51,7 +51,7 @@ public sealed class Eq8PersonalDataQueryTests
         Assert.Equal(2, parameters["CustomerType"]);
     }
 
-    /// <summary>Оба contract query возвращают фактический vwЛица.ТипЛица, а не признак записи в Сотрудники.</summary>
+    /// <summary>Оба contract query читают фактический тип лица из Справочники.dbo.vwЛица.</summary>
     [Fact]
     public async Task ContractQueries_UseActualCustomerPersonType()
     {
@@ -65,7 +65,8 @@ public sealed class Eq8PersonalDataQueryTests
         foreach (var command in connection.CommandLog)
         {
             var sql = Normalize(command);
-            Assert.Contains("COALESCE((SELECT P.ТипЛица FROM vwЛица P WHERE P.КодЛица = ДоговорыСвязи.КодЛицаЗаказчика), 1) AS ТипЛицаЗаказчика", sql);
+            Assert.Contains("COALESCE((SELECT P.ТипЛица FROM [Справочники].dbo.vwЛица P WHERE P.КодЛица = ДоговорыСвязи.КодЛицаЗаказчика), 1) AS ТипЛицаЗаказчика", sql);
+            Assert.DoesNotContain("FROM vwЛица", sql);
             Assert.DoesNotContain("EXISTS (SELECT 1 FROM Сотрудники E WHERE E.КодЛица = ДоговорыСвязи.КодЛицаЗаказчика)", sql);
         }
     }

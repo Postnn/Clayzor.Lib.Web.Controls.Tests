@@ -67,6 +67,49 @@ public sealed partial class EquipmentFormTests
         await opening.WaitAsync(TimeSpan.FromSeconds(4));
     }
 
+    /// <summary>Отмена сразу после успешной загрузки SIM не создаёт ложный пользовательский черновик.</summary>
+    [Fact]
+    public async Task SimCancelWithoutEdits_ClosesWithoutUnsavedPrompt()
+    {
+        var fixture = CreateFixture(sim: true);
+        await using var context = fixture.Context;
+        context.JSInterop.Setup<bool>("clayDraftStore.replaceNestedEditorScope", _ => true).SetResult(true);
+        context.Services.AddSingleton(new MobileContractSelectDataSource(CreateDb(
+            Script.Rows(Script.Row(("КодДокумента", 10), ("ДоговорНазвание", "CLAY_TEST"), ("ТипЛицаЗаказчика", 0))))));
+        context.Services.AddSingleton(new PersonalDataPersonSelectDataSource(CreateDb()));
+        var original = new EquipmentSimCard
+        {
+            EquipmentId = 7, PhoneNumber = "79000000001", ContractId = 10,
+            ActivatedAtUtc = new DateTime(2026, 11, 20, 8, 0, 0, DateTimeKind.Utc),
+            EditorVersion = "v1", Secrets = new EquipmentSimSecrets { Pin = "1234" },
+        };
+        fixture.Service.SimEditorSnapshot = original;
+        var dialogs = context.Render<MudDialogProvider>();
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+        SetPrivate(page.Instance, "_simCards", new List<EquipmentSimCard> { original });
+        var added = TrackNextDialog(context);
+        var opening = InvokeHandler(page, "OpenSimDialogAsync");
+        var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var editor = dialogs.FindComponent<EquipmentSimDialog>();
+        editor.WaitForAssertion(() => Assert.Equal("1234", editor.Instance.Secrets.Pin));
+        editor.WaitForAssertion(() => Assert.False(editor.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled")));
+        editor.WaitForAssertion(() => Assert.False(editor.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Отмена").HasAttribute("disabled")));
+
+        var openingState = (string?)typeof(EquipmentEditorDialogBase<EquipmentSimDialogResult>)
+            .GetField("_openingDraftState", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(editor.Instance);
+        Assert.Equal(openingState, editor.Instance.EditorContext!.CaptureDraftState());
+
+        await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());
+
+        Assert.Empty(dialogs.FindComponents<ClayEditorCancelDialog>());
+        Assert.True((await reference.Result.WaitAsync(TimeSpan.FromSeconds(3))).Canceled);
+        await opening.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
     private sealed partial class FakeEquipmentFormService
     {
         internal EquipmentSimCard? SimResetSnapshot { get; set; }

@@ -7,6 +7,7 @@ using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Web.Controls.Components.Select;
+using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
@@ -527,6 +528,9 @@ public sealed partial class EquipmentFormTests
         Assert.Contains("Модель:", pairs[1].TextContent);
         Assert.Equal("Тестов А.", page.Find(".clay-changed-user").TextContent.Trim());
         Assert.Equal("http://localhost/user?id=4", page.Find(".clay-changed-user").GetAttribute("href"));
+        Assert.Empty(page.FindAll("[data-testid='equipment-ping-trigger'], [data-testid='equipment-observe-trigger']"));
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() is "Проверить доступность" or "Наблюдать доступность");
+        Assert.NotEmpty(page.FindAll(".equipment-form-field-content"));
         Assert.Contains(page.FindAll("input"), input => input.GetAttribute("value") == "001122334455");
         Assert.DoesNotContain(page.FindAll("input"), input => input.GetAttribute("value")?.StartsWith("_model.MacAddress") == true);
     }
@@ -545,7 +549,7 @@ public sealed partial class EquipmentFormTests
         Assert.Equal("old-host", Assert.Single(history).NetworkName);
     }
 
-    /// <summary>Обратный поиск показывает порт локальной сети и открывает его через clayOpen.</summary>
+    /// <summary>Обратный поиск показывает порт локальной сети и открывает его через сервис окон.</summary>
     [Fact]
     public async Task NetworkPortLink_OpensLegacyNetForm()
     {
@@ -562,12 +566,12 @@ public sealed partial class EquipmentFormTests
             await link.ClickAsync();
         });
 
-        var open = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "clayOpen");
+        var open = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "clayFormWindow.open");
         Assert.Equal("http://localhost/Net/Net?id=11", open.Arguments[0]);
-        Assert.Equal("net-form", open.Arguments[1]);
+        Assert.Equal("net-form:11", open.Arguments[1]);
     }
 
-    /// <summary>Изменил в секциях — активная ссылка на сотрудника через clayOpen; неактивные заголовки не имеют sort/drag состояния.</summary>
+    /// <summary>Изменил в секциях — активная ссылка на сотрудника через сервис окон; неактивные заголовки не имеют sort/drag состояния.</summary>
     [Fact]
     public async Task DetailGridEmployeeLink_OpensUserFormAndHeadersArePassive()
     {
@@ -585,9 +589,9 @@ public sealed partial class EquipmentFormTests
 
         await page.InvokeAsync(() => page.Find("#equipment-locations tbody a").Click());
 
-        var invocation = context.JSInterop.Invocations.Single(call => call.Identifier == "clayOpen");
+        var invocation = context.JSInterop.Invocations.Single(call => call.Identifier == "clayFormWindow.open");
         Assert.Equal("http://localhost/user?id=4", invocation.Arguments[0]);
-        Assert.Equal("user-form", invocation.Arguments[1]);
+        Assert.Equal("user-form:4", invocation.Arguments[1]);
         Assert.All(page.FindAll("#equipment-locations .clay-grid-column-drag-handle"), handle =>
         {
             Assert.Equal("false", handle.GetAttribute("draggable"));
@@ -1248,7 +1252,7 @@ public sealed partial class EquipmentFormTests
     [Fact]
     public async Task LateTimeZoneResultFromPreviousLoad_DoesNotChangeCurrentEquipment()
     {
-        var fixture = CreateFixture();
+        var fixture = CreateFixture(sim: true);
         var dateA = new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc);
         var dateB = new DateTime(2026, 7, 20, 15, 30, 0, DateTimeKind.Utc);
         var sectionDateA = new DateTime(2026, 2, 11, 9, 45, 0, DateTimeKind.Utc);
@@ -1482,7 +1486,7 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(reads, fixture.Service.GetPhonesCalls);
     }
 
-    /// <summary>Просмотр модели открывает отдельную вкладку и не закрывает форму оборудования.</summary>
+    /// <summary>Просмотр модели открывает отдельное окно и не закрывает форму оборудования.</summary>
     [Fact]
     public async Task ModelView_OpensNewTabWithoutClosingEquipmentForm()
     {
@@ -1493,9 +1497,9 @@ public sealed partial class EquipmentFormTests
 
         await InvokeHandler(page, "OpenModelViewAsync", new EquipmentModel { Id = 945 });
 
-        var open = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "clayOpen");
+        var open = Assert.Single(context.JSInterop.Invocations, call => call.Identifier == "clayFormWindow.open");
         Assert.Contains("id=945", open.Arguments[0]?.ToString());
-        Assert.Equal("_blank", open.Arguments[1]);
+        Assert.Equal("model-form:945", open.Arguments[1]);
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
         Assert.Equal("CLAY_TEST_7", FindSn(page).GetAttribute("value"));
     }
@@ -1581,6 +1585,68 @@ public sealed partial class EquipmentFormTests
         Assert.False(PrivateBool(page.Instance, "_canManageUps"));
         Assert.Contains("Операции", page.Markup);
         Assert.Empty(page.FindAll("#equipment-ups"));
+    }
+
+    /// <summary>Изъятие показывает текущего ответственного и текущее время окончания без полей следующей выдачи.</summary>
+    [Fact]
+    public async Task WithdrawEditor_UsesLegacyCurrentEmployeeAndCurrentEndDate()
+    {
+        var fixture = CreateFixture();
+        var existing = new EquipmentResponsiblePeriod
+        {
+            EquipmentId = 7, EmployeeId = 4, EmployeeName = "Тестов А.",
+            FromUtc = new DateTime(2026, 11, 20, 10, 0, 0), ToUtc = null,
+        };
+        fixture.Service.StoredResponsibles.Add(existing);
+        await using var context = fixture.Context;
+        var provider = context.Render<MudDialogProvider>();
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+        var added = TrackNextDialog(context);
+        var opening = InvokeHandler(page, "OpenResponsibleDialogAsync", EquipmentResponsibleDialogMode.Withdraw, existing);
+        var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var editor = provider.FindComponent<EquipmentResponsibleDialog>();
+
+        Assert.Equal(existing.EmployeeName, editor.Instance.CurrentEmployeeName);
+        Assert.Equal(editor.Instance.Now.Date, editor.Instance.ToDate);
+        Assert.Equal(editor.Instance.Now.TimeOfDay, editor.Instance.ToTime);
+        Assert.Null(editor.Instance.EmployeeId);
+        Assert.Null(editor.Instance.FromDate);
+        Assert.Null(editor.Instance.FromTime);
+        Assert.Single(editor.FindComponents<ClayDateTime>());
+        Assert.Contains("Ответственный:", editor.Markup);
+        Assert.Contains("Тестов А.", editor.Markup);
+        Assert.DoesNotContain("Выберите сотрудника", editor.Markup);
+        Assert.DoesNotContain("Срок возврата:", editor.Markup);
+        Assert.DoesNotContain("Примечания:", editor.Markup);
+        await provider.InvokeAsync(() => reference.Close(DialogResult.Cancel()));
+        await opening;
+    }
+
+    /// <summary>Новый бухучёт можно открыть и выбрать подходящего владельца при неподходящем владельце оборудования.</summary>
+    [Fact]
+    public async Task AccountingAdd_OpensForAnotherAccountingOwner()
+    {
+        var fixture = CreateFixture(sim: true);
+        fixture.Service.AccountingAvailable = false;
+        await using var context = fixture.Context;
+        var provider = context.Render<MudDialogProvider>();
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("#equipment-accounting thead button")));
+        var add = page.Find("#equipment-accounting thead button");
+        Assert.False(add.HasAttribute("disabled"));
+        var added = TrackNextDialog(context);
+        var opening = page.InvokeAsync(() => add.ClickAsync());
+        var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var editor = provider.FindComponent<EquipmentAccountingDialog>();
+
+        Assert.Null(editor.Instance.Value.OwnerId);
+        Assert.Equal(7, editor.Instance.Value.EquipmentId);
+        Assert.NotNull(editor.Instance.Value.DateFrom);
+        Assert.False(PrivateBool(page.Instance, "_canUseAccounting"));
+        await provider.InvokeAsync(() => reference.Close(DialogResult.Cancel()));
+        await opening;
     }
 
     /// <summary>Бухгалтерская секция доступна для чтения при отсутствии права изменения.</summary>
@@ -1922,7 +1988,7 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(0, fixture.Service.UpsRefreshCalls);
     }
 
-    /// <summary>Детализация доступна для Билайн и открывается через clayOpen без навигации родителя.</summary>
+    /// <summary>Детализация доступна для Билайн и открывается через сервис окон без навигации родителя.</summary>
     [Fact]
     public async Task SimDetail_Beeline_OpensExternalFormWithoutNavigation()
     {
@@ -1942,9 +2008,9 @@ public sealed partial class EquipmentFormTests
 
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "Детализация").ClickAsync();
 
-        var invocation = context.JSInterop.Invocations.Single(call => call.Identifier == "clayOpen");
+        var invocation = context.JSInterop.Invocations.Single(call => call.Identifier == "clayFormWindow.open");
         Assert.Equal(fixture.Service.SimDetailUrl, invocation.Arguments[0]);
-        Assert.Equal("equipment-sim-detail", invocation.Arguments[1]);
+        Assert.Equal("equipment-sim-detail:7", invocation.Arguments[1]);
         Assert.Equal("http://localhost/Equipment/EquipmentForm?id=7", fixture.Navigation.Uri);
     }
 
@@ -2135,7 +2201,8 @@ public sealed partial class EquipmentFormTests
         CurrentModel(page.Instance).NetworkName = "unsaved.example.test";
         fixture.Service.NextModel = new EquipmentEntity { Id = 7, NetworkName = "saved-host.example.test" };
 
-        await page.InvokeAsync(() => page.Find("[data-testid='equipment-ping-trigger'] button").ClickAsync());
+        await InvokeHandler(page, "CheckEquipmentReachabilityAsync");
+        page.Render();
 
         Assert.Equal("saved-host.example.test", Assert.Single(transport.Hosts));
         Assert.Equal(1, transport.Sends);
@@ -2163,7 +2230,8 @@ public sealed partial class EquipmentFormTests
             Id = 7, NetworkName = mode == "empty" ? null : "forbidden-host.example.test",
         };
 
-        await page.InvokeAsync(() => page.Find("[data-testid='equipment-ping-trigger'] button").ClickAsync());
+        await InvokeHandler(page, "CheckEquipmentReachabilityAsync");
+        page.Render();
 
         Assert.Contains(expected, page.Find("[data-testid='equipment-ping-status']").TextContent);
         Assert.Empty(transport.Hosts);
@@ -2183,7 +2251,7 @@ public sealed partial class EquipmentFormTests
         WaitForSn(page, "CLAY_TEST_7");
         fixture.Service.NextModel = new EquipmentEntity { Id = 7, NetworkName = "saved-host.example.test" };
 
-        var check = page.InvokeAsync(() => page.Find("[data-testid='equipment-ping-trigger'] button").ClickAsync());
+        var check = InvokeHandler(page, "CheckEquipmentReachabilityAsync");
         await transport.DnsEntered.Task.WaitAsync(TimeSpan.FromSeconds(4));
         await page.InvokeAsync(() => fixture.Navigation.NavigateTo("http://localhost/Equipment/EquipmentForm?id=8"));
         WaitForSn(page, "CLAY_TEST_8");
@@ -2212,11 +2280,10 @@ public sealed partial class EquipmentFormTests
         context.Services.AddSingleton(new PingDiagnosticService(transport, new EquipmentPingSettings(), clock));
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
-        var button = "[data-testid='equipment-observe-trigger'] button";
         Assert.Empty(transport.Hosts);
 
         fixture.Service.NextModel = new EquipmentEntity { Id = 7, NetworkName = "saved-host.example.test" };
-        var observation = page.InvokeAsync(() => page.Find(button).ClickAsync());
+        var observation = InvokeHandler(page, "ObserveEquipmentReachabilityAsync");
 
         for (var sample = 0; sample < sends; sample++)
         {
@@ -2228,7 +2295,7 @@ public sealed partial class EquipmentFormTests
 
             if (mode == "stop")
             {
-                await page.InvokeAsync(() => page.Find(button).ClickAsync());
+                await InvokeHandler(page, "StopEquipmentObservation");
                 break;
             }
 
@@ -2253,6 +2320,7 @@ public sealed partial class EquipmentFormTests
         }
 
         await observation.WaitAsync(TimeSpan.FromSeconds(5));
+        page.Render();
         if (status is null)
             Assert.Empty(page.FindAll("[data-testid='equipment-ping-status']"));
         else

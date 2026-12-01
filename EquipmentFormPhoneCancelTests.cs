@@ -29,7 +29,7 @@ public sealed partial class EquipmentFormTests
         var opening = InvokeHandler(page, "EditPhoneReturnAsync", row);
         var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
         var editor = dialogs.FindComponent<EquipmentPhoneDialog>();
-        await editor.InvokeAsync(() => editor.Find("input[data-draft-key='phone.notes']").InputAsync("local"));
+        await editor.InvokeAsync(() => editor.Find("textarea[data-draft-key='phone.notes']").InputAsync("local"));
         Assert.Single(editor.FindAll("[data-clay-field-changed]"));
         var cancel = editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());
         dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindComponents<ClayEditorCancelDialog>()));
