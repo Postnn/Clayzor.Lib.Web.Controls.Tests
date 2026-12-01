@@ -23,6 +23,39 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки версионирования зависимых асинхронных операций формы Tel.</summary>
 public sealed class TelAsyncStateTests
 {
+    /// <summary>Business day учитывает смещение клиента, а не только UTC-день сервера.</summary>
+    [Fact]
+    public async Task BusinessDay_UsesConfirmedClientOffset()
+    {
+        var clock = new TelTestClock(new DateTimeOffset(2031, 1, 7, 22, 30, 0, TimeSpan.Zero));
+        await using var fixture = new TelFixture(clock: clock);
+        fixture.Context.JSInterop.Setup<int>("clayGridTimeZone.getOffsetMinutes", _ => true).SetResult(180);
+
+        await fixture.Invoke("ReadBusinessDayAsync");
+        await fixture.InvokeEvent("OnHasReturnDateChanged", true);
+
+        Assert.Equal(new DateTime(2031, 1, 8), fixture.Model.ReturnDate);
+        Assert.Equal(new DateTime(2031, 1, 8), fixture.Get<ClayDatePickerOptions>("_returnDateOptions").MinDate);
+    }
+
+    /// <summary>Карточки открываются централизованным сервисом с устойчивыми ключами.</summary>
+    [Fact]
+    public async Task CardActions_UseFormWindowService()
+    {
+        await using var fixture = new TelFixture();
+        await fixture.LoadRoute(1002, 0);
+        fixture.Context.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);
+
+        await fixture.Invoke("CopyAsync");
+        await fixture.Invoke("OpenPhoneCardAsync", 1003);
+
+        var calls = fixture.Context.JSInterop.Invocations["clayFormWindow.open"];
+        Assert.Equal(2, calls.Count);
+        Assert.Equal("tel-copy:1002", calls[0].Arguments[1]);
+        Assert.Equal("tel-form:1003", calls[1].Arguments[1]);
+        Assert.Empty(fixture.Context.JSInterop.Invocations["clayOpen"]);
+    }
+
     /// <summary>Поздний ответ сотрудника A не перезаписывает данные сотрудника B.</summary>
     [Fact]
     public async Task Employee_LatePreviousResponseIsIgnored()
@@ -1199,6 +1232,7 @@ public sealed class TelAsyncStateTests
             services.AddSingleton(databaseScript is null ? db : new DbManager("Server=test", new FakeSqlErrorHandler(),
                 () => new ScriptedConnection(databaseScript)));
             services.AddSingleton(new ClaySelectAdvancedSearchService(_context.JSInterop.JSRuntime));
+            services.AddSingleton(new ClayFormWindowService(_context.JSInterop.JSRuntime));
             services.AddSingleton(new global::Clayzor.Lib.Web.Controls.ClayErrorService());
             services.AddSingleton(new PhoneTypeSelectDataSource(db));
             services.AddSingleton(new PhoneStationSelectDataSource(db));
