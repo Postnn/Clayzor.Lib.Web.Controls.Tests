@@ -23,6 +23,23 @@ public sealed class FinderRouteTests
     private const string SecondRequest = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     private const string ReturnValue = "claySelectAdvancedSearch.returnValue";
 
+    /// <summary>Finder использует высоту контейнера и общие Clay-кнопки.</summary>
+    [Fact]
+    public async Task Layout_UsesContainerHeightAndClayCommands()
+    {
+        using var db = new FinderConnection();
+        await using var context = CreateContext(db);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(Route(FirstRequest, station: 4));
+        var page = context.Render<Finder>();
+        Pick(page);
+
+        Assert.NotNull(page.Find(".inventory-list-page.phone-finder"));
+        Assert.NotNull(page.Find(".clay-grid--fill-height"));
+        Assert.Equal(2, page.FindAll("button.clay-form-toolbar-button").Count);
+        Assert.Equal(["EquipmentId", "Model", "SerialNumber", "LocationPath", "ConnectionEquipmentId"],
+            page.FindAll("[data-col-sql]").Select(column => column.GetAttribute("data-col-sql")));
+    }
+
     /// <summary>Поздний ответ interop не блокирует выбор в другом контексте.</summary>
     [Theory]
     [InlineData(true)]
