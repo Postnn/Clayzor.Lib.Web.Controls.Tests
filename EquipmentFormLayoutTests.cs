@@ -156,6 +156,16 @@ public sealed class EquipmentFormLayoutTests
         Assert.Equal("Добавить оборудование", Property(phoneOptions, "Placeholder"));
     }
 
+    /// <summary>Форма создания оборудования занимает всю доступную ширину контейнера.</summary>
+    [Fact]
+    public void CreationEditor_UsesFullWidthEntityForm()
+    {
+        var form = new EquipmentIns();
+        var options = typeof(EquipmentIns).GetField("_entityFormOptions", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(form)!;
+        Assert.Equal("100%", Property(options, "MaxWidth"));
+    }
+
     private static object EditorOptions(Type editorType, string name)
     {
         var editor = Activator.CreateInstance(editorType)!;
