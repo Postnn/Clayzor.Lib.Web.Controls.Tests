@@ -42,12 +42,37 @@ public sealed class InventoryFormActionsTests
     }
 
     [Fact]
+    public async Task UnavailableHelpUsesLastIconButtonAndShowsMessage()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddScoped<ClayThemeState>();
+        context.Services.AddScoped<ClayDensityState>();
+        context.Services.AddSingleton(new ClayAppSettings());
+        var snackbar = context.Render<MudSnackbarProvider>();
+        var actions = context.Render<ClayFormActions>(parameters =>
+            parameters.Add(component => component.Form, InventoryFormHelp.Tel));
+
+        var help = actions.Find("[aria-label='Справка']");
+        Assert.Contains("ms-2", help.ClassName);
+        help.Click();
+
+        snackbar.WaitForAssertion(() => Assert.Contains("Справка не настроена", snackbar.Markup));
+        var themeIndex = actions.Markup.IndexOf("aria-label=\"Тема оформления\"", StringComparison.Ordinal);
+        var densityIndex = actions.Markup.IndexOf("aria-label=\"Плотность интерфейса\"", StringComparison.Ordinal);
+        var helpIndex = actions.Markup.IndexOf("aria-label=\"Справка\"", StringComparison.Ordinal);
+        Assert.True(themeIndex >= 0 && themeIndex < densityIndex && densityIndex < helpIndex);
+    }
+
+    [Fact]
     public async Task ActiveParallelCallModalHasItsOwnHelpAndThemeActions()
     {
         await using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddMudServices();
         context.Services.AddScoped<ClayThemeState>();
+        context.Services.AddScoped<ClayDensityState>();
         context.Services.AddSingleton(new ClayAppSettings { UriWikiHelp = "https://docs.example/wiki" });
         var parentActions = context.Render<ClayFormActions>(parameters =>
             parameters.Add(component => component.Form, InventoryFormHelp.Tel));

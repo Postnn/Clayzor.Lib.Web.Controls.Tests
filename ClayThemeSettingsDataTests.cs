@@ -38,6 +38,27 @@ public sealed class ClayThemeSettingsDataTests
     }
 
     [Fact]
+    public async Task DensityUsesSeparateSharedParameter()
+    {
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>(
+        [
+            new() { AffectedRows = 1 },
+            Script.Rows(new Dictionary<string, object?>
+            {
+                ["Параметр"] = "ClayDensity",
+                ["Значение"] = "compact",
+            }),
+        ]));
+        using var db = new DbManager("Server=test", null, () => connection);
+
+        await ClayThemeSettingsData.SaveDensityAsync(db, "compact", CancellationToken.None);
+
+        Assert.Equal("ClayDensity", connection.ParameterLog[0]["name"]);
+        Assert.Equal("compact", connection.ParameterLog[0]["value"]);
+        Assert.Equal("ClayDensity", connection.ParameterLog[1]["n0"]);
+    }
+
+    [Fact]
     public async Task SilentTriggerRejectionDoesNotReportSuccess()
     {
         using var connection = new ScriptedConnection(new Queue<ScriptEntry>(
