@@ -106,7 +106,7 @@ public sealed partial class EquipmentFormTests
 
         public ValueTask<T> InvokeAsync<T>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
             identifier == "import" && args is { Length: 1 } &&
-            Equals(args[0], "./_content/Clayzor.Lib.Web.Controls/js/clayTransientSensitiveInputs.js")
+            Equals(args[0], "./_content/Clayzor/js/clayTransientSensitiveInputs.js")
                 ? new((T)(object)module)
                 : inner.InvokeAsync<T>(identifier, cancellationToken, args);
     }

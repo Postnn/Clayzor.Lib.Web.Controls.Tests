@@ -58,7 +58,7 @@ public sealed class ClayPopupPickerFocusTests
         var context = new BunitContext();
         context.Services.AddMudServices();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.JSInterop.SetupModule("./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js")
+        context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js")
             .Setup<long?>("claimPopupSelection", _ => true).SetResult(request);
         return context;
     }

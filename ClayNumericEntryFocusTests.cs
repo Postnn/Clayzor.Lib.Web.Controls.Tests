@@ -27,7 +27,7 @@ public sealed class ClayNumericEntryFocusTests
             await using var context = new BunitContext();
             context.Services.AddMudServices();
             context.JSInterop.Mode = JSRuntimeMode.Loose;
-            context.JSInterop.SetupModule("./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js")
+            context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js")
                 .Setup<ClayTextEntry?>("claimTextEntry", _ => true).SetResult(new ClayTextEntry(29, raw));
             var callbacks = new List<decimal?>();
             IRenderedComponent<ClayNumber>? field = null;

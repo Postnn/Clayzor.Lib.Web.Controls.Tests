@@ -8,7 +8,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 
 public sealed partial class EquipmentInsTests
 {
-    private const string FocusModulePath = "./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js";
+    private const string FocusModulePath = "./_content/Clayzor/js/clayEditorFocus.js";
 
     [Theory]
     [InlineData("ready")]

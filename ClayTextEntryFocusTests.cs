@@ -19,7 +19,7 @@ public sealed class ClayTextEntryFocusTests
         await using var context = new BunitContext();
         context.Services.AddMudServices();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.JSInterop.SetupModule("./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js")
+        context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js")
             .Setup<ClayTextEntry?>("claimTextEntry", _ => true).SetResult(new ClayTextEntry(17, text));
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -11,7 +11,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверяет привязку фокуса к подтверждённому результату настоящего ClaySelect.</summary>
 public sealed class ClaySelectConfirmedFocusTests
 {
-    private const string ModulePath = "./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js";
+    private const string ModulePath = "./_content/Clayzor/js/clayEditorFocus.js";
     private static readonly Item[] Items = [new(1, "Альфа"), new(2, "Бета")];
 
     [Theory]

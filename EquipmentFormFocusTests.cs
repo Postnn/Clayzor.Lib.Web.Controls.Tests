@@ -50,7 +50,7 @@ public sealed partial class EquipmentFormTests
         await using var context = fixture.Context;
         if (!canEdit)
             fixture.Service.Roles.Remove((int)Роли.Специалист_по_инвентаризации_оборудования);
-        const string modulePath = "./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js";
+        const string modulePath = "./_content/Clayzor/js/clayEditorFocus.js";
         var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         context.JSInterop.SetupModule(modulePath).SetupVoid("update", call =>
         {

@@ -18,7 +18,7 @@ public sealed class ClayFixedPickerFocusTests
         await using var context = new BunitContext();
         context.Services.AddMudServices();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        const string modulePath = "./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js";
+        const string modulePath = "./_content/Clayzor/js/clayEditorFocus.js";
         context.JSInterop.SetupModule(modulePath).Setup<long?>("claimNativeSelectionAdvance", _ => true)
             .SetResult(hasGesture ? 41L : null);
         context.Render<MudPopoverProvider>();

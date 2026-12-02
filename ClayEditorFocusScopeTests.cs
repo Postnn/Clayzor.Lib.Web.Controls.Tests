@@ -11,7 +11,7 @@ public sealed class ClayEditorFocusScopeTests
     public async Task ScopeSignalsReadinessAndDetaches()
     {
         await using var context = new BunitContext();
-        var module = context.JSInterop.SetupModule("./_content/Clayzor.Lib.Web.Controls/js/clayEditorFocus.js");
+        var module = context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js");
         module.SetupVoid("update", _ => true).SetVoidResult();
         module.SetupVoid("detach", _ => true).SetVoidResult();
         var scope = context.Render<ClayEditorFocusScope>(parameters => parameters

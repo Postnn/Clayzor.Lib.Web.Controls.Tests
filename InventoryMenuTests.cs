@@ -18,6 +18,16 @@ public sealed class InventoryMenuTests
     }
 
     [Fact]
+    public void EmptyListForm_UsesNestedApplicationBasePath()
+    {
+        var link = InventoryMenuUrlBuilder.BuildQueryLink(
+            Query(1001), Config(), "https://inventory/Inventory/Equipment/Form?id=9", "https://inventory/Inventory/");
+
+        Assert.Equal("/Inventory/?id=1001", link.Href);
+        Assert.Null(link.Error);
+    }
+
+    [Fact]
     public void ConfigForm_AddsIdQueryBeforeFragmentAndPreservesQuery()
     {
         var config = Config(new() { ["URI_external"] = "https://forms/search?x=1#anchor" });
