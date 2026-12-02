@@ -1,8 +1,10 @@
 using System.Data;
 using System.Data.Common;
 using System.Reflection;
+using System.Security.Principal;
 using Clayzor.Lib.DALC;
 using Microsoft.Data.SqlClient;
+using Microsoft.Win32.SafeHandles;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
 
@@ -236,5 +238,71 @@ public class DbManagerSeamTests
         // Proof: компиляция этого метода подтверждает сигнатуру
         static Task<int> UseLegacyApi(DbManager db)
             => db.RunAsync<int>((SqlConnection c) => Task.FromResult(1));
+    }
+
+    private sealed class RecordingImpersonationExecutor : DbManager.IImpersonationExecutor
+    {
+        internal int Calls { get; private set; }
+
+        public Task<T> RunAsync<T>(SafeAccessTokenHandle token, Func<Task<T>> action)
+        {
+            Calls++;
+            return action();
+        }
+    }
+
+    /// <summary>Общий resolver включает impersonation для обычного конструктора без дополнительных параметров.</summary>
+    [Fact]
+    public async Task RunAsync_WithConfiguredIdentityResolver_UsesImpersonation()
+    {
+        var identity = WindowsIdentity.GetCurrent();
+        var executor = new RecordingImpersonationExecutor();
+        DbManager.ConfigureWindowsImpersonation(() => identity);
+        try
+        {
+            using var db = new DbManager("Server=test", null,
+                () => new FakeConnection(new Queue<FakeCommand>([new(affectedRows: 7)])), impersonationExecutor: executor);
+
+            var result = await db.ExecuteAsync("DELETE FROM t", commandType: CommandType.Text);
+
+            Assert.Equal(7, result);
+            Assert.Equal(1, executor.Calls);
+            Assert.Same(identity, db.ImpersonationIdentity);
+        }
+        finally
+        {
+            DbManager.ConfigureWindowsImpersonation(null);
+        }
+    }
+
+    /// <summary>Асинхронный resolver получает identity перед операцией, а не фиксирует отсутствие HttpContext при создании DbManager.</summary>
+    [Fact]
+    public async Task RunAsync_WithAsyncIdentityResolver_ResolvesIdentityAtExecutionTime()
+    {
+        WindowsIdentity? identity = null;
+        var executor = new RecordingImpersonationExecutor();
+        using var db = new DbManager("Server=test", null,
+            () => new FakeConnection(new Queue<FakeCommand>([new(affectedRows: 9)])),
+            impersonationIdentityResolver: () => Task.FromResult(identity), impersonationExecutor: executor);
+        identity = WindowsIdentity.GetCurrent();
+
+        var result = await db.ExecuteAsync("DELETE FROM t", commandType: CommandType.Text);
+
+        Assert.Equal(9, result);
+        Assert.Equal(1, executor.Calls);
+    }
+
+    /// <summary>Без identity сохраняется обычное выполнение от идентичности процесса.</summary>
+    [Fact]
+    public async Task RunAsync_WithoutIdentity_DoesNotUseImpersonation()
+    {
+        var executor = new RecordingImpersonationExecutor();
+        using var db = new DbManager("Server=test", null,
+            () => new FakeConnection(new Queue<FakeCommand>([new(affectedRows: 3)])), impersonationExecutor: executor);
+
+        var result = await db.ExecuteAsync("DELETE FROM t", commandType: CommandType.Text);
+
+        Assert.Equal(3, result);
+        Assert.Equal(0, executor.Calls);
     }
 }
