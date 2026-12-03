@@ -122,6 +122,20 @@ public sealed class ClayThemeSelectionTests
         Assert.Empty(store.Writes);
     }
 
+    /// <summary>Интерактивный circuit использует prerender-выбор без повторного SQL-чтения.</summary>
+    [Fact]
+    public async Task PersistedThemeSkipsStoreRead()
+    {
+        var store = new PreferenceStore { OnLoad = _ => Task.FromResult<string?>("classic:light") };
+        using var state = NewState(store);
+        state.RestorePersisted("modern:light");
+
+        await state.InitializeAsync();
+
+        Assert.Equal(ClayThemePreference.ModernLight, state.Preference);
+        Assert.Equal(0, store.LoadCount);
+    }
+
     private static ClayThemeState NewState(PreferenceStore? store) => new(NullLogger<ClayThemeState>.Instance, store);
 
     private sealed class PreferenceStore : IClayThemePreferenceStore

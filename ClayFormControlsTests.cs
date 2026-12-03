@@ -235,9 +235,9 @@ public sealed class ClayFormControlsTests
 
     /// <summary>Каркас оставляет toolbar и footer вне прокручиваемого содержимого.</summary>
     [Fact]
-    public void EntityForm_KeepsToolbarAndFooterOutsideScrollableContent()
+    public async Task EntityForm_KeepsToolbarAndFooterOutsideScrollableContent()
     {
-        using var ctx = new BunitContext();
+        await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         var cut = ctx.Render<ClayEntityForm>(parameters => parameters

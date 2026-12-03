@@ -85,6 +85,7 @@ public sealed partial class EquipmentFormTests
         await InvokeSave(page, false);
 
         page.WaitForAssertion(() => Assert.Contains("Оборудование не сохранено", page.Markup));
+        Assert.Contains("trigger", page.Markup);
         Assert.Equal("CLAY_TEST_FAILED", FindSn(page).GetAttribute("value"));
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.refreshOpener");
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
@@ -459,6 +460,19 @@ public sealed partial class EquipmentFormTests
 
         WaitForSn(page, "CLAY_TEST_7");
         Assert.DoesNotContain("Не удалось загрузить оборудование", page.Markup);
+    }
+
+    /// <summary>Текст SQL-ошибки не теряется внутри обёртки пакетного чтения.</summary>
+    [Fact]
+    public async Task LoadWrappedSqlFailure_ShowsOriginalMessage()
+    {
+        var fixture = CreateFixture();
+        fixture.Service.DetailsException = new AggregateException(
+            new InvalidOperationException("batch failed", SqlExceptionFactory.Create(50000, "detail trigger")));
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentForm>();
+
+        page.WaitForAssertion(() => Assert.Contains("detail trigger", page.Markup));
     }
 
     /// <summary>Добавление номера обновляет все прикладные фильтры и исключает его из следующего поиска.</summary>
@@ -1369,6 +1383,7 @@ public sealed partial class EquipmentFormTests
         await editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
         editor.WaitForAssertion(() => Assert.Contains("Команда «Сохранение бухгалтерского учёта» не выполнена", editor.Markup));
+        Assert.Contains("connection error", editor.Markup);
         Assert.NotSame(draft, fixture.Service.LastAccountingDraft);
         Assert.Equal(draft.Notes, fixture.Service.LastAccountingDraft?.Notes);
         Assert.Equal("new draft", editor.Instance.Value.Notes);
@@ -1410,6 +1425,7 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(1, fixture.Service.AccountingRefreshCalls);
         Assert.Equal("committed draft", fixture.Service.StoredAccounting[0].Notes);
         Assert.Contains("Сохранение бухгалтерского учёта: запись подтверждена, но экран не обновлён", page.Markup);
+        Assert.Contains("read after commit", page.Markup);
 
         await InvokeHandler(page, "RefreshAccountingAsync");
 
@@ -1915,6 +1931,7 @@ public sealed partial class EquipmentFormTests
         await InvokeHandler(page, "OpenUpsDialogAsync", new UpsServerLink { UpsEquipmentId = 10, ServerEquipmentId = 7 });
 
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить подключение UPS", page.Markup));
+        Assert.Contains("connection error", page.Markup);
         Assert.Empty(provider.FindComponents<EquipmentUpsDialog>());
         Assert.Equal("CLAY_TEST_UPS_DRAFT", FindSn(page).GetAttribute("value"));
         Assert.Null(GetPrivate(page.Instance, "_pendingPhoneSync"));

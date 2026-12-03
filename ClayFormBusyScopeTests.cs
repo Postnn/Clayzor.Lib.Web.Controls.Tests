@@ -1,0 +1,158 @@
+using Bunit;
+using Clayzor.Lib.Web.Controls.Components.Form;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверки единого индикатора блокирующих операций формы.</summary>
+public sealed class ClayFormBusyScopeTests
+{
+    /// <summary>Первая завершённая операция не скрывает индикатор до завершения последней.</summary>
+    [Fact]
+    public async Task ParallelOperations_KeepIndicatorUntilLastOperationCompletes()
+    {
+        using var scope = new ClayFormBusyScope();
+        var first = scope.BeginOperation("Первая операция");
+        var second = scope.BeginOperation("Вторая операция");
+
+        await WaitUntilVisibleAsync(scope);
+        Assert.Equal(2, scope.ActiveCount);
+        Assert.Equal("Вторая операция", scope.Label);
+
+        first.Dispose();
+        Assert.True(scope.IsVisible);
+        Assert.Equal(1, scope.ActiveCount);
+
+        second.Dispose();
+        Assert.False(scope.IsVisible);
+        Assert.Equal(0, scope.ActiveCount);
+        Assert.Null(scope.Label);
+    }
+
+    /// <summary>Короткая операция не вызывает вспышку индикатора.</summary>
+    [Fact]
+    public async Task ShortOperation_NeverShowsIndicator()
+    {
+        using var scope = new ClayFormBusyScope();
+        scope.BeginOperation("Быстрая операция").Dispose();
+
+        await Task.Delay(180);
+
+        Assert.False(scope.IsVisible);
+        Assert.Equal(0, scope.ActiveCount);
+    }
+
+    /// <summary>Повторное освобождение аренды не завершает чужую активную операцию.</summary>
+    [Fact]
+    public async Task DoubleDispose_DoesNotDecrementOtherOperation()
+    {
+        using var scope = new ClayFormBusyScope();
+        var first = scope.BeginOperation("Первая операция");
+        var second = scope.BeginOperation("Вторая операция");
+        await WaitUntilVisibleAsync(scope);
+
+        first.Dispose();
+        first.Dispose();
+
+        Assert.Equal(1, scope.ActiveCount);
+        Assert.True(scope.IsVisible);
+        second.Dispose();
+    }
+
+    /// <summary>Независимые формы не влияют на индикаторы друг друга.</summary>
+    [Fact]
+    public async Task IndependentScopes_DoNotShareState()
+    {
+        using var firstScope = new ClayFormBusyScope();
+        using var secondScope = new ClayFormBusyScope();
+        var first = firstScope.BeginOperation("Первая форма");
+        var second = secondScope.BeginOperation("Вторая форма");
+        await WaitUntilVisibleAsync(firstScope);
+        await WaitUntilVisibleAsync(secondScope);
+
+        first.Dispose();
+
+        Assert.False(firstScope.IsVisible);
+        Assert.True(secondScope.IsVisible);
+        second.Dispose();
+    }
+
+    /// <summary>Две дочерние операции формы отображаются одним общим overlay.</summary>
+    [Fact]
+    public async Task EntityForm_TwoChildOperations_RenderOneOverlay()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ClayFormBusyScope? scope = null;
+        var cut = ctx.Render<ClayEntityForm>(parameters => parameters
+            .Add(component => component.ChildContent, ScopeProbe(value => scope = value)));
+        Assert.NotNull(scope);
+        var first = scope.BeginOperation("Первая операция");
+        var second = scope.BeginOperation("Вторая операция");
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".clay-entity-form-layout > .mud-overlay .clay-busy")));
+        first.Dispose();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".clay-entity-form-layout > .mud-overlay .clay-busy")));
+
+        second.Dispose();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".clay-entity-form-layout > .mud-overlay .clay-busy")));
+    }
+
+    /// <summary>Состояние загрузки самой формы использует тот же общий overlay и переданную подпись.</summary>
+    [Fact]
+    public async Task EntityForm_Loading_UsesSharedOverlayAndText()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+
+        var cut = ctx.Render<ClayEntityForm>(parameters => parameters
+            .Add(component => component.Loading, true)
+            .Add(component => component.LoadingText, "Сохранение оборудования…"));
+
+        var busy = cut.Find(".clay-entity-form-layout > .mud-overlay .clay-busy");
+        Assert.Contains("Сохранение оборудования…", busy.TextContent);
+    }
+
+    private static async Task WaitUntilVisibleAsync(ClayFormBusyScope scope)
+    {
+        var visible = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        scope.Changed += OnChanged;
+        if (scope.IsVisible)
+            visible.TrySetResult();
+        await visible.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        scope.Changed -= OnChanged;
+
+        void OnChanged()
+        {
+            if (scope.IsVisible)
+                visible.TrySetResult();
+        }
+    }
+
+    private static RenderFragment ScopeProbe(Action<ClayFormBusyScope> received) => builder =>
+    {
+        builder.OpenComponent<BusyScopeProbe>(0);
+        builder.AddAttribute(1, nameof(BusyScopeProbe.ScopeReceived), received);
+        builder.CloseComponent();
+    };
+
+    /// <summary>Передаёт тесту каскадный scope ближайшей формы.</summary>
+    public sealed class BusyScopeProbe : ComponentBase
+    {
+        [CascadingParameter] private ClayFormBusyScope? Scope { get; set; }
+
+        /// <summary>Получает scope при инициализации дочернего компонента.</summary>
+        [Parameter] public Action<ClayFormBusyScope>? ScopeReceived { get; set; }
+
+        /// <inheritdoc />
+        protected override void OnInitialized()
+        {
+            Assert.NotNull(Scope);
+            ScopeReceived?.Invoke(Scope);
+        }
+    }
+}

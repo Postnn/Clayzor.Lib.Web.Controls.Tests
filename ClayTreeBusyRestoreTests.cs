@@ -40,7 +40,7 @@ public sealed class ClayTreeBusyRestoreTests
         var runBusy = typeof(ClayTreeView).GetMethod("RunBusyAsync", System.Reflection.BindingFlags.NonPublic |
             System.Reflection.BindingFlags.Instance)!;
 
-        await tree.InvokeAsync(() => (Task)runBusy.Invoke(tree.Instance, ["Загрузка…", () => Task.CompletedTask])!);
+        await tree.InvokeAsync(() => (Task)runBusy.Invoke(tree.Instance, ["Загрузка…", () => Task.CompletedTask, false])!);
 
         Assert.True(ReadBusy(tree.Instance));
         SetField(tree.Instance, "_isRestoring", false);

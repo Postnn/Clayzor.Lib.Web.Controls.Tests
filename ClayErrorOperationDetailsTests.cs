@@ -1,5 +1,7 @@
 using Bunit;
+using Clayzor.Lib.DALC;
 using Clayzor.Lib.Web.Controls.Components;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
 
@@ -51,6 +53,32 @@ public sealed class ClayErrorOperationDetailsTests
 
         toggle.Click();
         Assert.Equal("true", panel.Find(".clay-error-details").GetAttribute("aria-expanded"));
+    }
+
+    /// <summary>Штатный DbManager передаёт в панель полный утверждённый состав SQL-ошибки.</summary>
+    [Fact]
+    public async Task DbManagerFailureRendersConnectionQueryParametersAndStack()
+    {
+        using var context = new BunitContext();
+        context.Services.AddMudServices();
+        var errors = new ClayErrorService();
+        context.Services.AddSingleton(errors);
+        var sql = SqlExceptionFactory.Create(50000, "trigger detail");
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Error(sql)]));
+        using var db = new DbManager("Server=test;Database=Inventory", errors, () => connection);
+
+        await Assert.ThrowsAsync<SqlException>(async () =>
+            await db.QueryRequiredAsync<int>("SELECT @Value", new { Value = 42 }));
+        var panel = context.Render<ClayErrorBar>();
+
+        Assert.Contains("trigger detail", panel.Markup);
+        panel.Find(".clay-error-details").Click();
+        var details = panel.Find(".clay-error-details-wrapper").TextContent;
+        Assert.Contains("Server=test;Database=Inventory", details);
+        Assert.Contains("SELECT @Value", details);
+        Assert.Contains("@Value", details);
+        Assert.Contains("42", details);
+        Assert.Contains(nameof(SqlException), details);
     }
 
     private static void ThrowJournalFailure() => throw new InvalidOperationException("Journal check failed");

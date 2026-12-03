@@ -32,6 +32,18 @@ public sealed partial class EquipmentInsTests
 {
     private const string FixturePrincipal = @"TEST\operator";
 
+    /// <summary>Новая карточка не резервирует пустую нижнюю панель сведений об изменении.</summary>
+    [Fact]
+    public async Task CreationFormDoesNotRenderEmptyFooter()
+    {
+        var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns");
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentIns>();
+        page.WaitForElement("textarea");
+
+        Assert.Empty(page.FindAll(".clay-entity-form-footer"));
+    }
+
     /// <summary>Прямой вызов без подтверждённого сотрудника не может отправить процедуру создания.</summary>
     [Fact]
     public async Task DirectCreateWithoutIdentityDoesNotDispatch()

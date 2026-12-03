@@ -58,6 +58,20 @@ public sealed class ClayDensitySelectionTests
         Assert.Equal(["comfortable", "compact"], store.Writes);
     }
 
+    /// <summary>Интерактивный circuit использует prerender-плотность без повторного SQL-чтения.</summary>
+    [Fact]
+    public async Task PersistedDensitySkipsStoreRead()
+    {
+        var store = new PreferenceStore();
+        using var state = new ClayDensityState(NullLogger<ClayDensityState>.Instance, store, ClayDensityPreference.Comfortable);
+        state.RestorePersisted("compact");
+
+        await state.InitializeAsync();
+
+        Assert.Equal(ClayDensityPreference.Compact, state.Preference);
+        Assert.Equal(0, store.LoadCount);
+    }
+
     private sealed class PreferenceStore : IClayDensityPreferenceStore
     {
         public int LoadCount { get; private set; }
