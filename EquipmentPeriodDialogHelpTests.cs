@@ -122,6 +122,9 @@ public sealed class EquipmentPeriodDialogHelpTests
         AddThemeState(context);
     }
 
-    internal static void AddThemeState(BunitContext context) =>
+    internal static void AddThemeState(BunitContext context)
+    {
         context.Services.AddSingleton(new ClayThemeState(NullLogger<ClayThemeState>.Instance, null));
+        context.Services.AddSingleton(new ClayDensityState(NullLogger<ClayDensityState>.Instance, null));
+    }
 }

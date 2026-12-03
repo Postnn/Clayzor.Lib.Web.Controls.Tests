@@ -449,7 +449,8 @@ public sealed partial class EquipmentFormTests
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
 
-        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
+        page.WaitForAssertion(() => Assert.Contains(exception.Message, page.Markup));
+        Assert.DoesNotContain("из-за ошибки соединения или SQL", page.Markup);
         Assert.DoesNotContain("Оборудование с указанным идентификатором не найдено", page.Markup);
         var retry = page.FindAll(".mud-alert button").Single(item => item.TextContent.Trim() == "Обновить");
         Assert.False(retry.HasAttribute("disabled"));

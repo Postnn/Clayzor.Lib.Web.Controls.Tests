@@ -57,9 +57,13 @@ public sealed class EquipmentPhoneHistoryHelpTests
         await using var context = Configure("/Maintenance.aspx");
         context.Render<MudPopoverProvider>();
         var dialogs = context.Render<MudDialogProvider>();
+        var snackbar = context.Render<MudSnackbarProvider>();
         await context.Services.GetRequiredService<IDialogService>().ShowAsync<EquipmentPhoneDialog>("Срок возврата");
-        Assert.Contains("Документация формы недоступна", dialogs.Markup);
+        Assert.DoesNotContain("Документация формы недоступна", dialogs.Markup);
         Assert.Empty(dialogs.FindAll("a[aria-label='Документация']"));
+
+        dialogs.Find("[aria-label='Справка']").Click();
+        snackbar.WaitForAssertion(() => Assert.Contains("Справка не настроена", snackbar.Markup));
     }
 
     [Fact]

@@ -22,6 +22,24 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 public sealed class TerritorialEntitySearchRefreshTests
 {
     [Fact]
+    public async Task FilterActionIsFirstInSharedToolbarAndInternalToolbarDisabled()
+    {
+        var (context, _, form, tree) = RenderSearch();
+        await using var testContext = context;
+
+        var actions = form.Find(".territorial-search-tree-actions").InnerHtml;
+        var filterIndex = actions.IndexOf("aria-label=\"Фильтр\"", StringComparison.Ordinal);
+        var addIndex = actions.IndexOf("aria-label=\"Новая территория\"", StringComparison.Ordinal);
+        var refreshIndex = actions.IndexOf("aria-label=\"Обновить дерево\"", StringComparison.Ordinal);
+
+        Assert.True(filterIndex >= 0);
+        Assert.True(addIndex < 0 || filterIndex < addIndex);
+        Assert.True(refreshIndex < 0 || filterIndex < refreshIndex);
+        Assert.False(tree.Options.ShowFilterToolbar);
+        Assert.Empty(form.FindAll(".clay-tree-toolbar"));
+    }
+
+    [Fact]
     public async Task ChildSaveRefreshesLiveMetadataGridWithoutChangingParentFilter()
     {
         var (context, script, form, tree) = RenderSearch();
