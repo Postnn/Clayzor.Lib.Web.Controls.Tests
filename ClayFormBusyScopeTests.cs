@@ -1,7 +1,9 @@
+#pragma warning disable MUD0012
 using Bunit;
 using Clayzor.Lib.Web.Controls.Components.Form;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -93,12 +95,13 @@ public sealed class ClayFormBusyScopeTests
         var first = scope.BeginOperation("Первая операция");
         var second = scope.BeginOperation("Вторая операция");
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".clay-entity-form-layout > .mud-overlay .clay-busy")));
+        Assert.Single(cut.FindComponents<MudOverlay>());
+        cut.WaitForAssertion(() => Assert.True(cut.FindComponent<MudOverlay>().Instance.Visible));
         first.Dispose();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".clay-entity-form-layout > .mud-overlay .clay-busy")));
+        cut.WaitForAssertion(() => Assert.True(cut.FindComponent<MudOverlay>().Instance.Visible));
 
         second.Dispose();
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".clay-entity-form-layout > .mud-overlay .clay-busy")));
+        cut.WaitForAssertion(() => Assert.False(cut.FindComponent<MudOverlay>().Instance.Visible));
     }
 
     /// <summary>Состояние загрузки самой формы использует тот же общий overlay и переданную подпись.</summary>
@@ -113,8 +116,28 @@ public sealed class ClayFormBusyScopeTests
             .Add(component => component.Loading, true)
             .Add(component => component.LoadingText, "Сохранение оборудования…"));
 
-        var busy = cut.Find(".clay-entity-form-layout > .mud-overlay .clay-busy");
-        Assert.Contains("Сохранение оборудования…", busy.TextContent);
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(cut.FindComponent<MudOverlay>().Instance.Visible);
+            var busy = cut.Find(".clay-entity-form-layout > .mud-overlay .clay-busy");
+            Assert.Contains("Сохранение оборудования…", busy.TextContent);
+        });
+    }
+
+    /// <summary>Короткая первичная загрузка формы не вызывает вспышку и пустой экран с индикатором.</summary>
+    [Fact]
+    public async Task EntityForm_ShortLoading_NeverShowsOverlay()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var cut = ctx.Render<ClayEntityForm>(parameters => parameters
+            .Add(component => component.Loading, true));
+
+        cut.Render(parameters => parameters.Add(component => component.Loading, false));
+        await Task.Delay(180);
+
+        Assert.False(cut.FindComponent<MudOverlay>().Instance.Visible);
     }
 
     private static async Task WaitUntilVisibleAsync(ClayFormBusyScope scope)

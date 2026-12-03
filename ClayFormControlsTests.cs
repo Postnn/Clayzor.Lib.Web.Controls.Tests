@@ -252,6 +252,25 @@ public sealed class ClayFormControlsTests
         Assert.DoesNotContain("footer", cut.Find(".clay-entity-form-content").InnerHtml);
     }
 
+    /// <summary>Каркас может скрыть всю панель команд до готовности модели.</summary>
+    [Fact]
+    public async Task EntityForm_ToolbarVisibleFalse_HidesEntireToolbar()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var cut = ctx.Render<ClayEntityForm>(parameters => parameters
+            .Add(component => component.ToolbarVisible, false)
+            .Add(component => component.Toolbar, "<div id='toolbar'>Команды</div>")
+            .Add(component => component.ChildContent, "<div id='body'>Поля</div>"));
+
+        Assert.Empty(cut.FindAll(".clay-entity-form-toolbar"));
+        Assert.NotNull(cut.Find(".clay-entity-form-content > #body"));
+
+        cut.Render(parameters => parameters.Add(component => component.ToolbarVisible, true));
+        Assert.NotNull(cut.Find(".clay-entity-form > .clay-entity-form-toolbar > #toolbar"));
+    }
+
     /// <summary>Checkbox изменяется с клавиатуры и не изменяется в ReadOnly.</summary>
     [Fact]
     public void Checkbox_SupportsKeyboardAndReadOnly()
