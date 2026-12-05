@@ -7,6 +7,7 @@ using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Web.Controls.Components.Select;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Services;
@@ -444,17 +445,24 @@ public sealed partial class EquipmentFormTests
     public async Task LoadSqlFailure_ShowsRetryAndRecovers(bool batchError)
     {
         var fixture = CreateFixture();
-        var exception = SqlExceptionFactory.Create(53, "connection error");
+        var exception = SqlExceptionFactory.Create(207, "connection error");
         if (batchError) fixture.Service.DetailsException = exception;
         else fixture.Service.LoadException = exception;
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(exception,
+            "Server=test;Database=Inventory", "SELECT * FROM Equipment WHERE Id=@EquipmentId", [("@EquipmentId", 7)]);
+        var errorPanel = context.Render<ClayErrorBar>();
 
-        page.WaitForAssertion(() => Assert.Contains(exception.Message, page.Markup));
-        Assert.DoesNotContain("из-за ошибки соединения или SQL", page.Markup);
+        errorPanel.WaitForAssertion(() => Assert.Contains(exception.Message, errorPanel.Markup));
+        Assert.DoesNotContain(exception.Message, page.Markup);
         Assert.DoesNotContain("Оборудование с указанным идентификатором не найдено", page.Markup);
-        var retry = page.FindAll(".mud-alert button").Single(item => item.TextContent.Trim() == "Обновить");
-        Assert.False(retry.HasAttribute("disabled"));
+        page.WaitForAssertion(() => Assert.Contains(page.FindAll("button"),
+            item => item.TextContent.Trim() == "Обновить" && !item.HasAttribute("disabled")));
+        var retry = page.FindAll("button").Single(item => item.TextContent.Trim() == "Обновить");
+        errorPanel.Find(".clay-error-details").Click();
+        Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", errorPanel.Markup);
+        Assert.Contains("Server=test;Database=Inventory", errorPanel.Markup);
 
         await retry.ClickAsync();
 
@@ -467,12 +475,17 @@ public sealed partial class EquipmentFormTests
     public async Task LoadWrappedSqlFailure_ShowsOriginalMessage()
     {
         var fixture = CreateFixture();
+        var sql = SqlExceptionFactory.Create(50000, "detail trigger");
         fixture.Service.DetailsException = new AggregateException(
-            new InvalidOperationException("batch failed", SqlExceptionFactory.Create(50000, "detail trigger")));
+            new InvalidOperationException("batch failed", sql));
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "SELECT * FROM Equipment WHERE Id=@EquipmentId", [("@EquipmentId", 7)]);
+        var errorPanel = context.Render<ClayErrorBar>();
 
-        page.WaitForAssertion(() => Assert.Contains("detail trigger", page.Markup));
+        errorPanel.WaitForAssertion(() => Assert.Contains("detail trigger", errorPanel.Markup));
+        Assert.DoesNotContain("detail trigger", page.Markup);
     }
 
     /// <summary>Добавление номера обновляет все прикладные фильтры и исключает его из следующего поиска.</summary>

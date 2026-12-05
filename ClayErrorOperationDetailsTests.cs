@@ -81,5 +81,33 @@ public sealed class ClayErrorOperationDetailsTests
         Assert.Contains(nameof(SqlException), details);
     }
 
+    /// <summary>Прямой SQL batch через RunAsync также передаёт запрос, параметры, подключение и исключение.</summary>
+    [Fact]
+    public async Task DirectBatchFailureRendersFullSqlDetails()
+    {
+        using var context = new BunitContext();
+        context.Services.AddMudServices();
+        var errors = new ClayErrorService();
+        context.Services.AddSingleton(errors);
+        var sql = SqlExceptionFactory.Create(207, "Invalid column name 'BGP'");
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>());
+        using var db = new DbManager("Server=test;Database=Inventory", errors, () => connection);
+
+        await Assert.ThrowsAsync<SqlException>(() => db.RunDbAsync<int>(
+            "SELECT BGP FROM Equipment WHERE Id=@EquipmentId",
+            new { EquipmentId = 3 },
+            _ => throw sql));
+        var panel = context.Render<ClayErrorBar>();
+        panel.Find(".clay-error-details").Click();
+
+        var details = panel.Find(".clay-error-details-wrapper").TextContent;
+        Assert.Contains("Server=test;Database=Inventory", details);
+        Assert.Contains("SELECT BGP FROM Equipment WHERE Id=@EquipmentId", details);
+        Assert.Contains("@EquipmentId", details);
+        Assert.Contains("3", details);
+        Assert.Contains(nameof(SqlException), details);
+        Assert.Contains("Invalid column name 'BGP'", panel.Markup);
+    }
+
     private static void ThrowJournalFailure() => throw new InvalidOperationException("Journal check failed");
 }

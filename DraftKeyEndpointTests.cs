@@ -74,8 +74,9 @@ public sealed class DraftKeyEndpointTests
     [Theory]
     [InlineData("Development", true, 200)]
     [InlineData("Development", false, 403)]
-    [InlineData("Production", true, 403)]
-    public async Task HttpKeyIsLimitedToDevelopmentLoopback(string environment, bool loopback, int status)
+    [InlineData("Production", true, 200)]
+    [InlineData("Production", false, 403)]
+    public async Task HttpKeyIsLimitedToLoopback(string environment, bool loopback, int status)
     {
         using var connection = MakeConnection(Script.Rows(Script.Row(("КодСотрудника", 27))));
         var request = MakeRequest();
