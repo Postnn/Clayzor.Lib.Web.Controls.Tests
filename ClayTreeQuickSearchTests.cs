@@ -1,0 +1,158 @@
+using Bunit;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities.Tree;
+using Clayzor.Lib.Web.Controls.Components.Filter;
+using Clayzor.Lib.Web.Controls.Components.Grid;
+using Clayzor.Lib.Web.Controls.Components.Tree;
+using Clayzor.Lib.Web.Controls.Components.Tree.DataSources;
+using Clayzor.Lib.Web.Controls.Components.Tree.Models;
+using Clayzor.Lib.Web.Controls.Components.Tree.State;
+using Dapper;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверки серверного быстрого поиска ClayTreeView.</summary>
+public sealed class ClayTreeQuickSearchTests
+{
+    [Fact]
+    public async Task QuickSearch_CombinesWithCustomFilterAndClearRestoresCustomFilter()
+    {
+        await using var context = CreateContext();
+        var source = new RecordingSource();
+        var tree = context.Render<ClayTreeView>(parameters => parameters
+            .Add(component => component.Options, Options())
+            .Add(component => component.DataSource, source));
+        tree.WaitForElement(".clay-tree-empty");
+        tree.Instance.ApplyQueryFilter("?codearea=7");
+
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("Москва"));
+
+        tree.WaitForAssertion(() => Assert.NotNull(source.LastSql));
+        Assert.Contains("Id = @p0", source.LastSql);
+        Assert.Contains("Text LIKE @p1", source.LastSql);
+        Assert.Contains(" AND ", source.LastSql);
+        Assert.Equal("7", source.LastParameters.Get<string>("p0"));
+        Assert.Equal("%Москва%", source.LastParameters.Get<string>("p1"));
+        Assert.Equal(1, tree.Instance.ActiveFilterCount);
+        Assert.Equal("match", Assert.Single(tree.Instance.RootNodes).Id);
+
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync(""));
+
+        tree.WaitForAssertion(() => Assert.DoesNotContain("[Text]", source.LastSql));
+        Assert.Empty(tree.Instance.QuickSearchText);
+        Assert.Equal(1, tree.Instance.ActiveFilterCount);
+        Assert.Equal("match", Assert.Single(tree.Instance.RootNodes).Id);
+    }
+
+    [Fact]
+    public async Task QuickSearch_WithoutCustomFilterShowsAndHidesMarks()
+    {
+        await using var context = CreateContext();
+        var tree = context.Render<ClayTreeView>(parameters => parameters
+            .Add(component => component.Options, Options())
+            .Add(component => component.DataSource, new RecordingSource()));
+        tree.WaitForElement(".clay-tree-empty");
+        Assert.False(((IClayTreeView)tree.Instance).MarksVisible);
+
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("Москва"));
+
+        Assert.True(((IClayTreeView)tree.Instance).MarksVisible);
+        tree.WaitForElement(".clay-tree-mark--match");
+
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync(""));
+
+        Assert.False(((IClayTreeView)tree.Instance).MarksVisible);
+        Assert.DoesNotContain("clay-tree-mark--match", tree.Markup);
+    }
+
+    [Fact]
+    public async Task QuickSearch_LateEarlierResponseDoesNotOverwriteLatestInput()
+    {
+        await using var context = CreateContext();
+        var source = new DeferredSource();
+        var tree = context.Render<ClayTreeView>(parameters => parameters
+            .Add(component => component.Options, Options())
+            .Add(component => component.DataSource, source));
+        tree.WaitForElement(".clay-tree-empty");
+
+        var first = tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("Старый"));
+        await source.FirstRequest.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        typeof(ClayTreeView).GetField("_quickSearchRevision", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(tree.Instance, 2);
+        source.Requests[0].SetResult(Result("old"));
+        await first.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Empty(tree.Instance.RootNodes);
+
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("Новый"));
+
+        Assert.Equal("new", Assert.Single(tree.Instance.RootNodes).Id);
+    }
+
+    private static BunitContext CreateContext()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddSingleton<ISqlErrorHandler, FakeSqlErrorHandler>();
+        context.Services.AddSingleton(new DbManager("Server=test"));
+        context.Services.AddSingleton<IClayTreeStateStore, EmptyState>();
+        return context;
+    }
+
+    private static ClayTreeOptions Options() => new()
+    {
+        TreeId = "quick-search",
+        SelectSql = "unused",
+        HierarchyMode = ClayTreeHierarchyMode.ParentKey,
+        Schema = new ClayTreeSchema { IdColumn = "Id", TextColumn = "Text", ParentColumn = "ParentId" },
+        PersistExpandedState = false,
+        FilterColumns =
+        [
+            new() { SqlName = "Id", DisplayName = "Код", ColumnType = ColumnType.Number, UrlKey = "codearea" },
+            new() { SqlName = "Text", DisplayName = "Название", ColumnType = ColumnType.Text },
+        ],
+    };
+
+    private static ClayTreeLoadResult Result(string id) =>
+        new([new ClayTreeNode { Id = id, RawId = id, Text = id, IsMatch = true }]);
+
+    private sealed class EmptyState : IClayTreeStateStore
+    {
+        public Task<ClayTreeState?> LoadAsync(string treeId, CancellationToken ct = default) => Task.FromResult<ClayTreeState?>(null);
+        public Task SaveAsync(string treeId, ClayTreeState state, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private class RecordingSource : IClayTreeDataSource
+    {
+        public string? LastSql { get; protected set; }
+        public DynamicParameters LastParameters { get; protected set; } = new();
+
+        public virtual Task<ClayTreeLoadResult> LoadLevelAsync(ClayTreeLoadRequest request, CancellationToken ct = default) =>
+            Task.FromResult(new ClayTreeLoadResult([]));
+
+        public virtual Task<ClayTreeLoadResult> LoadFilteredAsync(string whereClause, DynamicParameters dp, int max, CancellationToken ct = default)
+        {
+            LastSql = whereClause;
+            LastParameters = dp;
+            return Task.FromResult(Result("match"));
+        }
+    }
+
+    private sealed class DeferredSource : RecordingSource
+    {
+        public List<TaskCompletionSource<ClayTreeLoadResult>> Requests { get; } = [];
+        public TaskCompletionSource FirstRequest { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override Task<ClayTreeLoadResult> LoadFilteredAsync(string whereClause, DynamicParameters dp, int max, CancellationToken ct = default)
+        {
+            if (Requests.Count > 0)
+                return Task.FromResult(Result("new"));
+            var request = new TaskCompletionSource<ClayTreeLoadResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Requests.Add(request);
+            FirstRequest.TrySetResult();
+            return request.Task;
+        }
+    }
+}
