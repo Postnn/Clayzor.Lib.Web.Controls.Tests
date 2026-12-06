@@ -2181,21 +2181,23 @@ public sealed partial class EquipmentFormTests
 
     private sealed class EquipmentDayClock(DateTimeOffset now) : TimeProvider
     {
-        private DayTimer? _timer;
+        private readonly List<DayTimer> _timers = [];
         private DateTimeOffset _now = now;
 
         public override DateTimeOffset GetUtcNow() => _now;
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
-            _timer = new DayTimer(callback, state);
-            return _timer;
+            var timer = new DayTimer(callback, state);
+            _timers.Add(timer);
+            return timer;
         }
 
         internal void Tick(DateTimeOffset now)
         {
             _now = now;
-            _timer?.Tick();
+            foreach (var timer in _timers.ToArray())
+                timer.Tick();
         }
 
         private sealed class DayTimer(TimerCallback callback, object? state) : ITimer

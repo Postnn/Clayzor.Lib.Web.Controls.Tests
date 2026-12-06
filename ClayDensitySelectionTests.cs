@@ -72,6 +72,34 @@ public sealed class ClayDensitySelectionTests
         Assert.Equal(0, store.LoadCount);
     }
 
+    [Fact]
+    public void CompactGridButtonsUseSharedActionTokens()
+    {
+        var root = FindRoot();
+        var css = File.ReadAllText(Path.Combine(root, "src", "Clayzor.Lib.Web.Controls", "wwwroot", "css", "clay.css"));
+        var start = css.LastIndexOf(":root[data-density=\"compact\"] {", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var end = css.IndexOf("\n}", start, StringComparison.Ordinal);
+        Assert.True(end > start);
+        var compact = css[start..end];
+
+        Assert.Contains(".clay-grid :is(.clay-grid-toolbar, .grouping-tray, .filter-tray, .mud-table-head) .mud-icon-button", compact);
+        Assert.Contains("width: var(--clay-grid-action-size) !important;", compact);
+        Assert.Contains("min-width: var(--clay-grid-action-size) !important;", compact);
+        Assert.Contains("height: var(--clay-grid-action-size) !important;", compact);
+        Assert.Contains("padding: var(--clay-grid-action-padding) !important;", compact);
+        Assert.Contains(".clay-grid .clay-grid-paginator .mud-icon-button .mud-svg-icon", compact);
+        Assert.Contains("font-size: var(--clay-grid-action-icon-size);", compact);
+    }
+
+    private static string FindRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            if (File.Exists(Path.Combine(directory.FullName, "Clayzor.sln")))
+                return directory.FullName;
+        throw new DirectoryNotFoundException("Clayzor.sln");
+    }
+
     private sealed class PreferenceStore : IClayDensityPreferenceStore
     {
         public int LoadCount { get; private set; }

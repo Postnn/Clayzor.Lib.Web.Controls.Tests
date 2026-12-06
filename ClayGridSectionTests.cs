@@ -143,6 +143,7 @@ public sealed class ClayGridSectionTests
             .Add(component => component.ColumnDefs, ColumnDefs())
             .Add(component => component.Columns, Columns()));
 
+        Assert.Contains("clay-grid", cut.Find(".mud-data-grid").ParentElement!.ClassList);
         Assert.Contains("clay-grid--fill-height", cut.Markup);
         Assert.Contains("clay-grid--compact-layout", cut.Markup);
         Assert.DoesNotContain("<h5", cut.Markup);
