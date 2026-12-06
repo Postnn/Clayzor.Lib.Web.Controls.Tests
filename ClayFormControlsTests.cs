@@ -271,6 +271,31 @@ public sealed class ClayFormControlsTests
         Assert.NotNull(cut.Find(".clay-entity-form > .clay-entity-form-toolbar > #toolbar"));
     }
 
+    /// <summary>Первичная загрузка скрывает всю панель, а последующие операции её не скрывают повторно.</summary>
+    [Fact]
+    public async Task EntityForm_InitialLoading_HidesToolbarOnlyUntilFirstReady()
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var cut = ctx.Render<ClayEntityForm>(parameters => parameters
+            .Add(component => component.Loading, true)
+            .Add(component => component.Toolbar, "<div id='toolbar'>Команды</div>")
+            .Add(component => component.ChildContent, "<div id='body'>Поля</div>")
+            .Add(component => component.Footer, "<div id='footer'>Изменения</div>"));
+        Assert.Empty(cut.FindAll(".clay-entity-form-toolbar"));
+        Assert.Empty(cut.FindAll(".clay-entity-form-content > #body"));
+        Assert.Empty(cut.FindAll(".clay-entity-form-footer"));
+
+        cut.Render(parameters => parameters.Add(component => component.Loading, false));
+        Assert.NotNull(cut.Find(".clay-entity-form-toolbar"));
+        Assert.NotNull(cut.Find(".clay-entity-form-content > #body"));
+        Assert.NotNull(cut.Find(".clay-entity-form-footer"));
+
+        cut.Render(parameters => parameters.Add(component => component.Loading, true));
+        Assert.NotNull(cut.Find(".clay-entity-form-toolbar"));
+    }
+
     /// <summary>Checkbox изменяется с клавиатуры и не изменяется в ReadOnly.</summary>
     [Fact]
     public void Checkbox_SupportsKeyboardAndReadOnly()

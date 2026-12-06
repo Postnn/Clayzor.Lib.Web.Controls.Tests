@@ -1356,6 +1356,7 @@ public sealed class TelAsyncStateTests
             var station = new PhoneStationLookup { Id = stationId, XorcomName = stationId == 32 ? string.Empty : key };
             Set("_originalStation", station);
             Set("_selectedStation", station);
+            _page.Render();
         }
 
         internal async Task RestoreWriteJournalAsync(string phase, bool sqlConfirmed, params PhoneSyncOperation[] pending)
@@ -1374,11 +1375,15 @@ public sealed class TelAsyncStateTests
             await Invoke("AttachTelJournalAsync", Service.Actor, _tel.Id, _tel.CopyId, Get<int>("_operationVersion"));
         }
 
-        internal Task EditNotesAsync(string value, Action? prepare = null) => _page.InvokeAsync(async () =>
+        internal async Task EditNotesAsync(string value, Action? prepare = null)
         {
-            prepare?.Invoke();
-            await _page.Find("textarea").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = value });
-        });
+            _page.WaitForElement("textarea");
+            await _page.InvokeAsync(async () =>
+            {
+                prepare?.Invoke();
+                await _page.Find("textarea").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = value });
+            });
+        }
 
         internal void WaitForEditorStoreReplace() => _page.WaitForAssertion(() =>
             Assert.Single(_context.JSInterop.Invocations["clayDraftStore.replaceEditorScope"]));

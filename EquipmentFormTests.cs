@@ -193,6 +193,24 @@ public sealed partial class EquipmentFormTests
         Assert.False(ValidateBusinessRules(page.Instance));
     }
 
+    /// <summary>Первичная загрузка скрывает всю панель до модели и показывает её после готовности.</summary>
+    [Fact]
+    public async Task InitialLoad_HidesEntireToolbarUntilModelReady()
+    {
+        var fixture = CreateFixture();
+        fixture.Service.DeferredInitialLoad = true;
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentForm>();
+        fixture.Service.WaitForGetRequest();
+
+        Assert.Empty(page.FindAll(".clay-entity-form-toolbar"));
+        Assert.DoesNotContain("SN:", page.Markup);
+
+        fixture.Service.InitialLoadCompletion.SetResult();
+        WaitForSn(page, "CLAY_TEST_7");
+        Assert.NotNull(page.Find(".clay-entity-form-toolbar"));
+    }
+
     /// <summary>Завершение отложенной загрузки после Dispose не меняет состояние формы.</summary>
     [Fact]
     public async Task DisposeDuringLoad_LateResultIsIgnored()
@@ -457,9 +475,9 @@ public sealed partial class EquipmentFormTests
         errorPanel.WaitForAssertion(() => Assert.Contains(exception.Message, errorPanel.Markup));
         Assert.DoesNotContain(exception.Message, page.Markup);
         Assert.DoesNotContain("Оборудование с указанным идентификатором не найдено", page.Markup);
-        page.WaitForAssertion(() => Assert.Contains(page.FindAll("button"),
+        page.WaitForAssertion(() => Assert.Contains(page.FindAll(".clay-entity-form-content button"),
             item => item.TextContent.Trim() == "Обновить" && !item.HasAttribute("disabled")));
-        var retry = page.FindAll("button").Single(item => item.TextContent.Trim() == "Обновить");
+        var retry = page.FindAll(".clay-entity-form-content button").Single(item => item.TextContent.Trim() == "Обновить");
         errorPanel.Find(".clay-error-details").Click();
         Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", errorPanel.Markup);
         Assert.Contains("Server=test;Database=Inventory", errorPanel.Markup);
