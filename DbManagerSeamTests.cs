@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Reflection;
 using System.Security.Principal;
 using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
 using Microsoft.Data.SqlClient;
 using Microsoft.Win32.SafeHandles;
 
@@ -117,6 +118,35 @@ public class DbManagerSeamTests
     private static DbManager CreateDb(
         CountingHandler handler, Func<DbConnection> factory)
         => new("Server=test", handler, factory);
+
+    [Fact]
+    public void DistributedQueries_UseConfiguredServersAndEscapeNames()
+    {
+        using var db = new DbManager("Server=localhost", resourceDataSource: "[OTR-AGENT]", documentDataSource: "DOC]01");
+
+        var contract = db.FormatDistributedQuery(SQLQueries.SELECT_ДоговорМобильнойСвязиПоИдентификатору);
+        var accounting = db.FormatDistributedQuery(SQLQueries.UPDATE_ID_ОборудованиеБухУчета);
+
+        Assert.Contains("[OTR-AGENT].[Справочники].dbo.vwЛица", contract);
+        Assert.DoesNotContain("{0}", contract);
+        Assert.Contains("[DOC]]01].[Документы].dbo.vwДокументы", accounting);
+        Assert.DoesNotContain("{1}", accounting);
+        using var independent = db.CreateIndependent();
+        Assert.Equal(contract, independent.FormatDistributedQuery(SQLQueries.SELECT_ДоговорМобильнойСвязиПоИдентификатору));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void DistributedQueries_WithoutRemoteServersKeepLocalNames(string? dataSource)
+    {
+        using var db = new DbManager("Server=localhost", resourceDataSource: dataSource, documentDataSource: dataSource);
+
+        var sql = db.FormatDistributedQuery("SELECT * FROM {0}.[Справочники].dbo.vwЛица; SELECT * FROM {1}.[Документы].dbo.vwДокументы;");
+
+        Assert.Equal("SELECT * FROM [Справочники].dbo.vwЛица; SELECT * FROM [Документы].dbo.vwДокументы;", sql);
+    }
 
     // ═══ Zero affected rows ═══
 
