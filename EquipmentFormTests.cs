@@ -2882,6 +2882,7 @@ public sealed partial class EquipmentFormTests
 
         public List<EquipmentAccount> StoredAccounts { get; } = [];
         public string AccountPassword { get; set; } = "secret";
+        public Exception? AccountPasswordFailure { get; set; }
         public int AccountPasswordCalls { get; private set; }
 
         public override Task<IReadOnlyList<EquipmentAccount>> GetAccountsAsync(int equipmentId) =>
@@ -2890,7 +2891,7 @@ public sealed partial class EquipmentFormTests
         public override Task<string> GetAccountPasswordAsync(int equipmentId, string login)
         {
             AccountPasswordCalls++;
-            return Task.FromResult(AccountPassword);
+            return AccountPasswordFailure is { } failure ? Task.FromException<string>(failure) : Task.FromResult(AccountPassword);
         }
 
         public string? SimDetailUrl { get; set; }
