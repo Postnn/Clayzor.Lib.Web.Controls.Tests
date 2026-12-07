@@ -72,8 +72,11 @@ public sealed partial class EquipmentFormTests
     }
 
     /// <summary>Отмена сразу после успешной загрузки SIM не создаёт ложный пользовательский черновик.</summary>
-    [Fact]
-    public async Task SimCancelWithoutEdits_ClosesWithoutUnsavedPrompt()
+    [Theory]
+    [InlineData("Отмена", false)]
+    [InlineData("OK", false)]
+    [InlineData("OK", true)]
+    public async Task SimWithoutEdits_ClosesWithoutWriting(string action, bool changedPin)
     {
         var fixture = CreateFixture(sim: true);
         await using var context = fixture.Context;
@@ -107,10 +110,13 @@ public sealed partial class EquipmentFormTests
             .GetValue(editor.Instance);
         Assert.Equal(openingState, editor.Instance.EditorContext!.CaptureDraftState());
 
-        await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());
+        if (changedPin)
+            await editor.InvokeAsync(() => editor.Find("input[value='1234']").InputAsync("4567"));
+        await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == action).ClickAsync());
+        Assert.Equal(changedPin ? 1 : 0, fixture.Service.SimWriteCalls);
 
         Assert.Empty(dialogs.FindComponents<ClayEditorCancelDialog>());
-        Assert.True((await reference.Result.WaitAsync(TimeSpan.FromSeconds(3))).Canceled);
+        Assert.Equal(!changedPin, (await reference.Result.WaitAsync(TimeSpan.FromSeconds(3))).Canceled);
         await opening.WaitAsync(TimeSpan.FromSeconds(3));
     }
 

@@ -222,7 +222,7 @@ public sealed class Eq10EditorReadinessTests
     [Fact]
     public async Task SimFillFault_AfterManualSelectionIsIgnored()
     {
-        var service = new DeferredEquipmentService { EmployeePerson = NewRead<int?>() };
+        var service = new DeferredEquipmentService { EmployeePerson = NewRead<int?>(), AssignedEmployeeId = 12 };
         await using var context = CreateContext(service);
         var provider = context.Render<MudDialogProvider>();
         var ready = NewRead();
@@ -240,6 +240,7 @@ public sealed class Eq10EditorReadinessTests
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(2));
         var fillClick = dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Заполнить").ClickAsync();
         await service.FillStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(12, service.RequestedEmployeeId);
 
         var personSelect = dialog.FindComponent<ClaySelect<PersonLookup, int?>>();
         await dialog.InvokeAsync(() =>
@@ -312,6 +313,8 @@ public sealed class Eq10EditorReadinessTests
         internal TaskCompletionSource<(bool IsEligible, string Message)>? Advisory { get; init; }
         internal TaskCompletionSource AdvisoryStarted { get; } = NewRead();
         internal TaskCompletionSource<int?>? EmployeePerson { get; init; }
+        internal int? AssignedEmployeeId { get; init; }
+        internal int? RequestedEmployeeId { get; private set; }
         internal TaskCompletionSource FillStarted { get; } = NewRead();
 
         public override async Task<EquipmentAccount> GetAccountEditSnapshotAsync(int equipmentId, string login)
@@ -345,8 +348,13 @@ public sealed class Eq10EditorReadinessTests
             return Advisory?.Task ?? Task.FromResult<(bool IsEligible, string Message)>((true, string.Empty));
         }
 
+        public override Task<Equipment?> GetAsync(int id) => AssignedEmployeeId is int employeeId
+            ? Task.FromResult<Equipment?>(new() { Id = id, EmployeeId = employeeId })
+            : base.GetAsync(id);
+
         public override Task<int?> GetEmployeePersonIdAsync(int employeeId)
         {
+            RequestedEmployeeId = employeeId;
             FillStarted.TrySetResult();
             return EmployeePerson?.Task ?? Task.FromResult<int?>(null);
         }

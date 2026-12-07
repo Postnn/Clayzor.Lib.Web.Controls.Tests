@@ -115,6 +115,31 @@ public sealed class EquipmentSimDialogTests
         Assert.Equal(9, dialog.Instance.PersonalDataPersonId);
     }
 
+    /// <summary>Автозаполнение различает отсутствие оборудования, ответственного и лица сотрудника.</summary>
+    [Theory]
+    [InlineData(false, null, "Не удалось получить доступ к оборудованию")]
+    [InlineData(true, null, "никому не выдано")]
+    [InlineData(true, 4, "для него не указано лицо")]
+    public async Task FillPersonalDataShowsReasonAndKeepsSelection(bool hasEquipment, int? employeeId, string message)
+    {
+        var entries = new Queue<ScriptEntry>([
+            Script.Scalar(1), EquipmentSimConcurrencyTests.SnapshotRow(EquipmentSimConcurrencyTests.Source(9)),
+            Script.Scalar(1),
+            hasEquipment ? Script.Rows(Script.Row(("КодОборудования", 7), ("КодСотрудника", employeeId))) : Script.Rows(),
+        ]);
+        if (employeeId is not null) entries.Enqueue(new ScriptEntry());
+        var connection = new ScriptedConnection(entries);
+        await using var context = CreateContext(connection);
+        var provider = context.Render<MudDialogProvider>();
+        await ShowExistingAsync(context, 9);
+        var dialog = provider.FindComponent<EquipmentSimDialog>();
+        dialog.WaitForAssertion(() => Assert.Contains("1234", dialog.Markup));
+        await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Заполнить").ClickAsync();
+
+        Assert.Contains(message, dialog.Markup);
+        Assert.Equal(9, dialog.Instance.PersonalDataPersonId);
+    }
+
     /// <summary>Ошибка advisory отличается от отрицательного результата и сохраняет лицо.</summary>
     [Fact]
     public async Task AdvisoryReadFailure_IsDistinctAndPreservesSelection()
