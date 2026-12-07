@@ -2,6 +2,7 @@ using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Services;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
 using Microsoft.AspNetCore.Components;
@@ -30,6 +31,13 @@ public sealed class EquipmentUpsTestDialogTests
         Assert.Contains("srv-b", dialog.Markup);
         Assert.True(dialog.FindAll("tbody tr").Single(row => row.TextContent.Contains("legacy"))
             .QuerySelector(".clay-checkbox")!.HasAttribute("aria-disabled"));
+        var warningPending = dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
+        provider.WaitForAssertion(() => Assert.Contains("Отсутствуют следующие: srv-b.", provider.FindComponent<ConfirmDialog>().Markup));
+        Assert.False(reference.Result.IsCompleted);
+        await provider.FindComponent<ConfirmDialog>().FindAll("button").Single(button => button.TextContent.Trim() == "Ознакомился").ClickAsync();
+        await warningPending.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.False(reference.Result.IsCompleted);
+        Assert.Contains("не настроено", dialog.FindAll("tbody tr").Single(row => row.TextContent.Contains("srv-b")).TextContent);
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         var result = await reference.Result.WaitAsync(TimeSpan.FromSeconds(2));
 
