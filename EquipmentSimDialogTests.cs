@@ -155,7 +155,7 @@ public sealed class EquipmentSimDialogTests
             RawRestore = async () =>
             {
                 var editor = await ready.Task;
-                await editor.FindAll("input[type=password]")[0].InputAsync("4321");
+                await editor.FindAll("[data-draft-exclude] input, input[data-draft-exclude]")[0].InputAsync("4321");
             },
         };
         var reference = await context.Services.GetRequiredService<IDialogService>().ShowAsync<EquipmentSimDialog>(

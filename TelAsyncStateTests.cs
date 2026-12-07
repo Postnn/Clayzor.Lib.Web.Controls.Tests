@@ -1204,6 +1204,21 @@ public sealed class TelAsyncStateTests
         });
     }
 
+    /// <summary>Отключение черновика не блокирует запись номера и не обращается к JS-хранилищу.</summary>
+    [Fact]
+    public async Task DisabledDrafts_StillSaveTelephone()
+    {
+        await using var fixture = new TelFixture(draftsEnabled: false);
+        fixture.PrepareSameStation(33, "pbx");
+        fixture.Service.SavedFullNumber = "2001";
+
+        await fixture.Invoke("SaveAsync", true);
+
+        Assert.Single(fixture.Service.SaveRequests);
+        Assert.DoesNotContain(fixture.Context.JSInterop.Invocations,
+            invocation => invocation.Identifier.StartsWith("clayDraftStore.", StringComparison.Ordinal));
+    }
+
     private sealed class TelFixture : IAsyncDisposable
     {
         private readonly BunitContext _context;
@@ -1211,7 +1226,7 @@ public sealed class TelAsyncStateTests
         private readonly IRenderedComponent<Tel> _page;
         private readonly Tel _tel;
 
-        internal TelFixture(Queue<ScriptEntry>? databaseScript = null, Queue<ScriptEntry>? lookupScript = null, TimeProvider? clock = null)
+        internal TelFixture(Queue<ScriptEntry>? databaseScript = null, Queue<ScriptEntry>? lookupScript = null, TimeProvider? clock = null, bool draftsEnabled = true)
         {
             var db = new DbManager("Server=test", new FakeSqlErrorHandler(),
                 () => new ScriptedConnection(lookupScript ?? new Queue<ScriptEntry>()));
@@ -1227,7 +1242,8 @@ public sealed class TelAsyncStateTests
             services.AddSingleton(clock ?? TimeProvider.System);
             services.AddSingleton<AuthenticationStateProvider, TelAuthentication>();
             services.AddSingleton<PhoneFormService>(Service);
-            services.AddScoped(_ => new ClayDraftService(_context.JSInterop.JSRuntime));
+            services.AddScoped(_ => new ClayDraftService(_context.JSInterop.JSRuntime,
+                new Clayzor.Lib.Web.Settings.ClayDraftSettings { Enabled = draftsEnabled }));
             ConfigureTelJournal(_context);
             services.AddSingleton(databaseScript is null ? db : new DbManager("Server=test", new FakeSqlErrorHandler(),
                 () => new ScriptedConnection(databaseScript)));

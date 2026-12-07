@@ -47,7 +47,11 @@ public sealed partial class EquipmentFormTests
         dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindComponents<EquipmentSimDialog>()));
         var editor = dialogs.FindComponent<EquipmentSimDialog>();
         editor.WaitForAssertion(() => Assert.Equal("1234", editor.Instance.Secrets.Pin));
-        await editor.InvokeAsync(() => editor.Find("input[type='password']").InputAsync("4567"));
+        var pin = editor.Find("input[value='1234']");
+        Assert.Equal("text", pin.GetAttribute("type"));
+        Assert.NotNull(pin.Closest("[data-draft-exclude]"));
+        Assert.Null(pin.Closest("[data-draft-key]"));
+        await editor.InvokeAsync(() => pin.InputAsync("4567"));
         var cancel = editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());
         dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindComponents<ClayEditorCancelDialog>()));
         await dialogs.InvokeAsync(() => dialogs.FindComponent<ClayEditorCancelDialog>().FindAll("button")
