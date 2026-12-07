@@ -16,16 +16,16 @@ public sealed class EquipmentSoftwarePersistenceTests
     {
         var item = new EquipmentSoftwareInstallation();
 
-        Assert.Equal("Укажите дату установки.", item.Validate());
+        Assert.Equal("Необходимо указать дату установки ПО!", item.Validate());
         item.InstalledAt = new DateTime(2026, 11, 18);
-        Assert.Equal("Выберите программное обеспечение.", item.Validate());
+        Assert.Equal("Необходимо указать какое ПО установлено!", item.Validate());
         item.SoftwareId = 14;
-        Assert.Equal("Укажите установленную версию.", item.Validate());
+        Assert.Equal("Необходимо указать какое ПО установлено!", item.Validate());
         item.Installed = "Version";
-        Assert.Equal("Укажите дистрибутив.", item.Validate());
+        Assert.Equal("Необходимо указать где находится дистрибутив!", item.Validate());
         item.Distribution = "Dist";
         item.UninstalledAt = item.InstalledAt.Value.AddDays(-1);
-        Assert.Equal("Дата установки не может быть позже деинсталляции.", item.Validate());
+        Assert.Equal("Дата установки ПО не может быть больше даты его деинсталляции!", item.Validate());
     }
 
     /// <summary>INSERT применяет эксклюзивную дату деинсталляции.</summary>
