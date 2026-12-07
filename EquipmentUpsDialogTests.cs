@@ -2,6 +2,7 @@ using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.DBSelect.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
@@ -17,6 +18,30 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки добавления сервера и немедленного создания UPS-теста.</summary>
 public sealed class EquipmentUpsDialogTests
 {
+    /// <summary>Пустой сервер даёт исходное предупреждение, отказ удаления оставляет строку.</summary>
+    [Fact]
+    public async Task ServerLink_RequiresSelectionAndAsksBeforeRemoval()
+    {
+        await using var context = CreateContext(new ScriptedConnection(new Queue<ScriptEntry>()));
+        var provider = context.Render<MudDialogProvider>();
+        await context.Services.GetRequiredService<IDialogService>().ShowAsync<EquipmentUpsDialog>(
+            "UPS", new DialogParameters<EquipmentUpsDialog>
+            {
+                { dialog => dialog.UpsEquipmentId, 10 },
+                { dialog => dialog.Servers, new List<UpsServerLink> { new() { ServerEquipmentId = 9, ServerName = "srv-a", EquipmentTypeId = 1 } } },
+            });
+        var editor = provider.FindComponent<EquipmentUpsDialog>();
+        await editor.FindAll("button").Single(button => button.TextContent.Trim() == "Добавить").ClickAsync();
+        Assert.Contains("Не указано оборудование", editor.Markup);
+
+        var pending = editor.Find("button[aria-label='Удалить сервер']").ClickAsync();
+        provider.WaitForAssertion(() => Assert.Contains("Вы уверены, что хотите удалить сервер подключения UPS 'srv-a'?", provider.FindComponent<ConfirmDialog>().Markup));
+        await provider.FindComponent<ConfirmDialog>().FindAll("button").Single(button => button.TextContent.Trim() == "Нет").ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.Single(editor.Instance.Servers);
+    }
+
     /// <summary>Новый компьютер сохраняет сетевое имя и доступен в тесте до сохранения связи.</summary>
     [Fact]
     public async Task NewServer_IsImmediatelySelectableInTestWithNetworkName()
