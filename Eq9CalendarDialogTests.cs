@@ -48,7 +48,7 @@ public sealed class Eq9CalendarDialogTests
         var dialog = provider.FindComponent<EquipmentSimServiceDialog>();
 
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
-        Assert.Contains("Фактические даты не могут быть в будущем.", dialog.Markup);
+        Assert.Contains("Дата подключения или отключения услуги не может быть в будущем!", dialog.Markup);
         Assert.Null(saved);
 
         dialog.Instance.Value.DateFrom = businessToday.AddHours(12);
