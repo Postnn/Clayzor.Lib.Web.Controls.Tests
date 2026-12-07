@@ -1,3 +1,4 @@
+using Clayzor.Lib.Web.Settings;
 using Clayzor.Lib.Entities.Inventory;
 using Kesco.App.Web.Inventory.Services;
 using Microsoft.Extensions.Configuration;
@@ -7,6 +8,32 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки URL и прикладной композиции меню Inventory.</summary>
 public sealed class InventoryMenuTests
 {
+    /// <summary>Inventory получает адреса из web.config и сохраняет путь вложенного приложения.</summary>
+    [Fact]
+    public void InventoryUrisLoadFromWebConfig()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Clayzor.sln")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var inventory = Path.Combine(root.FullName, "src", "Kesco.App.Web.Inventory");
+        var json = new ConfigurationBuilder().AddJsonFile(Path.Combine(inventory, "appsettings.json")).Build();
+        Assert.DoesNotContain(json.GetChildren(), entry => entry.Key.StartsWith("URI_", StringComparison.OrdinalIgnoreCase));
+        Assert.False(json.GetSection("ClayTree:Dynamic").Exists());
+
+        var configuration = new ConfigurationBuilder()
+            .AddWebConfigUriSettings(Path.Combine(inventory, "web.config"))
+            .Build();
+        Assert.Equal("/Equipment/SIM_FMTN", configuration["URI_sim_fmtn"]);
+        Assert.Equal("/Telefon/BeelineParams", configuration["URI_inventory_beeline_params"]);
+        Assert.Equal("/Maintenance", configuration["URI_maintenance"]);
+        Assert.Equal("/Duty/duty_form", configuration["URI_duty_form"]);
+        Assert.Null(configuration["ClayDraft:Enabled"]);
+        var link = InventoryMenuUrlBuilder.BuildQueryLink(
+            Query(7, "@URI_equipment_finder"), configuration, "https://inventory/inventory/?id=1001");
+        Assert.Equal("https://inventory/inventory/Default/Finder?idQuery=7", link.Href);
+    }
+
     [Fact]
     public void EmptyListForm_UsesInternalIdUrl()
     {

@@ -10,13 +10,14 @@ public sealed class ClayDensitySelectionTests
     [InlineData("", ClayDensityPreference.Comfortable)]
     [InlineData("unknown", ClayDensityPreference.Comfortable)]
     [InlineData("compact", ClayDensityPreference.Compact)]
+    [InlineData("extra-compact", ClayDensityPreference.ExtraCompact)]
     public void PreferenceFallback(string? stored, ClayDensityPreference expected) =>
         Assert.Equal(expected, ClayDensityCatalog.Parse(stored));
 
     [Fact]
     public void TwoModesRoundTrip()
     {
-        Assert.Equal(2, ClayDensityCatalog.Available.Count);
+        Assert.Equal(3, ClayDensityCatalog.Available.Count);
         foreach (var preference in ClayDensityCatalog.Available)
             Assert.Equal(preference, ClayDensityCatalog.Parse(preference.Serialize()));
     }
@@ -77,7 +78,7 @@ public sealed class ClayDensitySelectionTests
     {
         var root = FindRoot();
         var css = File.ReadAllText(Path.Combine(root, "src", "Clayzor.Lib.Web.Controls", "wwwroot", "css", "clay.css"));
-        var start = css.LastIndexOf(":root[data-density=\"compact\"] {", StringComparison.Ordinal);
+        var start = css.LastIndexOf(":root:is([data-density=\"compact\"], [data-density=\"extra-compact\"]) {", StringComparison.Ordinal);
         Assert.True(start >= 0);
         var end = css.IndexOf("\n}", start, StringComparison.Ordinal);
         Assert.True(end > start);
