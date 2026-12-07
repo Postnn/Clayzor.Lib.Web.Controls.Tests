@@ -48,6 +48,30 @@ public sealed partial class DutyTests
         if (accepted) Assert.Equal(DutyDate, date);
     }
 
+    /// <summary>Пустая дата при сохранении показывает сообщение legacy и не отправляет запись.</summary>
+    [Fact]
+    public async Task MissingDutyDateShowsValidationInsteadOfSilentlyReturning()
+    {
+        using var connection = new Probe();
+        await using var context = EditorContext(connection,
+            new ClayDraftRestore("missing-duty-date", false, 0, null, null), rawReady: true);
+        var editor = context.Render<DutyEditor>();
+        AngleSharp.Dom.IElement SaveButton() =>
+            editor.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить");
+        editor.WaitForAssertion(() => Assert.False(SaveButton().HasAttribute("disabled")));
+        var picker = editor.FindComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayDatePicker>();
+        await editor.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(null));
+        await SaveButton().ClickAsync(new MouseEventArgs());
+
+        var alert = Assert.Single(editor.FindComponents<MudBlazor.MudAlert>()
+            .Where(item => item.Markup.Contains("не указана дата дежурства", StringComparison.Ordinal)));
+        Assert.Equal(MudBlazor.Severity.Error, alert.Instance.Severity);
+        Assert.Equal(0, connection.ScheduleWrites);
+
+        await editor.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(Today));
+        Assert.DoesNotContain("не указана дата дежурства", editor.Markup);
+    }
+
     /// <summary>Старый незакрытый снимок без факта не назначает вариант «никто».</summary>
     [Fact]
     public void MissingActualRequiresExplicitConfirmation()
@@ -72,6 +96,7 @@ public sealed partial class DutyTests
         Assert.Null(changed.Validate(true, true));
         Assert.Null((changed with { WantsTimeOff = false }).Validate(true, false));
         Assert.Contains("указать сотрудника", (draft with { ActualId = null }).Validate(true, false));
+        Assert.Contains("указать дату отгула", (draft with { TimeOff = DateOnly.MinValue }).Validate(true, false));
     }
 
     /// <summary>Перенос отгула удаляет интервал A и добавляет интервал B в одной транзакции.</summary>
