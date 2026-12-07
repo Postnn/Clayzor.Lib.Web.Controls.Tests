@@ -153,7 +153,7 @@ public sealed partial class EquipmentFormTests
         await InvokeSave(page, false);
 
         Assert.Contains(context.Services.GetRequiredService<ISnackbar>().ShownSnackbars,
-            item => item.Message == "Основные данные и телефонные связи сохранены. Синхронизация с АТС выполнена.");
+            item => item.Message == "Основные данные и телефонные связи сохранены. Синхронизация выполнена: оборудование №9.");
         Assert.Equal(1, fixture.Service.UpdateWithPhonesCalls);
         Assert.Equal(1, fixture.Service.SyncCalls);
     }

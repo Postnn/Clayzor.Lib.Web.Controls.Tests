@@ -349,6 +349,9 @@ public sealed partial class EquipmentFormTests
         await InvokeHandler(page, "OnPhoneToAddChangedAsync", 11);
         await InvokeSave(page, false);
 
+        var warning = Assert.IsType<string>(GetPrivate(page.Instance, "_warningMessage"));
+        Assert.Contains("Синхронизация выполнена: оборудование №8.", warning);
+        Assert.Contains("оборудование №9 — sync failed", warning);
         var pending = GetPrivate(page.Instance, "_pendingPhoneSync")!;
         var operations = (IReadOnlyList<PhoneSyncOperation>)pending.GetType()
             .GetProperty("Operations")!.GetValue(pending)!;
