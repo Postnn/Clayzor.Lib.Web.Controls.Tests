@@ -877,7 +877,7 @@ public sealed partial class EquipmentFormTests
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
         Assert.Empty(fixture.Service.LocationSaves);
-        Assert.Contains("укажите ответственного сотрудника", dialog.Markup);
+        Assert.Contains("Не указан новый ответственный за оборудование.", dialog.Markup);
 
         dialog.Instance.EmployeeId = 4;
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
