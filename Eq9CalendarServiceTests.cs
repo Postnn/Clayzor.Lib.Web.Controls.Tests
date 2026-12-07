@@ -18,7 +18,7 @@ public sealed class Eq9CalendarServiceTests
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveSimServiceAsync(
             SimService(businessToday.AddDays(1)), businessToday));
 
-        Assert.Equal("Фактические даты не могут быть в будущем.", error.Message);
+        Assert.Equal("Дата подключения или отключения услуги не может быть в будущем!", error.Message);
         AssertNoDml(connection);
     }
 
