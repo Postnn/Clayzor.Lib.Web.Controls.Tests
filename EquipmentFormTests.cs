@@ -2481,7 +2481,8 @@ public sealed partial class EquipmentFormTests
         ClayDraftRestoreReadiness? draftReadiness = null,
         ClayDraftEditorScopeState? mainScope = null,
         bool acceptMainReplacement = true,
-        ClayDraftEditorCloseState? closeState = null)
+        ClayDraftEditorCloseState? closeState = null,
+        bool accountingDocumentMissing = false)
     {
         DapperColumnMapper.Initialize();
         var context = new BunitContext();
@@ -2560,7 +2561,14 @@ public sealed partial class EquipmentFormTests
         context.Services.AddKeyedSingleton<AccountingDocumentSelectDataSource>("accountingReceipt",
             new AccountingDocumentSelectDataSource(CreateDb(), false));
         context.Services.AddKeyedSingleton<AccountingDocumentSelectDataSource>("accountingWriteOff",
-            new AccountingDocumentSelectDataSource(CreateDb(), true));
+            new AccountingDocumentSelectDataSource(accountingDocumentMissing
+                ? CreateDb(Enumerable.Range(0, 3).Select(_ => new ScriptEntry { ReaderFactory = () =>
+                    {
+                        var table = new System.Data.DataTable();
+                        table.Columns.Add("КодДокумента", typeof(int));
+                        return table.CreateDataReader();
+                    } }).ToArray())
+                : CreateDb(), true));
         context.Services.AddKeyedSingleton<UpsEquipmentSelectDataSource>("ups", new UpsEquipmentSelectDataSource(CreateDb(), true));
         context.Services.AddKeyedSingleton<UpsEquipmentSelectDataSource>("server", new UpsEquipmentSelectDataSource(CreateDb(), false));
         return new Fixture(context, service, navigation, js);

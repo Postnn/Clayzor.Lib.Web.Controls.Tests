@@ -29,7 +29,7 @@ public sealed class EquipmentAccountingPersistenceTests
         Assert.Equal(string.Empty, accounting.InventoryNumber);
         Assert.Null(accounting.Validate());
         accounting.IsMaterial = false;
-        Assert.Equal("Укажите инвентарный номер основного средства.", accounting.Validate());
+        Assert.Equal("Необходимо указать инвентарный номер!", accounting.Validate());
         accounting.InventoryNumber = "INV001";
         accounting.DateTo = accounting.DateFrom.Value.AddDays(-1);
         Assert.Equal("Дата поступления не может быть позже списания.", accounting.Validate());
