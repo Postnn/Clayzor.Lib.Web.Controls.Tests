@@ -26,6 +26,30 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Сквозные проверки формы порта локальной сети.</summary>
 public sealed partial class NetFormTests
 {
+    /// <summary>Одновременные ошибки заказчика и розетки видны в исходной сводке без записи.</summary>
+    [Fact]
+    public async Task Save_InvalidInputShowsAllLegacyMessagesWithoutWrite()
+    {
+        using var fixture = new NetFixture();
+        var page = fixture.Context.Render<NetPage>();
+        WaitForLoad(page);
+        var model = Model(page.Instance);
+        model.PersonCustomerId = 0;
+        model.SocketId = 18;
+        model.EmployeeId = null;
+        model.Connected = "0";
+        Render(page);
+
+        await Invoke(page, "SaveAsync", false);
+
+        var summary = page.Find("[data-testid='net-validation-summary']");
+        Assert.Contains("Неверно заполнены поля", summary.TextContent);
+        Assert.Equal(["Не выбран заказчик.", "Вы указали розетку. В этом случае необходимо указать сотрудника или что подключено."],
+            summary.QuerySelectorAll("li").Select(line => line.TextContent));
+        Assert.Contains("Запись не может быть сохранена.", summary.TextContent);
+        Assert.DoesNotContain(fixture.Connection.CommandLog, sql => sql.Contains("UPDATE vwЛокальнаяСеть"));
+    }
+
     /// <summary>R02/R12/R14: ссылки независимы, не меняют текст и открывают нужное оборудование через clayOpen.</summary>
     [Fact]
     public async Task Load_LinksStayIndependentAndOpenEquipmentWithoutNavigation()
@@ -263,6 +287,27 @@ public sealed partial class NetFormTests
         Assert.Empty(page.FindAll(".mud-picker"));
     }
 
+    /// <summary>Исходное уведомление о просрочке не превращается в запрет обычного сохранения.</summary>
+    [Fact]
+    public async Task ExpiredReturnDateDoesNotBlockNormalSave()
+    {
+        using var fixture = new NetFixture();
+        fixture.Enqueue(Script.Rows(Script.Row(("КодСотрудника", 4), ("КодЛицаЗаказчика", 1))));
+        fixture.AddSaveDbCommand(Script.Scalar(0));
+        fixture.AddLoad();
+        var page = fixture.Context.Render<NetPage>();
+        WaitForLoad(page);
+        Model(page.Instance).ReturnDate = DateTime.Today.AddDays(-1);
+        await Invoke(page, "OnReturnDateEnabledChanged", true);
+        Render(page);
+        Assert.Contains("просрочено", page.Markup);
+
+        await Invoke(page, "SaveAsync", false);
+
+        Assert.Single(fixture.Connection.CommandLog.Where(sql => sql.Contains("UPDATE vwЛокальнаяСеть")));
+        Assert.Empty(page.FindAll("[data-testid='net-validation-summary']"));
+    }
+
     /// <summary>Неизвестный или утративший идентичность пользователь не выполняет запись.</summary>
     [Fact]
     public async Task SaveWithoutCurrentIdentity_FailsClosed()
@@ -395,6 +440,30 @@ public sealed partial class NetFormTests
         Assert.Empty(fixture.Connection.TimeoutLog);
     }
 
+    /// <summary>Сбой имитированной команды PoE сообщает о неизвестном исходе отдельно от состояния ввода.</summary>
+    [Fact]
+    public async Task PoeTimeoutShowsLegacyErrorWithoutClaimingKnownResult()
+    {
+        using var fixture = new NetFixture(poe: 1);
+        fixture.Enqueue(Script.Rows(Script.Row(("КодСотрудника", 4), ("КодЛицаЗаказчика", 1))));
+        fixture.AddPoeRead();
+        fixture.Enqueue(Script.Error(new TimeoutException()));
+        var provider = fixture.Context.Render<MudDialogProvider>();
+        var page = fixture.Context.Render<NetPage>();
+        WaitForLoad(page);
+        var pending = Invoke(page, "RestartPoeAsync");
+        var confirm = provider.WaitForComponent<ConfirmDialog>();
+        Assert.Equal("Внимание!", confirm.Instance.Title);
+        Assert.Equal("Перезапустить PoE?", confirm.Instance.Message);
+        await confirm.FindAll("button").Single(button => button.TextContent.Trim() == "Да").ClickAsync();
+        await pending;
+
+        var failure = page.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Исход команды не подтверждён"));
+        Assert.Equal(Severity.Error, failure.Instance.Severity);
+        Assert.Contains("Ошибка при перезапуске PoE", failure.Markup);
+        Assert.Single(fixture.Connection.CommandLog.Where(sql => sql.Contains("sp_ResetPoEport")));
+    }
+
     /// <summary>Поздний ручной выбор заказчика имеет приоритет над старым ответом организации сотрудника.</summary>
     [Fact]
     public async Task LateEmployeeOrganization_DoesNotOverwriteManualCustomer()
@@ -481,12 +550,15 @@ public sealed partial class NetFormTests
     }
 
     /// <summary>Ошибка JS refresh после SQL не оставляет dirty-state и не вызывает повторный UPDATE.</summary>
-    [Fact]
-    public async Task RefreshDisconnectedAfterSuccessfulSave_CompletesSavedState()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshFailureAfterSuccessfulSave_CompletesSavedState(bool disconnected)
     {
         using var fixture = new NetFixture();
-        fixture.Context.JSInterop.SetupVoid("clayModelEquipmentForm.refreshOpener")
-            .SetException(new Microsoft.JSInterop.JSDisconnectedException("disconnected"));
+        var refresh = fixture.Context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener");
+        if (disconnected) refresh.SetException(new JSDisconnectedException("disconnected"));
+        else refresh.SetResult(false);
         fixture.Enqueue(Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Тестов А."),
             ("Employee", "Test"), ("КодЛицаЗаказчика", 1))));
         fixture.AddSaveDbCommand(Script.Scalar(0));
