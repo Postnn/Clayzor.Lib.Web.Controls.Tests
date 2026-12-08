@@ -57,10 +57,10 @@ public sealed class DraftFieldResolutionProposalTests
         Assert.Contains("old title", dialogs.Markup);
         Assert.Contains("local title", dialogs.Markup);
         Assert.DoesNotContain("old note", dialogs.Markup);
-        Assert.True(dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить выбор").HasAttribute("disabled"));
+        Assert.True(dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Применить выбор").HasAttribute("disabled"));
 
         await dialogs.FindAll("input[type=radio]")[1].ClickAsync(new MouseEventArgs());
-        var apply = dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить выбор");
+        var apply = dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Применить выбор");
         Assert.False(apply.HasAttribute("disabled"));
         await apply.ClickAsync(new MouseEventArgs());
         await opening.WaitAsync(TimeSpan.FromSeconds(5));
