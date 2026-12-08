@@ -7,6 +7,18 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 
 public sealed class PhoneCodeEntityTests
 {
+    /// <summary>Отсутствующие значения перечисляются в исходном порядке сводки.</summary>
+    [Fact]
+    public void MissingValuesUseLegacyTextWithoutRejectingZeroType()
+    {
+        var empty = new PhoneCodeEntityRecord { Code = "0", TypeId = -1 };
+        Assert.Equal(
+            ["Не заполнено поле «Территория»", "Не заполнено поле «Телефонный код»",
+                "Не заполнено поле «Длина кода области»", "Не заполнено поле «Тип телефонной связи»"],
+            TerritorialEntityRules.Validate(empty));
+        Assert.Empty(TerritorialEntityRules.Validate(empty with { Code = "001", TerritoryId = 1, Length = 1, TypeId = 0 }));
+    }
+
     [Theory]
     [InlineData("00+12%&", 1)]
     [InlineData("00123", 255)]
