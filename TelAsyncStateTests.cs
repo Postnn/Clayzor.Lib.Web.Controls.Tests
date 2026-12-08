@@ -482,7 +482,8 @@ public sealed class TelAsyncStateTests
 
         fixture.ClickDeleteToolbarButton();
         var message = fixture.WaitForConfirmation();
-        Assert.Contains("Удалить номер, состав его PBX-группы, связи с оборудованием и параллельные вызовы?", message);
+        Assert.Contains("Вы уверены, что хотите удалить телефонный номер?", message);
+        Assert.Contains("состав его PBX-группы, связи с оборудованием и параллельные вызовы", message);
         Assert.Equal(pendingSync, message.Contains("синхронизация АТС не завершена", StringComparison.Ordinal));
 
         fixture.RespondToConfirmation("Нет");
@@ -509,6 +510,23 @@ public sealed class TelAsyncStateTests
 
         Assert.Equal(["read", "delete"], fixture.Service.Calls);
         Assert.True(fixture.Get<bool>("_allowNavigation"));
+    }
+
+    /// <summary>Ответ на вопрос об удалении не переносится на другую, более свежую модель редактора.</summary>
+    [Fact]
+    public async Task Delete_ConfirmationDoesNotApplyToReplacementModel()
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareCloseState(draft: false, pendingSync: false);
+        var deleting = fixture.Invoke("DeleteAsync");
+        _ = fixture.WaitForConfirmation();
+        fixture.SetMember("_model", new Phone { Id = fixture.Model.Id, Number = "новый снимок" });
+        fixture.RespondToConfirmation("Да");
+        await deleting.WaitAsync(TimeSpan.FromSeconds(3));
+
+        Assert.Empty(fixture.Service.Calls);
+        Assert.False(fixture.Get<bool>("_deleted"));
+        Assert.Equal("новый снимок", fixture.Model.Number);
     }
 
     /// <summary>NavigationLock различает черновик и pending; отказ сохраняет URL и состояние формы.</summary>
