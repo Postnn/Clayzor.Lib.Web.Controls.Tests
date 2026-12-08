@@ -461,11 +461,11 @@ public sealed class ClaySelectTests : IDisposable
     [Fact]
     public async Task ValidationMessage_DoesNotChangePopupAnchor()
     {
-        var cut = Render(options: new ClaySelectOptions { Required = true });
+        var cut = Render(options: new ClaySelectOptions { Required = true, RequiredError = "Выберите станцию" });
         await cut.InvokeAsync(() => cut.Instance.ValidateAsync());
         cut.Find(".clay-select-button").Click();
 
-        Assert.NotEmpty(cut.FindAll(".clay-select-validation"));
+        Assert.Equal("Выберите станцию", cut.Find(".clay-select-validation").TextContent.Trim());
         Assert.Equal("clay-select-field", cut.Find(".clay-select-popup").ParentElement?.ClassName);
     }
 
@@ -546,6 +546,7 @@ public sealed class ClaySelectTests : IDisposable
 
         await form.InvokeAsync(() => form.Instance.ValidateAsync());
         Assert.False(form.Instance.IsValid);
+        Assert.Empty(form.FindAll(".clay-select-validation"));
 
         form.Find(".clay-select-button").Click();
         form.Find(".clay-select-option").Click();

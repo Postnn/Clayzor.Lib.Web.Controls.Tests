@@ -34,6 +34,8 @@ public sealed class ClayPickerDensityTests
         }
 
         Assert.NotNull(provider.Find($".mud-picker-container {popupChild}"));
+        var toolbarClass = date ? "mud-picker-datepicker-toolbar" : "mud-picker-timepicker-toolbar";
+        Assert.NotNull(provider.Find($".mud-picker-toolbar.{toolbarClass}:not(.mud-picker-toolbar-landscape)"));
         if (date)
         {
             var days = provider.FindAll(".mud-picker-calendar-transition.mud-picker-slide-transition .mud-picker-calendar > .mud-day");
@@ -53,10 +55,11 @@ public sealed class ClayPickerDensityTests
         Assert.Contains("grid-template-columns: repeat(7, var(--clay-picker-day-size));", css);
         Assert.Contains(":nth-child(n+36):not(.mud-adjacent-month)", css);
         Assert.Contains(".mud-day.mud-adjacent-month:not(.mud-selected)", css);
-        Assert.Contains("height: var(--clay-calendar-toolbar-height)", css);
-        Assert.Contains("--clay-calendar-toolbar-height: 36px;", css);
-        Assert.Contains("--clay-calendar-toolbar-height: 30px;", css);
-        Assert.Contains("--clay-calendar-toolbar-height: 26px;", css);
+        Assert.Contains("min-height: var(--clay-picker-toolbar-height)", css);
+        Assert.DoesNotContain("--clay-calendar-toolbar-height", css);
+        Assert.Contains("--clay-picker-toolbar-height: 36px;", css);
+        Assert.Contains("--clay-picker-toolbar-height: 30px;", css);
+        Assert.Contains("--clay-picker-toolbar-height: 26px;", css);
         Assert.DoesNotContain("zoom: 0.85;", css);
         Assert.DoesNotContain("zoom: 0.75;", css);
     }
