@@ -547,6 +547,65 @@ public sealed partial class EquipmentInsTests
         Assert.Contains(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
     }
 
+    /// <summary>Отказ создания собирает все отсутствующие обязательные значения.</summary>
+    [Fact]
+    public async Task CreationShowsLegacyValidationSummaryBeforeAnyWrite()
+    {
+        var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns");
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentIns>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
+        page.Find("textarea").Input("тест ввода");
+
+        await page.InvokeAsync(() => FindButton(page, "OK").ClickAsync());
+
+        Assert.Contains("Необходимо указать тип оборудования!", page.Markup);
+        Assert.Contains("Необходимо указать модель оборудования!", page.Markup);
+        Assert.Contains("Необходимо указать владельца оборудования!", page.Markup);
+        Assert.Contains("Необходимо указать где будет располагаться оборудование!", page.Markup);
+        Assert.Contains("Запись не может быть сохранена.", page.Markup);
+        Assert.Equal(0, fixture.Service.CreateCalls);
+    }
+
+    /// <summary>Каждый показанный MAC имеет собственное уведомление при неверном формате.</summary>
+    [Fact]
+    public async Task CreationReportsInvalidMacAtEachField()
+    {
+        var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentIns>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
+        await page.InvokeAsync(() => typeof(EquipmentIns).GetField("_selectedModel",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(page.Instance, new EquipmentModel { Id = 945, NetworkInterfaces = 3 }));
+        await InvokeHandler(page, "OnMacChanged", "-", 1);
+        await InvokeHandler(page, "OnMacChanged", "GG", 3);
+        await page.InvokeAsync(() => typeof(ComponentBase).GetMethod("StateHasChanged",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, null));
+
+        var notices = page.FindAll(".equipment-ins-mac [role='alert']");
+        Assert.Equal(2, notices.Count);
+        Assert.All(notices, notice => Assert.Contains("Указанный MAC адрес имеет неверный формат", notice.TextContent));
+        Assert.Equal(0, fixture.Service.CreateCalls);
+    }
+
+    /// <summary>Без идентификатора создания редактор не закрывается и не открывает карточку.</summary>
+    [Fact]
+    public async Task CreationWithoutIdShowsLegacyFailureAndKeepsEditor()
+    {
+        var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
+        fixture.Service.CreationResult = 0;
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentIns>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
+
+        await page.InvokeAsync(() => FindButton(page, "OK").ClickAsync());
+
+        Assert.Equal(1, fixture.Service.CreateCalls);
+        Assert.Contains("Не удалось получить код нового оборудования!", page.Markup);
+        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
+    }
+
     /// <summary>Незаполненная форма без источника копирования закрывается без попытки записи.</summary>
     [Fact]
     public async Task UntouchedNewForm_ClosesWithoutCreatingEquipment()
@@ -1194,6 +1253,7 @@ public sealed partial class EquipmentInsTests
         public int? CopyTenantId { get; set; }
         public int? DeferredAccountingPersonId { get; set; }
         public int CreateCalls { get; private set; }
+        public int CreationResult { get; set; } = 123;
         public int IdentityChecks { get; private set; }
         public List<int> CopyRequests { get; } = [];
         public TaskCompletionSource<bool> DeferredAccountingCompletion { get; } =
@@ -1275,7 +1335,7 @@ public sealed partial class EquipmentInsTests
             if (SaveException is not null)
                 throw SaveException;
             Created = equipment;
-            return 123;
+            return CreationResult;
         }
     }
 
