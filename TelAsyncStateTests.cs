@@ -1191,6 +1191,72 @@ public sealed class TelAsyncStateTests
         Assert.Empty(fixture.Service.SaveRequests);
     }
 
+    /// <summary>Просроченная дата видна ошибкой в дочернем окне до записи карточки Tel.</summary>
+    [Fact]
+    public async Task TelEquipmentReturn_PastDateKeepsChildOpenWithoutPublishing()
+    {
+        var clock = new TelTestClock(new DateTimeOffset(2031, 1, 7, 12, 0, 0, TimeSpan.Zero));
+        await using var fixture = new TelFixture(clock: clock);
+        fixture.SetupChildren(new Dictionary<string, string>());
+        fixture.Service.LoadData = (id, _) =>
+        {
+            var data = TelWithEquipment(id);
+            Assert.Single(data.Relations.Equipment).ReturnDate = new DateTime(2031, 1, 6);
+            return data;
+        };
+        await fixture.LoadRoute(1002, 0);
+
+        var row = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment);
+        var dialog = fixture.Invoke("EditEquipmentReturnAsync", row);
+        var editor = fixture.WaitForChild<EquipmentPhoneDialog>();
+        Assert.Contains("Срок возврата не может быть меньше текущей даты", editor.Markup,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.True(editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
+        await editor.InvokeAsync(() => (Task)typeof(EquipmentPhoneDialog)
+            .GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor.Instance, null)!);
+        Assert.False(dialog.IsCompleted);
+        Assert.Equal(new DateTime(2031, 1, 6), row.ReturnDate);
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
+    /// <summary>Пустая дата и текущий бизнес-день допустимы, принятие остаётся локальным.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TelEquipmentReturn_EmptyOrTodayIsAcceptedInParentOnly(bool useToday)
+    {
+        var clock = new TelTestClock(new DateTimeOffset(2031, 1, 7, 12, 0, 0, TimeSpan.Zero));
+        await using var fixture = new TelFixture(clock: clock);
+        fixture.SetupChildren(new Dictionary<string, string>());
+        var date = useToday ? new DateTime(2031, 1, 7) : (DateTime?)null;
+        fixture.Service.LoadData = (id, _) =>
+        {
+            var data = TelWithEquipment(id);
+            data.Phone.FullNumber = "101";
+            var row = Assert.Single(data.Relations.Equipment);
+            row.ReturnDate = date;
+            row.Model = "Контрольная модель";
+            row.SerialNumber = "SN-123";
+            return data;
+        };
+        await fixture.LoadRoute(1002, 0);
+        var original = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment);
+        var dialog = fixture.Invoke("EditEquipmentReturnAsync", original);
+        var editor = fixture.WaitForChild<EquipmentPhoneDialog>();
+        Assert.Contains("Установить срок возврата оборудования", editor.Markup);
+        Assert.Contains("Дата окончания", editor.Markup);
+        Assert.Contains("Контрольная модель SN: SN-123", editor.Markup);
+        Assert.DoesNotContain("Срок возврата не может быть меньше текущей даты", editor.Markup);
+        await editor.InvokeAsync(() => editor.Find("textarea").InputAsync("Изменённое примечание"));
+        await fixture.RespondToChildAsync(editor, "OK");
+        await dialog.WaitAsync(TimeSpan.FromSeconds(3));
+
+        var accepted = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment);
+        Assert.Equal(date, accepted.ReturnDate);
+        Assert.Equal("Изменённое примечание", accepted.Notes);
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
     /// <summary>Поздняя raw-ревизия сохраняет открытый редактор после приёма родительского снимка.</summary>
     [Fact]
     public async Task TelChildLateRevision_NoScopeCleanupAndNoBusinessDispatch()
