@@ -77,18 +77,22 @@ public sealed partial class EquipmentFormTests
     public async Task SaveSqlException_KeepsInputAndSkipsSuccessCallbacks()
     {
         var fixture = CreateFixture();
-        fixture.Service.SaveException = SqlExceptionFactory.Create(50000, "trigger");
+        var sql = SqlExceptionFactory.Create(50000, "Списание отклонено бухгалтерским учётом.");
+        fixture.Service.SaveException = new EquipmentOperationException(EquipmentWritePhase.Rejected, sql.Message, sql);
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
+        var panel = context.Render<ClayErrorBar>();
         WaitForSn(page, "CLAY_TEST_7");
         FindSn(page).Input("CLAY_TEST_FAILED");
 
         await InvokeSave(page, false);
 
-        page.WaitForAssertion(() => Assert.Contains("Оборудование не сохранено", page.Markup));
-        Assert.DoesNotContain("trigger", page.Markup);
-        page.Find(".clay-error-details").Click();
-        Assert.Contains("trigger", page.Markup);
+        panel.WaitForAssertion(() => Assert.Equal("Оборудование не сохранено. Списание отклонено бухгалтерским учётом.",
+            panel.Find(".clay-error-bar__message").TextContent));
+        Assert.DoesNotContain(sql.Message, page.Markup);
+        Assert.Single(panel.FindAll(".clay-error-bar"));
+        panel.Find("[aria-label='Закрыть сообщение об ошибке']").Click();
+        Assert.Empty(panel.FindAll(".clay-error-bar"));
         Assert.Equal("CLAY_TEST_FAILED", FindSn(page).GetAttribute("value"));
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.refreshOpener");
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
