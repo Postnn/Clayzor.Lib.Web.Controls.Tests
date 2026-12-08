@@ -69,9 +69,9 @@ public sealed class PhoneFormValidationTests
         request.Relations.ParallelCalls.Add(new PhoneParallelCall { CallNumber = "101" });
         request.Relations.ParallelCalls.Add(new PhoneParallelCall { CallNumber = "102", DelayBeforeCall = -1 });
         var issues = PhoneFormValidator.Validate(request);
-        Assert.Contains(issues, item => item.Field == "ParallelCalls" && item.Message.Contains("сам", StringComparison.OrdinalIgnoreCase) == false);
+        Assert.Contains(issues, item => item.Field == "ParallelCalls" && item.Message == "Телефонный номер не может выполнять параллельный вызов на самого себя" && item.Severity == PhoneValidationSeverity.Blocking);
         Assert.Contains(issues, item => item.Field == "ViewInDirectory");
-        Assert.Contains(issues, item => item.Message.Contains("повторно"));
+        Assert.Contains(issues, item => item.Message == "Номер телефона уже присутствует в списке: 101" && item.Severity == PhoneValidationSeverity.Blocking);
         Assert.Contains(issues, item => item.Message.Contains("Задержки"));
     }
 
