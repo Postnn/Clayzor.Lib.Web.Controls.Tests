@@ -51,8 +51,10 @@ public sealed partial class NetFormTests
     }
 
     /// <summary>R02/R12/R14: ссылки независимы, не меняют текст и открывают нужное оборудование через clayOpen.</summary>
-    [Fact]
-    public async Task Load_LinksStayIndependentAndOpenEquipmentWithoutNavigation()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Load_LinksStayIndependentAndOpenEquipmentWithoutNavigation(bool opened)
     {
         var fixture = new NetFixture(
             connected: "missing server01",
@@ -71,7 +73,9 @@ public sealed partial class NetFormTests
         Assert.Equal("server01", connected.TextContent.Trim());
         Assert.Equal("server01", description.TextContent.Trim());
         Assert.DoesNotContain("missing", connected.TextContent);
+        context.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(opened);
         await connected.QuerySelector("a")!.ClickAsync();
+        Assert.Equal(!opened, page.Markup.Contains("Браузер заблокировал открытие карточки оборудования.", StringComparison.Ordinal));
 
         var invocation = context.JSInterop.Invocations.Single(call => call.Identifier == "clayFormWindow.open");
         Assert.Equal("http://localhost/equipment?id=8", invocation.Arguments[0]);
