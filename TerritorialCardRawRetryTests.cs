@@ -1,3 +1,4 @@
+using MudBlazor;
 using System.Security.Claims;
 using Bunit;
 using Clayzor.Lib.DALC;
@@ -64,6 +65,51 @@ public sealed class TerritorialCardRawRetryTests
         Assert.True(await page.InvokeAsync(page.Instance.SaveAsync));
     }
 
+    /// <summary>Сверка достижима из обновления; отмена и отклонённая ревизия не меняют ввод.</summary>
+    [Theory]
+    [InlineData("cancel")]
+    [InlineData("reject")]
+    [InlineData("accept")]
+    public async Task ConflictRebase_PublishesOnlyAfterAcceptedRevision(string outcome)
+    {
+        await using var context = Create(pendingMain: false);
+        context.JSInterop.Setup<ClayDraftRestoreReadiness>("clayDraftStore.getRestoreReadiness", _ => true)
+            .SetResult(new ClayDraftRestoreReadiness(true, [], []));
+        context.JSInterop.Setup<ClayDraftRebaseState>("clayDraftStore.readRebaseState", _ => true)
+            .SetResult(new ClayDraftRebaseState(29, []));
+        context.JSInterop.Setup<bool>("clayDraftStore.rebaseScope", _ => true).SetResult(outcome == "accept");
+        var provider = context.Render<MudDialogProvider>();
+        var page = context.Render<Card>(p => p.Add(c => c.ServerChanged, true));
+        page.WaitForAssertion(() => Assert.Contains("restored", page.Markup));
+        var prompt = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += reference =>
+        {
+            prompt.TrySetResult(reference);
+            return Task.CompletedTask;
+        };
+        var refreshing = page.InvokeAsync(page.Instance.RetryAsync);
+        var dialog = await prompt.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        Assert.Single(provider.FindComponents<DraftConflictDialog>());
+        await provider.InvokeAsync(() => dialog.Close(outcome == "cancel" ? DialogResult.Cancel() :
+            DialogResult.Ok<IReadOnlyDictionary<string, bool>>(new Dictionary<string, bool> { ["Value"] = true })));
+        await refreshing.WaitAsync(TimeSpan.FromSeconds(4));
+        Assert.Equal(outcome == "accept" ? "fresh" : "restored", page.Instance.CurrentValue);
+        Assert.Equal(outcome == "cancel" ? 0 : 1, context.JSInterop.Invocations["clayDraftStore.rebaseScope"].Count);
+        if (outcome != "accept") Assert.False(page.Instance.CanSaveValue);
+        if (outcome == "reject")
+        {
+            prompt = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+            context.JSInterop.Setup<bool>("clayDraftStore.rebaseScope", _ => true).SetResult(true);
+            var retry = page.InvokeAsync(page.Instance.RetryAsync);
+            var retryDialog = await prompt.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            await provider.InvokeAsync(() => retryDialog.Close(
+                DialogResult.Ok<IReadOnlyDictionary<string, bool>>(new Dictionary<string, bool> { ["Value"] = true })));
+            await retry.WaitAsync(TimeSpan.FromSeconds(4));
+            Assert.Equal("fresh", page.Instance.CurrentValue);
+            Assert.Equal(2, context.JSInterop.Invocations["clayDraftStore.rebaseScope"].Count);
+        }
+    }
+
     private static BunitContext Create(bool pendingMain, int retryActor = 4)
     {
         var context = new BunitContext();
@@ -97,7 +143,13 @@ public sealed class TerritorialCardRawRetryTests
         protected override string FormKey => "test-card-raw";
         protected override bool Editable => true;
         protected override Task LoadAccessAsync(Employee user, CancellationToken routeToken) => Task.CompletedTask;
-        protected override Task<CardState?> LoadCardAsync(CancellationToken routeToken) => Task.FromResult<CardState?>(new("base"));
+        /// <summary>Искусственная новая версия карточки в сценарии сверки.</summary>
+        [Parameter] public bool ServerChanged { get; set; }
+        protected override IReadOnlyList<DraftMergeField> MergeFields => [new("Value", "Контрольное поле", "fixture.note")];
+        protected override Task<CardState?> LoadCardAsync(CancellationToken routeToken) => Task.FromResult<CardState?>(new(ServerChanged ? "fresh" : "base"));
+
+        internal string? CurrentValue => Draft?.Value;
+        internal bool CanSaveValue => CanCommit;
 
         internal Task EditAsync() => UpdateDraftAsync(new("newer"));
         internal Task RetryAsync() => RefreshAsync();
