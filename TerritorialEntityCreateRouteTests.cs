@@ -57,6 +57,21 @@ public sealed class TerritorialEntityCreateRouteTests
         Assert.Equal(2, connection.CommandLog.Count);
     }
 
+    /// <summary>Ненайденный код остаётся в исходном сообщении, а форма не открывается для создания.</summary>
+    [Fact]
+    public async Task MissingExistingCardShowsItsCodeWithoutOpeningNewEditor()
+    {
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()]));
+        using var db = new DbManager("Server=test", null, () => connection);
+        await using var card = new Card(db, null, "42");
+
+        var (state, message) = await card.LoadAsync();
+
+        Assert.Null(state);
+        Assert.Equal("Территория с кодом 42 не найдена в БД или недоступна", message);
+        Assert.Single(connection.CommandLog);
+    }
+
     private sealed class Card : TerritorialEntityForm
     {
         internal Card(DbManager db, string? parent, string id = "0")

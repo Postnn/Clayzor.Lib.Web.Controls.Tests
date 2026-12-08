@@ -1,0 +1,131 @@
+using Bunit;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities.Inventory;
+using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Entities.TerritorialEntity;
+using Clayzor.Lib.Web.Controls;
+using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Services;
+using Clayzor.Lib.Web.Settings;
+using Kesco.App.Web.Inventory.Components.Pages.TerritorialEntity;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
+using MudBlazor.Extensions;
+using MudBlazor.Services;
+using System.Reflection;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверки русских сообщений карточки территории в настоящей разметке.</summary>
+public sealed class TerritorialEntityNtfTests
+{
+    /// <summary>Три исходные ошибки обязательности идут в порядке legacy, с заголовком и итогом.</summary>
+    [Fact]
+    public async Task RequiredTerritoryFieldsUseLegacySummary()
+    {
+        await using var context = CreateContext();
+        var editor = context.Render<TerritoryWithInvalidFields>();
+        var alert = editor.WaitForComponent<MudAlert>();
+
+        Assert.Equal(Severity.Error, alert.Instance.Severity);
+        Assert.Equal(
+            ["Не заполнено поле «Название территории на русском языке»", "Не заполнено поле «Тел. код страны»", "Не заполнено поле «Направление»"],
+            alert.FindAll("li").Select(line => line.TextContent));
+        Assert.Contains("Неверно заполнены поля", alert.Markup);
+        Assert.Contains("Запись не может быть сохранена.", alert.Markup);
+    }
+
+    /// <summary>Удаление территории использует точный вопрос и разные результаты для Да и Нет.</summary>
+    [Theory]
+    [InlineData("Да", true)]
+    [InlineData("Нет", false)]
+    public async Task DeleteQuestionUsesLegacyTitleAndText(string answer, bool accepted)
+    {
+        await using var context = CreateContext();
+        var dialogs = context.Render<MudDialogProvider>();
+        var editor = context.Render<TerritoryWithInvalidFields>();
+        editor.WaitForComponent<MudAlert>();
+        var confirmDelete = typeof(TerritorialEntityForm).GetMethod("ConfirmTerritoryDeleteAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var result = editor.InvokeAsync(() => (Task<bool>)confirmDelete.Invoke(editor.Instance, null)!);
+
+        var dialog = dialogs.WaitForComponent<ConfirmDialog>();
+        Assert.Equal("Сообщение", dialog.Instance.Title);
+        Assert.Equal("Вы уверены, что хотите удалить информацию о территории?", dialog.Instance.Message);
+        dialog.FindAll("button").Single(button => button.TextContent.Trim() == answer).Click();
+        Assert.Equal(accepted, await result);
+    }
+
+    /// <summary>Отказ доменной записи показывается как Error, не закрывая карточку.</summary>
+    [Fact]
+    public async Task WriteRejectionDoesNotLookLikeAReadNotice()
+    {
+        await using var context = CreateContext();
+        var editor = context.Render<TerritoryWithDraftStorage>();
+        editor.WaitForComponent<MudAlert>();
+        var execute = typeof(TerritorialEntityForm).GetMethod("ExecuteTerritoryWriteAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        const string failure = "База не подтвердила удаление территории.";
+        Func<string?, Task> reject = _ => Task.FromException(new TerritorialEntityRuleException(failure));
+
+        var saved = await editor.InvokeAsync(() => (Task<bool>)execute.Invoke(editor.Instance, ["territory.delete", reject])!);
+        editor.Render();
+
+        Assert.False(saved);
+        Assert.Equal(Severity.Error, editor.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains(failure)).Instance.Severity);
+        Assert.Empty(context.JSInterop.Invocations["clayFormWindow.close"]);
+    }
+
+    private static BunitContext CreateContext()
+    {
+        var context = new BunitContext();
+        DapperColumnMapper.Initialize();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<ClayDraftRestore?>("clayDraftStore.registerRam", _ => true)
+            .SetResult(new ClayDraftRestore("territory-fixture", false, 0, null));
+        context.JSInterop.Setup<ClayDraftRestoreReadiness>("clayDraftStore.getRestoreReadiness", _ => true)
+            .SetResult(new ClayDraftRestoreReadiness(true, [], []));
+        context.JSInterop.Setup<long>("clayDraftStore.saveTypedScope", _ => true).SetResult(1);
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        context.Services.AddSingleton(new ClayAppSettings());
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        context.Services.AddSingleton<ClayErrorService>();
+        context.Services.AddSingleton<ClayFormWindowService>();
+        context.Services.AddScoped<ClayDraftService>();
+        context.Services.AddScoped<AuthenticationStateProvider, TestAuthenticationStateProvider>();
+        context.Services.AddScoped(_ => new DbManager("Server=fixture", null,
+            () => new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()]))));
+        context.Render<MudPopoverProvider>();
+        return context;
+    }
+
+    /// <summary>Тестовая загрузка выводит ошибки без соединения с БД.</summary>
+    public class TerritoryWithInvalidFields : TerritorialEntityForm
+    {
+        /// <inheritdoc />
+        protected override Task LoadAccessAsync(Employee user, CancellationToken routeToken) => Task.CompletedTask;
+
+        /// <inheritdoc />
+        protected override Task<FormState?> LoadCardAsync(CancellationToken routeToken)
+        {
+            Validation = TerritorialEntityRules.Validate(new TerritorialEntityRecord { Type = ТипыТерриитории.Страны });
+            return Task.FromResult<FormState?>(null);
+        }
+    }
+
+    /// <summary>Подключает редакторское хранилище для теста прямого отказа.</summary>
+    public sealed class TerritoryWithDraftStorage : TerritoryWithInvalidFields
+    {
+        /// <inheritdoc />
+        protected override bool CanRegisterDraft => true;
+
+        /// <inheritdoc />
+        protected override async Task<FormState?> LoadCardAsync(CancellationToken routeToken)
+        {
+            await base.LoadCardAsync(routeToken);
+            return new FormState(new TerritorialEntityRecord { Type = ТипыТерриитории.Страны }, null);
+        }
+    }
+}
