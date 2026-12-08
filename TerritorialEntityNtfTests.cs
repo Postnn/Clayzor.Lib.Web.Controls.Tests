@@ -77,7 +77,40 @@ public sealed class TerritorialEntityNtfTests
         Assert.Empty(context.JSInterop.Invocations["clayFormWindow.close"]);
     }
 
-    private static BunitContext CreateContext()
+    /// <summary>Экспорт по тестовому адресу открыт в диалоге, не в отдельном окне.</summary>
+    [Fact]
+    public async Task Export_UsesEmbeddedFrameWithoutOpeningBrowserWindow()
+    {
+        var actor = Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Fixture")));
+        var script = new Queue<ScriptEntry>([actor, Script.Rows(), actor, Script.Rows(Script.Row(("Id", 7)))]);
+        await using var context = CreateContext(script, "https://export.example.invalid/territories?fixture=1");
+        var dialogs = context.Render<MudDialogProvider>();
+        var editor = context.Render<TerritoryWithExport>();
+        editor.WaitForAssertion(() => Assert.Contains(editor.FindAll("button"),
+            b => b.TextContent.Trim() == "Экспорт в 1С" && !b.HasAttribute("disabled")));
+        var opening = editor.InvokeAsync(() => editor.FindAll("button").Single(b => b.TextContent.Trim() == "Экспорт в 1С").ClickAsync());
+        dialogs.WaitForAssertion(() => Assert.Contains("Выполнить экспорт в 1С", dialogs.Markup));
+        var frame = dialogs.Find("iframe");
+        var src = frame.GetAttribute("src")!;
+        Assert.StartsWith("https://export.example.invalid/territories?", src);
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(src).Query);
+        Assert.Equal("7", query["id"]);
+        Assert.Equal("15", query["DirOU"]);
+        Assert.Empty(context.JSInterop.Invocations["clayFormWindow.open"]);
+        await dialogs.FindAll("button").Single(b => b.TextContent.Trim() == "Закрыть").ClickAsync();
+        await opening.WaitAsync(TimeSpan.FromSeconds(3));
+        dialogs.WaitForAssertion(() => Assert.Empty(dialogs.FindAll("iframe")));
+    }
+
+    /// <summary>Тестовая загруженная территория, без сохранения и реального экспорта.</summary>
+    public sealed class TerritoryWithExport : TerritoryWithInvalidFields
+    {
+        /// <inheritdoc />
+        protected override Task<FormState?> LoadCardAsync(CancellationToken routeToken) => Task.FromResult<FormState?>(
+            new(new TerritorialEntityRecord { Id = 7, Type = ТипыТерриитории.Страны }, null));
+    }
+
+    private static BunitContext CreateContext(Queue<ScriptEntry>? script = null, string? export = null)
     {
         var context = new BunitContext();
         DapperColumnMapper.Initialize();
@@ -90,13 +123,13 @@ public sealed class TerritorialEntityNtfTests
         context.Services.AddMudServices();
         context.Services.AddMudExtensions();
         context.Services.AddSingleton(new ClayAppSettings());
-        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["URI_export_dir"] = export }).Build());
         context.Services.AddSingleton<ClayErrorService>();
         context.Services.AddSingleton<ClayFormWindowService>();
         context.Services.AddScoped<ClayDraftService>();
         context.Services.AddScoped<AuthenticationStateProvider, TestAuthenticationStateProvider>();
         context.Services.AddScoped(_ => new DbManager("Server=fixture", null,
-            () => new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()]))));
+            () => new ScriptedConnection(script ?? new Queue<ScriptEntry>([Script.Rows()]))));
         context.Render<MudPopoverProvider>();
         return context;
     }
