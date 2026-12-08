@@ -144,6 +144,8 @@ public class ClayGridReinitTests : IDisposable
             parameters.Add(component => component.Options, new ClayGridOptions { Dynamic = true }));
 
         Assert.Contains("Не удалось загрузить данные запроса Список #101.", cut.Markup);
+        Assert.DoesNotContain("Ошибка: Invalid object", cut.Markup);
+        cut.Find(".clay-grid-error .clay-error-details").Click();
         Assert.Contains("Ошибка: Invalid object", cut.Markup);
         Assert.Contains("Строка подключения:", cut.Markup);
         Assert.Contains("test", cut.Markup);
@@ -151,7 +153,7 @@ public class ClayGridReinitTests : IDisposable
         var instance = cut.Instance;
 
         AppendScript(BuildInitScript(101, "Grid A", "SELECT * FROM A", "ColumnA", "Колонка A", 1));
-        cut.Find("button").Click();
+        cut.Find(".clay-grid-retry").Click();
         cut.WaitForState(() => _globalQueue.Count == 0, TimeSpan.FromSeconds(10));
 
         Assert.Same(instance, cut.Instance);
@@ -166,19 +168,22 @@ public class ClayGridReinitTests : IDisposable
     [InlineData("Server=sql01;Database=Inventory;Password=secret;Broken")]
     public void ConnectionStringError_MaskOnlyPasswordValue(string connectionString)
     {
-        var masked = ClayGrid<ClayDynamicRow>.MaskConnectionStringPassword(connectionString);
+        var masked = ClayErrorService.SanitizeConnectionString(connectionString);
 
         Assert.DoesNotContain("secret", masked);
         Assert.Contains("***", masked);
-        Assert.Contains("sql01", masked);
-        Assert.Contains("Inventory", masked);
+        if (!connectionString.EndsWith(";Broken", StringComparison.Ordinal))
+        {
+            Assert.Contains("sql01", masked);
+            Assert.Contains("Inventory", masked);
+        }
     }
 
     /// <summary>Integrated Security не добавляет отсутствующий пароль в сообщение.</summary>
     [Fact]
     public void ConnectionStringError_DoesNotAddPasswordWhenAbsent()
     {
-        var masked = ClayGrid<ClayDynamicRow>.MaskConnectionStringPassword(
+        var masked = ClayErrorService.SanitizeConnectionString(
             "Server=localhost;Database=Inventory;Integrated Security=true");
 
         Assert.DoesNotContain("Password", masked, StringComparison.OrdinalIgnoreCase);

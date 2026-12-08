@@ -86,6 +86,8 @@ public sealed partial class EquipmentFormTests
         await InvokeSave(page, false);
 
         page.WaitForAssertion(() => Assert.Contains("Оборудование не сохранено", page.Markup));
+        Assert.DoesNotContain("trigger", page.Markup);
+        page.Find(".clay-error-details").Click();
         Assert.Contains("trigger", page.Markup);
         Assert.Equal("CLAY_TEST_FAILED", FindSn(page).GetAttribute("value"));
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.refreshOpener");
@@ -475,15 +477,16 @@ public sealed partial class EquipmentFormTests
             "Server=test;Database=Inventory", "SELECT * FROM Equipment WHERE Id=@EquipmentId", [("@EquipmentId", 7)]);
         var errorPanel = context.Render<ClayErrorBar>();
 
-        errorPanel.WaitForAssertion(() => Assert.Contains(exception.Message, errorPanel.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
+        Assert.Empty(errorPanel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain(exception.Message, page.Markup);
         Assert.DoesNotContain("Оборудование с указанным идентификатором не найдено", page.Markup);
         page.WaitForAssertion(() => Assert.Contains(page.FindAll(".clay-entity-form-content button"),
             item => item.TextContent.Trim() == "Обновить" && !item.HasAttribute("disabled")));
         var retry = page.FindAll(".clay-entity-form-content button").Single(item => item.TextContent.Trim() == "Обновить");
-        errorPanel.Find(".clay-error-details").Click();
-        Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", errorPanel.Markup);
-        Assert.Contains("Server=test;Database=Inventory", errorPanel.Markup);
+        page.Find(".clay-error-details").Click();
+        Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", page.Markup);
+        Assert.Contains("Server=test;Database=Inventory", page.Markup);
 
         await retry.ClickAsync();
 
@@ -505,8 +508,11 @@ public sealed partial class EquipmentFormTests
             "Server=test;Database=Inventory", "SELECT * FROM Equipment WHERE Id=@EquipmentId", [("@EquipmentId", 7)]);
         var errorPanel = context.Render<ClayErrorBar>();
 
-        errorPanel.WaitForAssertion(() => Assert.Contains("detail trigger", errorPanel.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
+        Assert.Empty(errorPanel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain("detail trigger", page.Markup);
+        page.Find(".clay-error-details").Click();
+        Assert.Contains("detail trigger", page.Markup);
     }
 
     /// <summary>Добавление номера обновляет все прикладные фильтры и исключает его из следующего поиска.</summary>
