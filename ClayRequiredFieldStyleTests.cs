@@ -3,6 +3,7 @@ using Clayzor.Lib.Entities;
 using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Components.Select;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using MudBlazor.Services;
 
@@ -164,6 +165,43 @@ public sealed class ClayRequiredFieldStyleTests
             .Add(component => component.Options, new ClaySelectOptions { Required = true, Disabled = true }));
         Assert.NotNull(field.Find("input[disabled]"));
         Assert.Empty(field.FindAll("[data-clay-required-empty]"));
+    }
+
+    /// <summary>Пустое поле и повторная очистка блокируют MudForm без шаблонного текста.</summary>
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("Введите значение", false)]
+    [InlineData("Укажите номер", true)]
+    public async Task RequiredTextKeepsValidationWithoutGenericFeedback(string error, bool specific)
+    {
+        await using var context = CreateContext();
+        RenderFragment content = builder =>
+        {
+            builder.OpenComponent<ClayTextBox>(0);
+            builder.AddAttribute(1, nameof(ClayTextBox.Options), new ClayTextBoxOptions
+            {
+                Required = true, RequiredError = error, Placeholder = "Подсказка",
+            });
+            builder.CloseComponent();
+        };
+        var form = context.Render<MudForm>(p => p.Add(x => x.ChildContent, content));
+
+        await form.InvokeAsync(form.Instance.ValidateAsync);
+        Assert.False(form.Instance.IsValid);
+        Assert.Equal("Подсказка", form.Find("input[required]").GetAttribute("placeholder"));
+        Assert.Equal(specific, form.Markup.Contains(error.Length == 0 ? "Заполните поле" : error));
+        Assert.DoesNotContain("Введите значение", form.Markup);
+
+        form.Find("input").Input("42");
+        await form.InvokeAsync(form.Instance.ValidateAsync);
+        Assert.True(form.Instance.IsValid);
+
+        form.Find("input").Input("");
+        await form.InvokeAsync(form.Instance.ValidateAsync);
+        Assert.False(form.Instance.IsValid);
+        Assert.Empty(form.Find("input[required]").GetAttribute("value")!);
+        Assert.Equal(specific, form.Markup.Contains("Укажите номер"));
+        Assert.DoesNotContain("Введите значение", form.Markup);
     }
 
     private static BunitContext CreateContext()
