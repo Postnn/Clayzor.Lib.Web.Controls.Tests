@@ -85,7 +85,9 @@ public sealed class PingHostTests
         clock.Advance(TimeSpan.FromMilliseconds(999));
         Assert.Equal(0, transport.Sends);
         clock.Advance(TimeSpan.FromMilliseconds(1));
-        Assert.False((await attempt).Success);
+        var timeout = await attempt;
+        Assert.False(timeout.Success);
+        Assert.Equal("Ответ на запрос не был получен за отведенное время.", timeout.Text);
 
         transport.Reply = new(IPStatus.Success, IPAddress.IPv6Loopback, 32, 0, null);
         attempt = service.AttemptAsync(target, default);
@@ -258,6 +260,28 @@ public sealed class PingHostTests
         page.WaitForAssertion(() => Assert.Contains("Ответ от 127.0.0.1", page.Find("[role=log]").TextContent));
         await Button(page, "Остановить").ClickAsync(new MouseEventArgs());
         Assert.Single(page.Find("[role=log]").Children);
+    }
+
+    /// <summary>Отсутствующее имя возвращает исходный JSON без сетевого вызова.</summary>
+    [Fact]
+    public async Task EndpointReturnsLegacyResultForMissingHost()
+    {
+        var transport = new Probe();
+        var clock = new ManualClock();
+        await using var context = Configure(transport, clock);
+        var http = new DefaultHttpContext
+        {
+            User = (await new Auth().GetAuthenticationStateAsync()).User
+        };
+
+        var response = await NetworkPingEndpoint.HandleAsync(http, context.Services.GetRequiredService<DbManager>(),
+            CreateService(transport, clock));
+
+        var result = Assert.IsType<LegacyPingResult>(Assert.IsAssignableFrom<IValueHttpResult>(response).Value);
+        Assert.Equal("error", result.Result);
+        Assert.Equal("Не указано сетевое имя устройства. Выполнить команду ping невозможно", result.Details["1"]);
+        Assert.Equal(0, transport.Resolutions);
+        Assert.Equal(0, transport.Sends);
     }
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<PingHostPage> page, string label) =>
