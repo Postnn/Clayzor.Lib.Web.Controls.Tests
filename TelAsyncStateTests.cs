@@ -99,6 +99,8 @@ public sealed class TelAsyncStateTests
         fixture.PrepareWrite();
         fixture.Model.AtsDescription = "Описание";
         fixture.Service.ValidationIssues.Add(new("Number", "Дублирование полных номеров"));
+        const string employeeWarning = "Для типа телефонного номера «PBX группа / Фиктивный» сотрудник, если указан, должен входить в группу посменной работы";
+        fixture.Service.ValidationIssues.Add(new("EmployeeId", employeeWarning, PhoneValidationSeverity.WarningAllowed));
 
         await fixture.Invoke("RefreshPhoneNotificationsAsync");
         fixture.WaitForMarkup("data-tel-validation-field=\"Number\"");
@@ -108,6 +110,16 @@ public sealed class TelAsyncStateTests
 
         Assert.Contains("data-tel-validation-field=\"AtsDescription\"", fixture.PageMarkup);
         Assert.Contains("Исключите русские символы из описания АТС", fixture.PageMarkup);
+        var document = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(fixture.PageMarkup);
+        var numberField = document.QuerySelector("[data-draft-key='tel.number']")!.Closest(".clay-field-change")!;
+        Assert.Contains("Полный номер", numberField.QuerySelector(".phone-form-full-number")!.TextContent);
+        Assert.NotNull(numberField.QuerySelector("[data-tel-validation-field='Number']"));
+        var employeeField = document.QuerySelector("[data-draft-key='tel.employee']")!.Closest(".clay-field-change")!;
+        var warning = employeeField.QuerySelector("[data-tel-validation-field='EmployeeId']")!;
+        Assert.Equal(employeeWarning, warning.TextContent);
+        Assert.Contains("mud-warning-text", warning.ClassList);
+        Assert.Same(employeeField.QuerySelector(".clay-field"), warning.PreviousElementSibling);
+        Assert.Single(document.QuerySelectorAll("[data-tel-validation-field='EmployeeId']"));
         Assert.Equal(1, fixture.Service.ValidationChecks);
         Assert.Empty(fixture.Service.SaveRequests);
     }

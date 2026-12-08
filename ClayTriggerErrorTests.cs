@@ -11,6 +11,20 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Регрессия отказа списания оборудования на уровне SQL Server.</summary>
 public sealed class ClayTriggerErrorTests
 {
+    /// <summary>Причина системного SQL-отказа тоже видна в сводке, без учётных данных.</summary>
+    [Fact]
+    public void OrdinarySqlFailureShowsReasonWithoutCredentials()
+    {
+        const string password = "RegressionSecret123";
+        var errors = new ClayErrorService();
+        var error = SqlExceptionFactory.Create(547, $"Запись связана с другой записью ({password}).");
+        errors.HandleSqlError(error, $"Server=test;Password={password}", "UPDATE T SET Value=@Value", [("Value", 4)]);
+        Assert.Equal("Запись связана с другой записью (***).", errors.ErrorMessage);
+        Assert.DoesNotContain(password, errors.ConnectionString);
+        Assert.DoesNotContain(password, errors.ExceptionDetails);
+        Assert.Single(errors.CommandTexts);
+    }
+
     /// <summary>Причина отказа видна один раз, обёртки остаются в деталях, баннер закрывается.</summary>
     [Theory]
     [InlineData("The transaction ended in the trigger. The batch has been aborted.")]
@@ -31,15 +45,14 @@ public sealed class ClayTriggerErrorTests
 
         using var connection = new ScriptedConnection(new Queue<ScriptEntry>());
         using var db = new DbManager($"Server=test;Database=Inventory;User ID=user;Password={password}", errors, () => connection);
-        var rejected = await Assert.ThrowsAsync<SqlException>(() => db.RunDbAsync<int>(
+        await Assert.ThrowsAsync<SqlException>(() => db.RunDbAsync<int>(
             "UPDATE Equipment SET WrittenOff=@WrittenOff WHERE Id=@Id",
             new { WrittenOff = new DateTime(2026, 12, 1), Id = 42 },
             _ => throw sql));
-        errors.ReportOperationFailure("Оборудование не сохранено.", rejected);
 
         var panel = context.Render<ClayErrorBar>();
         var message = panel.Find(".clay-error-bar__message").TextContent;
-        Assert.Equal($"Оборудование не сохранено. {reason}", message);
+        Assert.Equal(reason, message);
         Assert.DoesNotContain(rollbackNotice, panel.Markup);
 
         panel.Find(".clay-error-details").Click();

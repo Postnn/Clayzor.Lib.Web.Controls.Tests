@@ -38,6 +38,10 @@ public sealed class ClayDynamicGridPrintNtfTests
             dialogAdded.TrySetResult(reference);
             return Task.CompletedTask;
         };
+        var panel = context.Render<Clayzor.Lib.Web.Controls.Components.ClayErrorBar>();
+        var query = (ClayDataQuery)typeof(ClayGrid<ClayDynamicRow>)
+            .GetField("_lastQuery", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(grid.Instance)!;
+        query.SearchText = "A%B";
         script.Enqueue(Script.Error(SqlExceptionFactory.Create(sqlError, "print query failed")));
         var operation = grid.InvokeAsync(() => (Task)typeof(ClayGrid<ClayDynamicRow>)
             .GetMethod("PrintAllInternal", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -50,7 +54,13 @@ public sealed class ClayDynamicGridPrintNtfTests
         Assert.DoesNotContain("Подготовка печатной формы…", grid.Markup);
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayGridPrint.printHtml");
         Assert.True(error.HasOperationContext);
-        Assert.Contains("печати", error.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("print query failed", panel.Find(".clay-error-bar__message").TextContent);
+        Assert.Contains("SELECT * FROM (SELECT ID FROM T)", Assert.Single(error.CommandTexts));
+        panel.Find(".clay-error-details").Click();
+        var details = panel.Find(".clay-error-details-wrapper").TextContent;
+        Assert.Contains("LIKE @q ESCAPE", details);
+        Assert.Contains(@"%A\%B%", details);
+        Assert.Contains("SqlException", details);
     }
 
     /// <summary>Каждый режим печатает свою область, отмена не начинает подготовку.</summary>
