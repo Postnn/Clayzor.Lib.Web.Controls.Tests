@@ -35,7 +35,7 @@ public sealed partial class MaintenanceTests
             Assert.Equal(29L, replace.Arguments[2]);
             Assert.Null(replace.Arguments[3]);
         }
-        AssertNoCancellationWrite(db, context);
+        await AssertNoCancellationWriteAsync(db, context);
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public sealed partial class MaintenanceTests
 
         Assert.Contains("Отменить вопрос", page.Markup);
         Assert.Equal(mode == "late" ? 1 : 0, context.JSInterop.Invocations["clayDraftStore.replaceEditorScope"].Count);
-        AssertNoCancellationWrite(db, context);
+        await AssertNoCancellationWriteAsync(db, context);
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public sealed partial class MaintenanceTests
         Assert.Equal("http://localhost/Maintenance", navigation.Uri);
         Assert.Equal(choice == "continue" ? 0 : 1, context.JSInterop.Invocations["clayDraftStore.replaceEditorScope"].Count);
         Assert.Equal(leaves ? 1 : 0, context.JSInterop.Invocations["clayDraftStore.closeRam"].Count);
-        AssertNoCancellationWrite(db, context);
+        await AssertNoCancellationWriteAsync(db, context);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed partial class MaintenanceTests
 
         var open = Assert.Single(context.JSInterop.Invocations["clayDraftStore.openScope"]);
         Assert.Equal("confirmation", open.Arguments[1]);
-        AssertNoCancellationWrite(db, context, allowQuestionSave: true);
+        await AssertNoCancellationWriteAsync(db, context, allowQuestionSave: true);
     }
 
     private static void SetConfirmationCancelRevision(BunitContext context, bool accepts = true)
@@ -155,14 +155,15 @@ public sealed partial class MaintenanceTests
         return dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == label).ClickAsync());
     }
 
-    private static void AssertNoCancellationWrite(MaintenanceConnection db, BunitContext context, bool allowQuestionSave = false)
-    {
-        Assert.Equal(0, db.InsertCount);
-        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier is
-            "clayDraftStore.discardScope" or "clayDraftStore.discard");
-        Assert.DoesNotContain(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"],
-            call => !allowQuestionSave || !Equals(call.Arguments[1], "confirmation"));
-    }
+    private static Task AssertNoCancellationWriteAsync(MaintenanceConnection db, BunitContext context, bool allowQuestionSave = false) =>
+        context.Renderer.Dispatcher.InvokeAsync(() =>
+        {
+            Assert.Equal(0, db.InsertCount);
+            Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier is
+                "clayDraftStore.discardScope" or "clayDraftStore.discard");
+            Assert.DoesNotContain(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"],
+                call => !allowQuestionSave || !Equals(call.Arguments[1], "confirmation"));
+        });
 
     private sealed class MaintenanceGuardNavigation : NavigationManager
     {

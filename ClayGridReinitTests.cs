@@ -299,14 +299,14 @@ public class ClayGridReinitTests : IDisposable
 
         var options = new ClayGridOptions { Dynamic = true, DynamicGridId = 101 };
         var cut = _ctx.Render<ClayGrid<ClayDynamicRow>>(p => p.Add(c => c.Options, options));
-        Assert.NotNull(cut.Instance.GetColumnMeta("ColA"));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance.GetColumnMeta("ColA")));
 
         options.DynamicGridId = 202;
         var connB = AppendScript(BuildInitScript(202, "Grid 202", "SELECT * FROM T202", "ColB", "Колонка B", 2));
         _nav.NavigateTo("http://localhost/?id=202&CLID=2");
         cut.Render(p => p.Add(c => c.Options, options));
 
-        Assert.NotNull(cut.Instance.GetColumnMeta("ColB"));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance.GetColumnMeta("ColB")));
         Assert.Null(cut.Instance.GetColumnMeta("ColA"));
     }
 
