@@ -23,6 +23,31 @@ public sealed class FinderTelPageTests
     private const string RequestId = "f0de1f3077ad485496d048ae0dc92442";
     private const string ReturnValue = "claySelectAdvancedSearch.returnValue";
 
+    /// <summary>Отказ справочника типов сохраняет выдачу, повтор перечитывает только подписи.</summary>
+    [Fact]
+    public async Task TypesFailureKeepsNumbersAndRetriesOnlyMetadata()
+    {
+        using var database = new FinderConnection(1) { FailTypeLookup = true };
+        await using var context = Configure(database, "/Default/FinderTel");
+        var page = context.Render<FinderTel>();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить типы телефонных номеров", page.Markup));
+        var alert = page.FindComponents<MudAlert>().Single(item => item.Markup.Contains("Не удалось загрузить типы"));
+        Assert.Equal(Severity.Warning, alert.Instance.Severity);
+        Assert.Equal("7", page.Find("tbody span[title='7']").TextContent.Trim());
+        Assert.False(ChoiceButtons(page).Single().HasAttribute("disabled"));
+        Assert.Equal(1, database.PageReads);
+        Assert.Equal(1, database.TypeReads);
+
+        database.FailTypeLookup = false;
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить загрузку типов")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.Equal("Рабочий", page.Find("tbody span[title='Рабочий']").TextContent.Trim());
+        Assert.DoesNotContain("Не удалось загрузить типы", page.Markup);
+        Assert.Equal(1, database.PageReads);
+        Assert.Equal(2, database.TypeReads);
+    }
+
     /// <summary>Из одного или нескольких кандидатов возвращается ровно один числовой ключ.</summary>
     [Theory]
     [InlineData("/Default/FinderTel", 1)]
@@ -163,6 +188,8 @@ public sealed class FinderTelPageTests
     {
         private ConnectionState _state;
         internal int PageReads { get; private set; }
+        internal int TypeReads { get; private set; }
+        internal bool FailTypeLookup { get; set; }
         internal int CandidateReads { get; private set; }
         internal int? ResolvedPhoneId { get; private set; }
 
@@ -183,7 +210,16 @@ public sealed class FinderTelPageTests
             if (sql.Contains("SUSER_SID()", StringComparison.Ordinal))
                 return Table("КодСотрудника", 4).CreateDataReader();
             if (sql.Contains("dbo.ТипыТелефонныхНомеров", StringComparison.Ordinal))
-                return new DataTable().CreateDataReader();
+            {
+                TypeReads++;
+                if (FailTypeLookup) throw new InvalidOperationException("Ошибка чтения справочника.");
+                var types = new DataTable();
+                types.Columns.Add("Id", typeof(int));
+                types.Columns.Add("Name", typeof(string));
+                types.Columns.Add("Icon", typeof(string));
+                types.Rows.Add(7, "Рабочий", DBNull.Value);
+                return types.CreateDataReader();
+            }
             if (sql.Contains("SELECT COUNT(*)", StringComparison.Ordinal))
             {
                 PageReads++;
@@ -196,8 +232,9 @@ public sealed class FinderTelPageTests
                 rows.Columns.Add("Id", typeof(int));
                 rows.Columns.Add("FullNumber", typeof(string));
                 rows.Columns.Add("ShortNumber", typeof(string));
+                rows.Columns.Add("PhoneTypeId", typeof(int));
                 for (var index = 0; index < count; index++)
-                    rows.Rows.Add(17 + index, $"+7 (001) 002-0{3 + index}", $"001{2 + index}");
+                    rows.Rows.Add(17 + index, $"+7 (001) 002-0{3 + index}", $"001{2 + index}", 7);
                 return new DataTableReader([Table("Total", count), rows]);
             }
             if (sql.Contains("@SelectedEquipmentId", StringComparison.Ordinal))
