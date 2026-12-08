@@ -144,10 +144,10 @@ public sealed class Eq8DomainValidationRulesTests
         var license = new EquipmentLicense { LicenseTypeId = 1, ServerCount = 0, ClientCount = 1 };
         Assert.Null(license.Validate(type));
         license.ServerCount = null;
-        Assert.Equal("Укажите количество серверов.", license.Validate(type));
+        Assert.Equal("Необходимо указать количество серверов!", license.Validate(type));
         license.ServerCount = 0;
         license.ClientCount = 0;
-        Assert.Equal("Количество клиентов должно быть ненулевым.", license.Validate(type));
+        Assert.Equal("Необходимо указать количество клиентов!", license.Validate(type));
     }
 
     private static string? ValidateConfiguration(

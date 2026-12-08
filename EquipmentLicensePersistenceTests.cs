@@ -15,10 +15,10 @@ public sealed class EquipmentLicensePersistenceTests
         var type = new LicenseType { Id = 1 };
         var license = new EquipmentLicense { LicenseTypeId = 1, ServerCount = 0, ClientCount = 1 };
 
-        Assert.Equal("Укажите номер лицензиата.", license.Validate(type));
+        Assert.Equal("Необходимо указать номер лицензиата!", license.Validate(type));
         license.LicenseeNumber = "LIC";
         license.ClientCount = 0;
-        Assert.Equal("Количество клиентов должно быть ненулевым.", license.Validate(type));
+        Assert.Equal("Необходимо указать количество клиентов!", license.Validate(type));
         license.ClientCount = 1;
         Assert.Null(license.Validate(type));
     }
@@ -30,10 +30,10 @@ public sealed class EquipmentLicensePersistenceTests
         var type = new LicenseType { Id = 2, Temporary = 1, Resale = 1 };
         var license = new EquipmentLicense { LicenseTypeId = 2, ServerCount = 1, ClientCount = 1 };
 
-        Assert.Equal("Укажите срок действия временной лицензии.", license.Validate(type));
+        Assert.Equal("Необходимо указать дату начала действия лицензии!", license.Validate(type));
         license.DateFrom = new DateTime(2026, 12, 1);
         license.DateTo = new DateTime(2026, 11, 30);
-        Assert.Equal("Начало действия не может быть позже окончания.", license.Validate(type));
+        Assert.Equal("Дата начала действия лицензии не может быть больше даты ее окончания!", license.Validate(type));
     }
 
     /// <summary>Смена типа очищает номер при перепродаже и даты у бессрочной лицензии.</summary>
