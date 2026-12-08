@@ -106,7 +106,127 @@ public sealed class ClayDynamicGridReadNtfTests
         if (confirm) Assert.Contains("Не удалось удалить запись", error.ErrorMessage);
     }
 
-    private static ScriptEntry[] InitThroughCount(bool allowDelete = false)
+    /// <summary>Диалог условий берёт исходный тип колонки из определения динамического грида.</summary>
+    [Theory]
+    [InlineData(ClayColumnKind.Number)]
+    [InlineData(ClayColumnKind.Text)]
+    [InlineData(ClayColumnKind.Date)]
+    [InlineData(ClayColumnKind.Bool)]
+    [InlineData(ClayColumnKind.DateTimeLocal)]
+    [InlineData(ClayColumnKind.TimeLocal)]
+    public async Task DynamicConditionDialogUsesRegisteredColumnType(ClayColumnKind kind)
+    {
+        var script = new Queue<ScriptEntry>([.. InitThroughCount(kind: kind), Script.Rows(Script.Row(("cnt", 0))),
+            Script.Rows(), Script.NonQuery()]);
+        await using var context = CreateContext(new ClayErrorService(), script);
+        var dialogs = context.Render<MudDialogProvider>();
+        var popovers = context.Render<MudPopoverProvider>();
+        var grid = Render(context);
+        grid.WaitForAssertion(() => Assert.NotNull(grid.Instance.GetColumnMeta("ID")));
+        var reference = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += dialog =>
+        {
+            reference.TrySetResult(dialog);
+            return Task.CompletedTask;
+        };
+
+        var show = grid.InvokeAsync(() => ((IClayGrid)grid.Instance).AddFilterAsync("ID"));
+        var shown = await reference.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            var dialog = dialogs.FindComponent<ClayColumnFilterDialog>();
+            var editor = dialog.FindComponent<Clayzor.Lib.Web.Controls.Components.Filter.ClayFilterValueEditor>();
+            Assert.Same(grid.Instance.GetColumnMeta("ID")!.Type, editor.Instance.Type);
+            switch (kind)
+            {
+                case ClayColumnKind.Number:
+                    Assert.NotNull(editor.FindComponent<MudNumericField<int?>>());
+                    break;
+                case ClayColumnKind.Date:
+                    Assert.NotNull(editor.FindComponent<MudDatePicker>());
+                    break;
+                case ClayColumnKind.Bool:
+                    Assert.NotNull(editor.FindComponent<MudSelect<bool?>>());
+                    break;
+            }
+            var select = dialog.FindComponent<MudSelect<ColumnFilterOperator>>();
+            await select.InvokeAsync(() => select.Instance.OpenMenu());
+            var menu = popovers.Find(".clay-filter-operator-popover");
+            Assert.Equal(kind == ClayColumnKind.Text, menu.TextContent.Contains("содержит", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            await grid.InvokeAsync(() => shown.Close(DialogResult.Cancel()));
+            await show.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    /// <summary>Меню из фильтра по значениям тоже использует операторы типа колонки и общие стили плотности.</summary>
+    [Fact]
+    public async Task DynamicValueFilterHasNumericConditionMenu()
+    {
+        const string popoverClass = "clay-filter-operator-popover";
+        var script = new Queue<ScriptEntry>([.. InitThroughCount(kind: ClayColumnKind.Number),
+            Script.Rows(Script.Row(("cnt", 0))), Script.Rows(), Script.NonQuery()]);
+        await using var context = CreateContext(new ClayErrorService(), script);
+        var dialogs = context.Render<MudDialogProvider>();
+        var popovers = context.Render<MudPopoverProvider>();
+        var grid = Render(context);
+        grid.WaitForAssertion(() => Assert.NotNull(grid.Instance.GetColumnMeta("ID")));
+        script.Enqueue(Script.Rows(Script.Row(("cnt", 1))));
+        script.Enqueue(Script.Rows(Script.Row(("blank", 0))));
+        script.Enqueue(Script.Rows(Script.Row(("v", 42))));
+        var reference = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += dialog =>
+        {
+            reference.TrySetResult(dialog);
+            return Task.CompletedTask;
+        };
+
+        // Dynamic grids leave value filtering off until enabled in the column settings.
+        var disabled = (HashSet<string>)typeof(ClayGrid<ClayDynamicRow>)
+            .GetField("_valueFilterDisabledColumns", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(grid.Instance)!;
+        Assert.True(disabled.Remove("ID"));
+        Assert.True(((IClayGrid)grid.Instance).IsValueFilterAvailable("ID"));
+        var show = grid.InvokeAsync(() => ((IClayGrid)grid.Instance).OpenValueFilterDialog("ID"));
+        var shown = await reference.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            var dialog = dialogs.FindComponent<ClayColumnValueFilterDialog>();
+            Assert.Contains("Числовые фильтры", dialog.Markup);
+            Assert.Same(grid.Instance.GetColumnMeta("ID")!.Type, dialog.Instance.ColumnDescriptor);
+            var menu = dialog.FindComponent<MudMenu>();
+            await menu.InvokeAsync(() => menu.Instance.OpenMenuAsync(new EventArgs(), false));
+            var popover = popovers.Find($".{popoverClass}");
+            Assert.NotEmpty(popover.QuerySelectorAll(".mud-menu-item"));
+            Assert.DoesNotContain("содержит", popover.TextContent, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            await grid.InvokeAsync(() => shown.Close(DialogResult.Cancel()));
+            await show.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    /// <summary>Плотность списка берётся из корневых токенов, а не из размеров, заданных в диалоге.</summary>
+    [Fact]
+    public void FilterPopoverUsesSharedDensityTokens()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Clayzor.sln")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var css = File.ReadAllText(Path.Combine(root.FullName, "src", "Clayzor.Lib.Web.Controls", "wwwroot", "css", "clay.css"));
+        var selector = ".clay-filter-operator-popover :is(.mud-list-item, .mud-menu-item) {";
+        var start = css.IndexOf(selector, StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var style = css[(start + selector.Length)..].Split('}', 2)[0];
+        Assert.Contains("min-height: var(--clay-control-height);", style);
+        Assert.Contains("font-size: var(--clay-font-size);", style);
+    }
+
+    private static ScriptEntry[] InitThroughCount(bool allowDelete = false, ClayColumnKind kind = ClayColumnKind.Text)
     {
         var s = new ClayGridSchemaMap().Settings;
         var c = new ClayGridSchemaMap().Columns;
@@ -114,7 +234,7 @@ public sealed class ClayDynamicGridReadNtfTests
             Script.Rows(Script.Row((s.GridId, 101), (s.Title, "Список"), (s.Sql, "SELECT ID FROM T"), (s.Id, "ID"), (s.SqlDelete, allowDelete ? "DELETE FROM T WHERE ID = @id" : null))),
             Script.Rows(Script.Row(("Column1", 0))),
             Script.Rows(Script.Row((c.ColumnId, 1), (c.GridId, 101), (c.Column, "ID"), (c.Header, "Код"),
-                (c.Order, 1), (c.Type, 2))),
+                (c.Order, 1), (c.Type, (int)kind))),
             Script.Rows(),
             Script.Rows(),
         ];
