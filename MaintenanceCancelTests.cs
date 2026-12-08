@@ -76,7 +76,7 @@ public sealed partial class MaintenanceTests
         var page = context.Render<MaintenancePage>();
         page.WaitForAssertion(() => Assert.Contains("Отменить вопрос", page.Markup));
         var navigating = page.InvokeAsync(() => navigation.CanNavigateAsync("http://localhost/Inventory"));
-        await PickConfirmationCancelAsync(dialogs, choice);
+        await PickConfirmationCancelAsync(dialogs, choice, leaving: true);
 
         Assert.Equal(leaves, await navigating.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Equal("http://localhost/Maintenance", navigation.Uri);
@@ -142,11 +142,16 @@ public sealed partial class MaintenanceTests
         await cancel.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    private static Task PickConfirmationCancelAsync(IRenderedComponent<MudDialogProvider> dialogs, string choice)
+    private static Task PickConfirmationCancelAsync(IRenderedComponent<MudDialogProvider> dialogs, string choice, bool leaving = false)
     {
-        var label = choice == "continue" ? "Продолжить редактирование" :
-            choice == "close" ? "Закрыть без сохранения" : "Отменить мои изменения и загрузить из БД";
-        dialogs.WaitForAssertion(() => Assert.Contains(label, dialogs.Markup));
+        var label = choice == "continue" ? "Оставить вопрос" :
+            choice == "close" ? (leaving ? "Отменить вопрос и уйти" : "Отменить вопрос") : "Отменить вопрос и обновить список";
+        dialogs.WaitForAssertion(() =>
+        {
+            Assert.Contains(label, dialogs.Markup);
+            Assert.Contains("Подтверждение выполнения ещё не отправлено", dialogs.Markup);
+            Assert.DoesNotContain("Изменения ещё не сохранены", dialogs.Markup);
+        });
         return dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == label).ClickAsync());
     }
 

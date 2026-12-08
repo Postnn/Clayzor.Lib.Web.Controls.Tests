@@ -700,7 +700,7 @@ public sealed class TelAsyncStateTests
 
         var cancel = fixture.Invoke("CancelAsync");
         var dialog = fixture.WaitForChild<ClayEditorCancelDialog>();
-        await fixture.RespondToChildAsync(dialog, "Отменить мои изменения и загрузить из БД");
+        await fixture.RespondToChildAsync(dialog, "Отменить мои изменения и начать заново");
         await cancel.WaitAsync(TimeSpan.FromSeconds(3));
 
         Assert.Equal(0, fixture.Model.Id);
