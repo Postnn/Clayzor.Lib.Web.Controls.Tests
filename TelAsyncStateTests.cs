@@ -1209,6 +1209,46 @@ public sealed class TelAsyncStateTests
         Assert.Empty(fixture.Service.SaveRequests);
     }
 
+    /// <summary>Подтверждённое удаление из редактора меняет только рабочий список. Отказ оставляет окно и строку.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EditParallelCall_DeleteRequiresConfirmationAndOriginalRow(bool confirm, bool stale)
+    {
+        await using var fixture = new TelFixture();
+        fixture.SetupChildren(new Dictionary<string, string>());
+        fixture.Service.LoadData = (id, _) =>
+        {
+            var data = TelDraftPhone(id);
+            data.Relations.ParallelCalls.Add(new PhoneParallelCall { CallNumber = "012345", DelayBeforeCall = 1 });
+            return data;
+        };
+        await fixture.LoadRoute(1002, 0);
+        fixture.SetMember("_availability", PhoneFormRules.Evaluate(new PhoneFormRuleInput { PhoneStationId = 7, StationSupportsParallelCalls = true }));
+        var row = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").ParallelCalls);
+        var pending = fixture.Invoke("OpenParallelDialogAsync", row);
+        var editor = fixture.WaitForChild<PhoneParallelCallDialog>();
+        var deleting = fixture.RespondToChildAsync(editor, "Удалить");
+        var question = fixture.WaitForChild<Clayzor.Lib.Web.Controls.Components.ConfirmDialog>();
+        Assert.Contains("Вы уверены, что хотите удалить телефонный номер", question.Markup);
+        if (stale) row.DelayBeforeCall = 9;
+        await fixture.RespondToChildAsync(question, confirm ? "Да" : "Нет");
+        await deleting.WaitAsync(TimeSpan.FromSeconds(3));
+        if (!confirm || stale)
+        {
+            Assert.False(pending.IsCompleted);
+            Assert.Same(row, Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").ParallelCalls));
+            if (stale) Assert.Equal(9, row.DelayBeforeCall);
+        }
+        else
+        {
+            await pending.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.Empty(fixture.Get<PhoneRelationsSnapshot>("_relations").ParallelCalls);
+        }
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
     /// <summary>Просроченная дата видна ошибкой в дочернем окне до записи карточки Tel.</summary>
     [Fact]
     public async Task TelEquipmentReturn_PastDateKeepsChildOpenWithoutPublishing()
