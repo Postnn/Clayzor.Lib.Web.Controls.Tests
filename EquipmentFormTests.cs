@@ -85,10 +85,16 @@ public sealed partial class EquipmentFormTests
         WaitForSn(page, "CLAY_TEST_7");
         FindSn(page).Input("CLAY_TEST_FAILED");
 
+        const string command = "UPDATE Equipment SET SerialNumber=@SerialNumber WHERE Id=@Id";
+        var errors = context.Services.GetRequiredService<ClayErrorService>();
+        await panel.InvokeAsync(() => errors.HandleSqlError(sql, "Server=test;Database=Inventory", command,
+            [("SerialNumber", "CLAY_TEST_FAILED"), ("Id", 7)]));
+
         await InvokeSave(page, false);
 
-        panel.WaitForAssertion(() => Assert.Equal("Оборудование не сохранено. Списание отклонено бухгалтерским учётом.",
+        panel.WaitForAssertion(() => Assert.Equal("Списание отклонено бухгалтерским учётом.",
             panel.Find(".clay-error-bar__message").TextContent));
+        Assert.Equal(command, Assert.Single(errors.CommandTexts));
         Assert.DoesNotContain(sql.Message, page.Markup);
         Assert.Single(panel.FindAll(".clay-error-bar"));
         panel.Find("[aria-label='Закрыть сообщение об ошибке']").Click();
@@ -854,6 +860,11 @@ public sealed partial class EquipmentFormTests
 
         SetPrivate(page.Instance, "_selectedModel", new EquipmentModel { Id = 945, NetworkInterfaces = interfaces });
         Assert.Equal(expected, IntProperty(page.Instance, "MacCount"));
+        page.Render();
+        var macCells = page.FindAll(".equipment-form-mac > .clay-field-change");
+        Assert.Equal(expected, macCells.Count);
+        Assert.All(macCells, cell => Assert.Single(cell.QuerySelectorAll(".clay-field-label")));
+        Assert.All(macCells, cell => Assert.Single(cell.QuerySelectorAll("input")));
     }
 
     /// <summary>Камера и пул относятся только к IP-телефону, а не к monitor-признаку.</summary>

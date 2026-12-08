@@ -103,7 +103,7 @@ public sealed class ClayDynamicGridReadNtfTests
 
         Assert.False(script.Any());
         Assert.Equal(confirm, error.HasOperationContext);
-        if (confirm) Assert.Contains("Не удалось удалить запись", error.ErrorMessage);
+        if (confirm) Assert.Equal("delete rejected", error.ErrorMessage);
     }
 
     /// <summary>Диалог условий берёт исходный тип колонки из определения динамического грида.</summary>
@@ -153,6 +153,39 @@ public sealed class ClayDynamicGridReadNtfTests
             await select.InvokeAsync(() => select.Instance.OpenMenu());
             var menu = popovers.Find(".clay-filter-operator-popover");
             Assert.Equal(kind == ClayColumnKind.Text, menu.TextContent.Contains("содержит", StringComparison.OrdinalIgnoreCase));
+            await select.InvokeAsync(() => select.Instance.CloseMenu());
+            var add = dialog.FindAll("button").Single(button => button.TextContent.Contains("добавить условие", StringComparison.Ordinal));
+            add.Click();
+            var valueSelectors = kind switch
+            {
+                ClayColumnKind.Number => ".clay-filter-value--number",
+                ClayColumnKind.Date or ClayColumnKind.DateTimeLocal or ClayColumnKind.TimeLocal => ".clay-filter-value--date",
+                ClayColumnKind.Bool => ".clay-filter-value--boolean",
+                _ => null,
+            };
+            if (valueSelectors is not null)
+                Assert.Equal(2, dialog.FindAll(valueSelectors).Count);
+            else
+                Assert.Empty(dialog.FindAll("[class*='clay-filter-value--']"));
+
+            if (kind == ClayColumnKind.Date)
+            {
+                var pickers = dialog.FindComponents<MudDatePicker>();
+                Assert.Equal(2, pickers.Count);
+                for (var index = 0; index < pickers.Count; index++)
+                {
+                    var day = 9 + index;
+                    var picker = pickers[index];
+                    await picker.InvokeAsync(picker.Instance.OpenAsync);
+                    var button = popovers.FindAll(".mud-popover-open .mud-day:not(.mud-adjacent-month)")
+                        .Single(element => element.TextContent.Trim() == day.ToString());
+                    button.Click();
+                    picker.WaitForAssertion(() => Assert.Equal(day, picker.Instance.Date?.Day));
+                    popovers.WaitForAssertion(() => Assert.Empty(popovers.FindAll(".mud-popover-open .mud-day")));
+                }
+                Assert.Equal(9, pickers[0].Instance.Date?.Day);
+                Assert.Equal(10, pickers[1].Instance.Date?.Day);
+            }
         }
         finally
         {
@@ -226,12 +259,32 @@ public sealed class ClayDynamicGridReadNtfTests
         Assert.Contains("font-size: var(--clay-font-size);", style);
     }
 
-    private static ScriptEntry[] InitThroughCount(bool allowDelete = false, ClayColumnKind kind = ClayColumnKind.Text)
+    /// <summary>Добавление, редактирование и удаление остаются в закреплённой колонке динамического грида.</summary>
+    [Fact]
+    public async Task DynamicServiceColumnPinsHeaderAndBothRowActions()
+    {
+        var script = new Queue<ScriptEntry>([.. InitThroughCount(allowDelete: true, allowEdit: true),
+            Script.Rows(Script.Row(("cnt", 1))), Script.Rows(Script.Row(("ID", 42))), Script.NonQuery()]);
+        await using var context = CreateContext(new ClayErrorService(), script);
+        var grid = Render(context);
+        grid.WaitForAssertion(() =>
+        {
+            var header = grid.Find("th.clay-grid-service-header.sticky-left");
+            var cell = grid.Find("td.clay-grid-service-cell.sticky-left");
+            Assert.Contains("width:56px", header.GetAttribute("style"));
+            Assert.Contains("width:56px", cell.GetAttribute("style"));
+            Assert.Single(header.QuerySelectorAll(".clay-grid-service-add"));
+            Assert.Equal(["Редактировать", "Удалить"],
+                cell.QuerySelectorAll("button").Select(button => button.GetAttribute("aria-label")));
+        });
+    }
+
+    private static ScriptEntry[] InitThroughCount(bool allowDelete = false, ClayColumnKind kind = ClayColumnKind.Text, bool allowEdit = false)
     {
         var s = new ClayGridSchemaMap().Settings;
         var c = new ClayGridSchemaMap().Columns;
         return [
-            Script.Rows(Script.Row((s.GridId, 101), (s.Title, "Список"), (s.Sql, "SELECT ID FROM T"), (s.Id, "ID"), (s.SqlDelete, allowDelete ? "DELETE FROM T WHERE ID = @id" : null))),
+            Script.Rows(Script.Row((s.GridId, 101), (s.Title, "Список"), (s.Sql, "SELECT ID FROM T"), (s.Id, "ID"), (s.EditForm, allowEdit ? "/Equipment/EquipmentForm?id={id}" : null), (s.NewForm, allowEdit ? "/Equipment/EquipmentIns" : null), (s.SqlDelete, allowDelete ? "DELETE FROM T WHERE ID = @id" : null))),
             Script.Rows(Script.Row(("Column1", 0))),
             Script.Rows(Script.Row((c.ColumnId, 1), (c.GridId, 101), (c.Column, "ID"), (c.Header, "Код"),
                 (c.Order, 1), (c.Type, (int)kind))),

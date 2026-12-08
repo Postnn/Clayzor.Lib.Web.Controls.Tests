@@ -106,7 +106,7 @@ public sealed class ClayErrorOperationDetailsTests
         Assert.Contains("@EquipmentId", details);
         Assert.Contains("3", details);
         Assert.Contains(nameof(SqlException), details);
-        Assert.Contains("Не удалось выполнить запрос к базе данных.", panel.Markup);
+        Assert.Equal("Invalid column name 'BGP'", panel.Find(".clay-error-bar__message").TextContent);
         Assert.Contains("Invalid column name 'BGP'", details);
     }
 

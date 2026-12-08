@@ -2,6 +2,7 @@ using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.DBSelect.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,9 +66,15 @@ public sealed class EquipmentSoftwareNtfTests
 
         await ClickAsync(editor, "OK");
 
-        Assert.Contains("Необходимо указать дату установки ПО!", editor.Markup);
-        Assert.Contains("Необходимо указать какое ПО установлено!", editor.Markup);
-        Assert.Contains("Необходимо указать где находится дистрибутив!", editor.Markup);
+        Assert.Equal("Необходимо указать дату установки ПО!", editor.Find("[data-software-error-field='InstalledAt']").TextContent);
+        Assert.Equal("Необходимо указать какое ПО установлено!", editor.Find("[data-software-error-field='SoftwareId']").TextContent);
+        Assert.Equal("Необходимо указать где находится дистрибутив!", editor.Find("[data-software-error-field='Distribution']").TextContent);
+        Assert.Equal(3, editor.FindAll(".equipment-ins-row .clay-field-change > [data-software-error-field]").Count);
+        Assert.Empty(editor.FindAll(".mud-alert [data-software-error-field]"));
+        var selector = editor.FindComponent<ClaySelect<SoftwareEquipmentLookup, int?>>();
+        await selector.InvokeAsync(() => selector.Instance.ValidateAsync());
+        Assert.True(selector.Instance.HasErrors);
+        Assert.Empty(selector.FindAll(".clay-select-validation:not(.clay-select-read-error)"));
         Assert.Empty(provider.FindComponents<ConfirmDialog>());
         Assert.Empty(saved);
     }
