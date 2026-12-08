@@ -75,7 +75,10 @@ public sealed class EquipmentPhoneHistoryHelpTests
         var reference = await context.Services.GetRequiredService<IDialogService>()
             .ShowAsync<EquipmentNetworkNameHistoryDialog>("История", new DialogParameters<EquipmentNetworkNameHistoryDialog>
             {
-                { dialog => dialog.Items, new EquipmentNetworkNameHistory[] { new() { NetworkName = "fixture-server" } } },
+                { dialog => dialog.ReadItems, (CancellationToken _) => Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
+                    [new() { NetworkName = "fixture-server" }]) },
+                { dialog => dialog.IsCurrent, () => true },
+                { dialog => dialog.GetLocalDates, (IEnumerable<DateTime> _) => Task.FromResult(new Dictionary<DateTime, DateTime>()) },
             });
         await EquipmentPeriodDialogHelpTests.CheckHelpAndChangeThemeAsync(context, dialogs, popovers, "Equipment_form.aspx");
         Assert.Contains("fixture-server", dialogs.Markup);

@@ -584,18 +584,28 @@ public sealed partial class EquipmentFormTests
         Assert.DoesNotContain(page.FindAll("input"), input => input.GetAttribute("value")?.StartsWith("_model.MacAddress") == true);
     }
 
-    /// <summary>Сетевая история загружается для оборудования с сетевым именем.</summary>
+    /// <summary>История сетевого имени читается только при открытии отдельного диалога.</summary>
     [Fact]
     public async Task NetworkHistory_LoadsForNetworkEquipment()
     {
         var fixture = CreateFixture(network: true);
         await using var context = fixture.Context;
+        var calls = 0;
+        fixture.Service.ReadNetworkHistory = id =>
+        {
+            calls++;
+            return Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
+                [new() { EquipmentId = id, NetworkName = "old-host" }]);
+        };
+        var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
 
+        Assert.Equal(0, calls);
         Assert.Contains(page.FindAll("button"), button => button.TextContent.Trim() == "История имён");
-        var history = (IReadOnlyList<EquipmentNetworkNameHistory>)GetPrivate(page.Instance, "_networkNameHistory")!;
-        Assert.Equal("old-host", Assert.Single(history).NetworkName);
+        await InvokeHandler(page, "OpenNetworkNameHistoryAsync");
+        dialogs.WaitForAssertion(() => Assert.Contains("old-host", dialogs.Markup));
+        Assert.Equal(1, calls);
     }
 
     /// <summary>Обратный поиск показывает порт локальной сети и открывает его через сервис окон.</summary>
@@ -2863,9 +2873,6 @@ public sealed partial class EquipmentFormTests
                 NetworkPorts = request.IncludeNetworkName
                     ? [new EquipmentNetworkPortLink { Id = 11, NetworkName = "clay-test-net", Port = 12 }]
                     : [],
-                NetworkNameHistory = request.IncludeNetworkName
-                    ? await GetNetworkNameHistoryAsync(request.EquipmentId)
-                    : []
             };
         }
 
@@ -3079,8 +3086,8 @@ public sealed partial class EquipmentFormTests
 
         public override Task<int> GetNetworkAttachmentCountAsync(int equipmentId) => Task.FromResult(0);
 
-        public override Task<IReadOnlyList<EquipmentNetworkNameHistory>> GetNetworkNameHistoryAsync(int equipmentId) =>
-            Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
+        public override Task<IReadOnlyList<EquipmentNetworkNameHistory>> GetNetworkNameHistoryAsync(int equipmentId, CancellationToken cancellationToken = default) =>
+            ReadNetworkHistory is { } read ? read(equipmentId) : Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
             [
                 new() { EquipmentId = equipmentId, NetworkName = "old-host", ChangedAtUtc = new DateTime(2026, 11, 18), ChangedByName = "Тестовый сотрудник" },
             ]);
