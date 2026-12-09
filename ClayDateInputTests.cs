@@ -142,8 +142,9 @@ public sealed class ClayDateInputTests
     {
         await using var context = CreateContext();
         _ = context.Render<MudPopoverProvider>();
-        context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js")
-            .Setup<string?>("readEditorText", "live-date").SetResult("091126");
+        var focus = context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js");
+        focus.Setup<string?>("readEditorText", "live-date").SetResult("091126");
+        focus.Setup<long?>("captureSelectionById", "live-date").SetResult(21);
         var picker = context.Render<ClayConfirmedDateInput>(p => p
             .Add(x => x.Editable, true)
             .Add(x => x.InputId, "live-date")
@@ -153,6 +154,7 @@ public sealed class ClayDateInputTests
         await KeyAsync(picker, "Enter");
         Assert.Equal(new DateTime(2026, 11, 9), picker.Instance.Date);
         Assert.Equal("09.11.2026", picker.Find("input").GetAttribute("value"));
+        Assert.Single(context.JSInterop.Invocations["completeSelectionById"]);
     }
 
     /// <summary>Переход с кнопки дня использует дату кнопки, а не старое значение поля.</summary>

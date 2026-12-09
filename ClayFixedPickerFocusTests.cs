@@ -52,5 +52,38 @@ public sealed class ClayFixedPickerFocusTests
         finally { release.TrySetResult(); }
     }
 
+    /// <summary>Список фильтра ждёт принятия значения и не переносит фокус при программной записи.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FilterSelectAdvancesOnlyForConfirmedUserGesture(bool hasGesture)
+    {
+        await using var context = new BunitContext();
+        context.Services.AddMudServices();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js")
+            .Setup<long?>("claimNativeSelectionAdvance", _ => true).SetResult(hasGesture ? 55L : null);
+        context.Render<MudPopoverProvider>();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var offered = new TaskCompletionSource<int?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var field = context.Render<ClayFocusSelect<int?>>(p => p.Add(x => x.Value, 1)
+            .Add(x => x.ValueChanged, EventCallback.Factory.Create<int?>(new object(), async value =>
+            {
+                offered.TrySetResult(value);
+                await release.Task;
+            })));
+        Assert.NotEmpty(field.Find("input[role=combobox]").GetAttribute("data-clay-fixed-picker")!);
+        var selecting = field.InvokeAsync(() => field.Instance.SelectOption((int?)2));
+        try
+        {
+            Assert.Equal(2, await offered.Task.WaitAsync(TimeSpan.FromSeconds(2)));
+            Assert.Empty(context.JSInterop.Invocations["completeNativeSelectionAdvance"]);
+            release.SetResult();
+            await selecting;
+            Assert.Equal(hasGesture ? 1 : 0, context.JSInterop.Invocations["completeNativeSelectionAdvance"].Count);
+        }
+        finally { release.TrySetResult(); }
+    }
+
     private sealed record Option(int Id);
 }

@@ -197,6 +197,35 @@ public sealed partial class EquipmentInsTests
         Assert.Equal(1, sent["КодЛицаВладельца"]);
     }
 
+    /// <summary>SQL-отказ проверки справочника или процедуры сохраняет настоящий запрос и параметры.</summary>
+    [Theory]
+    [InlineData(true, 207)]
+    [InlineData(false, 50000)]
+    [InlineData(false, 53)]
+    public async Task CreatePublishesFailedCommandDetails(bool beforeInsert, int number)
+    {
+        var failure = SqlExceptionFactory.Create(number, "SQL rejected");
+        var entries = new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("Id", 4))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Специалист_по_инвентаризации_оборудования), ("PersonId", 0))),
+            Script.Rows(Script.Row(("Id", 103), ("IsSerialNumberRequired", (byte)0))),
+            beforeInsert ? Script.Error(failure) : Script.Rows(Script.Row(("Id", 945), ("EquipmentTypeId", 103))),
+        ]);
+        if (!beforeInsert) entries.Enqueue(Script.Error(failure));
+        using var connection = new ScriptedConnection(entries, emulateEquipmentIdentity: false);
+        var errors = new ClayErrorService();
+        using var db = new DbManager("Server=fixture;Database=Inventory", errors, () => connection);
+
+        Assert.Same(failure, await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(
+            () => ValidEquipment().InsertAsync(db, FixturePrincipal, 4)));
+        Assert.True(errors.HasOperationContext);
+        Assert.Equal(beforeInsert ? SQLQueries.SELECT_МодельОборудованияДляРедактирования : SQLQueries.SP_Оборудование_Ins,
+            Assert.Single(errors.CommandTexts));
+        Assert.Contains("Database=Inventory", errors.ConnectionString);
+        Assert.Contains(errors.Parameters, parameter => Equals(parameter.Value, 945));
+        Assert.Contains("SqlException", errors.ExceptionDetails);
+    }
+
     /// <summary>Без подтверждения контрольной точки процедура вообще не отправляется.</summary>
     [Fact]
     public async Task CreateDoesNotDispatchWhenCheckpointRefuses()
@@ -627,17 +656,30 @@ public sealed partial class EquipmentInsTests
     public async Task SaveSqlException_KeepsFormOpenAndInput()
     {
         var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
-        fixture.Service.SaveException = SqlExceptionFactory.Create(50000, "trigger");
+        var error = SqlExceptionFactory.Create(50000, "Причина отказа триггера.");
+        var errorService = new ClayErrorService();
+        fixture.Context.Services.AddSingleton(errorService);
+        fixture.Service.BeforeCreateResult = _ => errorService.HandleSqlError(error,
+            "Server=test;Database=Inventory", "sp_Оборудование_Ins", [("SN", "CLAY_TEST")]);
+        fixture.Service.SaveException = error;
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
+        var bar = context.Render<Clayzor.Lib.Web.Controls.Components.ClayErrorBar>();
         page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
         Assert.All(page.FindAll(".clay-select-input"), input =>
             Assert.False(string.IsNullOrWhiteSpace(input.GetAttribute("placeholder"))));
         page.Find("textarea").Input("CLAY_TEST_Description");
 
-        await page.InvokeAsync(() => FindButton(page, "OK").Click());
+        await page.InvokeAsync(() => FindButton(page, "OK").ClickAsync());
 
-        page.WaitForAssertion(() => Assert.Contains("trigger", page.Markup), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain("Причина отказа триггера.", page.Markup);
+        bar.WaitForAssertion(() => Assert.Single(bar.FindAll(".clay-error-bar")));
+        Assert.Contains("Причина отказа триггера.", bar.Markup);
+        await bar.InvokeAsync(() => bar.Find(".clay-error-details").ClickAsync());
+        Assert.Contains("sp_Оборудование_Ins", bar.Markup);
+        Assert.Contains("CLAY_TEST", bar.Markup);
+        Assert.Contains("Database=Inventory", bar.Markup);
+        Assert.Contains("SqlException", bar.Markup);
         Assert.Equal("CLAY_TEST_Description", page.Find("textarea").GetAttribute("value"));
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.refreshOpener");
@@ -771,6 +813,65 @@ public sealed partial class EquipmentInsTests
         await InvokeSave(page, false);
         Assert.Equal(0, fixture.Service.CreateCalls);
         Assert.Contains("URI_equipment_form", page.Markup);
+    }
+
+    /// <summary>Возвращённый БД ID и уже отправленные raw-значения не являются поздним вводом.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DatabaseAssignedIdAndPreviouslyCapturedRawPermitSuccessfulExit(bool close)
+    {
+        const string uri = "http://localhost/Equipment/EquipmentIns?copyId=7";
+        var fixture = CreateFixture(uri);
+        fixture.Service.BeforeCreateResult = request => request.Id = 123;
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentIns>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")));
+        context.JSInterop.Setup<ClayDraftEditorScopeState>("clayDraftStore.readEditorScope",
+            call => call.Arguments.Count == 2).SetResult(new(13, true));
+        context.JSInterop.Setup<ClayDraftEditorScopeState>("clayDraftStore.readEditorScope",
+            call => call.Arguments.Count == 3 && Convert.ToInt64(call.Arguments[2]) == 13).SetResult(new(14, false));
+
+        await page.InvokeAsync(() => FindButton(page, close ? "OK" : "Применить").ClickAsync());
+
+        Assert.Equal(1, fixture.Service.CreateCalls);
+        Assert.DoesNotContain("Более поздний ввод сохранён", page.Markup);
+        if (close)
+            Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+        else
+            Assert.EndsWith("/Equipment/EquipmentForm?id=123", fixture.Navigation.Uri);
+    }
+
+    /// <summary>Подтверждённое создание сохраняет реально поздний ввод, но не показывает его как ошибку.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConfirmedCreationPreservesOnlyLateChanges(bool rawOnly)
+    {
+        const string uri = "http://localhost/Equipment/EquipmentIns?copyId=7";
+        var fixture = CreateFixture(uri);
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentIns>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")));
+        fixture.Service.BeforeCreateResult = request =>
+        {
+            request.Id = 123;
+            if (!rawOnly) CurrentModel(page.Instance).Description = "Поздний ввод";
+        };
+        context.JSInterop.Setup<ClayDraftEditorScopeState>("clayDraftStore.readEditorScope",
+            call => call.Arguments.Count == 3).SetResult(new(1, rawOnly));
+
+        await page.InvokeAsync(() => FindButton(page, "Применить").ClickAsync());
+
+        Assert.Equal(1, fixture.Service.CreateCalls);
+        Assert.Equal(uri, fixture.Navigation.Uri);
+        var notice = Assert.Single(page.FindAll(".mud-alert").Where(x => x.TextContent.Contains("Более поздний ввод сохранён")));
+        Assert.Contains("mud-alert-text-info", notice.ClassList);
+        Assert.Empty(context.JSInterop.Invocations["clayDraftStore.closeRam"]);
+        if (!rawOnly)
+            Assert.Contains(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"], call =>
+                call.Arguments.Any(arg => arg is string json && json.StartsWith("{", StringComparison.Ordinal) &&
+                    JsonDocument.Parse(json).RootElement.GetProperty("Model").GetProperty("Description").GetString() == "Поздний ввод"));
     }
 
     /// <summary>После успешного создания повторный Save не вызывает процедуру повторно.</summary>
@@ -1245,6 +1346,7 @@ public sealed partial class EquipmentInsTests
         public FakeEquipmentInsService(DbManager db) : base(db) { }
         public EquipmentEntity? Created { get; private set; }
         public Exception? SaveException { get; set; }
+        public Action<EquipmentEntity>? BeforeCreateResult { get; set; }
         public bool AccountingAvailable { get; set; }
         public bool DeferredCopy { get; set; }
         public bool AllowCreate { get; set; } = true;
@@ -1332,6 +1434,7 @@ public sealed partial class EquipmentInsTests
             Assert.Equal(4, expectedEmployeeId);
             if (beforeDispatch is not null) await beforeDispatch(equipment, ct);
             CreateCalls++;
+            BeforeCreateResult?.Invoke(equipment);
             if (SaveException is not null)
                 throw SaveException;
             Created = equipment;

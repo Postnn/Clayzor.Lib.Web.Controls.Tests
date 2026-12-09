@@ -80,8 +80,8 @@ public sealed partial class EquipmentInsTests
         Assert.True(page.FindComponent<ClaySelect<Employee, int?>>().Instance.Options!.AdvanceFocusOnSelection);
         var persons = page.FindComponents<ClaySelect<PersonLookup, int?>>();
         Assert.True(persons.Single(control => control.Instance.Options!.DraftKey == "ins.shipper").Instance.Options!.AdvanceFocusOnSelection);
-        Assert.False(persons.Single(control => control.Instance.Options!.DraftKey == "ins.owner").Instance.Options!.AdvanceFocusOnSelection);
-        Assert.False(page.FindComponent<ClaySelect<EquipmentModel, int?>>().Instance.Options!.AdvanceFocusOnSelection);
+        Assert.True(persons.Single(control => control.Instance.Options!.DraftKey == "ins.owner").Instance.Options!.AdvanceFocusOnSelection);
+        Assert.True(page.FindComponent<ClaySelect<EquipmentModel, int?>>().Instance.Options!.AdvanceFocusOnSelection);
         await location.Find("input").InputAsync("Room");
         await location.Find("button.clay-select-button").ClickAsync();
         await location.Find("[role='option']").ClickAsync();

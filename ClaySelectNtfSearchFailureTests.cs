@@ -1,4 +1,6 @@
 using Bunit;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Select;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,6 +111,54 @@ public sealed class ClaySelectNtfSearchFailureTests
         Assert.Empty(cut.FindAll(".clay-select-read-error"));
     }
 
+    /// <summary>Сетевая и обычная SQL-ошибки показываются в одном баннере, повтор остаётся в селекторе.</summary>
+    [Theory]
+    [InlineData(53)]
+    [InlineData(207)]
+    public async Task SqlLookupFailure_RetainsRetryAndExactDiagnostic(int number)
+    {
+        await using var context = new BunitContext();
+        var errors = new ClayErrorService();
+        context.Services.AddSingleton(errors);
+        var failure = SqlExceptionFactory.Create(number, "fixture lookup SQL failure");
+        var queue = new Queue<ScriptEntry>([
+            Script.Error(failure),
+            Script.Rows(Script.Row(("Id", 7))),
+        ]);
+        using var connection = new ScriptedConnection(queue);
+        using var db = new DbManager("Server=fixture;Database=Lookup", errors, () => connection);
+        const string sql = "SELECT Id FROM FixtureLookup WHERE Owner=@Owner";
+        var source = new Source
+        {
+            SearchOverride = async (_, ct) => new ClaySelectResult<Item>
+            {
+                Items = (await db.QueryRequiredAsync<int>(sql, new { Owner = 42 }, ct))
+                    .Select(id => new Item(id, "Результат повтора")).ToList(),
+            },
+        };
+        var cut = Render(context, source, []);
+        var bar = context.Render<ClayErrorBar>();
+
+        await cut.Find(".clay-select-button").ClickAsync();
+
+        Assert.Single(cut.FindAll(".clay-select-retry"));
+        Assert.Empty(cut.FindAll(".clay-error-details"));
+        Assert.DoesNotContain("fixture lookup SQL failure", cut.Markup);
+        Assert.Single(bar.FindAll(".clay-error-bar"));
+        Assert.Contains("fixture lookup SQL failure", bar.Markup);
+        bar.Find(".clay-error-details").Click();
+        var details = bar.Find(".clay-error-details-wrapper").TextContent;
+        Assert.Contains(sql, details);
+        Assert.Contains("42", details);
+        Assert.Contains("Database=Lookup", details);
+
+        await cut.Find(".clay-select-retry").ClickAsync();
+        Assert.Empty(cut.FindAll(".clay-select-read-error"));
+        Assert.Equal(2, connection.CommandLog.Count);
+        cut.WaitForAssertion(() => Assert.Contains("Результат повтора", cut.Markup));
+        Assert.Empty(queue);
+    }
+
     private static IRenderedComponent<ClaySelect<Item, int?>> Render(BunitContext context, Source source, List<int?> changes, ClaySelectOptions? options = null,
         Action<ComponentParameterCollectionBuilder<ClaySelect<Item, int?>>>? configure = null)
     {
@@ -131,13 +181,15 @@ public sealed class ClaySelectNtfSearchFailureTests
     private sealed class Source : IClaySelectDataSource<Item, int?>
     {
         public bool Fails { get; set; }
+        public Func<ClaySelectSearchRequest, CancellationToken, Task<ClaySelectResult<Item>>>? SearchOverride { get; set; }
         public bool FailsResolve { get; set; }
         public bool Empty { get; set; }
         public List<int?> RequestedIds { get; } = [];
 
         public Task<ClaySelectResult<Item>> SearchAsync(ClaySelectSearchRequest request, CancellationToken cancellationToken = default) =>
-            Fails ? Task.FromException<ClaySelectResult<Item>>(new InvalidOperationException("read failed")) :
-                Task.FromResult(new ClaySelectResult<Item> { Items = Empty ? [] : [new(7, "Старая строка")] });
+            SearchOverride?.Invoke(request, cancellationToken) ??
+            (Fails ? Task.FromException<ClaySelectResult<Item>>(new InvalidOperationException("read failed")) :
+                Task.FromResult(new ClaySelectResult<Item> { Items = Empty ? [] : [new(7, "Старая строка")] }));
 
         public Task<Item?> GetByIdAsync(int? id, CancellationToken cancellationToken = default)
         {

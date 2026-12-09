@@ -140,15 +140,18 @@ public class ClayGridReinitTests : IDisposable
         AppendScript([Script.Error(SqlExceptionFactory.Create(208, "Invalid object"))]);
         _nav.NavigateTo("http://localhost/?id=101&CLID=1");
 
+        var bar = _ctx.Render<Clayzor.Lib.Web.Controls.Components.ClayErrorBar>();
         var cut = _ctx.Render<ClayGrid<ClayDynamicRow>>(parameters =>
             parameters.Add(component => component.Options, new ClayGridOptions { Dynamic = true }));
 
         Assert.Contains("Не удалось загрузить данные запроса Список #101.", cut.Markup);
-        Assert.DoesNotContain("Ошибка: Invalid object", cut.Markup);
-        cut.Find(".clay-grid-error .clay-error-details").Click();
-        Assert.Contains("Ошибка: Invalid object", cut.Markup);
-        Assert.Contains("Строка подключения:", cut.Markup);
-        Assert.Contains("test", cut.Markup);
+        Assert.DoesNotContain("Invalid object", cut.Markup);
+        Assert.Empty(cut.FindAll(".clay-grid-error .clay-error-details"));
+        Assert.Single(bar.FindAll(".clay-error-bar"));
+        Assert.Contains("Invalid object", bar.Markup);
+        bar.Find(".clay-error-details").Click();
+        Assert.Contains("Строка подключения", bar.Markup);
+        Assert.Contains("test", bar.Markup);
         Assert.False(GetFld<bool>(cut.Instance, "_isExporting"));
         var instance = cut.Instance;
 

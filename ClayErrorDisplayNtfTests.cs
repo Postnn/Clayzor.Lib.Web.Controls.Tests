@@ -39,7 +39,30 @@ public sealed class ClayErrorDisplayNtfTests
         Assert.DoesNotContain(connectionSecret, panel.Markup);
     }
 
-    /// <summary>Отказ инициализации грида виден у грида, а не второй раз в общей панели.</summary>
+    /// <summary>Команды пакета показывают параметры по строкам, не раскрывая PIN.</summary>
+    [Fact]
+    public async Task DynamicBatchFailure_KeepsParametersAndRedactsSimCodes()
+    {
+        const string pin = "5948";
+        const string command = "UPDATE Fixture SET PIN=@PIN WHERE Id=@Id";
+        var error = SqlExceptionFactory.Create(207, $"fixture failure: {pin}");
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Error(error)]));
+        var errors = new ClayErrorService();
+        using var db = new DbManager("Server=fixture;Database=Inventory", errors, () => connection);
+
+        await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() =>
+            Clayzor.Lib.Entities.DynamicGrid.DynamicSql.ExecuteAsync(db, command,
+                new[] { new { Id = 42, PIN = pin }, new { Id = 43, PIN = "2830" } }));
+
+        Assert.Equal(command, Assert.Single(errors.CommandTexts));
+        Assert.Contains(errors.Parameters, p => p.Name == "[0].Id" && Equals(p.Value, 42));
+        Assert.Contains(errors.Parameters, p => p.Name == "[1].Id" && Equals(p.Value, 43));
+        Assert.All(errors.Parameters.Where(p => p.Name.EndsWith(".PIN")), p => Assert.Equal("***", p.Value));
+        Assert.DoesNotContain(pin, errors.ErrorMessage);
+        Assert.DoesNotContain(pin, errors.ExceptionDetails);
+    }
+
+    /// <summary>Повтор загрузки доступен у грида, а SQL и его детали показаны только в общей панели.</summary>
     [Fact]
     public async Task DynamicGridRead_UsesOneErrorSurfaceWithDetails()
     {
@@ -61,8 +84,15 @@ public sealed class ClayErrorDisplayNtfTests
             new ClayGridOptions { Dynamic = true, DynamicGridId = 101 }));
 
         grid.WaitForAssertion(() => Assert.Contains("Не удалось загрузить данные запроса", grid.Markup));
-        Assert.Contains("Детали ошибки", grid.Markup);
-        Assert.Empty(global.FindAll(".clay-error-bar"));
+        Assert.Single(grid.FindAll(".clay-grid-retry"));
+        Assert.DoesNotContain("Детали ошибки", grid.Markup);
+        Assert.DoesNotContain("fixture invalid column", grid.Markup);
+        Assert.Single(global.FindAll(".clay-error-bar"));
+        Assert.Contains("fixture invalid column", global.Markup);
+        global.Find(".clay-error-details").Click();
+        var details = global.Find(".clay-error-details-wrapper").TextContent;
+        Assert.Contains("SELECT", details);
+        Assert.Contains("101", details);
     }
 
     /// <summary>Локальный вывод не скрывает другую ошибку, а закрытие не выполняет действие.</summary>
@@ -80,7 +110,9 @@ public sealed class ClayErrorDisplayNtfTests
         {
             errors.HandleSqlError(older, "Server=test", "SELECT Older", []);
             errors.HandleSqlError(unrelated, "Server=test", "SELECT Other", []);
-            Assert.Contains("first read failure", errors.PresentInline(older));
+            Assert.Null(errors.PresentInline(older));
+            Assert.Null(errors.PresentInline(new InvalidOperationException("wrapper", unrelated)));
+            errors.ReportOperationFailure("wrong surface", new InvalidOperationException("wrapper", unrelated));
         });
         Assert.Single(panel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain("SELECT Other", panel.Markup);

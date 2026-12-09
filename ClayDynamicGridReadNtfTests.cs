@@ -135,6 +135,8 @@ public sealed class ClayDynamicGridReadNtfTests
         try
         {
             var dialog = dialogs.FindComponent<ClayColumnFilterDialog>();
+            Assert.NotNull(dialogs.Find(".mud-dialog").QuerySelector(".clay-column-filter-fields"));
+            Assert.StartsWith("Показать только те строки", dialog.Find(".clay-column-filter-fields > [data-clay-edit-scope] > .mud-typography-body2:first-child").TextContent.Trim());
             var editor = dialog.FindComponent<Clayzor.Lib.Web.Controls.Components.Filter.ClayFilterValueEditor>();
             Assert.Same(grid.Instance.GetColumnMeta("ID")!.Type, editor.Instance.Type);
             switch (kind)
@@ -156,6 +158,13 @@ public sealed class ClayDynamicGridReadNtfTests
             await select.InvokeAsync(() => select.Instance.CloseMenu());
             var add = dialog.FindAll("button").Single(button => button.TextContent.Contains("добавить условие", StringComparison.Ordinal));
             add.Click();
+            var logicalOperators = dialog.FindAll(".clay-column-filter-logic__choice");
+            Assert.Equal(new[] { "И", "ИЛИ" }, logicalOperators.Select(x => x.TextContent.Trim()));
+            Assert.Equal(new[] { "true", "false" }, logicalOperators.Select(x => x.GetAttribute("aria-pressed")));
+            logicalOperators[1].Click();
+            Assert.Equal(new[] { "false", "true" }, dialog.FindAll(".clay-column-filter-logic__choice").Select(x => x.GetAttribute("aria-pressed")));
+            Assert.NotNull(dialog.Find(".clay-column-filter-logic__remove[aria-label='Удалить второе условие']"));
+
             var valueSelectors = kind switch
             {
                 ClayColumnKind.Number => ".clay-filter-value--number",
@@ -262,12 +271,34 @@ public sealed class ClayDynamicGridReadNtfTests
             root = root.Parent;
         Assert.NotNull(root);
         var css = File.ReadAllText(Path.Combine(root.FullName, "src", "Clayzor.Lib.Web.Controls", "wwwroot", "css", "clay.css"));
-        var selector = ".clay-filter-operator-popover :is(.mud-list-item, .mud-menu-item) {";
+        var selector = ":is(.clay-filter-operator-popover, .clay-filter-value-popover) :is(.mud-list-item, .mud-menu-item) {";
         var start = css.IndexOf(selector, StringComparison.Ordinal);
         Assert.True(start >= 0);
         var style = css[(start + selector.Length)..].Split('}', 2)[0];
         Assert.Contains("min-height: var(--clay-control-height);", style);
         Assert.Contains("font-size: var(--clay-font-size);", style);
+    }
+
+    /// <summary>Сужает рамку диалога в обеих компактных плотностях, не меняя обычную.</summary>
+    [Fact]
+    public void ColumnFilterFrameHasWidthLimitsOnlyInCompactModes()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Clayzor.sln")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var css = File.ReadAllText(Path.Combine(root.FullName, "src", "Clayzor.Lib.Web.Controls", "wwwroot", "css", "clay.css"));
+        Assert.Matches(@":root\[data-density=""compact""\]\s*\{\s*--clay-column-filter-width: 380px;", css);
+        Assert.Matches(@":root\[data-density=""extra-compact""\]\s*\{\s*--clay-column-filter-width: 340px;", css);
+        const string selector = ":root:is([data-density=\"compact\"], [data-density=\"extra-compact\"]) .mud-dialog:has(.clay-column-filter-fields) {";
+        var start = css.IndexOf(selector, StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var rule = css[(start + selector.Length)..].Split('}', 2)[0];
+        Assert.Contains("max-inline-size: min(var(--clay-column-filter-width), calc(100vw - 24px));", rule);
+        const string extraCompactIntro = ":root[data-density=\"extra-compact\"] .clay-column-filter-fields > [data-clay-edit-scope] > .mud-typography-body2:first-child {";
+        var intro = css.IndexOf(extraCompactIntro, StringComparison.Ordinal);
+        Assert.True(intro >= 0);
+        Assert.Contains("margin-block-end: 8px;", css[(intro + extraCompactIntro.Length)..].Split('}', 2)[0]);
     }
 
     /// <summary>Добавление, редактирование и удаление остаются в закреплённой колонке динамического грида.</summary>
