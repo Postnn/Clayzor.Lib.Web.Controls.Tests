@@ -1,6 +1,7 @@
 using Bunit;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Components.Presence;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,6 +101,7 @@ public sealed partial class EquipmentFormTests
         var opening = InvokeHandler(page, "OpenComputerDialogAsync");
         var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
         var editor = dialogs.FindComponent<EquipmentComputerDialog>();
+        Assert.Empty(editor.FindComponents<ClayPresencePanel>());
         const string notes = "textarea[data-draft-key='computer.notes']";
         await editor.InvokeAsync(() => editor.Find(notes).InputAsync("первая правка"));
 
@@ -110,6 +112,9 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(1, fixture.Service.ComputerSaveCalls);
         Assert.True(editor.Instance.ExpectedExisting);
         Assert.Equal(stamp, editor.Instance.ChangedAt);
+        var target = Assert.IsType<ClayPresenceTarget>(editor.FindComponent<ClayPresencePanel>().Instance.Target);
+        Assert.Equal(fixture.Service.CreateComputerPresence(7, day, null).Key, target.Key);
+        Assert.NotEqual(fixture.Service.CreateComputerPresence(7, day.AddDays(1), null).Key, target.Key);
         Assert.Equal(new decimal?[] { 512, 256 }, editor.Instance.Ram);
         Assert.Equal(new decimal?[] { 9, 8 }, editor.Instance.Hd);
         Assert.Equal(new decimal?[] { 3, 4 }, editor.Instance.Ssd);
@@ -126,6 +131,7 @@ public sealed partial class EquipmentFormTests
         else
             await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync());
         await opening.WaitAsync(TimeSpan.FromSeconds(4));
+        Assert.Null(await target.AuthorizeAsync((await new TestAuthenticationStateProvider().GetAuthenticationStateAsync()).User, default));
         Assert.Equal(cancelSecond ? 1 : 2, fixture.Service.ComputerSaveCalls);
         var saved = Assert.Single(fixture.Service.StoredComputers);
         Assert.Equal(day, saved.Date);

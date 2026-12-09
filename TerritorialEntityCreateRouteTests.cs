@@ -72,6 +72,22 @@ public sealed class TerritorialEntityCreateRouteTests
         Assert.Single(connection.CommandLog);
     }
 
+    /// <summary>После подтверждённого создания адресат сохраняется при переходе на постоянный ключ.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CanonicalRouteKeepsOnlyExistingParentMarker(bool managed)
+    {
+        using var db = new DbManager("Server=test", null, () => throw new InvalidOperationException("No SQL"));
+        await using var card = new Card(db, null);
+        var nav = new FakeNavigationManager();
+        nav.NavigateTo("http://localhost/TerritorialEntity/TerritorialEntity_form?id=0" + (managed ? "&_clayParentRefresh=A" : ""));
+        card.OpenConfirmed(nav, "/TerritorialEntity/TerritorialEntity_form?id=42");
+
+        Assert.EndsWith("/TerritorialEntity/TerritorialEntity_form?id=42" +
+            (managed ? "&_clayParentRefresh=A" : ""), nav.Uri, StringComparison.Ordinal);
+    }
+
     private sealed class Card : TerritorialEntityForm
     {
         internal Card(DbManager db, string? parent, string id = "0")
@@ -79,6 +95,12 @@ public sealed class TerritorialEntityCreateRouteTests
             Db = db;
             QueryId = id;
             QueryParent = parent;
+        }
+
+        internal void OpenConfirmed(Microsoft.AspNetCore.Components.NavigationManager navigation, string uri)
+        {
+            Navigation = navigation;
+            NavigateAfterConfirmedWrite(uri);
         }
 
         internal async Task<(FormState? State, string? Message)> LoadAsync() =>
