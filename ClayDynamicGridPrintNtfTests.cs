@@ -1,3 +1,8 @@
+using ClosedXML.Excel;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Web.Controls.Themes;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Reflection;
 using MudBlazor;
 using Bunit;
@@ -113,7 +118,7 @@ public sealed class ClayDynamicGridPrintNtfTests
             Assert.Equal(@"%A\%B%", db.ParameterLog[^1]["q"]);
             if (expectedId == 43) Assert.Equal(43, db.ParameterLog[^1]["sid0"]);
         }
-        var printCalls = context.JSInterop.Invocations.Where(call => call.Identifier == "clayGridPrint.printHtml");
+        var printCalls = await grid.InvokeAsync(() => context.JSInterop.Invocations["clayGridPrint.printHtml"].ToArray());
         if (cancel)
         {
             Assert.Empty(printCalls);
@@ -122,6 +127,119 @@ public sealed class ClayDynamicGridPrintNtfTests
         var html = Assert.IsType<string>(Assert.Single(printCalls).Arguments[0]);
         Assert.Contains($">{expectedId}</td>", html);
         if (selectsRows) Assert.DoesNotContain(">41</td>", html);
+    }
+
+    /// <summary>Оба режима грида передают живую тему в XLSX при каждом варианте выгрузки.</summary>
+    [Theory]
+    [InlineData(true, "ExcelCurrentPageInternal", 41)]
+    [InlineData(true, "ExcelAllInternal", 42)]
+    [InlineData(true, "ExcelSelectedInternal", 43)]
+    [InlineData(false, "ExcelCurrentPageInternal", 41)]
+    [InlineData(false, "ExcelAllInternal", 42)]
+    [InlineData(false, "ExcelSelectedInternal", 43)]
+    public async Task ExcelUsesActiveThemeAndPreservesRowSelection(bool dynamicGrid, string method, int expected)
+    {
+        var script = new Queue<ScriptEntry>(dynamicGrid
+            ? [.. InitThroughCount(), Script.Rows(Script.Row(("cnt", 1))), Script.Rows(Script.Row(("ID", 41))), Script.NonQuery()]
+            : []);
+        await using var context = CreateContext(new ClayErrorService(), script);
+        using var theme = new ClayThemeState(NullLogger<ClayThemeState>.Instance);
+        context.Services.AddSingleton(theme);
+        _ = context.Render<MudDialogProvider>();
+
+        IRenderedComponent<IComponent> rendered;
+        object instance;
+        Type type;
+        if (dynamicGrid)
+        {
+            var grid = Render(context);
+            grid.WaitForAssertion(() => Assert.NotNull(grid.Instance.GetColumnMeta("ID")));
+            rendered = grid;
+            instance = grid.Instance;
+            type = typeof(ClayGrid<ClayDynamicRow>);
+        }
+        else
+        {
+            var loader = context.Render<ExcelStaticLoader>();
+            RenderFragment definitions = b =>
+            {
+                b.OpenComponent<ClayColumnDef>(0);
+                b.AddAttribute(1, nameof(ClayColumnDef.ColumnId), 1);
+                b.AddAttribute(2, nameof(ClayColumnDef.SqlName), "Id");
+                b.AddAttribute(3, nameof(ClayColumnDef.DisplayName), "Код");
+                b.CloseComponent();
+            };
+            RenderFragment columns = b =>
+            {
+                b.OpenComponent<ClayColumn<ExcelEntity>>(0);
+                b.AddAttribute(1, nameof(ClayColumn<ExcelEntity>.ColumnId), 1);
+                b.AddAttribute(2, nameof(ClayColumn<ExcelEntity>.TextSelector), (Func<ExcelEntity, string>)(item => item.Id.ToString()));
+                b.CloseComponent();
+            };
+            var grid = context.Render<ClayGrid<ExcelEntity>>(p => p
+                .Add(x => x.Options, new ClayGridOptions { Title = "Тест", SelectSql = "SELECT Id FROM Fixture", DefaultOrder = "Id" })
+                .Add(x => x.DataLoader, loader.Instance)
+                .Add(x => x.ColumnDefs, definitions)
+                .Add(x => x.Columns, columns));
+            loader.Instance.Attach(grid.Instance);
+            grid.WaitForAssertion(() => Assert.Single(((IClayGrid)grid.Instance).GetVisibleColumns()));
+            rendered = grid;
+            instance = grid.Instance;
+            type = typeof(ClayGrid<ExcelEntity>);
+        }
+
+        if (expected is 42 or 43) script.Enqueue(Script.Rows(Script.Row((dynamicGrid ? "ID" : "Id", expected))));
+        if (expected == 43)
+            ((HashSet<int>)type.GetField("_selectedIds", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(instance)!).Add(43);
+        var opened = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += reference =>
+        {
+            opened.TrySetResult(reference);
+            return Task.CompletedTask;
+        };
+        var export = rendered.InvokeAsync(() => (Task)type.GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(instance, null)!);
+        var dialog = await opened.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        await theme.SelectAsync(ClayThemePreference.ModernLight);
+        await rendered.InvokeAsync(() => dialog.Close(DialogResult.Ok(false)));
+        await export.WaitAsync(TimeSpan.FromSeconds(6));
+
+        var calls = await rendered.InvokeAsync(() => context.JSInterop.Invocations["clayGridExcel.downloadFile"].ToArray());
+        var bytes = Convert.FromBase64String(Assert.IsType<string>(Assert.Single(calls).Arguments[1]));
+        using var workbook = new XLWorkbook(new MemoryStream(bytes));
+        var sheet = workbook.Worksheet(1);
+        Assert.Equal(XLColor.FromHtml("#DDF2E9"), sheet.Cell(1, 1).Style.Fill.BackgroundColor);
+        Assert.Equal(XLColor.FromHtml("#105A4B"), sheet.Cell(2, 1).Style.Font.FontColor);
+        Assert.Equal(expected, sheet.Cell(3, 1).GetValue<int>());
+        Assert.Equal(XLDataType.Number, sheet.Cell(3, 1).DataType);
+        Assert.False(script.Any());
+    }
+
+    /// <summary>Минимальный статический загрузчик на реальной реализации Excel из ClayGridPageBase.</summary>
+    public sealed class ExcelStaticLoader : ClayGridPageBase<ExcelEntity>
+    {
+        /// <summary>Привязывает текущую страницу к экземпляру тестового грида.</summary>
+        public void Attach(IClayGrid grid)
+        {
+            Grid = grid;
+            _rows = [new DetailRow<ExcelEntity> { Item = new ExcelEntity { Id = 41 } }];
+        }
+    }
+
+    /// <summary>Числовая строка статического грида.</summary>
+    public sealed class ExcelEntity : Entity
+    {
+        /// <inheritdoc />
+        public override int Id { get; set; }
+        /// <inheritdoc />
+        protected override string SelectSql => "SELECT Id FROM Fixture";
+        /// <inheritdoc />
+        protected override string InsertSql => throw new NotSupportedException();
+        /// <inheritdoc />
+        protected override string UpdateSql => throw new NotSupportedException();
+        /// <inheritdoc />
+        protected override string DeleteSql => throw new NotSupportedException();
     }
 
     private static ScriptEntry[] InitThroughCount()

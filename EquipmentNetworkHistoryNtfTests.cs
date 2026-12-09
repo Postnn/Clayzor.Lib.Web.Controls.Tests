@@ -1,4 +1,7 @@
 using Bunit;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Web.Controls.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Clayzor.Lib.Entities.Inventory;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
@@ -17,12 +20,18 @@ public sealed partial class EquipmentFormTests
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        var bar = context.Render<ClayErrorBar>();
         var calls = 0;
         fixture.Service.ReadNetworkHistory = id =>
         {
             Assert.Equal(7, id);
             if (++calls == 1)
-                throw SqlExceptionFactory.Create(53, "history read failed");
+            {
+                var error = SqlExceptionFactory.Create(53, "history read failed");
+                context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(error,
+                    "Server=test", SQLQueries.SELECT_ОборудованиеСетевыеИмена, [("EquipmentId", id)]);
+                throw error;
+            }
             return Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
                 [new() { NetworkName = "fresh-host", ChangedById = 4, ChangedByName = "Тестовый сотрудник" }]);
         };
@@ -31,6 +40,10 @@ public sealed partial class EquipmentFormTests
         dialogs.WaitForAssertion(() => Assert.Contains("Не удалось загрузить историю сетевых имён", dialogs.Markup));
         var dialog = dialogs.FindComponent<EquipmentNetworkNameHistoryDialog>();
         Assert.DoesNotContain("old-host", dialog.Markup);
+        Assert.DoesNotContain("history read failed", dialog.Markup);
+        Assert.Empty(dialog.FindAll(".clay-error-details"));
+        Assert.Single(bar.FindAll(".clay-error-bar"));
+        Assert.Contains("history read failed", bar.Markup);
         Assert.DoesNotContain("Нет данных об изменении сетевого имени", dialog.Markup);
         await dialog.InvokeAsync(() => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить").ClickAsync());
         dialog.WaitForAssertion(() => Assert.Contains("fresh-host", dialog.Markup));

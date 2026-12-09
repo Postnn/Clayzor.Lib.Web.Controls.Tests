@@ -1,3 +1,4 @@
+using Dapper;
 using System.Data;
 using System.Data.Common;
 using System.Reflection;
@@ -219,10 +220,14 @@ public class DbManagerSeamTests
     {
         public DbManager Db { get; set; } = null!;
         public bool ReentrantSucceeded { get; private set; }
+        public string? CommandText { get; private set; }
+        public int Calls { get; private set; }
 
         public void HandleSqlError(SqlException exception, string connectionString,
             string commandText, IReadOnlyList<(string Name, object? Value)> parameters)
         {
+            Calls++;
+            CommandText = commandText;
             // Handler должен мочь войти в тот же _gate → доказывает release до handler
             var task = Db.RunDbAsync<int>(_ => Task.FromResult(123));
             ReentrantSucceeded = task.Wait(TimeSpan.FromSeconds(2)) && task.Result == 123;
@@ -251,6 +256,37 @@ public class DbManagerSeamTests
 
         Assert.True(handler.ReentrantSucceeded,
             "Handler must be able to enter the same gate — proves handler executes AFTER gate release");
+    }
+
+    /// <summary>Отказ вложенной команды передаётся один раз после выхода из шлюза и сохраняет обёртку домена.</summary>
+    [Fact]
+    public async Task EnlistedFailureUnderDomainWrapperReportsExactCommandOutsideGate()
+    {
+        const string sql = "UPDATE Fixture SET Value=@id";
+        var failure = SqlExceptionFactory.Create(207, "fixture declined");
+        var wrapped = new InvalidOperationException("Rollback completed.", failure);
+        var handler = new ReentrantHandler();
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Error(failure)])) { AllowTransactions = true };
+        using var db = new DbManager("Server=fixture", handler, () => connection);
+        handler.Db = db;
+
+        Assert.Same(wrapped, await Assert.ThrowsAsync<InvalidOperationException>(() => db.RunDbAsync<int>(async current =>
+        {
+            await using var tx = await current.BeginTransactionAsync();
+            try
+            {
+                return await current.ExecuteWithSqlContextAsync(new CommandDefinition(sql, new { id = 42 }, tx));
+            }
+            catch (SqlException)
+            {
+                throw wrapped;
+            }
+        })));
+
+        Assert.Equal(0, connection.CommittedTransactions);
+        Assert.True(handler.ReentrantSucceeded);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(sql, handler.CommandText);
     }
 
     // ═══ API compatibility (CTFR3.4) ═══

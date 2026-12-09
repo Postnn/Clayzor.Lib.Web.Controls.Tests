@@ -62,7 +62,7 @@ public sealed class ClaySelectConfirmedFocusTests
     {
         await using var fixture = NewContext();
         var field = Render(fixture, _ => Task.CompletedTask);
-        await field.Find("input").InputAsync("Альфа");
+        await field.Find("input").InputAsync("неизвестное значение");
         await field.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
         await field.Find("input").InputAsync("что-то ещё");
         await field.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
@@ -71,8 +71,21 @@ public sealed class ClaySelectConfirmedFocusTests
         Assert.Empty(fixture.JSInterop.Invocations["completeSelectionAdvance"]);
     }
 
+    /// <summary>Точный выбор по Enter переводит фокус, а незавершённый поиск — нет.</summary>
     [Fact]
-    public async Task DefaultOffDoesNotRequestAFocusLease()
+    public async Task ExactEnterPublishesSelectionAndAdvancesOnce()
+    {
+        await using var fixture = NewContext();
+        var changed = new List<int?>();
+        var field = Render(fixture, value => { changed.Add(value); return Task.CompletedTask; });
+        await field.Find("input").InputAsync("Альфа");
+        await field.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal(new int?[] { 1 }, changed);
+        Assert.Single(fixture.JSInterop.Invocations["completeSelectionAdvance"]);
+    }
+
+    [Fact]
+    public async Task ExplicitOptOutDoesNotRequestAFocusLease()
     {
         await using var fixture = NewContext();
         var field = Render(fixture, _ => Task.CompletedTask, enabled: false);

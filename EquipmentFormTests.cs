@@ -488,15 +488,16 @@ public sealed partial class EquipmentFormTests
         var errorPanel = context.Render<ClayErrorBar>();
 
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
-        Assert.Empty(errorPanel.FindAll(".clay-error-bar"));
+        Assert.Single(errorPanel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain(exception.Message, page.Markup);
         Assert.DoesNotContain("Оборудование с указанным идентификатором не найдено", page.Markup);
         page.WaitForAssertion(() => Assert.Contains(page.FindAll(".clay-entity-form-content button"),
             item => item.TextContent.Trim() == "Обновить" && !item.HasAttribute("disabled")));
         var retry = page.FindAll(".clay-entity-form-content button").Single(item => item.TextContent.Trim() == "Обновить");
-        page.Find(".clay-error-details").Click();
-        Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", page.Markup);
-        Assert.Contains("Server=test;Database=Inventory", page.Markup);
+        Assert.Empty(page.FindAll(".clay-error-details"));
+        errorPanel.Find(".clay-error-details").Click();
+        Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", errorPanel.Markup);
+        Assert.Contains("Server=test;Database=Inventory", errorPanel.Markup);
 
         await retry.ClickAsync();
 
@@ -519,10 +520,10 @@ public sealed partial class EquipmentFormTests
         var errorPanel = context.Render<ClayErrorBar>();
 
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
-        Assert.Empty(errorPanel.FindAll(".clay-error-bar"));
+        Assert.Single(errorPanel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain("detail trigger", page.Markup);
-        page.Find(".clay-error-details").Click();
-        Assert.Contains("detail trigger", page.Markup);
+        Assert.Empty(page.FindAll(".clay-error-details"));
+        Assert.Contains("detail trigger", errorPanel.Markup);
     }
 
     /// <summary>Добавление номера обновляет все прикладные фильтры и исключает его из следующего поиска.</summary>
@@ -1430,11 +1431,15 @@ public sealed partial class EquipmentFormTests
             ChangedAt = new DateTime(2026, 11, 22, 18, 29, 44),
         };
         fixture.Service.StoredAccounting.Add(existing);
-        fixture.Service.SaveAccountingException = SqlExceptionFactory.Create(53, "connection error");
+        var sql = SqlExceptionFactory.Create(53, "connection error");
+        fixture.Service.SaveAccountingException = sql;
         await using var context = fixture.Context;
         var provider = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "UPDATE Accounting SET Note=@Note WHERE EquipmentId=@EquipmentId", [("EquipmentId", 7)]);
+        var errorBar = context.Render<ClayErrorBar>();
         FindSn(page).Input("CLAY_TEST_ACC_DRAFT");
         var dialogAdded = TrackNextDialog(context);
         var pending = InvokeHandler(page, "OpenAccountingDialogAsync", existing);
@@ -1448,7 +1453,9 @@ public sealed partial class EquipmentFormTests
         await editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
         editor.WaitForAssertion(() => Assert.Contains("Команда «Сохранение бухгалтерского учёта» не выполнена", editor.Markup));
-        Assert.Contains("connection error", editor.Markup);
+        Assert.DoesNotContain("connection error", editor.Markup);
+        Assert.Single(errorBar.FindAll(".clay-error-bar"));
+        Assert.Contains("connection error", errorBar.Markup);
         Assert.NotSame(draft, fixture.Service.LastAccountingDraft);
         Assert.Equal(draft.Notes, fixture.Service.LastAccountingDraft?.Notes);
         Assert.Equal("new draft", editor.Instance.Value.Notes);
@@ -1470,11 +1477,15 @@ public sealed partial class EquipmentFormTests
             ChangedAt = new DateTime(2026, 11, 22, 18, 29, 44),
         };
         fixture.Service.StoredAccounting.Add(existing);
-        fixture.Service.AccountingRefreshException = SqlExceptionFactory.Create(53, "read after commit");
+        var sql = SqlExceptionFactory.Create(53, "read after commit");
+        fixture.Service.AccountingRefreshException = sql;
         await using var context = fixture.Context;
         var provider = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "SELECT * FROM Accounting WHERE EquipmentId=@EquipmentId", [("EquipmentId", 7)]);
+        var errorBar = context.Render<ClayErrorBar>();
         var dialogAdded = TrackNextDialog(context);
         var pending = InvokeHandler(page, "OpenAccountingDialogAsync", existing);
         await dialogAdded.Task.WaitAsync(TimeSpan.FromSeconds(2));
@@ -1490,7 +1501,9 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(1, fixture.Service.AccountingRefreshCalls);
         Assert.Equal("committed draft", fixture.Service.StoredAccounting[0].Notes);
         Assert.Contains("Сохранение бухгалтерского учёта: запись подтверждена, но экран не обновлён", page.Markup);
-        Assert.Contains("read after commit", page.Markup);
+        Assert.DoesNotContain("read after commit", page.Markup);
+        Assert.Single(errorBar.FindAll(".clay-error-bar"));
+        Assert.Contains("read after commit", errorBar.Markup);
 
         await InvokeHandler(page, "RefreshAccountingAsync");
 
@@ -1984,19 +1997,25 @@ public sealed partial class EquipmentFormTests
     public async Task UpsLoadSqlFailure_KeepsDraftAndDoesNotOpenDialog(int failedRequest)
     {
         var fixture = CreateFixture();
-        fixture.Service.UpsReadException = SqlExceptionFactory.Create(53, "connection error");
+        var sql = SqlExceptionFactory.Create(53, "connection error");
+        fixture.Service.UpsReadException = sql;
         fixture.Service.UpsReadFailureAt = failedRequest;
         await using var context = fixture.Context;
         var provider = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "SELECT * FROM EquipmentUPS WHERE EquipmentId=@EquipmentId", [("EquipmentId", 7)]);
+        var errorBar = context.Render<ClayErrorBar>();
         SetPrivate(page.Instance, "_canManageUps", true);
         FindSn(page).Input("CLAY_TEST_UPS_DRAFT");
 
         await InvokeHandler(page, "OpenUpsDialogAsync", new UpsServerLink { UpsEquipmentId = 10, ServerEquipmentId = 7 });
 
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить подключение UPS", page.Markup));
-        Assert.Contains("connection error", page.Markup);
+        Assert.DoesNotContain("connection error", page.Markup);
+        Assert.Single(errorBar.FindAll(".clay-error-bar"));
+        Assert.Contains("connection error", errorBar.Markup);
         Assert.Empty(provider.FindComponents<EquipmentUpsDialog>());
         Assert.Equal("CLAY_TEST_UPS_DRAFT", FindSn(page).GetAttribute("value"));
         Assert.Null(GetPrivate(page.Instance, "_pendingPhoneSync"));
