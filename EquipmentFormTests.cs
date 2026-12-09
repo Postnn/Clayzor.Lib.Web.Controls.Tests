@@ -3207,7 +3207,8 @@ public sealed partial class EquipmentFormTests
         {
             AddAccountCalls++;
             if (TrackNewAccountWrites) StoredAccounts.Add(account);
-            return Task.CompletedTask;
+            AccountInsertStarted.TrySetResult();
+            return WaitAfterAccountInsert?.Task ?? Task.CompletedTask;
         }
 
         public Guid AccountWriteAttempt { get; private set; }

@@ -2,6 +2,7 @@ using Bunit;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Components.Presence;
 using Clayzor.Lib.Web.DBSelect.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
@@ -153,6 +154,7 @@ public sealed partial class EquipmentFormTests
         var editor = dialogs.FindComponent<EquipmentSimDialog>();
         editor.WaitForAssertion(() => Assert.False(editor.FindAll("button")
             .Single(button => button.TextContent.Trim() == "Применить").HasAttribute("disabled")));
+        Assert.Empty(editor.FindComponents<ClayPresencePanel>());
         Assert.Empty(editor.FindAll("button").Where(button => button.TextContent.Trim() == "Удалить"));
         await editor.InvokeAsync(() =>
         {
@@ -172,6 +174,9 @@ public sealed partial class EquipmentFormTests
         Assert.False(reference.Result.IsCompleted);
         Assert.True(editor.Instance.HasExisting);
         Assert.Equal("sim-v2", editor.Instance.OriginalVersion);
+        var target = Assert.IsType<ClayPresenceTarget>(editor.FindComponent<ClayPresencePanel>().Instance.Target);
+        Assert.Equal(fixture.Service.CreateSimPresence(7)!.Key, target.Key);
+        Assert.NotEqual(fixture.Service.CreateSimPresence(8)!.Key, target.Key);
         Assert.Equal("1234", editor.Instance.Secrets.Pin);
         var first = Assert.Single(fixture.Service.SimSubmissions);
         Assert.Equal((EquipmentSimWriteMode.Add, null, (int?)77), (first.Mode, first.Version, first.Duplicate));
@@ -208,6 +213,7 @@ public sealed partial class EquipmentFormTests
             }
         }
         await opening.WaitAsync(TimeSpan.FromSeconds(4));
+        Assert.Null(await target.AuthorizeAsync((await new TestAuthenticationStateProvider().GetAuthenticationStateAsync()).User, default));
         Assert.Equal(action == "update" ? 2 : 1, fixture.Service.SimSubmissions.Count);
         if (action == "update")
         {
