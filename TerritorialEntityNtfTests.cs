@@ -102,6 +102,41 @@ public sealed class TerritorialEntityNtfTests
         dialogs.WaitForAssertion(() => Assert.Empty(dialogs.FindAll("iframe")));
     }
 
+    /// <summary>Справка и тема работают в самом экспорте и не меняют выбранную территорию.</summary>
+    [Fact]
+    public async Task ExportDialogHelpAndThemePreserveFrame()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        EquipmentPeriodDialogHelpTests.AddAppearance(context);
+        var popovers = context.Render<MudPopoverProvider>();
+        var dialogs = context.Render<MudDialogProvider>();
+        const string source = "https://export.example.invalid/territories?id=7&DirOU=15";
+        var handle = await context.Services.GetRequiredService<IDialogService>().ShowAsync<TerritoryExportDialog>(
+            "Экспорт", new DialogParameters<TerritoryExportDialog> { { item => item.Url, source } });
+        var modal = dialogs.FindComponent<TerritoryExportDialog>();
+
+        var actions = modal.FindComponent<ClayFormActions>();
+        var help = actions.Find("a[aria-label='Документация']");
+        var theme = actions.Find("button[aria-label='Тема оформления']");
+        Assert.Equal("https://docs.example/wiki?topic=Inventory%2FTerritorialEntity%2FTerritorialEntity_form.aspx",
+            help.GetAttribute("href"));
+        Assert.NotEqual("-1", help.GetAttribute("tabindex"));
+        Assert.NotEqual("-1", theme.GetAttribute("tabindex"));
+        Assert.False(theme.HasAttribute("disabled"));
+
+        await theme.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await popovers.WaitForElement("[data-clay-theme-option='modern:light']")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.Equal(Clayzor.Lib.Web.Controls.Themes.ClayThemePreference.ModernLight,
+            context.Services.GetRequiredService<Clayzor.Lib.Web.Controls.Themes.ClayThemeState>().Preference);
+        Assert.Equal(source, modal.Find("iframe").GetAttribute("src"));
+        Assert.False(handle.Result.IsCompleted);
+        await modal.InvokeAsync(() => handle.Close(DialogResult.Cancel()));
+    }
+
     /// <summary>Тестовая загруженная территория, без сохранения и реального экспорта.</summary>
     public sealed class TerritoryWithExport : TerritoryWithInvalidFields
     {
@@ -123,6 +158,7 @@ public sealed class TerritorialEntityNtfTests
         context.Services.AddMudServices();
         context.Services.AddMudExtensions();
         context.Services.AddSingleton(new ClayAppSettings());
+        EquipmentPeriodDialogHelpTests.AddThemeState(context);
         context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["URI_export_dir"] = export }).Build());
         context.Services.AddSingleton<ClayErrorService>();
         context.Services.AddSingleton<ClayFormWindowService>();
