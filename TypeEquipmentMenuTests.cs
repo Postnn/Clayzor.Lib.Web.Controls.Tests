@@ -22,6 +22,34 @@ public sealed class TypeEquipmentMenuTests
     private const string TypeColumn = "КодТипаОборудования";
     private static readonly ClayGridDynamicContext Context = new(87, TypeColumn, 27, "codetype");
 
+    /// <summary>Новое окно берёт тип из ссылки только из перечня доступных типов.</summary>
+    [Theory]
+    [InlineData(27, true)]
+    [InlineData(99, false)]
+    public async Task SharedModelsLinkRestoresOnlyAvailableType(int queryType, bool available)
+    {
+        using var connection = MenuConnection("en", Script.Rows(Script.Row(("Id", 27), ("MenuName", "SIM"))));
+        await using var context = CreateMenuContext(connection);
+        context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
+        context.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/TypeEquipment/TypeEquipmentMenu?sharedType={queryType}&sharedId=7");
+        var menu = context.Render<TypeEquipmentMenu>();
+
+        if (available)
+        {
+            menu.WaitForAssertion(() => Assert.Equal("SIM", menu.Find("#type-equipment-models-heading").TextContent.Trim()));
+            var grid = menu.FindComponent<Bunit.TestDoubles.Stub<ClayGrid<IClayGridRow>>>();
+            var options = grid.Instance.Parameters.Get(p => p.Options);
+            Assert.Equal(27, options.DynamicContext!.Value);
+            Assert.Equal("27", options.SharedHostContext!["sharedType"]);
+        }
+        else
+        {
+            menu.WaitForAssertion(() => Assert.Contains("Тип оборудования из общей ссылки недоступен", menu.Markup));
+            Assert.Empty(menu.FindAll("#type-equipment-models-heading"));
+        }
+    }
+
     /// <summary>Ошибка фильтра сохраняет обе панели и повторяет именно неудавшийся запрос.</summary>
     [Fact]
     public async Task FilterFailureKeepsBothPanesAndRetriesSameQuery()

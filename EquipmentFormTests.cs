@@ -1798,10 +1798,14 @@ public sealed partial class EquipmentFormTests
     }
 
     /// <summary>Явная настройка сохранённого IP-телефона не выполняет SQL UPDATE.</summary>
-    [Fact]
-    public async Task ConfigureSavedPhone_UsesAtsCommandWithoutUpdate()
+    [Theory]
+    [InlineData(true, "Настройка оборудования выполнена.")]
+    [InlineData(false, "Изменения в настройке АТС не требуются.")]
+    public async Task ConfigureSavedPhone_UsesAtsCommandWithoutUpdate(bool hasOperation, string status)
     {
         var fixture = CreateFixture(phoneConfig: true);
+        if (hasOperation)
+            fixture.Service.SyncResults = [new PhoneSyncResult(new PhoneSyncOperation(PhoneSyncKind.Xorcom, "17"), null)];
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
@@ -1812,6 +1816,25 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(0, fixture.Service.UpdateCalls);
         Assert.NotNull(fixture.Service.ConfigureAttemptId);
         Assert.Contains(context.Services.GetRequiredService<ISnackbar>().ShownSnackbars,
+            snackbar => snackbar.Message == status);
+    }
+
+    /// <summary>При отказе подготовки пустой список шагов не выдаётся за выполненную настройку.</summary>
+    [Fact]
+    public async Task ConfigureSavedPhone_PlanningFailureIsNotReportedAsSuccess()
+    {
+        var fixture = CreateFixture(phoneConfig: true);
+        fixture.Service.PhonePlanningError = "Не удалось определить АТС. Команды АТС не отправлены.";
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+
+        await InvokeHandler(page, "ConfigurePhoneEquipmentAsync");
+
+        Assert.Contains(fixture.Service.PhonePlanningError, page.Markup);
+        Assert.Equal(1, fixture.Service.SyncCalls);
+        Assert.Equal(0, fixture.Service.UpdateCalls);
+        Assert.DoesNotContain(context.Services.GetRequiredService<ISnackbar>().ShownSnackbars,
             snackbar => snackbar.Message.Contains("Настройка оборудования выполнена", StringComparison.Ordinal));
     }
 
@@ -3281,7 +3304,7 @@ public sealed partial class EquipmentFormTests
                 throw SyncException;
             var intent = new EquipmentPhoneSyncIntent(attemptId.ToString("N"), equipmentId,
                 EquipmentPhoneSyncOrigin.ExplicitConfigure, default, 1, PhoneConfig ? 30 : 103, [], []);
-            return Task.FromResult(CreateAttempt(intent, SyncResults));
+            return Task.FromResult(CreateAttempt(intent, SyncResults) with { PlanningError = PhonePlanningError });
         }
 
 

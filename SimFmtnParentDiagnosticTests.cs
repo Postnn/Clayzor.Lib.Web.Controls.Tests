@@ -26,7 +26,9 @@ public sealed class SimFmtnParentDiagnosticTests
     {
         await using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener").SetResult(true);
+        context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener", call =>
+            parentContext ? call.Arguments.Count == 1 && Equals(call.Arguments[0], true) : call.Arguments.Count == 0)
+            .SetResult(true);
         var navigation = new FakeNavigationManager();
         const string existing = "00123456789";
         const string replacement = "00123456790";
@@ -52,7 +54,8 @@ public sealed class SimFmtnParentDiagnosticTests
             var method = outcome == "delete" ? "CompleteAsync" : "CompleteSaveAsync";
             await (Task)type.GetMethod(method, flags)!.Invoke(page, null)!;
 
-            Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.refreshOpener"]);
+            var refresh = Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.refreshOpener"]);
+            Assert.Equal(parentContext ? new object[] { true } : [], refresh.Arguments);
             Assert.Equal(outcome == "rename" ? 0 : 1, context.JSInterop.Invocations["clayModelEquipmentForm.close"].Count);
             if (outcome == "rename")
             {
@@ -70,7 +73,8 @@ public sealed class SimFmtnParentDiagnosticTests
     {
         await using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener").SetResult(null);
+        context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener",
+            call => call.Arguments.Count == 1 && Equals(call.Arguments[0], true)).SetResult(null);
         context.Services.AddMudServices();
         var provider = context.Render<MudDialogProvider>();
         await using var page = new SimFmtnForm { ParentPage = "legacy", Id = "00123456789" };
