@@ -234,6 +234,7 @@ internal sealed class ScriptedConnection : DbConnection
     protected override DbCommand CreateDbCommand() => new ScriptedCommand(this, CommandLog);
     internal bool AllowTransactions { get; init; }
     internal int CommittedTransactions { get; private set; }
+    internal Exception? CommitFailure { get; init; }
 
     protected override DbTransaction BeginDbTransaction(IsolationLevel il) =>
         AllowTransactions ? new ScriptedTransaction(this, il) : throw new NotSupportedException();
@@ -242,7 +243,12 @@ internal sealed class ScriptedConnection : DbConnection
     {
         public override IsolationLevel IsolationLevel => isolation;
         protected override DbConnection DbConnection => owner;
-        public override void Commit() => owner.CommittedTransactions++;
+        public override void Commit()
+        {
+            if (owner.CommitFailure is { } failure)
+                throw failure;
+            owner.CommittedTransactions++;
+        }
         public override void Rollback() { }
     }
     public override void ChangeDatabase(string name) => throw new NotSupportedException();

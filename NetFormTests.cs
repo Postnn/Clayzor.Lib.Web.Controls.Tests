@@ -578,6 +578,31 @@ public sealed partial class NetFormTests
         Assert.Contains("Изменения сохранены", page.Markup);
     }
 
+    /// <summary>Без ответа ожидаемого родителя «ОК» не скрывает подтверждённое сохранение и предупреждение.</summary>
+    [Fact]
+    public async Task MissingExpectedParentKeepsConfirmedSaveVisibleWithoutRepeat()
+    {
+        using var fixture = new NetFixture();
+        fixture.Context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener",
+            call => call.Arguments.Count == 1 && Equals(call.Arguments[0], true)).SetResult(null);
+        fixture.Enqueue(Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Тестов А."),
+            ("Employee", "Test"), ("КодЛицаЗаказчика", 1))));
+        fixture.AddSaveDbCommand(Script.Scalar(0));
+        fixture.AddLoad(connected: "srv-new");
+        var page = fixture.Context.Render<NetPage>();
+        WaitForLoad(page);
+        page.Instance.ParentIdp = "positions";
+        page.Instance.ParentId = "ports";
+        Model(page.Instance).Connected = "srv-new";
+
+        await Invoke(page, "SaveAsync", true);
+
+        Assert.Single(fixture.Connection.CommandLog, sql => sql.Contains("UPDATE vwЛокальнаяСеть"));
+        Assert.False(IsModified(page.Instance));
+        Assert.Contains("Изменения сохранены, но родительский грид не обновлён", page.Markup);
+        Assert.Empty(fixture.Context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+    }
+
     /// <summary>Mismatch показывает название организации, а OrganizationId=0 не скрывает предупреждение.</summary>
     [Theory]
     [InlineData(1, "Организация 1")]

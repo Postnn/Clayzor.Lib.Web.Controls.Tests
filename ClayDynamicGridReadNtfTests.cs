@@ -156,13 +156,19 @@ public sealed class ClayDynamicGridReadNtfTests
             var menu = popovers.Find(".clay-filter-operator-popover");
             Assert.Equal(kind == ClayColumnKind.Text, menu.TextContent.Contains("содержит", StringComparison.OrdinalIgnoreCase));
             await select.InvokeAsync(() => select.Instance.CloseMenu());
-            var add = dialog.FindAll("button").Single(button => button.TextContent.Contains("добавить условие", StringComparison.Ordinal));
-            add.Click();
-            var logicalOperators = dialog.FindAll(".clay-column-filter-logic__choice");
-            Assert.Equal(new[] { "И", "ИЛИ" }, logicalOperators.Select(x => x.TextContent.Trim()));
-            Assert.Equal(new[] { "true", "false" }, logicalOperators.Select(x => x.GetAttribute("aria-pressed")));
-            logicalOperators[1].Click();
-            Assert.Equal(new[] { "false", "true" }, dialog.FindAll(".clay-column-filter-logic__choice").Select(x => x.GetAttribute("aria-pressed")));
+            await dialog.InvokeAsync(() => dialog.FindAll("button")
+                .Single(button => button.TextContent.Contains("добавить условие", StringComparison.Ordinal))
+                .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+            dialog.WaitForAssertion(() =>
+            {
+                var logicalOperators = dialog.FindAll(".clay-column-filter-logic__choice");
+                Assert.Equal(new[] { "И", "ИЛИ" }, logicalOperators.Select(x => x.TextContent.Trim()));
+                Assert.Equal(new[] { "true", "false" }, logicalOperators.Select(x => x.GetAttribute("aria-pressed")));
+            });
+            await dialog.InvokeAsync(() => dialog.FindAll(".clay-column-filter-logic__choice")[1]
+                .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+            dialog.WaitForAssertion(() => Assert.Equal(new[] { "false", "true" },
+                dialog.FindAll(".clay-column-filter-logic__choice").Select(x => x.GetAttribute("aria-pressed"))));
             Assert.NotNull(dialog.Find(".clay-column-filter-logic__remove[aria-label='Удалить второе условие']"));
 
             var valueSelectors = kind switch

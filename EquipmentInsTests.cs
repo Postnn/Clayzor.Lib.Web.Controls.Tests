@@ -874,6 +874,41 @@ public sealed partial class EquipmentInsTests
                     JsonDocument.Parse(json).RootElement.GetProperty("Model").GetProperty("Description").GetString() == "Поздний ввод"));
     }
 
+    /// <summary>Поставка без черновиков подтверждает обычное создание и не теряет поздний печатный ввод.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task DisabledDraftsPreserveCorrectCreationOutcome(bool close, bool lateInput)
+    {
+        const string uri = "http://localhost/Equipment/EquipmentIns?copyId=7";
+        var fixture = CreateFixture(uri);
+        await using var context = fixture.Context;
+        context.Services.AddSingleton(new Clayzor.Lib.Web.Settings.ClayDraftSettings { Enabled = false });
+        var page = context.Render<EquipmentIns>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")));
+        fixture.Service.BeforeCreateResult = request =>
+        {
+            request.Id = 123;
+            if (lateInput) CurrentModel(page.Instance).Description = "Поздний ввод";
+        };
+
+        await page.InvokeAsync(() => FindButton(page, close ? "OK" : "Применить").ClickAsync());
+
+        Assert.Equal(1, fixture.Service.CreateCalls);
+        Assert.Empty(context.JSInterop.Invocations["clayDraftStore.registerRam"]);
+        if (lateInput)
+        {
+            Assert.Equal(uri, fixture.Navigation.Uri);
+            Assert.Equal("Поздний ввод", CurrentModel(page.Instance).Description);
+            Assert.Contains("Более поздний ввод сохранён", page.Markup);
+        }
+        else if (close)
+            Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+        else
+            Assert.EndsWith("/Equipment/EquipmentForm?id=123", fixture.Navigation.Uri);
+    }
+
     /// <summary>После успешного создания повторный Save не вызывает процедуру повторно.</summary>
     [Fact]
     public async Task SecondSaveAfterSuccessfulNavigationDoesNotDispatchOrCloseAgain()

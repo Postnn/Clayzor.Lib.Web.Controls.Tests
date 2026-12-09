@@ -984,6 +984,51 @@ public sealed class TelAsyncStateTests
         Assert.Equal(new DateTime(2026, 1, 2), Assert.Single(fixture.Service.SaveRequests).OriginalPhone.ChangedAtUtc);
     }
 
+    /// <summary>Обычный SQL-отказ позволяет поправить ввод, а неизвестный COMMIT не отправляется повторно.</summary>
+    [Theory]
+    [InlineData(false, 547)]
+    [InlineData(true, 53)]
+    public async Task PureSqlFailureAppearsOnceAndOnlyRejectedWriteCanBeRetried(bool commitStarted, int number)
+    {
+        await using var fixture = new TelFixture(draftsEnabled: false);
+        fixture.PrepareWrite();
+        fixture.Model.Notes = "Первый ввод";
+        var errors = fixture.Context.Services.GetRequiredService<global::Clayzor.Lib.Web.Controls.ClayErrorService>();
+        var bar = fixture.Context.Render<Clayzor.Lib.Web.Controls.Components.ClayErrorBar>();
+        var notifications = 0;
+        errors.OnChanged += () => notifications++;
+        var failure = SqlExceptionFactory.Create(number, "Тестовый отказ телефонной записи");
+        Action reject = () =>
+        {
+            errors.HandleSqlError(failure, "Server=fixture", commitStarted ? "COMMIT TRANSACTION" : "UPDATE fixture", []);
+            throw failure;
+        };
+        if (commitStarted) fixture.Service.BeforeSaveReply = () => { reject(); return Task.CompletedTask; };
+        else fixture.Service.BeforeCommit = reject;
+
+        await fixture.Invoke("SaveAsync", false);
+
+        bar.WaitForAssertion(() => Assert.Single(bar.FindAll(".clay-error-bar")));
+        Assert.Equal(1, notifications);
+        Assert.DoesNotContain("Тестовый отказ телефонной записи", fixture.PageMarkup);
+        Assert.Equal("Первый ввод", fixture.Model.Notes);
+        Assert.Empty(fixture.Service.SaveRequests);
+        fixture.Service.BeforeCommit = null;
+        fixture.Service.BeforeSaveReply = null;
+        fixture.Model.Notes = "Исправленный ввод";
+
+        await fixture.Invoke("SaveAsync", false);
+
+        if (commitStarted)
+        {
+            Assert.Empty(fixture.Service.SaveRequests);
+            Assert.Single(fixture.Service.Calls, call => call == "save");
+        }
+        else
+            Assert.Equal("Исправленный ввод", Assert.Single(fixture.Service.SaveRequests).Phone.Notes);
+        Assert.DoesNotContain(fixture.Service.Calls, call => call.StartsWith("sync:", StringComparison.Ordinal));
+    }
+
     /// <summary>Неизвестный ответ SQL после pre-cleanup не разрешает автоматическую компенсацию.</summary>
     [Fact]
     public async Task SqlUnknownAfterPreCleanup_NeverCompensates()
@@ -1846,6 +1891,7 @@ public sealed class TelAsyncStateTests
         internal List<PhoneSaveRequest> SaveRequests { get; } = [];
         internal List<string> Calls { get; } = [];
         internal bool ThrowOnSave { get; set; }
+        internal Action? BeforeCommit { get; set; }
         internal Func<Task>? BeforeSaveReply { get; set; }
         internal bool HasWriteConflict { get; set; }
         internal bool ThrowOnDelete { get; set; }
@@ -1914,11 +1960,10 @@ public sealed class TelAsyncStateTests
         {
             if (SavedFullNumber is not null) request.Phone.FullNumber = SavedFullNumber;
             if (boundary is not null)
-            {
                 await boundary.Prepare();
-                boundary.Dispatch();
-            }
             Calls.Add("save");
+            BeforeCommit?.Invoke();
+            boundary?.Dispatch();
             if (BeforeSaveReply is not null)
                 await BeforeSaveReply();
             if (ThrowOnSave) throw new InvalidOperationException("SQL Save failed");

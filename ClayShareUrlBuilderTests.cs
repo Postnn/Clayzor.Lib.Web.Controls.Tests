@@ -61,6 +61,24 @@ public class ClayShareUrlBuilderTests
         Assert.DoesNotContain("other", result);
     }
 
+    /// <summary>Общая ссылка и выход из неё используют текущую область, а не старый query.</summary>
+    [Theory]
+    [InlineData(7, "&sharedId=7")]
+    [InlineData(null, "")]
+    public void EmbeddedGridUsesCurrentHostContext(int? sharedId, string suffix)
+    {
+        const string url = "https://server/Inventory/TerritorialEntity/TerritorialEntity_search?id=140&sharedArea=9&requestId=ignore#old";
+        var context = new Dictionary<string, string>
+        {
+            ["sharedArea"] = "27",
+            ["sharedPane"] = "phone",
+            ["rootids"] = "5,8",
+        };
+
+        Assert.Equal("https://server/Inventory/TerritorialEntity/TerritorialEntity_search?sharedArea=27&sharedPane=phone&rootids=5%2c8" + suffix,
+            ClayShareUrlBuilder.BuildShareUrl(url, "id", sharedId, context));
+    }
+
     /// <summary>Спецсимволы в параметрах URL-кодируются.</summary>
     [Fact]
     public void BuildShareUrl_SpecialCharsInGridId_Encoded()
