@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bunit;
 using Clayzor.Lib.Entities.Inventory;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Form;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
@@ -61,11 +62,120 @@ public sealed partial class EquipmentFormTests
         await opening.WaitAsync(TimeSpan.FromSeconds(4));
     }
 
+    /// <summary>Принятая новая учётная запись после «Применить» редактируется и удаляется по сохранённому логину.</summary>
+    [Theory]
+    [InlineData("update")]
+    [InlineData("cancel")]
+    [InlineData("delete")]
+    [InlineData("decline-delete")]
+    [InlineData("stale-delete")]
+    public async Task AccountApplyUsesSavedLoginForNextAction(string action)
+    {
+        var fixture = CreateFixture(network: true);
+        await using var context = fixture.Context;
+        context.Services.AddSingleton(new Clayzor.Lib.Web.Settings.ClayDraftSettings { Enabled = false });
+        fixture.Service.TrackNewAccountWrites = true;
+        fixture.Service.AccountFreshSnapshot = new()
+        {
+            EquipmentId = 7, Login = "editor", Password = "fixture-secret", Notes = "первая", ExpectedVersion = "v2",
+        };
+        var dialogs = context.Render<MudDialogProvider>();
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+        var added = TrackNextDialog(context);
+        var opening = InvokeHandler(page, "OpenAccountDialogAsync", (object?)null);
+        var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var editor = dialogs.FindComponent<EquipmentAccountDialog>();
+        const string notes = "textarea[data-draft-key='account.notes']";
+        Assert.Empty(editor.FindAll("button").Where(button => button.TextContent.Trim() == "Удалить"));
+        await editor.InvokeAsync(() => editor.Find("input[data-draft-key='account.login']").InputAsync("editor"));
+        await editor.InvokeAsync(() => editor.Find(notes).InputAsync("первая"));
+
+        await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync());
+
+        Assert.False(reference.Result.IsCompleted);
+        Assert.Equal(1, fixture.Service.AddAccountCalls);
+        Assert.Equal("editor", editor.Instance.OriginalLogin);
+        Assert.Equal("v2", editor.Instance.OriginalVersion);
+        Assert.True(editor.Find("input[data-draft-key='account.login']").HasAttribute("readonly"));
+        await editor.InvokeAsync(() => editor.Find(notes).InputAsync("вторая"));
+        if (action == "update")
+            await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync());
+        else if (action == "cancel")
+        {
+            var pending = editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());
+            var prompt = dialogs.WaitForComponent<ClayEditorCancelDialog>();
+            await prompt.InvokeAsync(() => prompt.FindAll("button").Single(button => button.TextContent.Trim() == "Закрыть без сохранения").ClickAsync());
+            await pending;
+        }
+        else
+        {
+            fixture.Service.AccountOpeningSnapshot = action == "stale-delete"
+                ? new EquipmentAccount { EquipmentId = 7, Login = "editor", ExpectedVersion = "v3" }
+                : fixture.Service.AccountFreshSnapshot;
+            var pending = editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync());
+            if (action != "stale-delete")
+            {
+                var confirm = dialogs.WaitForComponent<ConfirmDialog>();
+                await confirm.InvokeAsync(() => confirm.FindAll("button")
+                    .Single(button => button.TextContent.Trim() == (action == "delete" ? "Да" : "Нет")).ClickAsync());
+            }
+            await pending;
+            if (action != "delete")
+            {
+                Assert.False(reference.Result.IsCompleted);
+                Assert.Equal("вторая", editor.Instance.Notes);
+                if (action == "stale-delete") Assert.Contains("Учётная запись изменилась", editor.Markup);
+                await dialogs.InvokeAsync(() => reference.Close(DialogResult.Cancel()));
+            }
+        }
+        await opening.WaitAsync(TimeSpan.FromSeconds(3));
+
+        Assert.Equal(1, fixture.Service.AddAccountCalls);
+        if (action == "update")
+        {
+            var updated = Assert.Single(fixture.Service.AccountUpdates);
+            Assert.Equal((7, "editor", "v2", "вторая"), (updated.EquipmentId, updated.Login, updated.ExpectedVersion, updated.Notes));
+        }
+        else Assert.Empty(fixture.Service.AccountUpdates);
+        if (action == "delete")
+        {
+            var removed = Assert.Single(fixture.Service.AccountDeletes);
+            Assert.Equal((7, "editor", "v2"), (removed.EquipmentId, removed.Login, removed.ExpectedVersion));
+            Assert.Empty(fixture.Service.StoredAccounts);
+        }
+        else
+        {
+            Assert.Empty(fixture.Service.AccountDeletes);
+            Assert.Equal(action == "update" ? "вторая" : "первая", Assert.Single(fixture.Service.StoredAccounts).Notes);
+        }
+    }
+
     private sealed partial class FakeEquipmentFormService
     {
         internal EquipmentAccount? AccountOpeningSnapshot { get; set; }
         internal EquipmentAccount? AccountFreshSnapshot { get; set; }
         internal bool DenyAccountReset { get; set; }
+        internal bool TrackNewAccountWrites { get; set; }
+        internal List<EquipmentAccount> AccountUpdates { get; } = [];
+        internal List<EquipmentAccount> AccountDeletes { get; } = [];
+
+        public override Task UpdateAccountAsync(EquipmentAccount account)
+        {
+            if (!TrackNewAccountWrites) return base.UpdateAccountAsync(account);
+            AccountUpdates.Add(account);
+            StoredAccounts.RemoveAll(row => row.Login == account.Login);
+            StoredAccounts.Add(account);
+            return Task.CompletedTask;
+        }
+
+        public override Task DeleteAccountAsync(EquipmentAccount account)
+        {
+            if (!TrackNewAccountWrites) return base.DeleteAccountAsync(account);
+            AccountDeletes.Add(account);
+            StoredAccounts.RemoveAll(row => row.Login == account.Login);
+            return Task.CompletedTask;
+        }
 
         public override Task<EquipmentAccount> GetAccountEditSnapshotAsync(int equipmentId, string login) =>
             AccountOpeningSnapshot is { } snapshot ? Task.FromResult(snapshot) : base.GetAccountEditSnapshotAsync(equipmentId, login);

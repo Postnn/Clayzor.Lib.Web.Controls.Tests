@@ -2981,7 +2981,7 @@ public sealed partial class EquipmentFormTests
             Task.FromResult(SimDetailUrl);
 
         public override Task<IReadOnlyList<EquipmentSimCard>> GetSimCardsAsync(int equipmentId) =>
-            Task.FromResult<IReadOnlyList<EquipmentSimCard>>([]);
+            Task.FromResult<IReadOnlyList<EquipmentSimCard>>(TrackNewSimWrites && SimEditorSnapshot is { } saved ? [saved] : []);
 
         public override Task<IReadOnlyList<EquipmentSimService>> GetSimServicesAsync(
             int equipmentId, bool showHistory, bool showRequired) =>
@@ -3206,6 +3206,7 @@ public sealed partial class EquipmentFormTests
         public override Task AddAccountAsync(EquipmentAccount account)
         {
             AddAccountCalls++;
+            if (TrackNewAccountWrites) StoredAccounts.Add(account);
             return Task.CompletedTask;
         }
 
@@ -3221,6 +3222,11 @@ public sealed partial class EquipmentFormTests
         public override Task DeleteSimAsync(int equipmentId, string? expectedVersion)
         {
             DeleteSimCalls++;
+            if (TrackNewSimWrites)
+            {
+                SimDeletes.Add((equipmentId, expectedVersion));
+                SimEditorSnapshot = null;
+            }
             return Task.CompletedTask;
         }
 
@@ -3230,7 +3236,7 @@ public sealed partial class EquipmentFormTests
         public DateTime? SimServiceBusinessDay { get; private set; }
         public bool LoseSimWriteReply { get; set; }
 
-        public override Task<int?> GetDuplicateSimIdAsync(int equipmentId, string phoneNumber) => Task.FromResult<int?>(null);
+        public override Task<int?> GetDuplicateSimIdAsync(int equipmentId, string phoneNumber) => Task.FromResult(NextSimDuplicate);
 
         public override Task AddLocationAsync(
             EquipmentLocationPeriod location,

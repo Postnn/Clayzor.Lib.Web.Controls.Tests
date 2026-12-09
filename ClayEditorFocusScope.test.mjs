@@ -450,3 +450,27 @@ console.log("Clay editor focus: input, fixed lists, popup selection and dialog r
     assert.equal(notesEnter.defaultPrevented, false);
     assert.equal(document.activeElement, notes);
 }
+
+{
+    // Последовательность PhoneParallelCallDialog: номер, две задержки, признак.
+    const scope = freshScope();
+    const number = new Element("input", scope);
+    const before = new Element("input", scope, {}, { type: "number" });
+    const quick = new Element("input", scope, {}, { type: "number" });
+    const notUsed = new Element("input", scope, {}, { type: "checkbox" });
+    let parentEnters = 0;
+    document.body.addEventListener("keydown", event => { if (event.key === "Enter") parentEnters++; });
+    update(scope, true, true);
+    nextFrame();
+    assert.equal(document.activeElement, number);
+    for (const [from, to] of [[number, before], [before, quick], [quick, notUsed]]) {
+        const event = press(from);
+        assert.equal(event.defaultPrevented, true);
+        assert.equal(event.stopped, true);
+        assert.equal(document.activeElement, to);
+    }
+    assert.equal(parentEnters, 0);
+    assert.equal(press(before, { key: "Tab" }).defaultPrevented, false);
+    assert.equal(press(before, { key: "Tab", shiftKey: true }).defaultPrevented, false);
+    detach(scope);
+}

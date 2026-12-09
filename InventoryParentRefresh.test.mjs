@@ -72,3 +72,9 @@ test('addressed callers do not fall back to an unrelated global refresh', async 
     assert.equal(await createApp(opener).refreshOpener(), true);
     assert.equal(calls, 1);
 });
+
+test('a closed opener is an update failure, not a standalone card', async () => {
+    const opener = { closed: true, refresh: () => assert.fail('Closed opener must not be used') };
+    assert.equal(await createApp(opener).refreshOpener(), false);
+    assert.equal(await createApp(null).refreshOpener(), null);
+});
