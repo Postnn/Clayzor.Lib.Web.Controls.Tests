@@ -211,7 +211,7 @@ public sealed class ModificationsNtfTests
         context.Services.AddScoped<EmployeeSelectDataSource>();
         context.Services.AddScoped<AuthenticationStateProvider, TestAuthenticationStateProvider>();
         context.Services.AddScoped(_ => new DbManager("Server=fixture", null, () => new ScriptedConnection(script)));
-        context.ComponentFactories.AddStub<InventoryMainMenu>();
+        context.ComponentFactories.AddStub<ClayInventoryMainMenu>();
         context.Render<MudPopoverProvider>();
         return context;
     }
