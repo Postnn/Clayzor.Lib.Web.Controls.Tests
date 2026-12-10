@@ -69,6 +69,21 @@ public sealed class LocationSearchTests
         Assert.Null(LocationViewState.Read(json));
     }
 
+    /// <summary>Черновик Locations отключён конфигурацией без прикладной альтернативной реализации.</summary>
+    [Fact]
+    public void LocationsDraft_IsDisabledByWebConfig()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Clayzor.sln")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var config = System.Xml.Linq.XDocument.Load(Path.Combine(root.FullName, "src", "Kesco.App.Web.Locations", "web.config"));
+        var setting = config.Root?.Element("appSettings")?.Elements("add")
+            .SingleOrDefault(item => (string?)item.Attribute("key") == "ClayDraft:Enabled");
+        Assert.NotNull(setting);
+        Assert.Equal("false", setting.Attribute("value")?.Value);
+    }
+
     /// <summary>Пагинация использует ROW_NUMBER и параметризованные границы.</summary>
     [Fact]
     public void PageSql_UsesSql2008RowNumber()

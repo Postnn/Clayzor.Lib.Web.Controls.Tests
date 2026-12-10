@@ -2,7 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.MedicalTests;
-using Kesco.App.Web.Inventory.Services;
+using Clayzor.Lib.Web.Controls.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
