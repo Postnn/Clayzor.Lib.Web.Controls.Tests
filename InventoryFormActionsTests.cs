@@ -25,7 +25,7 @@ public sealed class InventoryFormActionsTests
 
         Assert.NotEmpty(routes);
         foreach (var route in routes)
-            Assert.NotNull(InventoryFormHelp.Find(route.TrimStart('/')));
+            Assert.NotNull(ClayInventoryFormHelp.Find(route.TrimStart('/')));
     }
 
     [Theory]
@@ -36,7 +36,7 @@ public sealed class InventoryFormActionsTests
     public void PathBaseAndUserDataDoNotChangeTheDocumentation(string route, string documentationPath)
     {
         var navigation = new TestNavigationManager(route);
-        var form = InventoryFormHelp.Find(navigation.ToBaseRelativePath(navigation.Uri));
+        var form = ClayInventoryFormHelp.Find(navigation.ToBaseRelativePath(navigation.Uri));
 
         Assert.Equal(documentationPath, form?.DocumentationPath);
     }
@@ -52,7 +52,7 @@ public sealed class InventoryFormActionsTests
         context.Services.AddSingleton(new ClayAppSettings());
         var snackbar = context.Render<MudSnackbarProvider>();
         var actions = context.Render<ClayFormActions>(parameters =>
-            parameters.Add(component => component.Form, InventoryFormHelp.Tel));
+            parameters.Add(component => component.Form, ClayInventoryFormHelp.Tel));
 
         var help = actions.Find("[aria-label='Справка']");
         Assert.Contains("ms-2", help.ClassName);
@@ -75,7 +75,7 @@ public sealed class InventoryFormActionsTests
         context.Services.AddScoped<ClayDensityState>();
         context.Services.AddSingleton(new ClayAppSettings { UriWikiHelp = "https://docs.example/wiki" });
         var parentActions = context.Render<ClayFormActions>(parameters =>
-            parameters.Add(component => component.Form, InventoryFormHelp.Tel));
+            parameters.Add(component => component.Form, ClayInventoryFormHelp.Tel));
         context.Render<MudPopoverProvider>();
         var provider = context.Render<MudDialogProvider>();
         var dialogs = context.Services.GetRequiredService<IDialogService>();

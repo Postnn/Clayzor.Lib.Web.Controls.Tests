@@ -1,6 +1,6 @@
 using Clayzor.Lib.Web.Settings;
 using Clayzor.Lib.Entities.Inventory;
-using Kesco.App.Web.Inventory.Services;
+using Clayzor.Lib.Web.Menu.Queries;
 using Microsoft.Extensions.Configuration;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -27,6 +27,7 @@ public sealed class InventoryMenuTests
         Assert.Equal("/Equipment/SIM_FMTN", configuration["URI_sim_fmtn"]);
         Assert.Equal("/Telefon/BeelineParams", configuration["URI_inventory_beeline_params"]);
         Assert.Equal("/Maintenance", configuration["URI_maintenance"]);
+        Assert.Equal("http://localhost:5021/Locations/Search", configuration["URI_location_search"]);
         Assert.Equal("/Duty/duty_form", configuration["URI_duty_form"]);
         Assert.Null(configuration["ClayDraft:Enabled"]);
         var link = InventoryMenuUrlBuilder.BuildQueryLink(
@@ -207,7 +208,7 @@ public sealed class InventoryMenuTests
             [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, name)], "Negotiate");
         var user = new System.Security.Claims.ClaimsPrincipal(identity);
 
-        Assert.Equal(expected, Kesco.App.Web.Inventory.Components.InventoryMainMenu.CanOpenSettings(user));
+        Assert.Equal(expected, Clayzor.Lib.Web.Menu.Queries.ClayInventoryMainMenu.CanOpenSettings(user));
     }
 
     /// <summary>Четыре legacy-группы сохраняют доступ к настройкам через ClaimsPrincipal.</summary>
@@ -223,7 +224,7 @@ public sealed class InventoryMenuTests
             "Negotiate", System.Security.Claims.ClaimTypes.Name, System.Security.Claims.ClaimTypes.Role);
         var user = new System.Security.Claims.ClaimsPrincipal(identity);
 
-        Assert.True(Kesco.App.Web.Inventory.Components.InventoryMainMenu.CanOpenSettings(user));
+        Assert.True(Clayzor.Lib.Web.Menu.Queries.ClayInventoryMainMenu.CanOpenSettings(user));
     }
 
     private static InventoryMenuQuery Query(

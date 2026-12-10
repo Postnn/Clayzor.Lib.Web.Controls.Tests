@@ -158,7 +158,7 @@ public sealed class TypeEquipmentMenuTests
     {
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.ComponentFactories.AddStub<InventoryMainMenu>();
+        context.ComponentFactories.AddStub<ClayInventoryMainMenu>();
         context.Services.AddMudServices();
         context.Services.AddSingleton(new ClayAppSettings());
         context.Services.AddSingleton<Clayzor.Lib.Web.Controls.ClayErrorService>();

@@ -25,5 +25,7 @@
     <ProjectReference Include="..\..\src\Clayzor.Lib.Web.DBSelect\Clayzor.Lib.Web.DBSelect.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Inventory\Kesco.App.Web.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Users\Kesco.App.Web.Users.csproj" />
+    <ProjectReference Include="..\..\src\Kesco.App.Web.Locations\Kesco.App.Web.Locations.csproj" />
+    <ProjectReference Include="..\..\src\Clayzor.Lib.Web.Menu.Queries\Clayzor.Lib.Web.Menu.Queries.csproj" />
   </ItemGroup>
 </Project>

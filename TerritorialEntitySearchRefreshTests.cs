@@ -219,7 +219,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         context.Services.AddScoped<ClayDraftService>();
         context.Services.AddMudServices();
         context.Services.AddClayTree(new ConfigurationBuilder().Build());
-        context.ComponentFactories.AddStub<InventoryMainMenu>();
+        context.ComponentFactories.AddStub<ClayInventoryMainMenu>();
         context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
         context.Render<MudPopoverProvider>();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/TerritorialEntity/TerritorialEntity_search?root=5" + returnQuery);

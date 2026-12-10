@@ -347,7 +347,7 @@ public sealed partial class MaintenanceTests
             .SetResult(readiness ?? new ClayDraftRestoreReadiness(true, [], []));
         context.JSInterop.Setup<ClayDraftStorageHealth>("clayDraftStore.getHealth", _ => true)
             .SetResult(new ClayDraftStorageHealth(true, 0, null, 1, 1));
-        context.ComponentFactories.AddStub<InventoryMainMenu>();
+        context.ComponentFactories.AddStub<ClayInventoryMainMenu>();
         DapperColumnMapper.Initialize();
         context.Services.AddScoped(_ => new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => db));
         context.Services.AddScoped<ClayDraftService>();

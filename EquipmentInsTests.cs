@@ -287,7 +287,11 @@ public sealed partial class EquipmentInsTests
     [InlineData(true)]
     public async Task ModelAndLocationActionsUseOnlyConfiguredAliases(bool configureSearch)
     {
-        var settings = new Dictionary<string, string?> { ["URI_model_form"] = "/Equipment/ModelEquipmentForm" };
+        var settings = new Dictionary<string, string?>
+        {
+            ["URI_model_form"] = "/Equipment/ModelEquipmentForm",
+            ["URI_location_search"] = "",
+        };
         if (configureSearch)
         {
             settings["URI_model_search"] = "/configured/models";

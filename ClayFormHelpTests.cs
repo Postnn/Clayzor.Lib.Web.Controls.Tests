@@ -62,7 +62,7 @@ public class ClayFormHelpTests
     [InlineData("equipment/pinghost.aspx/?id=42&token=doNotCopy#draft")]
     public void PingHostAliasesUseRegisteredPathOnly(string relativeLocation)
     {
-        var form = InventoryFormHelp.Find(relativeLocation);
+        var form = ClayInventoryFormHelp.Find(relativeLocation);
         var result = ClayFormHelpUrl.Resolve("https://docs.example/wiki/", form);
 
         Assert.Equal("https://docs.example/wiki/Inventory/Equipment/PingHost.aspx", result);
@@ -71,7 +71,7 @@ public class ClayFormHelpTests
     [Fact]
     public void UnregisteredRouteDoesNotResolveFromQuery()
     {
-        Assert.Null(InventoryFormHelp.Find("Equipment/Other?route=Equipment/PingHost"));
+        Assert.Null(ClayInventoryFormHelp.Find("Equipment/Other?route=Equipment/PingHost"));
         Assert.Null(ClayFormHelpUrl.Resolve("https://docs.example/wiki/", null));
     }
 }
