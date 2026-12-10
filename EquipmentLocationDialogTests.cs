@@ -79,7 +79,9 @@ public sealed class EquipmentLocationDialogTests
         else
         {
             Assert.Null(submitted);
-            Assert.Contains("Срок возврата должен быть не раньше даты начала и не позднее трёх месяцев.", form.Markup);
+            Assert.Contains(month == 1
+                ? "Срок возврата оборудования не может быть меньше времени его расположения!"
+                : "Невозможно временно расположить оборудования больше чем на 3 месяца!", form.Markup);
             Assert.Equal("Текущий черновик", form.Instance.Notes);
             await provider.InvokeAsync(() => reference.Close(DialogResult.Cancel()));
         }

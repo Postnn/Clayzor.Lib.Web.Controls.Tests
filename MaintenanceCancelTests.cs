@@ -35,7 +35,7 @@ public sealed partial class MaintenanceTests
             Assert.Equal(29L, replace.Arguments[2]);
             Assert.Null(replace.Arguments[3]);
         }
-        AssertNoCancellationWrite(db, context);
+        await AssertNoCancellationWriteAsync(db, context);
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public sealed partial class MaintenanceTests
 
         Assert.Contains("Отменить вопрос", page.Markup);
         Assert.Equal(mode == "late" ? 1 : 0, context.JSInterop.Invocations["clayDraftStore.replaceEditorScope"].Count);
-        AssertNoCancellationWrite(db, context);
+        await AssertNoCancellationWriteAsync(db, context);
     }
 
     [Theory]
@@ -76,13 +76,13 @@ public sealed partial class MaintenanceTests
         var page = context.Render<MaintenancePage>();
         page.WaitForAssertion(() => Assert.Contains("Отменить вопрос", page.Markup));
         var navigating = page.InvokeAsync(() => navigation.CanNavigateAsync("http://localhost/Inventory"));
-        await PickConfirmationCancelAsync(dialogs, choice);
+        await PickConfirmationCancelAsync(dialogs, choice, leaving: true);
 
         Assert.Equal(leaves, await navigating.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Equal("http://localhost/Maintenance", navigation.Uri);
         Assert.Equal(choice == "continue" ? 0 : 1, context.JSInterop.Invocations["clayDraftStore.replaceEditorScope"].Count);
         Assert.Equal(leaves ? 1 : 0, context.JSInterop.Invocations["clayDraftStore.closeRam"].Count);
-        AssertNoCancellationWrite(db, context);
+        await AssertNoCancellationWriteAsync(db, context);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed partial class MaintenanceTests
 
         var open = Assert.Single(context.JSInterop.Invocations["clayDraftStore.openScope"]);
         Assert.Equal("confirmation", open.Arguments[1]);
-        AssertNoCancellationWrite(db, context, allowQuestionSave: true);
+        await AssertNoCancellationWriteAsync(db, context, allowQuestionSave: true);
     }
 
     private static void SetConfirmationCancelRevision(BunitContext context, bool accepts = true)
@@ -142,22 +142,28 @@ public sealed partial class MaintenanceTests
         await cancel.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    private static Task PickConfirmationCancelAsync(IRenderedComponent<MudDialogProvider> dialogs, string choice)
+    private static Task PickConfirmationCancelAsync(IRenderedComponent<MudDialogProvider> dialogs, string choice, bool leaving = false)
     {
-        var label = choice == "continue" ? "Продолжить редактирование" :
-            choice == "close" ? "Закрыть без сохранения" : "Отменить мои изменения и загрузить из БД";
-        dialogs.WaitForAssertion(() => Assert.Contains(label, dialogs.Markup));
+        var label = choice == "continue" ? "Оставить вопрос" :
+            choice == "close" ? (leaving ? "Отменить вопрос и уйти" : "Отменить вопрос") : "Отменить вопрос и обновить список";
+        dialogs.WaitForAssertion(() =>
+        {
+            Assert.Contains(label, dialogs.Markup);
+            Assert.Contains("Подтверждение выполнения ещё не отправлено", dialogs.Markup);
+            Assert.DoesNotContain("Изменения ещё не сохранены", dialogs.Markup);
+        });
         return dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == label).ClickAsync());
     }
 
-    private static void AssertNoCancellationWrite(MaintenanceConnection db, BunitContext context, bool allowQuestionSave = false)
-    {
-        Assert.Equal(0, db.InsertCount);
-        Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier is
-            "clayDraftStore.discardScope" or "clayDraftStore.discard");
-        Assert.DoesNotContain(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"],
-            call => !allowQuestionSave || !Equals(call.Arguments[1], "confirmation"));
-    }
+    private static Task AssertNoCancellationWriteAsync(MaintenanceConnection db, BunitContext context, bool allowQuestionSave = false) =>
+        context.Renderer.Dispatcher.InvokeAsync(() =>
+        {
+            Assert.Equal(0, db.InsertCount);
+            Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier is
+                "clayDraftStore.discardScope" or "clayDraftStore.discard");
+            Assert.DoesNotContain(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"],
+                call => !allowQuestionSave || !Equals(call.Arguments[1], "confirmation"));
+        });
 
     private sealed class MaintenanceGuardNavigation : NavigationManager
     {

@@ -77,16 +77,28 @@ public sealed partial class EquipmentFormTests
     public async Task SaveSqlException_KeepsInputAndSkipsSuccessCallbacks()
     {
         var fixture = CreateFixture();
-        fixture.Service.SaveException = SqlExceptionFactory.Create(50000, "trigger");
+        var sql = SqlExceptionFactory.Create(50000, "Списание отклонено бухгалтерским учётом.");
+        fixture.Service.SaveException = new EquipmentOperationException(EquipmentWritePhase.Rejected, sql.Message, sql);
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
+        var panel = context.Render<ClayErrorBar>();
         WaitForSn(page, "CLAY_TEST_7");
         FindSn(page).Input("CLAY_TEST_FAILED");
 
+        const string command = "UPDATE Equipment SET SerialNumber=@SerialNumber WHERE Id=@Id";
+        var errors = context.Services.GetRequiredService<ClayErrorService>();
+        await panel.InvokeAsync(() => errors.HandleSqlError(sql, "Server=test;Database=Inventory", command,
+            [("SerialNumber", "CLAY_TEST_FAILED"), ("Id", 7)]));
+
         await InvokeSave(page, false);
 
-        page.WaitForAssertion(() => Assert.Contains("Оборудование не сохранено", page.Markup));
-        Assert.Contains("trigger", page.Markup);
+        panel.WaitForAssertion(() => Assert.Equal("Списание отклонено бухгалтерским учётом.",
+            panel.Find(".clay-error-bar__message").TextContent));
+        Assert.Equal(command, Assert.Single(errors.CommandTexts));
+        Assert.DoesNotContain(sql.Message, page.Markup);
+        Assert.Single(panel.FindAll(".clay-error-bar"));
+        panel.Find("[aria-label='Закрыть сообщение об ошибке']").Click();
+        Assert.Empty(panel.FindAll(".clay-error-bar"));
         Assert.Equal("CLAY_TEST_FAILED", FindSn(page).GetAttribute("value"));
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.refreshOpener");
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
@@ -349,6 +361,9 @@ public sealed partial class EquipmentFormTests
         await InvokeHandler(page, "OnPhoneToAddChangedAsync", 11);
         await InvokeSave(page, false);
 
+        var warning = Assert.IsType<string>(GetPrivate(page.Instance, "_warningMessage"));
+        Assert.Contains("Синхронизация выполнена: оборудование №8.", warning);
+        Assert.Contains("оборудование №9 — sync failed", warning);
         var pending = GetPrivate(page.Instance, "_pendingPhoneSync")!;
         var operations = (IReadOnlyList<PhoneSyncOperation>)pending.GetType()
             .GetProperty("Operations")!.GetValue(pending)!;
@@ -472,12 +487,14 @@ public sealed partial class EquipmentFormTests
             "Server=test;Database=Inventory", "SELECT * FROM Equipment WHERE Id=@EquipmentId", [("@EquipmentId", 7)]);
         var errorPanel = context.Render<ClayErrorBar>();
 
-        errorPanel.WaitForAssertion(() => Assert.Contains(exception.Message, errorPanel.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
+        Assert.Single(errorPanel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain(exception.Message, page.Markup);
         Assert.DoesNotContain("Оборудование с указанным идентификатором не найдено", page.Markup);
         page.WaitForAssertion(() => Assert.Contains(page.FindAll(".clay-entity-form-content button"),
             item => item.TextContent.Trim() == "Обновить" && !item.HasAttribute("disabled")));
         var retry = page.FindAll(".clay-entity-form-content button").Single(item => item.TextContent.Trim() == "Обновить");
+        Assert.Empty(page.FindAll(".clay-error-details"));
         errorPanel.Find(".clay-error-details").Click();
         Assert.Contains("SELECT * FROM Equipment WHERE Id=@EquipmentId", errorPanel.Markup);
         Assert.Contains("Server=test;Database=Inventory", errorPanel.Markup);
@@ -502,8 +519,11 @@ public sealed partial class EquipmentFormTests
             "Server=test;Database=Inventory", "SELECT * FROM Equipment WHERE Id=@EquipmentId", [("@EquipmentId", 7)]);
         var errorPanel = context.Render<ClayErrorBar>();
 
-        errorPanel.WaitForAssertion(() => Assert.Contains("detail trigger", errorPanel.Markup));
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить оборудование", page.Markup));
+        Assert.Single(errorPanel.FindAll(".clay-error-bar"));
         Assert.DoesNotContain("detail trigger", page.Markup);
+        Assert.Empty(page.FindAll(".clay-error-details"));
+        Assert.Contains("detail trigger", errorPanel.Markup);
     }
 
     /// <summary>Добавление номера обновляет все прикладные фильтры и исключает его из следующего поиска.</summary>
@@ -581,18 +601,28 @@ public sealed partial class EquipmentFormTests
         Assert.DoesNotContain(page.FindAll("input"), input => input.GetAttribute("value")?.StartsWith("_model.MacAddress") == true);
     }
 
-    /// <summary>Сетевая история загружается для оборудования с сетевым именем.</summary>
+    /// <summary>История сетевого имени читается только при открытии отдельного диалога.</summary>
     [Fact]
     public async Task NetworkHistory_LoadsForNetworkEquipment()
     {
         var fixture = CreateFixture(network: true);
         await using var context = fixture.Context;
+        var calls = 0;
+        fixture.Service.ReadNetworkHistory = id =>
+        {
+            calls++;
+            return Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
+                [new() { EquipmentId = id, NetworkName = "old-host" }]);
+        };
+        var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
 
+        Assert.Equal(0, calls);
         Assert.Contains(page.FindAll("button"), button => button.TextContent.Trim() == "История имён");
-        var history = (IReadOnlyList<EquipmentNetworkNameHistory>)GetPrivate(page.Instance, "_networkNameHistory")!;
-        Assert.Equal("old-host", Assert.Single(history).NetworkName);
+        await InvokeHandler(page, "OpenNetworkNameHistoryAsync");
+        dialogs.WaitForAssertion(() => Assert.Contains("old-host", dialogs.Markup));
+        Assert.Equal(1, calls);
     }
 
     /// <summary>Обратный поиск показывает порт локальной сети и открывает его через сервис окон.</summary>
@@ -831,6 +861,11 @@ public sealed partial class EquipmentFormTests
 
         SetPrivate(page.Instance, "_selectedModel", new EquipmentModel { Id = 945, NetworkInterfaces = interfaces });
         Assert.Equal(expected, IntProperty(page.Instance, "MacCount"));
+        page.Render();
+        var macCells = page.FindAll(".equipment-form-mac > .clay-field-change");
+        Assert.Equal(expected, macCells.Count);
+        Assert.All(macCells, cell => Assert.Single(cell.QuerySelectorAll(".clay-field-label")));
+        Assert.All(macCells, cell => Assert.Single(cell.QuerySelectorAll("input")));
     }
 
     /// <summary>Камера и пул относятся только к IP-телефону, а не к monitor-признаку.</summary>
@@ -874,7 +909,7 @@ public sealed partial class EquipmentFormTests
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
         Assert.Empty(fixture.Service.LocationSaves);
-        Assert.Contains("укажите ответственного сотрудника", dialog.Markup);
+        Assert.Contains("Не указан новый ответственный за оборудование.", dialog.Markup);
 
         dialog.Instance.EmployeeId = 4;
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
@@ -1396,11 +1431,15 @@ public sealed partial class EquipmentFormTests
             ChangedAt = new DateTime(2026, 11, 22, 18, 29, 44),
         };
         fixture.Service.StoredAccounting.Add(existing);
-        fixture.Service.SaveAccountingException = SqlExceptionFactory.Create(53, "connection error");
+        var sql = SqlExceptionFactory.Create(53, "connection error");
+        fixture.Service.SaveAccountingException = sql;
         await using var context = fixture.Context;
         var provider = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "UPDATE Accounting SET Note=@Note WHERE EquipmentId=@EquipmentId", [("EquipmentId", 7)]);
+        var errorBar = context.Render<ClayErrorBar>();
         FindSn(page).Input("CLAY_TEST_ACC_DRAFT");
         var dialogAdded = TrackNextDialog(context);
         var pending = InvokeHandler(page, "OpenAccountingDialogAsync", existing);
@@ -1414,7 +1453,9 @@ public sealed partial class EquipmentFormTests
         await editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
         editor.WaitForAssertion(() => Assert.Contains("Команда «Сохранение бухгалтерского учёта» не выполнена", editor.Markup));
-        Assert.Contains("connection error", editor.Markup);
+        Assert.DoesNotContain("connection error", editor.Markup);
+        Assert.Single(errorBar.FindAll(".clay-error-bar"));
+        Assert.Contains("connection error", errorBar.Markup);
         Assert.NotSame(draft, fixture.Service.LastAccountingDraft);
         Assert.Equal(draft.Notes, fixture.Service.LastAccountingDraft?.Notes);
         Assert.Equal("new draft", editor.Instance.Value.Notes);
@@ -1436,11 +1477,15 @@ public sealed partial class EquipmentFormTests
             ChangedAt = new DateTime(2026, 11, 22, 18, 29, 44),
         };
         fixture.Service.StoredAccounting.Add(existing);
-        fixture.Service.AccountingRefreshException = SqlExceptionFactory.Create(53, "read after commit");
+        var sql = SqlExceptionFactory.Create(53, "read after commit");
+        fixture.Service.AccountingRefreshException = sql;
         await using var context = fixture.Context;
         var provider = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "SELECT * FROM Accounting WHERE EquipmentId=@EquipmentId", [("EquipmentId", 7)]);
+        var errorBar = context.Render<ClayErrorBar>();
         var dialogAdded = TrackNextDialog(context);
         var pending = InvokeHandler(page, "OpenAccountingDialogAsync", existing);
         await dialogAdded.Task.WaitAsync(TimeSpan.FromSeconds(2));
@@ -1456,7 +1501,9 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(1, fixture.Service.AccountingRefreshCalls);
         Assert.Equal("committed draft", fixture.Service.StoredAccounting[0].Notes);
         Assert.Contains("Сохранение бухгалтерского учёта: запись подтверждена, но экран не обновлён", page.Markup);
-        Assert.Contains("read after commit", page.Markup);
+        Assert.DoesNotContain("read after commit", page.Markup);
+        Assert.Single(errorBar.FindAll(".clay-error-bar"));
+        Assert.Contains("read after commit", errorBar.Markup);
 
         await InvokeHandler(page, "RefreshAccountingAsync");
 
@@ -1751,10 +1798,14 @@ public sealed partial class EquipmentFormTests
     }
 
     /// <summary>Явная настройка сохранённого IP-телефона не выполняет SQL UPDATE.</summary>
-    [Fact]
-    public async Task ConfigureSavedPhone_UsesAtsCommandWithoutUpdate()
+    [Theory]
+    [InlineData(true, "Настройка оборудования выполнена.")]
+    [InlineData(false, "Изменения в настройке АТС не требуются.")]
+    public async Task ConfigureSavedPhone_UsesAtsCommandWithoutUpdate(bool hasOperation, string status)
     {
         var fixture = CreateFixture(phoneConfig: true);
+        if (hasOperation)
+            fixture.Service.SyncResults = [new PhoneSyncResult(new PhoneSyncOperation(PhoneSyncKind.Xorcom, "17"), null)];
         await using var context = fixture.Context;
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
@@ -1765,6 +1816,25 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(0, fixture.Service.UpdateCalls);
         Assert.NotNull(fixture.Service.ConfigureAttemptId);
         Assert.Contains(context.Services.GetRequiredService<ISnackbar>().ShownSnackbars,
+            snackbar => snackbar.Message == status);
+    }
+
+    /// <summary>При отказе подготовки пустой список шагов не выдаётся за выполненную настройку.</summary>
+    [Fact]
+    public async Task ConfigureSavedPhone_PlanningFailureIsNotReportedAsSuccess()
+    {
+        var fixture = CreateFixture(phoneConfig: true);
+        fixture.Service.PhonePlanningError = "Не удалось определить АТС. Команды АТС не отправлены.";
+        await using var context = fixture.Context;
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+
+        await InvokeHandler(page, "ConfigurePhoneEquipmentAsync");
+
+        Assert.Contains(fixture.Service.PhonePlanningError, page.Markup);
+        Assert.Equal(1, fixture.Service.SyncCalls);
+        Assert.Equal(0, fixture.Service.UpdateCalls);
+        Assert.DoesNotContain(context.Services.GetRequiredService<ISnackbar>().ShownSnackbars,
             snackbar => snackbar.Message.Contains("Настройка оборудования выполнена", StringComparison.Ordinal));
     }
 
@@ -1950,19 +2020,25 @@ public sealed partial class EquipmentFormTests
     public async Task UpsLoadSqlFailure_KeepsDraftAndDoesNotOpenDialog(int failedRequest)
     {
         var fixture = CreateFixture();
-        fixture.Service.UpsReadException = SqlExceptionFactory.Create(53, "connection error");
+        var sql = SqlExceptionFactory.Create(53, "connection error");
+        fixture.Service.UpsReadException = sql;
         fixture.Service.UpsReadFailureAt = failedRequest;
         await using var context = fixture.Context;
         var provider = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
         WaitForSn(page, "CLAY_TEST_7");
+        context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(sql,
+            "Server=test;Database=Inventory", "SELECT * FROM EquipmentUPS WHERE EquipmentId=@EquipmentId", [("EquipmentId", 7)]);
+        var errorBar = context.Render<ClayErrorBar>();
         SetPrivate(page.Instance, "_canManageUps", true);
         FindSn(page).Input("CLAY_TEST_UPS_DRAFT");
 
         await InvokeHandler(page, "OpenUpsDialogAsync", new UpsServerLink { UpsEquipmentId = 10, ServerEquipmentId = 7 });
 
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить подключение UPS", page.Markup));
-        Assert.Contains("connection error", page.Markup);
+        Assert.DoesNotContain("connection error", page.Markup);
+        Assert.Single(errorBar.FindAll(".clay-error-bar"));
+        Assert.Contains("connection error", errorBar.Markup);
         Assert.Empty(provider.FindComponents<EquipmentUpsDialog>());
         Assert.Equal("CLAY_TEST_UPS_DRAFT", FindSn(page).GetAttribute("value"));
         Assert.Null(GetPrivate(page.Instance, "_pendingPhoneSync"));
@@ -2478,7 +2554,8 @@ public sealed partial class EquipmentFormTests
         ClayDraftRestoreReadiness? draftReadiness = null,
         ClayDraftEditorScopeState? mainScope = null,
         bool acceptMainReplacement = true,
-        ClayDraftEditorCloseState? closeState = null)
+        ClayDraftEditorCloseState? closeState = null,
+        bool accountingDocumentMissing = false)
     {
         DapperColumnMapper.Initialize();
         var context = new BunitContext();
@@ -2557,7 +2634,14 @@ public sealed partial class EquipmentFormTests
         context.Services.AddKeyedSingleton<AccountingDocumentSelectDataSource>("accountingReceipt",
             new AccountingDocumentSelectDataSource(CreateDb(), false));
         context.Services.AddKeyedSingleton<AccountingDocumentSelectDataSource>("accountingWriteOff",
-            new AccountingDocumentSelectDataSource(CreateDb(), true));
+            new AccountingDocumentSelectDataSource(accountingDocumentMissing
+                ? CreateDb(Enumerable.Range(0, 3).Select(_ => new ScriptEntry { ReaderFactory = () =>
+                    {
+                        var table = new System.Data.DataTable();
+                        table.Columns.Add("КодДокумента", typeof(int));
+                        return table.CreateDataReader();
+                    } }).ToArray())
+                : CreateDb(), true));
         context.Services.AddKeyedSingleton<UpsEquipmentSelectDataSource>("ups", new UpsEquipmentSelectDataSource(CreateDb(), true));
         context.Services.AddKeyedSingleton<UpsEquipmentSelectDataSource>("server", new UpsEquipmentSelectDataSource(CreateDb(), false));
         return new Fixture(context, service, navigation, js);
@@ -2852,9 +2936,6 @@ public sealed partial class EquipmentFormTests
                 NetworkPorts = request.IncludeNetworkName
                     ? [new EquipmentNetworkPortLink { Id = 11, NetworkName = "clay-test-net", Port = 12 }]
                     : [],
-                NetworkNameHistory = request.IncludeNetworkName
-                    ? await GetNetworkNameHistoryAsync(request.EquipmentId)
-                    : []
             };
         }
 
@@ -2882,6 +2963,7 @@ public sealed partial class EquipmentFormTests
 
         public List<EquipmentAccount> StoredAccounts { get; } = [];
         public string AccountPassword { get; set; } = "secret";
+        public Exception? AccountPasswordFailure { get; set; }
         public int AccountPasswordCalls { get; private set; }
 
         public override Task<IReadOnlyList<EquipmentAccount>> GetAccountsAsync(int equipmentId) =>
@@ -2890,7 +2972,7 @@ public sealed partial class EquipmentFormTests
         public override Task<string> GetAccountPasswordAsync(int equipmentId, string login)
         {
             AccountPasswordCalls++;
-            return Task.FromResult(AccountPassword);
+            return AccountPasswordFailure is { } failure ? Task.FromException<string>(failure) : Task.FromResult(AccountPassword);
         }
 
         public string? SimDetailUrl { get; set; }
@@ -2899,7 +2981,7 @@ public sealed partial class EquipmentFormTests
             Task.FromResult(SimDetailUrl);
 
         public override Task<IReadOnlyList<EquipmentSimCard>> GetSimCardsAsync(int equipmentId) =>
-            Task.FromResult<IReadOnlyList<EquipmentSimCard>>([]);
+            Task.FromResult<IReadOnlyList<EquipmentSimCard>>(TrackNewSimWrites && SimEditorSnapshot is { } saved ? [saved] : []);
 
         public override Task<IReadOnlyList<EquipmentSimService>> GetSimServicesAsync(
             int equipmentId, bool showHistory, bool showRequired) =>
@@ -3067,8 +3149,8 @@ public sealed partial class EquipmentFormTests
 
         public override Task<int> GetNetworkAttachmentCountAsync(int equipmentId) => Task.FromResult(0);
 
-        public override Task<IReadOnlyList<EquipmentNetworkNameHistory>> GetNetworkNameHistoryAsync(int equipmentId) =>
-            Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
+        public override Task<IReadOnlyList<EquipmentNetworkNameHistory>> GetNetworkNameHistoryAsync(int equipmentId, CancellationToken cancellationToken = default) =>
+            ReadNetworkHistory is { } read ? read(equipmentId) : Task.FromResult<IReadOnlyList<EquipmentNetworkNameHistory>>(
             [
                 new() { EquipmentId = equipmentId, NetworkName = "old-host", ChangedAtUtc = new DateTime(2026, 11, 18), ChangedByName = "Тестовый сотрудник" },
             ]);
@@ -3124,7 +3206,9 @@ public sealed partial class EquipmentFormTests
         public override Task AddAccountAsync(EquipmentAccount account)
         {
             AddAccountCalls++;
-            return Task.CompletedTask;
+            if (TrackNewAccountWrites) StoredAccounts.Add(account);
+            AccountInsertStarted.TrySetResult();
+            return WaitAfterAccountInsert?.Task ?? Task.CompletedTask;
         }
 
         public Guid AccountWriteAttempt { get; private set; }
@@ -3139,6 +3223,11 @@ public sealed partial class EquipmentFormTests
         public override Task DeleteSimAsync(int equipmentId, string? expectedVersion)
         {
             DeleteSimCalls++;
+            if (TrackNewSimWrites)
+            {
+                SimDeletes.Add((equipmentId, expectedVersion));
+                SimEditorSnapshot = null;
+            }
             return Task.CompletedTask;
         }
 
@@ -3148,7 +3237,7 @@ public sealed partial class EquipmentFormTests
         public DateTime? SimServiceBusinessDay { get; private set; }
         public bool LoseSimWriteReply { get; set; }
 
-        public override Task<int?> GetDuplicateSimIdAsync(int equipmentId, string phoneNumber) => Task.FromResult<int?>(null);
+        public override Task<int?> GetDuplicateSimIdAsync(int equipmentId, string phoneNumber) => Task.FromResult(NextSimDuplicate);
 
         public override Task AddLocationAsync(
             EquipmentLocationPeriod location,
@@ -3222,7 +3311,7 @@ public sealed partial class EquipmentFormTests
                 throw SyncException;
             var intent = new EquipmentPhoneSyncIntent(attemptId.ToString("N"), equipmentId,
                 EquipmentPhoneSyncOrigin.ExplicitConfigure, default, 1, PhoneConfig ? 30 : 103, [], []);
-            return Task.FromResult(CreateAttempt(intent, SyncResults));
+            return Task.FromResult(CreateAttempt(intent, SyncResults) with { PlanningError = PhonePlanningError });
         }
 
 

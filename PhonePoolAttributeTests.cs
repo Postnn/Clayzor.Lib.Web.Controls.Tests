@@ -128,11 +128,28 @@ public sealed partial class PhonePoolAttributeTests
         var action = Button(page, "Удалить").ClickAsync(new MouseEventArgs());
         var text = accept ? "Да" : "Нет";
         provider.WaitForAssertion(() => Assert.Contains(provider.FindAll("button"), b => b.TextContent.Trim() == text));
+        Assert.Contains("Внимание!", provider.Markup);
         await provider.FindAll("button").Single(b => b.TextContent.Trim() == text).ClickAsync(new MouseEventArgs());
         await action;
         Assert.Equal(accept ? new[] { "DELETE" } : Array.Empty<string>(), sql.Writes);
         Assert.Equal(!accept, sql.Row is not null);
         Assert.Empty(context.JSInterop.Invocations["clayModelEquipmentForm.refreshOpener"]);
+    }
+
+    /// <summary>Отклонённая запись показывает ошибку вместо обычного предупреждения.</summary>
+    [Fact]
+    public async Task RejectedWriteShowsErrorAndKeepsEditor()
+    {
+        using var sql = new Probe { Row = Value("исходное"), Affected = 0 };
+        await using var context = CreateContext(sql);
+        var page = context.Render<PhonePoolAttributeForm>();
+        page.WaitForAssertion(() => Assert.Contains("исходное", page.Markup));
+        await page.FindAll("input").Last().InputAsync(new ChangeEventArgs { Value = "изменено" });
+        await page.InvokeAsync(() => Button(page, "Применить").ClickAsync(new MouseEventArgs()));
+
+        Assert.Contains(page.FindComponents<MudAlert>(), alert => alert.Instance.Severity == Severity.Error);
+        Assert.Equal("исходное", sql.Row!.Value);
+        Assert.Empty(context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
     }
 
     /// <summary>Отказ чтения типа оставляет карточку без команды создания значения.</summary>

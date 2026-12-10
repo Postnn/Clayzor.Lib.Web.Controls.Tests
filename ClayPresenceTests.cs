@@ -180,6 +180,37 @@ public sealed class ClayPresenceTests
     }
 
     [Fact]
+    public async Task PersistedEditorPanelReleasesItsRegistrationOnClose()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        var clock = new ManualClock();
+        var auth = new AuthenticationStub();
+        auth.Set("domain\first");
+        context.Services.AddSingleton<AuthenticationStateProvider>(auth);
+        context.Services.AddSingleton<TimeProvider>(clock);
+        context.Services.AddClayEntityPresence();
+        var store = context.Services.GetRequiredService<IClayPresenceRegistry>();
+        var circuit = context.Services.GetServices<CircuitHandler>().OfType<ClayPresenceCircuit>().Single();
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        var target = new ClayPresenceTarget(Attribute, (_, _) => ValueTask.FromResult<ClayPresenceAccess?>(First));
+        var existing = await Heartbeat(store, Second);
+        await circuit.OnConnectionUpAsync(null!, default);
+        context.Render<MudBlazor.MudPopoverProvider>();
+        var editor = context.Render<ClayPresencePanel>(p => p.Add(c => c.Target, target));
+        editor.WaitForAssertion(() => Assert.Contains(Second.DisplayName, editor.Find(".clay-presence-indicator").GetAttribute("aria-label")));
+        Assert.Equal(First, Assert.Single((await Heartbeat(store, Second, existing.Lease)).Participants!));
+        var other = await store.HeartbeatAsync(ClayPresenceKey.Create("test.inventory", "attribute", 6, "Тел:VoIP"), Second, null, default);
+        Assert.Empty(other!.Participants!);
+
+        await context.DisposeComponentsAsync();
+
+        Assert.Empty((await Heartbeat(store, Second, existing.Lease)).Participants!);
+    }
+
+    [Fact]
     public void IndicatorStaysHiddenWithoutOtherEditors()
     {
         using var context = new BunitContext();

@@ -21,6 +21,14 @@ public sealed class EquipmentSimPersistenceTests
         Assert.Equal("PUK2 должен содержать ровно 8 цифр.", sim.Validate());
         sim.Secrets.Puk2 = "12345678";
         Assert.Null(sim.Validate());
+        sim.ContractId = 0;
+        Assert.Equal("Выберите договор связи.", sim.Validate());
+        sim.ContractId = 10;
+        foreach (var missingNumber in new[] { "", "0" })
+        {
+            sim.PhoneNumber = missingNumber;
+            Assert.Equal("Необходимо указать номер телефона!", sim.Validate());
+        }
         sim.PhoneNumber = "+7900";
         Assert.Equal("Номер телефона должен содержать только цифры.", sim.Validate());
     }

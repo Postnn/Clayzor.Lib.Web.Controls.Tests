@@ -23,6 +23,31 @@ public sealed class FinderTelPageTests
     private const string RequestId = "f0de1f3077ad485496d048ae0dc92442";
     private const string ReturnValue = "claySelectAdvancedSearch.returnValue";
 
+    /// <summary>Отказ справочника типов сохраняет выдачу, повтор перечитывает только подписи.</summary>
+    [Fact]
+    public async Task TypesFailureKeepsNumbersAndRetriesOnlyMetadata()
+    {
+        using var database = new FinderConnection(1) { FailTypeLookup = true };
+        await using var context = Configure(database, "/Default/FinderTel");
+        var page = context.Render<FinderTel>();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить типы телефонных номеров", page.Markup));
+        var alert = page.FindComponents<MudAlert>().Single(item => item.Markup.Contains("Не удалось загрузить типы"));
+        Assert.Equal(Severity.Warning, alert.Instance.Severity);
+        Assert.Equal("7", page.Find("tbody span[title='7']").TextContent.Trim());
+        Assert.False(ChoiceButtons(page).Single().HasAttribute("disabled"));
+        Assert.Equal(1, database.PageReads);
+        Assert.Equal(1, database.TypeReads);
+
+        database.FailTypeLookup = false;
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить загрузку типов")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.Equal("Рабочий", page.Find("tbody span[title='Рабочий']").TextContent.Trim());
+        Assert.DoesNotContain("Не удалось загрузить типы", page.Markup);
+        Assert.Equal(1, database.PageReads);
+        Assert.Equal(2, database.TypeReads);
+    }
+
     /// <summary>Из одного или нескольких кандидатов возвращается ровно один числовой ключ.</summary>
     [Theory]
     [InlineData("/Default/FinderTel", 1)]
@@ -45,6 +70,41 @@ public sealed class FinderTelPageTests
         Assert.Equal(1, database.CandidateReads);
         Assert.Equal(16 + count, database.ResolvedPhoneId);
         Assert.All(ChoiceButtons(page), button => Assert.True(button.HasAttribute("disabled")));
+    }
+
+    /// <summary>Адресат определяется связанным ключом, переход не возвращает номер и не закрывает выбор.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CardLinksUseRelatedKeysWithoutChoosingThePhone(bool configured)
+    {
+        using var database = new FinderConnection(2);
+        await using var context = Configure(database, "/Default/FinderTel", configureLinks: configured);
+        var page = context.Render<FinderTel>();
+        page.WaitForAssertion(() => Assert.Equal(2, ChoiceButtons(page).Length));
+        var rows = page.FindAll("tbody tr");
+        Assert.Contains("Тестовый абонент", rows[0].TextContent);
+        Assert.Contains("61", rows[0].TextContent);
+        if (configured)
+        {
+            var employee = rows[0].QuerySelector("a[href='https://users.example/card?id=42']");
+            var location = rows[0].QuerySelector("a[href='https://locations.example/card?id=73']");
+            Assert.NotNull(employee);
+            Assert.NotNull(location);
+            Assert.Equal("_blank", employee.GetAttribute("target"));
+            Assert.Equal("_blank", location.GetAttribute("target"));
+            Assert.Equal("61", location.TextContent.Trim());
+            Assert.Contains("noopener", employee.GetAttribute("rel"));
+            Assert.Contains("noopener", location.GetAttribute("rel"));
+        }
+        else
+            Assert.Empty(rows[0].QuerySelectorAll("a[href]"));
+        Assert.Empty(rows[1].QuerySelectorAll("a[href]"));
+        Assert.Contains("Без связей", rows[1].TextContent);
+        Assert.Empty(context.JSInterop.Invocations[ReturnValue]);
+        Assert.Empty(context.JSInterop.Invocations["claySelectAdvancedSearch.close"]);
+        Assert.Equal(0, database.CandidateReads);
+        Assert.All(ChoiceButtons(page), button => Assert.False(button.HasAttribute("disabled")));
     }
 
     /// <summary>Пустая выдача не отправляет результат, а отмена только закрывает окно.</summary>
@@ -142,13 +202,19 @@ public sealed class FinderTelPageTests
     private static AngleSharp.Dom.IElement[] ChoiceButtons(IRenderedComponent<FinderTel> page) =>
         page.FindAll("button").Where(button => button.TextContent.Trim() == "Выбрать").ToArray();
 
-    private static BunitContext Configure(FinderConnection database, string path, int mode = 1, string requestId = RequestId)
+    private static BunitContext Configure(FinderConnection database, string path, int mode = 1, string requestId = RequestId,
+        bool configureLinks = false)
     {
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddScoped(_ => new DbManager("Server=test", null, () => database));
         context.Services.AddSingleton<AuthenticationStateProvider, TestAuthenticationStateProvider>();
-        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        var settings = configureLinks ? new Dictionary<string, string?>
+        {
+            ["URI_user_form"] = "https://users.example/card",
+            ["URI_location_form"] = "https://locations.example/card",
+        } : [];
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         context.Services.AddSingleton(new ClayAppSettings());
         context.Services.AddScoped<ClayFormWindowService>();
         context.Services.AddScoped<ClayErrorService>();
@@ -163,6 +229,8 @@ public sealed class FinderTelPageTests
     {
         private ConnectionState _state;
         internal int PageReads { get; private set; }
+        internal int TypeReads { get; private set; }
+        internal bool FailTypeLookup { get; set; }
         internal int CandidateReads { get; private set; }
         internal int? ResolvedPhoneId { get; private set; }
 
@@ -183,7 +251,16 @@ public sealed class FinderTelPageTests
             if (sql.Contains("SUSER_SID()", StringComparison.Ordinal))
                 return Table("КодСотрудника", 4).CreateDataReader();
             if (sql.Contains("dbo.ТипыТелефонныхНомеров", StringComparison.Ordinal))
-                return new DataTable().CreateDataReader();
+            {
+                TypeReads++;
+                if (FailTypeLookup) throw new InvalidOperationException("Ошибка чтения справочника.");
+                var types = new DataTable();
+                types.Columns.Add("Id", typeof(int));
+                types.Columns.Add("Name", typeof(string));
+                types.Columns.Add("Icon", typeof(string));
+                types.Rows.Add(7, "Рабочий", DBNull.Value);
+                return types.CreateDataReader();
+            }
             if (sql.Contains("SELECT COUNT(*)", StringComparison.Ordinal))
             {
                 PageReads++;
@@ -196,8 +273,16 @@ public sealed class FinderTelPageTests
                 rows.Columns.Add("Id", typeof(int));
                 rows.Columns.Add("FullNumber", typeof(string));
                 rows.Columns.Add("ShortNumber", typeof(string));
+                rows.Columns.Add("PhoneTypeId", typeof(int));
+                rows.Columns.Add("Subscriber", typeof(string));
+                rows.Columns.Add("SubscriberEmployeeId", typeof(int));
+                rows.Columns.Add("ConnectionEquipmentId", typeof(int));
+                rows.Columns.Add("ConnectionLocationId", typeof(int));
                 for (var index = 0; index < count; index++)
-                    rows.Rows.Add(17 + index, $"+7 (001) 002-0{3 + index}", $"001{2 + index}");
+                    rows.Rows.Add(17 + index, $"+7 (001) 002-0{3 + index}", $"001{2 + index}", 7,
+                        index == 0 ? "Тестовый абонент" : "Без связей",
+                        index == 0 ? 42 : DBNull.Value, index == 0 ? 61 : DBNull.Value,
+                        index == 0 ? 73 : DBNull.Value);
                 return new DataTableReader([Table("Total", count), rows]);
             }
             if (sql.Contains("@SelectedEquipmentId", StringComparison.Ordinal))

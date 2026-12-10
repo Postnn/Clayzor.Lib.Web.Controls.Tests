@@ -7,6 +7,7 @@ using Clayzor.Lib.Web.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -35,7 +36,7 @@ public sealed class ClayGridSectionTests
         Assert.DoesNotContain("clay-grid-search", cut.Markup);
         Assert.DoesNotContain("clay-grid-paginator", cut.Markup);
         Assert.Empty(cut.FindAll(".filter-tray"));
-        Assert.Contains("width:88px", cut.Find("thead th").GetAttribute("style"));
+        Assert.Contains("width:56px", cut.Find("thead th").GetAttribute("style"));
         Assert.NotNull(cut.Find(".clay-grid-service-add"));
         cut.Find("thead th button").Click();
         Assert.Equal(1, added);
@@ -78,12 +79,13 @@ public sealed class ClayGridSectionTests
         Assert.Single(cut.FindAll(".filter-tray"));
     }
 
-    /// <summary>Always оставляет меню фильтра при свёрнутой панели, а настройку колонок можно отключить.</summary>
+    /// <summary>Команда колонки раскрывает панель до применения фильтра или отмены.</summary>
     [Fact]
-    public async Task ColumnMenuAlways_WorksWithCollapsedFilterAndDisabledColumnSettings()
+    public async Task ColumnMenuAlways_FilterOpensTrayBeforeDialogCloses()
     {
         await using var ctx = CreateContext();
-        var popover = ctx.Render<MudBlazor.MudPopoverProvider>();
+        var popover = ctx.Render<MudPopoverProvider>();
+        ctx.Render<MudDialogProvider>();
         var options = Options();
         options.ShowToolbar = true;
         options.ColumnMenuMode = ColumnMenuMode.Always;
@@ -95,12 +97,56 @@ public sealed class ClayGridSectionTests
             .Add(component => component.Options, options)
             .Add(component => component.ColumnDefs, ColumnDefs())
             .Add(component => component.Columns, Columns()));
+        var reference = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        ctx.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += dialog =>
+        {
+            reference.TrySetResult(dialog);
+            return Task.CompletedTask;
+        };
 
         Assert.Empty(cut.FindAll(".filter-tray"));
         Assert.Empty(cut.FindAll(".toolbar-columns-btn"));
-        Assert.NotNull(cut.Find(".clay-column-menu"));
         cut.Find(".clay-column-menu button").Click();
-        popover.WaitForAssertion(() => Assert.Contains("Фильтровать", popover.Markup));
+        var action = popover.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Фильтровать");
+        var click = action.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        var dialog = await reference.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".filter-tray")));
+            Assert.Empty(cut.FindAll(".grouping-tray"));
+        }
+        finally
+        {
+            await cut.InvokeAsync(() => dialog.Close(DialogResult.Cancel()));
+            await click;
+        }
+        Assert.Single(cut.FindAll(".filter-tray"));
+    }
+
+    /// <summary>Группировка из меню сразу показывает панель и добавляет выбранную колонку.</summary>
+    [Fact]
+    public async Task ColumnMenuAlways_GroupOpensTrayAndAddsColumn()
+    {
+        await using var ctx = CreateContext();
+        var popover = ctx.Render<MudPopoverProvider>();
+        var options = Options();
+        options.ShowToolbar = true;
+        options.ColumnMenuMode = ColumnMenuMode.Always;
+        options.FilterTrayExpandedByDefault = false;
+        var cut = ctx.Render<ClayGrid<string>>(parameters => parameters
+            .Add(component => component.Items, ["101"])
+            .Add(component => component.Options, options)
+            .Add(component => component.ColumnDefs, ColumnDefs())
+            .Add(component => component.Columns, Columns()));
+
+        Assert.Empty(cut.FindAll(".grouping-tray"));
+        cut.Find(".clay-column-menu button").Click();
+        var action = popover.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Группировать");
+        await action.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        cut.WaitForAssertion(() => Assert.Contains("Номер", cut.Find(".grouping-tray").TextContent));
+        Assert.Equal(["Number"], cut.Instance.GroupColumns);
+        Assert.Empty(cut.FindAll(".filter-tray"));
     }
 
     /// <summary>Container-height скрывает фильтр без резервирования места и не меняет высоту грида.</summary>
@@ -186,6 +232,7 @@ public sealed class ClayGridSectionTests
         builder.AddAttribute(2, nameof(ClayColumnDef.SqlName), "Number");
         builder.AddAttribute(3, nameof(ClayColumnDef.DisplayName), "Номер");
         builder.AddAttribute(4, nameof(ClayColumnDef.Filterable), true);
+        builder.AddAttribute(5, nameof(ClayColumnDef.Groupable), true);
         builder.CloseComponent();
     };
 

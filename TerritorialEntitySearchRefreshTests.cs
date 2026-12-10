@@ -21,6 +21,230 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверяет callback карточки на реальной форме поиска и дереве с подменённой БД.</summary>
 public sealed class TerritorialEntitySearchRefreshTests
 {
+    /// <summary>В новом окне с общей ссылкой SQL подтверждает территорию в области до выбора грида.</summary>
+    [Theory]
+    [InlineData("phone", "КодТерритории", true)]
+    [InlineData("children", "Parent", true)]
+    [InlineData("phone", "КодТерритории", false)]
+    public async Task SharedTerritoryLinkRestoresOnlyInScope(string mode, string column, bool inScope)
+    {
+        var script = new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("Id", 4))), Script.Rows(),
+            Script.Rows(Script.Row(("TerritoryUpdate", true))),
+            inScope ? Script.Rows(Script.Row(("Id", 5))) : Script.Rows(),
+        ]);
+        if (inScope)
+            script.Enqueue(Script.Rows(LookupRow("Проверенная область", 3)));
+        script.Enqueue(Script.Rows(TreeRow("Корень")));
+        if (inScope)
+            script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+        await using var context = CreateSearchContext(script, $"?rootids=5&sharedArea=5&sharedPane={mode}&sharedId=7");
+        var form = context.Render<TerritorialEntitySearch>();
+
+        if (inScope)
+        {
+            form.WaitForAssertion(() => Assert.Contains("Проверенная область", form.Find(".type-equipment-models h2").TextContent));
+            var options = GridOptions(form);
+            Assert.Equal(column, options.DynamicContext!.Column);
+            Assert.Equal(5, options.DynamicContext.Value);
+            Assert.Equal("5", options.SharedHostContext!["rootids"]);
+            Assert.Equal(mode, options.SharedHostContext["sharedPane"]);
+        }
+        else
+        {
+            form.WaitForAssertion(() => Assert.Contains("Территория из общей ссылки недоступна", form.Markup));
+            Assert.Empty(form.FindAll(".type-equipment-models h2"));
+        }
+        Assert.Empty(context.JSInterop.Invocations["sessionStorage.getItem"]);
+    }
+
+    /// <summary>Отметка потомка снимает отметку предка, в том числе не загруженного в текущем уровне.</summary>
+    [Fact]
+    public async Task CheckingDescendantReplacesOffscreenAncestor()
+    {
+        var (context, script, form, tree) = RenderSearch(
+            returnQuery: $"&return=2&selectedids=5&requestId={Guid.NewGuid():N}&returnOrigin=http%3A%2F%2Flocalhost", initialChecked: true);
+        await using var testContext = context;
+        Assert.True(tree.Options.IsChecked!(tree.RootNodes.Single()));
+        var child = new Clayzor.Lib.Web.Controls.Components.Tree.Models.ClayTreeNode { Id = "8", RawId = 8 };
+        script.Enqueue(Script.Rows(
+            Script.Row(("Id", 5), ("Left", 1), ("Right", 8)),
+            Script.Row(("Id", 8), ("Left", 2), ("Right", 3))));
+
+        await form.InvokeAsync(() => tree.Options.ToggleCheckedAsync!(child));
+
+        Assert.False(tree.Options.IsChecked!(tree.RootNodes.Single()));
+        Assert.True(tree.Options.IsChecked(child));
+
+        var sibling = new Clayzor.Lib.Web.Controls.Components.Tree.Models.ClayTreeNode { Id = "9", RawId = 9 };
+        script.Enqueue(Script.Rows(
+            Script.Row(("Id", 8), ("Left", 2), ("Right", 3)),
+            Script.Row(("Id", 9), ("Left", 4), ("Right", 5))));
+        await form.InvokeAsync(() => tree.Options.ToggleCheckedAsync!(sibling));
+        Assert.True(tree.Options.IsChecked(child));
+        Assert.True(tree.Options.IsChecked(sibling));
+
+        script.Enqueue(Script.Rows(
+            Script.Row(("Id", 5), ("Left", 1), ("Right", 8)),
+            Script.Row(("Id", 8), ("Left", 2), ("Right", 3)),
+            Script.Row(("Id", 9), ("Left", 4), ("Right", 5))));
+        await form.InvokeAsync(() => tree.Options.ToggleCheckedAsync!(tree.RootNodes.Single()));
+        Assert.True(tree.Options.IsChecked(tree.RootNodes.Single()));
+        Assert.False(tree.Options.IsChecked(child));
+        Assert.False(tree.Options.IsChecked(sibling));
+        Assert.Empty(script);
+    }
+
+    /// <summary>Отмена снимает отметки и закрывает окно, но не передаёт пустой результат.</summary>
+    [Fact]
+    public async Task CancelMultipleDoesNotSubmitEmptySelection()
+    {
+        var (context, script, form, tree) = RenderSearch(
+            returnQuery: $"&return=2&selectedids=5&requestId={Guid.NewGuid():N}&returnOrigin=http%3A%2F%2Flocalhost", initialChecked: true);
+        await using var testContext = context;
+        var button = form.FindAll("button").Single(item => item.TextContent.Trim() == "Отмена");
+        await button.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.False(tree.Options.IsChecked!(tree.RootNodes.Single()));
+        Assert.Single(context.JSInterop.Invocations["sessionStorage.removeItem"]);
+        Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+        Assert.Empty(context.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Empty(script);
+    }
+
+    /// <summary>Отклонённый callback не считается успехом и не закрывает окно.</summary>
+    [Fact]
+    public async Task FailedReturnShowsErrorAndKeepsSelection()
+    {
+        var (context, script, form, tree) = RenderSearch(
+            returnQuery: $"&return=2&selectedids=5&requestId={Guid.NewGuid():N}&returnOrigin=http%3A%2F%2Flocalhost", initialChecked: true);
+        await using var testContext = context;
+        script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+        context.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
+        var button = form.FindAll("button").Single(item => item.TextContent.Trim() == "Сохранить");
+        await button.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        var error = form.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Не удалось вернуть выбор"));
+        Assert.Equal(Severity.Error, error.Instance.Severity);
+        Assert.True(tree.Options.IsChecked!(tree.RootNodes.Single()));
+        Assert.Empty(context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+    }
+
+    /// <summary>Отказ первоначального чтения отличается от пустого дерева и допускает повторить загрузку.</summary>
+    [Fact]
+    public async Task InitialReadFailureShowsErrorAndCanBeRetried()
+    {
+        var script = new Queue<ScriptEntry>([Script.Error(new InvalidOperationException())]);
+        await using var context = CreateSearchContext(script, "?root=5");
+        var form = context.Render<TerritorialEntitySearch>();
+        form.WaitForAssertion(() =>
+        {
+            var error = form.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Не удалось загрузить дерево"));
+            Assert.Equal(Severity.Error, error.Instance.Severity);
+        });
+        Assert.Empty(form.FindComponents<ClayTreeView>());
+        script.Enqueue(Script.Rows(Script.Row(("Id", 4))));
+        script.Enqueue(Script.Rows());
+        script.Enqueue(Script.Rows(Script.Row(("TerritoryUpdate", true))));
+        script.Enqueue(Script.Rows(TreeRow("Территория")));
+        await form.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить загрузку")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        form.WaitForAssertion(() => Assert.Single(form.FindComponent<ClayTreeView>().Instance.RootNodes));
+        Assert.DoesNotContain("Не удалось загрузить дерево", form.Markup);
+        Assert.Empty(script);
+    }
+
+    /// <summary>Отмена подтверждения переноса оставляет оба узла на месте и не запускает запись.</summary>
+    [Fact]
+    public async Task CancelledTreeDropDoesNotStartWriteOrRefresh()
+    {
+        var (context, script, form, tree) = RenderSearch(unrestricted: true);
+        await using var testContext = context;
+        context.Render<MudDialogProvider>();
+        var next = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += dialog =>
+        {
+            next.TrySetResult(dialog);
+            return Task.CompletedTask;
+        };
+        var source = tree.RootNodes.Single();
+        var target = new Clayzor.Lib.Web.Controls.Components.Tree.Models.ClayTreeNode
+        {
+            Id = "9", RawId = 9, Text = "Цель", Left = 10, Right = 11,
+        };
+        var drop = form.InvokeAsync(async () =>
+        {
+            tree.OnDragStart(source);
+            await tree.OnDropAsync(target);
+        });
+        var confirm = await next.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await form.InvokeAsync(() => confirm.Close(DialogResult.Cancel()));
+        await drop.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Same(source, tree.RootNodes.Single());
+        Assert.False(tree.IsDragging);
+        Assert.Empty(script);
+        Assert.Empty(context.JSInterop.Invocations["sessionStorage.removeItem"]);
+    }
+
+    /// <summary>Запоздалый результат старого узла не заменяет выбранный во время обновления список.</summary>
+    [Fact]
+    public async Task LateRefreshCannotReplaceNewlySelectedTerritory()
+    {
+        var (context, script, form, tree) = RenderSearch();
+        await using var testContext = context;
+        await form.InvokeAsync(() => tree.HandleNodeClick(tree.RootNodes.Single()));
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+        script.Enqueue(new ScriptEntry
+        {
+            Rows = [LookupRow("Устаревший ответ", 3)],
+            Started = started,
+            Release = release,
+        });
+        script.Enqueue(Script.Rows(TreeRow("Корень"), TreeRow("Новая территория", id: 8)));
+        script.Enqueue(Script.Rows(Script.Row(("Id", 8))));
+        var refresh = form.InvokeAsync(form.Instance.RefreshFromChildAsync);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            var next = new Clayzor.Lib.Web.Controls.Components.Tree.Models.ClayTreeNode
+            {
+                Id = "8", RawId = 8, Text = "Новая территория",
+            };
+            await form.InvokeAsync(() => tree.HandleNodeClick(next));
+            Assert.Equal(8, GridOptions(form).DynamicContext!.Value);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await refresh.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.Equal(8, GridOptions(form).DynamicContext!.Value);
+        Assert.DoesNotContain("Устаревший ответ", form.Markup);
+        Assert.Contains("Новая территория", form.Find(".type-equipment-models h2").TextContent);
+    }
+
+    /// <summary>Смена сотрудника до переноса запрещает запись и визуально является ошибкой.</summary>
+    [Fact]
+    public async Task MoveWithChangedEmployeeShowsErrorBeforeWrite()
+    {
+        var (context, script, form, tree) = RenderSearch(unrestricted: true);
+        await using var testContext = context;
+        Assert.True(tree.Options.EnableDragDrop);
+        script.Enqueue(Script.Rows(Script.Row(("Id", 7))));
+
+        var moved = await form.InvokeAsync(() => tree.Options.ReparentNodeAsync!(tree.RootNodes.Single(), null));
+
+        Assert.False(moved);
+        var error = form.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Сотрудник для переноса не подтверждён"));
+        Assert.Equal(Severity.Error, error.Instance.Severity);
+        Assert.Empty(script);
+    }
+
     [Fact]
     public async Task FilterActionIsFirstInSharedToolbarAndInternalToolbarDisabled()
     {
@@ -199,7 +423,7 @@ public sealed class TerritorialEntitySearchRefreshTests
     }
 
     private static (BunitContext Context, Queue<ScriptEntry> Script, IRenderedComponent<TerritorialEntitySearch> Form, ClayTreeView Tree) RenderSearch(
-        bool hasChildren = false, string? returnQuery = null, bool initialChecked = false)
+        bool hasChildren = false, string? returnQuery = null, bool initialChecked = false, bool unrestricted = false)
     {
         var script = new Queue<ScriptEntry>();
         script.Enqueue(Script.Rows(Script.Row(("Id", 4))));
@@ -207,7 +431,21 @@ public sealed class TerritorialEntitySearchRefreshTests
         script.Enqueue(Script.Rows(Script.Row(("TerritoryUpdate", true))));
         if (initialChecked)
             script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+        if (unrestricted)
+            script.Enqueue(Script.Rows());
         script.Enqueue(Script.Rows(TreeRow("Область", hasChildren: hasChildren)));
+        var context = CreateSearchContext(script, unrestricted ? "" : "?root=5" + returnQuery);
+        var form = context.Render<TerritorialEntitySearch>();
+        form.WaitForAssertion(() =>
+        {
+            var loadedTree = form.FindComponent<ClayTreeView>().Instance;
+            Assert.True(loadedTree.RootNodes.Count == 1, form.Markup);
+        });
+        return (context, script, form, form.FindComponent<ClayTreeView>().Instance);
+    }
+
+    private static BunitContext CreateSearchContext(Queue<ScriptEntry> script, string query)
+    {
         var connection = new ScriptedConnection(script, emulateEquipmentIdentity: false);
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -220,16 +458,15 @@ public sealed class TerritorialEntitySearchRefreshTests
         context.Services.AddMudServices();
         context.Services.AddClayTree(new ConfigurationBuilder().Build());
         context.ComponentFactories.AddStub<ClayInventoryMainMenu>();
-        context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
+        // Razor captures a typed @ref; a generic Stub<T> cannot stand in for it.
+        context.ComponentFactories.Add(new MetadataGridFactory());
+        context.Services.AddSingleton(new Clayzor.Lib.Web.Settings.ClayAppSettings());
+        context.Services.AddSingleton<Clayzor.Lib.Web.Controls.ClayErrorService>();
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        context.Services.AddOptions<Clayzor.Lib.Web.Controls.Components.Grid.Dynamic.ClayGridDynamicSettings>();
         context.Render<MudPopoverProvider>();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/TerritorialEntity/TerritorialEntity_search?root=5" + returnQuery);
-        var form = context.Render<TerritorialEntitySearch>();
-        form.WaitForAssertion(() =>
-        {
-            var loadedTree = form.FindComponent<ClayTreeView>().Instance;
-            Assert.True(loadedTree.RootNodes.Count == 1, form.Markup);
-        });
-        return (context, script, form, form.FindComponent<ClayTreeView>().Instance);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/TerritorialEntity/TerritorialEntity_search" + query);
+        return context;
     }
 
     private static ClayGridOptions GridOptions(IRenderedComponent<TerritorialEntitySearch> form) =>
@@ -244,6 +481,21 @@ public sealed class TerritorialEntitySearchRefreshTests
 
     private static Dictionary<string, object?> LookupRow(string name, int type) =>
         Script.Row(("Id", 5), ("Name", name), ("Type", type));
+
+    private sealed class MetadataGridFactory : IComponentFactory
+    {
+        public bool CanCreate(Type type) => type == typeof(ClayGrid<IClayGridRow>);
+        public IComponent Create(Type type) => new MetadataGrid();
+    }
+
+    private sealed class MetadataGrid : ClayGrid<IClayGridRow>
+    {
+        public override Task SetParametersAsync(ParameterView parameters)
+        {
+            parameters.SetParameterProperties(this);
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed class SearchAuthentication : AuthenticationStateProvider
     {

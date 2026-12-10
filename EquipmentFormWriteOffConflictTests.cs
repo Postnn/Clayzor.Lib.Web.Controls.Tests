@@ -99,9 +99,11 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(expected, page.FindComponents<Clayzor.Lib.Web.Controls.Components.Form.ClayTime>().Any());
     }
 
-    /// <summary>Для обычного оборудования списание остаётся календарной датой без клиентского часового сдвига.</summary>
-    [Fact]
-    public async Task NonSimWriteOff_LoadsAndSavesCalendarDateWithoutClientOffset()
+    /// <summary>Без SIM сохраняется исходная метка, а явная смена даты записывается без клиентского часового сдвига.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NonSimWriteOff_PreservesTimestampUnlessDateChanges(bool changeDate)
     {
         var fixture = CreateFixture();
         var writeOff = new DateTime(2026, 7, 20, 23, 30, 0, DateTimeKind.Utc);
@@ -114,9 +116,16 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(writeOff.Date, GetPrivate(page.Instance, "_writeOffDate"));
         Assert.Null(GetPrivate(page.Instance, "_writeOffTime"));
         FindSn(page).Input("CLAY_TEST_INPUT");
+        var newDate = writeOff.Date.AddDays(-1);
+        if (changeDate)
+        {
+            var dateTime = page.FindComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayDateTime>();
+            await dateTime.InvokeAsync(() => dateTime.Instance.DateChanged.InvokeAsync(newDate));
+        }
         await InvokeSave(page, false);
 
-        Assert.Equal(writeOff.Date, fixture.Service.Updated?.WriteOffAtUtc);
+        Assert.Equal(1, fixture.Service.UpdateCalls);
+        Assert.Equal(changeDate ? newDate : writeOff, fixture.Service.Updated?.WriteOffAtUtc);
         Assert.Empty(context.JSInterop.Invocations["clayGridTimeZone.localDateTimeToUtcMilliseconds"]);
     }
 }

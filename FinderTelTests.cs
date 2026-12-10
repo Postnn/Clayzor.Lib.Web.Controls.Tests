@@ -28,6 +28,9 @@ public sealed class FinderTelTests
     {
         var (sql, parameters) = PhoneFinderData.BuildTelQuery(new(1, 2, 3, 4, 5), [71, 92, 71]);
         Assert.Contains(SQLQueries.PhoneNumberCandidateSource, sql);
+        Assert.Contains("T0.КодСотрудника AS SubscriberEmployeeId", sql);
+        Assert.Contains("R.КодОборудования=F.КодОборудованияПодключения", sql);
+        Assert.Contains("L.КодРасположения AS ConnectionLocationId", sql);
         Assert.Contains("NOT IN (@ExcludedPhoneId0, @ExcludedPhoneId1)", sql);
         Assert.Equal(71, parameters.Get<int>("ExcludedPhoneId0"));
         Assert.Equal(92, parameters.Get<int>("ExcludedPhoneId1"));

@@ -80,7 +80,8 @@ globalThis.requestAnimationFrame = callback => {
 globalThis.cancelAnimationFrame = id => frames.delete(id);
 
 const { update, detach, claimNativeSelectionAdvance, completeNativeSelectionAdvance, claimTextEntry, completeTextEntry,
-    captureDialogReturn, restoreDialogReturn, claimPopupSelection, completePopupSelection } =
+    captureDialogReturn, restoreDialogReturn, claimPopupSelection, completePopupSelection,
+    captureSelectionById, completeSelectionById } =
     await import("../../src/Clayzor.Lib.Web.Controls/wwwroot/js/clayEditorFocus.js");
 
 function nextFrame() {
@@ -411,3 +412,65 @@ function press(target, overrides = {}) {
 }
 
 console.log("Clay editor focus: input, fixed lists, popup selection and dialog return passed");
+
+{
+    document.body = new Element("body");
+    const content = new Element("div", document.body, { class: "clay-entity-form-content" });
+    const first = new Element("input", content, { id: "first" });
+    const unavailable = new Element("input", content, { disabled: "" });
+    const next = new Element("input", content, { id: "next" });
+    first.focus();
+    const id = captureSelectionById("first");
+    assert.ok(id);
+    assert.equal(completeSelectionById("first", id), true);
+    assert.equal(document.activeElement, next);
+    assert.equal(unavailable.focusCount, 0);
+    assert.equal(completeSelectionById("first", id), false);
+
+    const other = new Element("div", document.body, { class: "clay-entity-form-content" });
+    const outside = new Element("input", other);
+    const last = captureSelectionById("next");
+    assert.ok(last);
+    assert.equal(completeSelectionById("next", last), false);
+    assert.equal(outside.focusCount, 0);
+
+    const event = {
+        key: "Enter", target: first, isTrusted: true, defaultPrevented: false,
+        preventDefault() { this.defaultPrevented = true; }, stopPropagation() { }
+    };
+    first.focus();
+    documentEvents.get("keydown")(event);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(document.activeElement, next);
+
+    const notes = new Element("textarea", content);
+    notes.focus();
+    const notesEnter = { ...event, target: notes, defaultPrevented: false };
+    documentEvents.get("keydown")(notesEnter);
+    assert.equal(notesEnter.defaultPrevented, false);
+    assert.equal(document.activeElement, notes);
+}
+
+{
+    // Последовательность PhoneParallelCallDialog: номер, две задержки, признак.
+    const scope = freshScope();
+    const number = new Element("input", scope);
+    const before = new Element("input", scope, {}, { type: "number" });
+    const quick = new Element("input", scope, {}, { type: "number" });
+    const notUsed = new Element("input", scope, {}, { type: "checkbox" });
+    let parentEnters = 0;
+    document.body.addEventListener("keydown", event => { if (event.key === "Enter") parentEnters++; });
+    update(scope, true, true);
+    nextFrame();
+    assert.equal(document.activeElement, number);
+    for (const [from, to] of [[number, before], [before, quick], [quick, notUsed]]) {
+        const event = press(from);
+        assert.equal(event.defaultPrevented, true);
+        assert.equal(event.stopped, true);
+        assert.equal(document.activeElement, to);
+    }
+    assert.equal(parentEnters, 0);
+    assert.equal(press(before, { key: "Tab" }).defaultPrevented, false);
+    assert.equal(press(before, { key: "Tab", shiftKey: true }).defaultPrevented, false);
+    detach(scope);
+}

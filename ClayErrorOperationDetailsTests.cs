@@ -106,7 +106,8 @@ public sealed class ClayErrorOperationDetailsTests
         Assert.Contains("@EquipmentId", details);
         Assert.Contains("3", details);
         Assert.Contains(nameof(SqlException), details);
-        Assert.Contains("Invalid column name 'BGP'", panel.Markup);
+        Assert.Equal("Invalid column name 'BGP'", panel.Find(".clay-error-bar__message").TextContent);
+        Assert.Contains("Invalid column name 'BGP'", details);
     }
 
     private static void ThrowJournalFailure() => throw new InvalidOperationException("Journal check failed");

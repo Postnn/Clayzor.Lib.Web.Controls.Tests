@@ -77,6 +77,25 @@ public sealed class PhoneCasBoundaryTests
         Assert.Equal(0, connection.CommittedTransactions);
     }
 
+    /// <summary>Только начатый COMMIT оставляет исход SQL неизвестным; отказ до него не блокирует ввод.</summary>
+    [Theory]
+    [InlineData(false, 547)]
+    [InlineData(true, 53)]
+    public async Task SqlBoundaryDistinguishesCommandRejectionFromLostCommit(bool atCommit, int number)
+    {
+        var failure = SqlExceptionFactory.Create(number, "fixture SQL failure");
+        var (service, connection) = Create(atCommit ? Script.Scalar(5) : Script.Error(failure),
+            commitFailure: atCommit ? failure : null);
+        var commitStarted = false;
+        var boundary = new TelSqlBoundary(() => Task.CompletedTask, () => commitStarted = true);
+        var error = await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() =>
+            service.SaveAsync(Request(5), Principal, 4, Guid.NewGuid(), boundary));
+
+        Assert.Same(failure, error);
+        Assert.Equal(atCommit, commitStarted);
+        Assert.Equal(0, connection.CommittedTransactions);
+    }
+
     /// <summary>Новая запись не требует исходной версии и сохраняет legacy @@IDENTITY.</summary>
     [Fact]
     public async Task Insert_PreservesIdentityAndDoesNotBindOriginalVersion()
@@ -171,7 +190,7 @@ public sealed class PhoneCasBoundaryTests
     }
 
     private static (PhoneFormService Service, ScriptedConnection Connection) Create(
-        ScriptEntry result, int phoneId = 5, int? dependents = null)
+        ScriptEntry result, int phoneId = 5, int? dependents = null, Exception? commitFailure = null)
     {
         DapperColumnMapper.Initialize();
         var actor = Script.Rows(Script.Row(("КодСотрудника", 4)));
@@ -183,7 +202,11 @@ public sealed class PhoneCasBoundaryTests
         script.Enqueue(roles);
         if (dependents is { } count) script.Enqueue(Script.Scalar(count));
         script.Enqueue(result);
-        var connection = new ScriptedConnection(script, emulateEquipmentIdentity: false) { AllowTransactions = true };
+        var connection = new ScriptedConnection(script, emulateEquipmentIdentity: false)
+        {
+            AllowTransactions = true,
+            CommitFailure = commitFailure,
+        };
         return (new CasPhoneService(new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection)), connection);
     }
 

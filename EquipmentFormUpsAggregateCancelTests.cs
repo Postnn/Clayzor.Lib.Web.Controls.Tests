@@ -5,6 +5,7 @@ using Clayzor.Lib.Web.Controls.Components.Form;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment;
 using Kesco.App.Web.Inventory.Components.Pages.Equipment.Details;
 using Kesco.App.Web.Inventory.Services;
+using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -88,6 +89,66 @@ public sealed partial class EquipmentFormTests
             await opening.WaitAsync(TimeSpan.FromSeconds(4));
             Assert.Equal(0, fixture.Service.UpsWriteCalls);
         }
+    }
+
+    /// <summary>Применение принимает сохранённые связи и серверный ID нового теста для второй правки.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpsApplyAdoptsPersistedLinksAndTestId(bool cancelSecond)
+    {
+        const int upsId = 42;
+        var day = new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc);
+        var fixture = CreateFixture();
+        await using var context = fixture.Context;
+        context.Services.AddSingleton(new Clayzor.Lib.Web.Settings.ClayDraftSettings { Enabled = false });
+        fixture.Service.StoredUpsServers.Add(new UpsServerLink { UpsEquipmentId = upsId, ServerEquipmentId = 7 });
+        fixture.Service.UpsResetSnapshot = new EquipmentFormService.UpsEditorReset(
+            [new UpsServerLink { UpsEquipmentId = upsId, ServerEquipmentId = 7 },
+             new UpsServerLink { UpsEquipmentId = upsId, ServerEquipmentId = 8 }],
+            [new UpsTest { Id = 51, UpsEquipmentId = upsId, TestedAt = day, BatteryTime = 20 }]);
+        var dialogs = context.Render<MudDialogProvider>();
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+        SetPrivate(page.Instance, "_canManageUps", true);
+        var added = TrackNextDialog(context);
+        var opening = InvokeHandler(page, "OpenUpsDialogAsync", new UpsServerLink { UpsEquipmentId = upsId, ServerEquipmentId = 7 });
+        var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var editor = dialogs.FindComponent<EquipmentUpsDialog>();
+        await editor.InvokeAsync(() =>
+        {
+            editor.Instance.Servers.Add(new UpsServerLink { UpsEquipmentId = upsId, ServerEquipmentId = 8 });
+            editor.Instance.Tests.Add(new UpsTest { UpsEquipmentId = upsId, TestedAt = day.AddHours(3), BatteryTime = 20 });
+        });
+
+        await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync());
+
+        Assert.False(reference.Result.IsCompleted);
+        Assert.Equal(1, fixture.Service.UpsWriteCalls);
+        Assert.Equal(0, Assert.Single(fixture.Service.LastUpsCurrentTests!).Id);
+        Assert.Equal(51, Assert.Single(editor.Instance.Tests).Id);
+        Assert.Equal(new[] { 7, 8 }, editor.Instance.Servers.Select(server => server.ServerEquipmentId));
+        await editor.InvokeAsync(() => editor.Instance.Tests[0].BatteryTime = 21);
+        if (cancelSecond)
+        {
+            var pending = editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());
+            var prompt = dialogs.WaitForComponent<ClayEditorCancelDialog>();
+            await prompt.InvokeAsync(() => prompt.FindAll("button").Single(button => button.TextContent.Trim() == "Закрыть без сохранения").ClickAsync());
+            await pending;
+            Assert.Equal(1, fixture.Service.UpsWriteCalls);
+            Assert.Equal(20, Assert.Single(fixture.Service.LastUpsCurrentTests!).BatteryTime);
+        }
+        else
+        {
+            await editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync());
+            Assert.Equal(2, fixture.Service.UpsWriteCalls);
+            Assert.Equal(new[] { 7, 8 }, fixture.Service.LastUpsOriginalServers!.Select(server => server.ServerEquipmentId));
+            var persisted = Assert.Single(fixture.Service.LastUpsOriginalTests!);
+            var modified = Assert.Single(fixture.Service.LastUpsCurrentTests!);
+            Assert.Equal((51, day, 20), (persisted.Id, persisted.TestedAt, persisted.BatteryTime));
+            Assert.Equal((51, 21), (modified.Id, modified.BatteryTime));
+        }
+        await opening.WaitAsync(TimeSpan.FromSeconds(3));
     }
 
     private sealed partial class FakeEquipmentFormService

@@ -114,10 +114,10 @@ public sealed class Eq8DomainValidationRulesTests
             ServiceName = "Custom",
             DateFrom = today.AddDays(1),
         };
-        Assert.Equal("Фактические даты не могут быть в будущем.", custom.Validate(today));
+        Assert.Equal("Дата подключения или отключения услуги не может быть в будущем!", custom.Validate(today));
         custom.DateFrom = today;
         custom.DateTo = today.AddDays(-1);
-        Assert.Equal("Дата подключения не может быть позже даты прекращения.", custom.Validate(today));
+        Assert.Equal("Дата подключения услуги не может быть больше даты ее отключения!", custom.Validate(today));
     }
 
     /// <summary>Отрицательные количества лицензии отклоняются, нулевой ServerCount остаётся допустимым.</summary>
@@ -144,10 +144,10 @@ public sealed class Eq8DomainValidationRulesTests
         var license = new EquipmentLicense { LicenseTypeId = 1, ServerCount = 0, ClientCount = 1 };
         Assert.Null(license.Validate(type));
         license.ServerCount = null;
-        Assert.Equal("Укажите количество серверов.", license.Validate(type));
+        Assert.Equal("Необходимо указать количество серверов!", license.Validate(type));
         license.ServerCount = 0;
         license.ClientCount = 0;
-        Assert.Equal("Количество клиентов должно быть ненулевым.", license.Validate(type));
+        Assert.Equal("Необходимо указать количество клиентов!", license.Validate(type));
     }
 
     private static string? ValidateConfiguration(

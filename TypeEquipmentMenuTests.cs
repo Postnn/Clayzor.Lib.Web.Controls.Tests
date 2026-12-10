@@ -22,6 +22,82 @@ public sealed class TypeEquipmentMenuTests
     private const string TypeColumn = "КодТипаОборудования";
     private static readonly ClayGridDynamicContext Context = new(87, TypeColumn, 27, "codetype");
 
+    /// <summary>Новое окно берёт тип из ссылки только из перечня доступных типов.</summary>
+    [Theory]
+    [InlineData(27, true)]
+    [InlineData(99, false)]
+    public async Task SharedModelsLinkRestoresOnlyAvailableType(int queryType, bool available)
+    {
+        using var connection = MenuConnection("en", Script.Rows(Script.Row(("Id", 27), ("MenuName", "SIM"))));
+        await using var context = CreateMenuContext(connection);
+        context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
+        context.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>()
+            .NavigateTo($"/TypeEquipment/TypeEquipmentMenu?sharedType={queryType}&sharedId=7");
+        var menu = context.Render<TypeEquipmentMenu>();
+
+        if (available)
+        {
+            menu.WaitForAssertion(() => Assert.Equal("SIM", menu.Find("#type-equipment-models-heading").TextContent.Trim()));
+            var grid = menu.FindComponent<Bunit.TestDoubles.Stub<ClayGrid<IClayGridRow>>>();
+            var options = grid.Instance.Parameters.Get(p => p.Options);
+            Assert.Equal(27, options.DynamicContext!.Value);
+            Assert.Equal("27", options.SharedHostContext!["sharedType"]);
+        }
+        else
+        {
+            menu.WaitForAssertion(() => Assert.Contains("Тип оборудования из общей ссылки недоступен", menu.Markup));
+            Assert.Empty(menu.FindAll("#type-equipment-models-heading"));
+        }
+    }
+
+    /// <summary>Ошибка фильтра сохраняет обе панели и повторяет именно неудавшийся запрос.</summary>
+    [Fact]
+    public async Task FilterFailureKeepsBothPanesAndRetriesSameQuery()
+    {
+        using var connection = MenuConnection("en", Script.Rows(Script.Row(("Id", 1), ("MenuName", "initial"))),
+            Script.Error(new InvalidOperationException()), new ScriptEntry { Rows = MenuRows("recovered") });
+        await using var context = CreateMenuContext(connection);
+        context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
+        var menu = context.Render<TypeEquipmentMenu>();
+        menu.WaitForAssertion(() => Assert.Contains("initial", menu.Markup));
+        var grid = menu.FindComponent<ClayGrid<EquipmentType>>().Instance;
+        await menu.InvokeAsync(() => grid.OnRowActivate.InvokeAsync(grid.Items!.Single()));
+        var query = new ClayDataQuery { SearchText = "planned", SortColumns = [new("MenuName", true)] };
+
+        await menu.InvokeAsync(() => grid.OnQueryChanged.InvokeAsync(query));
+
+        Assert.Contains("Не удалось применить фильтр", menu.Markup);
+        Assert.Same(grid, menu.FindComponent<ClayGrid<EquipmentType>>().Instance);
+        Assert.Equal("initial", menu.Find("#type-equipment-models-heading").TextContent.Trim());
+        query.SearchText = "changed afterwards";
+        await menu.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить запрос")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        Assert.DoesNotContain("Не удалось применить фильтр", menu.Markup);
+        Assert.Equal("%planned%", connection.ParameterLog[3]["search"]);
+        Assert.Contains("ORDER BY MenuName DESC", connection.CommandLog[3]);
+        Assert.Equal("recovered", menu.Find("#type-equipment-models-heading").TextContent.Trim());
+    }
+
+    /// <summary>Сбой первой загрузки не выглядит как пустой каталог, повтор может показать настоящий пустой результат.</summary>
+    [Fact]
+    public async Task InitialLoadFailureAndEmptyRetryAreDistinct()
+    {
+        using var connection = MenuConnection("en", Script.Error(new InvalidOperationException()),
+            Script.Rows(Script.Row(("Id", 1), ("Language", "en"))), Script.Rows());
+        await using var context = CreateMenuContext(connection);
+        var menu = context.Render<TypeEquipmentMenu>();
+        menu.WaitForAssertion(() => Assert.Contains("Не удалось загрузить типы оборудования", menu.Markup));
+        Assert.DoesNotContain("Типы оборудования не найдены", menu.Markup);
+        Assert.Empty(menu.FindComponents<ClayGrid<EquipmentType>>());
+
+        await menu.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить загрузку")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        menu.WaitForAssertion(() => Assert.Contains("Типы оборудования не найдены", menu.Markup));
+        Assert.DoesNotContain("Не удалось загрузить типы оборудования", menu.Markup);
+    }
+
     [Theory]
     [InlineData("ru", "Computer", "Компьютер")]
     [InlineData("en", "Computer", "Computer")]
@@ -266,20 +342,18 @@ public sealed class TypeEquipmentMenuTests
     [Fact]
     public async Task QuickSearchFiltersTheTypeCatalogAndColumnDragIsEnabled()
     {
-        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows([])]));
-        using var db = new DbManager("Server=test", null, () => connection);
-        var pageType = typeof(Kesco.App.Web.Inventory.Components.Pages.Equipment.TypeEquipmentMenu);
-        var page = Activator.CreateInstance(pageType)!;
-        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        pageType.GetProperty("Db", flags)!.SetValue(page, db);
-        var options = (ClayGridOptions)pageType.GetField("_typesOptions", flags)!.GetValue(page)!;
+        using var connection = MenuConnection("ru", Script.Rows(Script.Row(("Id", 1), ("MenuName", "Компьютер"))), Script.Rows());
+        await using var context = CreateMenuContext(connection);
+        var page = context.Render<TypeEquipmentMenu>();
+        var grid = page.WaitForComponent<ClayGrid<EquipmentType>>().Instance;
+        var options = grid.Options;
 
         Assert.True(options.AllowColumnReorder);
         Assert.Equal([EquipmentType.MenuNameColumnName], options.SearchColumns);
         var query = new ClayDataQuery { SearchText = "Компьютер" };
-        await (Task)pageType.GetMethod("OnTypesQueryChangedAsync", flags)!.Invoke(page, [query])!;
+        await page.InvokeAsync(() => grid.OnQueryChanged.InvokeAsync(query));
 
-        Assert.Contains("MenuName LIKE @search", connection.CommandLog[0]);
-        Assert.Equal("%Компьютер%", connection.ParameterLog[0]["search"]);
+        Assert.Contains("MenuName LIKE @search", connection.CommandLog[2]);
+        Assert.Equal("%Компьютер%", connection.ParameterLog[2]["search"]);
     }
 }

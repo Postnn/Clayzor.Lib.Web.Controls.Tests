@@ -74,6 +74,8 @@ public sealed partial class MaintenanceTests
         try
         {
             await connection.InsertStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Contains(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"], call =>
+                Equals(call.Arguments[1], "confirmation") && Equals(call.Arguments[2], "null"));
             await page.InvokeAsync(() => Action(page).Instance.OnClick.InvokeAsync());
             Assert.Equal(1, connection.InsertCount);
         }
@@ -83,6 +85,47 @@ public sealed partial class MaintenanceTests
         Assert.Equal(17, connection.CompletedId);
         Assert.Equal(1, connection.Commits);
         Assert.Contains("Выполнение записано, список не обновлён", page.Markup);
+    }
+
+    /// <summary>Без подтверждения очистки старого вопроса команда не отправляется.</summary>
+    [Fact]
+    public async Task UnconfirmedQuestionCleanupStopsWrite()
+    {
+        await using var context = CreateContext(out var connection, failConfirmationClear: true);
+        var provider = context.Render<MudDialogProvider>();
+        var page = context.Render<MaintenancePage>();
+        var click = ClickConfirmation(page);
+        await WaitForYes(provider).ClickAsync(new MouseEventArgs());
+        await click;
+
+        Assert.Equal(0, connection.InsertCount);
+        Assert.Contains("Запись не отправлена", page.Markup);
+        Assert.Contains("Отменить вопрос", page.Markup);
+    }
+
+    /// <summary>Потерянный ответ на запись не повторяет INSERT и не подменяется обновлением фильтра.</summary>
+    [Fact]
+    public async Task UnknownCompletionRequiresExplicitReread()
+    {
+        await using var context = CreateContext(out var connection);
+        var provider = context.Render<MudDialogProvider>();
+        var page = context.Render<MaintenancePage>();
+        var click = ClickConfirmation(page);
+        connection.LoseWriteCommitReply = true;
+        await WaitForYes(provider).ClickAsync(new MouseEventArgs());
+        await click;
+
+        Assert.Equal(1, connection.InsertCount);
+        Assert.Contains("Не удалось подтвердить, записано ли выполнение", page.Markup);
+        Assert.DoesNotContain("Отменить вопрос", page.Markup);
+        Assert.True(Action(page).Instance.Disabled);
+        await ChangeFilterAsync(page, QueryFor("queued"));
+        Assert.Contains("Не удалось подтвердить, записано ли выполнение", page.Markup);
+        Assert.Equal(1, connection.InsertCount);
+
+        await RecoveryButton(page, "Перечитать список").ClickAsync(new MouseEventArgs());
+        Assert.DoesNotContain("Не удалось подтвердить, записано ли выполнение", page.Markup);
+        Assert.Equal(1, connection.InsertCount);
     }
 
     /// <summary>Отзыв роли и исчезновение работы после открытия вопроса блокируют команду.</summary>
@@ -334,7 +377,8 @@ public sealed partial class MaintenanceTests
     }
 
     private static BunitContext CreateContext(out MaintenanceConnection connection, string? sourceZone = null, ClayDraftRestoreReadiness? readiness = null,
-        int? restoredConfirmation = null, NavigationManager? navigation = null, MaintenanceConnection? existingConnection = null)
+        int? restoredConfirmation = null, NavigationManager? navigation = null, MaintenanceConnection? existingConnection = null,
+        bool failConfirmationClear = false)
     {
         var db = connection = existingConnection ?? new MaintenanceConnection();
         var context = new BunitContext();
@@ -347,6 +391,10 @@ public sealed partial class MaintenanceTests
             .SetResult(readiness ?? new ClayDraftRestoreReadiness(true, [], []));
         context.JSInterop.Setup<ClayDraftStorageHealth>("clayDraftStore.getHealth", _ => true)
             .SetResult(new ClayDraftStorageHealth(true, 0, null, 1, 1));
+        context.JSInterop.Setup<long>("clayDraftStore.saveTypedScope",
+            call => Equals(call.Arguments[1], "confirmation") && !Equals(call.Arguments[2], "null")).SetResult(1);
+        context.JSInterop.Setup<long>("clayDraftStore.saveTypedScope",
+            call => Equals(call.Arguments[1], "confirmation") && Equals(call.Arguments[2], "null")).SetResult(failConfirmationClear ? 0 : 2);
         context.ComponentFactories.AddStub<ClayInventoryMainMenu>();
         DapperColumnMapper.Initialize();
         context.Services.AddScoped(_ => new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => db));

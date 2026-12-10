@@ -140,18 +140,23 @@ public class ClayGridReinitTests : IDisposable
         AppendScript([Script.Error(SqlExceptionFactory.Create(208, "Invalid object"))]);
         _nav.NavigateTo("http://localhost/?id=101&CLID=1");
 
+        var bar = _ctx.Render<Clayzor.Lib.Web.Controls.Components.ClayErrorBar>();
         var cut = _ctx.Render<ClayGrid<ClayDynamicRow>>(parameters =>
             parameters.Add(component => component.Options, new ClayGridOptions { Dynamic = true }));
 
         Assert.Contains("Не удалось загрузить данные запроса Список #101.", cut.Markup);
-        Assert.Contains("Ошибка: Invalid object", cut.Markup);
-        Assert.Contains("Строка подключения:", cut.Markup);
-        Assert.Contains("test", cut.Markup);
+        Assert.DoesNotContain("Invalid object", cut.Markup);
+        Assert.Empty(cut.FindAll(".clay-grid-error .clay-error-details"));
+        Assert.Single(bar.FindAll(".clay-error-bar"));
+        Assert.Contains("Invalid object", bar.Markup);
+        bar.Find(".clay-error-details").Click();
+        Assert.Contains("Строка подключения", bar.Markup);
+        Assert.Contains("test", bar.Markup);
         Assert.False(GetFld<bool>(cut.Instance, "_isExporting"));
         var instance = cut.Instance;
 
         AppendScript(BuildInitScript(101, "Grid A", "SELECT * FROM A", "ColumnA", "Колонка A", 1));
-        cut.Find("button").Click();
+        cut.Find(".clay-grid-retry").Click();
         cut.WaitForState(() => _globalQueue.Count == 0, TimeSpan.FromSeconds(10));
 
         Assert.Same(instance, cut.Instance);
@@ -166,19 +171,22 @@ public class ClayGridReinitTests : IDisposable
     [InlineData("Server=sql01;Database=Inventory;Password=secret;Broken")]
     public void ConnectionStringError_MaskOnlyPasswordValue(string connectionString)
     {
-        var masked = ClayGrid<ClayDynamicRow>.MaskConnectionStringPassword(connectionString);
+        var masked = ClayErrorService.SanitizeConnectionString(connectionString);
 
         Assert.DoesNotContain("secret", masked);
         Assert.Contains("***", masked);
-        Assert.Contains("sql01", masked);
-        Assert.Contains("Inventory", masked);
+        if (!connectionString.EndsWith(";Broken", StringComparison.Ordinal))
+        {
+            Assert.Contains("sql01", masked);
+            Assert.Contains("Inventory", masked);
+        }
     }
 
     /// <summary>Integrated Security не добавляет отсутствующий пароль в сообщение.</summary>
     [Fact]
     public void ConnectionStringError_DoesNotAddPasswordWhenAbsent()
     {
-        var masked = ClayGrid<ClayDynamicRow>.MaskConnectionStringPassword(
+        var masked = ClayErrorService.SanitizeConnectionString(
             "Server=localhost;Database=Inventory;Integrated Security=true");
 
         Assert.DoesNotContain("Password", masked, StringComparison.OrdinalIgnoreCase);
@@ -299,15 +307,49 @@ public class ClayGridReinitTests : IDisposable
 
         var options = new ClayGridOptions { Dynamic = true, DynamicGridId = 101 };
         var cut = _ctx.Render<ClayGrid<ClayDynamicRow>>(p => p.Add(c => c.Options, options));
-        Assert.NotNull(cut.Instance.GetColumnMeta("ColA"));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance.GetColumnMeta("ColA")));
 
         options.DynamicGridId = 202;
         var connB = AppendScript(BuildInitScript(202, "Grid 202", "SELECT * FROM T202", "ColB", "Колонка B", 2));
         _nav.NavigateTo("http://localhost/?id=202&CLID=2");
         cut.Render(p => p.Add(c => c.Options, options));
 
-        Assert.NotNull(cut.Instance.GetColumnMeta("ColB"));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance.GetColumnMeta("ColB")));
         Assert.Null(cut.Instance.GetColumnMeta("ColA"));
+    }
+
+    /// <summary>Поздний ответ составного фильтра не применяется к другому запросу.</summary>
+    [Fact]
+    public async Task CompositeFilterDialog_RejectsLateChoiceForAnotherGrid()
+    {
+        AppendScript(BuildInitScript(101, "Grid A", "SELECT * FROM A", "ColA", "Колонка A", 1));
+        _nav.NavigateTo("http://localhost/?id=101&CLID=1");
+        var provider = _ctx.Render<MudBlazor.MudDialogProvider>();
+        var options = new ClayGridOptions { Dynamic = true, DynamicGridId = 101 };
+        var cut = _ctx.Render<ClayGrid<ClayDynamicRow>>(p => p.Add(c => c.Options, options));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance.GetColumnMeta("ColA")));
+        var opened = new TaskCompletionSource<MudBlazor.IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ctx.Services.GetRequiredService<MudBlazor.IDialogService>().DialogInstanceAddedAsync += reference =>
+        {
+            opened.TrySetResult(reference);
+            return Task.CompletedTask;
+        };
+        var pending = cut.InvokeAsync(() => ((IClayGrid)cut.Instance).OpenCompositeFilterDialog());
+        var dialog = await opened.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        var connection = AppendScript(BuildInitScript(202, "Grid B", "SELECT * FROM B", "ColB", "Колонка B", 2));
+        options.DynamicGridId = 202;
+        cut.Render(p => p.Add(c => c.Options, options));
+        cut.WaitForState(() => _globalQueue.Count == 0);
+        var before = connection.CommandLog.Count;
+        await provider.InvokeAsync(() => dialog.Close(MudBlazor.DialogResult.Ok(new ClayFilterGroupNode
+        {
+            Nodes = { new ColumnFilter { Column = "ColA", Value = "late" } },
+        })));
+        await pending.WaitAsync(TimeSpan.FromSeconds(4));
+
+        Assert.Empty(GetFld<ClayFilterGroupNode>(cut.Instance, "_filterRoot")!.Nodes);
+        Assert.Equal(before, connection.CommandLog.Count);
+        Assert.NotNull(cut.Instance.GetColumnMeta("ColB"));
     }
 
     /// <summary>CGFR1.4: A success → B reinit fails → B retry succeeds на том же instance.

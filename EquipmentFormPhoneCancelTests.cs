@@ -17,8 +17,9 @@ public sealed partial class EquipmentFormTests
     {
         var fixture = CreateFixture(phones: true);
         await using var context = fixture.Context;
-        var row = new EquipmentPhoneLink { EquipmentId = 7, PhoneId = 17, Notes = "old" };
-        fixture.Service.PhoneReset = new EquipmentPhoneLink { EquipmentId = 7, PhoneId = 17, Notes = changed ? "new server" : "old" };
+        var pastDate = new DateTime(2001, 1, 1);
+        var row = new EquipmentPhoneLink { EquipmentId = 7, PhoneId = 17, Notes = "old", ReturnDate = pastDate, Description = "Номер 17" };
+        fixture.Service.PhoneReset = new EquipmentPhoneLink { EquipmentId = 7, PhoneId = 17, Notes = changed ? "new server" : "old", ReturnDate = pastDate };
         context.JSInterop.Setup<bool>("clayDraftStore.replaceNestedEditorScope", _ => true).SetResult(true);
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentForm>();
@@ -29,6 +30,9 @@ public sealed partial class EquipmentFormTests
         var opening = InvokeHandler(page, "EditPhoneReturnAsync", row);
         var reference = await added.Task.WaitAsync(TimeSpan.FromSeconds(3));
         var editor = dialogs.FindComponent<EquipmentPhoneDialog>();
+        Assert.Contains("Установить срок возврата телефонного номера", editor.Markup);
+        Assert.Contains("Номер 17", editor.Markup);
+        Assert.DoesNotContain("Срок возврата не может быть меньше текущей даты", editor.Markup);
         await editor.InvokeAsync(() => editor.Find("textarea[data-draft-key='phone.notes']").InputAsync("local"));
         Assert.Single(editor.FindAll("[data-clay-field-changed]"));
         var cancel = editor.InvokeAsync(() => editor.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync());

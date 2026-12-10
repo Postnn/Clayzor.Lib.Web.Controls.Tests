@@ -35,6 +35,21 @@ public sealed class InventoryMenuTests
         Assert.Equal("https://inventory/inventory/Default/Finder?idQuery=7", link.Href);
     }
 
+    /// <summary>Ссылки модели, шаблона и SIM сохраняют путь приложения и идентификатор карточки.</summary>
+    [Theory]
+    [InlineData("/", "Equipment/ModelEquipmentForm")]
+    [InlineData("/Inventory/", "Equipment/ModelEquipmentForm")]
+    [InlineData("/", "Equipment/PhoneTemplateForm")]
+    [InlineData("/Inventory/", "Equipment/PhoneTemplateForm")]
+    [InlineData("/", "Equipment/EquipmentForm")]
+    [InlineData("/Inventory/", "Equipment/EquipmentForm")]
+    public void InternalCardLinkKeepsRootOrNestedApplication(string basePath, string route)
+    {
+        var url = InventoryMenuUrlBuilder.BuildInternalCardLink("https://server.example" + basePath, route, 17);
+
+        Assert.Equal($"https://server.example{basePath}{route}?id=17", url);
+    }
+
     [Fact]
     public void EmptyListForm_UsesInternalIdUrl()
     {

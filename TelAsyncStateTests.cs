@@ -23,6 +23,127 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки версионирования зависимых асинхронных операций формы Tel.</summary>
 public sealed class TelAsyncStateTests
 {
+    /// <summary>Отказ в вопросе о PBX сохраняет станцию и состав группы без записи.</summary>
+    [Fact]
+    public async Task StationChangeCancelUsesLegacyQuestionAndKeepsGroup()
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareWrite();
+        fixture.SetMember("_selectedStation", new PhoneStationLookup { Id = 1, Name = "Старая" });
+        var relations = fixture.Get<PhoneRelationsSnapshot>("_relations");
+        relations.GroupMembers.Add(new PhoneGroupMember { PhoneId = 71 });
+        var selection = fixture.Invoke("OnStationChangedAsync", new PhoneStationLookup { Id = 2, Name = "Новая" });
+
+        var message = fixture.WaitForConfirmation();
+        fixture.RespondToConfirmation("Нет");
+        await selection;
+
+        Assert.Equal(1, fixture.Model.StationId);
+        Assert.Equal(71, Assert.Single(relations.GroupMembers).PhoneId);
+        Assert.Empty(fixture.Service.SaveRequests);
+        Assert.Equal("В PBX группе есть номера. При изменении телефонной станции PBX группа будет очищена. Продолжить?", message);
+    }
+
+    /// <summary>Ответ на вопрос прежней карточки не восстанавливает станцию в новой карточке.</summary>
+    [Theory]
+    [InlineData("Да")]
+    [InlineData("Нет")]
+    public async Task StationChangeAnswerCannotMutateReplacementEditor(string answer)
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareWrite();
+        fixture.SetMember("_selectedStation", new PhoneStationLookup { Id = 1, Name = "Старая" });
+        fixture.Get<PhoneRelationsSnapshot>("_relations").GroupMembers.Add(new PhoneGroupMember { PhoneId = 71 });
+        var selection = fixture.Invoke("OnStationChangedAsync", new PhoneStationLookup { Id = 2, Name = "Новая" });
+
+        _ = fixture.WaitForConfirmation();
+        var replacement = new Phone { Id = 1003, Number = "103", StationId = 3 };
+        var relations = new PhoneRelationsSnapshot { GroupMembers = [new PhoneGroupMember { PhoneId = 73 }] };
+        fixture.SetMember("_operationVersion", fixture.Get<int>("_operationVersion") + 1);
+        fixture.SetMember("_model", replacement);
+        fixture.SetMember("_relations", relations);
+        fixture.RespondToConfirmation(answer);
+        await selection;
+
+        Assert.Equal(3, fixture.Model.StationId);
+        Assert.Equal(73, Assert.Single(relations.GroupMembers).PhoneId);
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
+    /// <summary>Разрешённое замечание и информация не пропадают при успешном сохранении.</summary>
+    [Fact]
+    public async Task Save_PublishesAllowedIssuesAsWarningAndInformation()
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareWrite();
+        fixture.Model.Notes = "Обновление";
+        fixture.Service.SavedIssues =
+        [
+            new("QuickCall", "Замечание о переадресации", PhoneValidationSeverity.WarningAllowed),
+            new("ViewInDirectory", "Информация о выводе", PhoneValidationSeverity.Info),
+        ];
+
+        await fixture.Invoke("SaveAsync", false);
+
+        Assert.Single(fixture.Service.SaveRequests);
+        Assert.Contains("Замечание о переадресации", fixture.PageMarkup);
+        Assert.Contains("Информация о выводе", fixture.PageMarkup);
+        Assert.Contains("mud-alert-text-info", fixture.PageMarkup);
+    }
+
+    /// <summary>Проверки до записи адресны и не запрашиваются повторно на том же контексте.</summary>
+    [Fact]
+    public async Task PhoneNotificationPreviewRendersBesideFieldsWithoutSaving()
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareWrite();
+        fixture.Model.AtsDescription = "Описание";
+        fixture.Service.ValidationIssues.Add(new("Number", "Дублирование полных номеров"));
+        const string employeeWarning = "Для типа телефонного номера «PBX группа / Фиктивный» сотрудник, если указан, должен входить в группу посменной работы";
+        fixture.Service.ValidationIssues.Add(new("EmployeeId", employeeWarning, PhoneValidationSeverity.WarningAllowed));
+
+        await fixture.Invoke("RefreshPhoneNotificationsAsync");
+        fixture.WaitForMarkup("data-tel-validation-field=\"Number\"");
+        await fixture.Invoke("RefreshPhoneNotificationsAsync");
+        fixture.Model.Notes = "Редактирование примечания не меняет номер";
+        await fixture.Invoke("RefreshPhoneNotificationsAsync");
+
+        Assert.Contains("data-tel-validation-field=\"AtsDescription\"", fixture.PageMarkup);
+        Assert.Contains("Исключите русские символы из описания АТС", fixture.PageMarkup);
+        var document = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(fixture.PageMarkup);
+        var numberField = document.QuerySelector("[data-draft-key='tel.number']")!.Closest(".clay-field-change")!;
+        Assert.Contains("Полный номер", numberField.QuerySelector(".phone-form-full-number")!.TextContent);
+        Assert.NotNull(numberField.QuerySelector("[data-tel-validation-field='Number']"));
+        var employeeField = document.QuerySelector("[data-draft-key='tel.employee']")!.Closest(".clay-field-change")!;
+        var warning = employeeField.QuerySelector("[data-tel-validation-field='EmployeeId']")!;
+        Assert.Equal(employeeWarning, warning.TextContent);
+        Assert.Contains("mud-warning-text", warning.ClassList);
+        Assert.Same(employeeField.QuerySelector(".clay-field"), warning.PreviousElementSibling);
+        Assert.Single(document.QuerySelectorAll("[data-tel-validation-field='EmployeeId']"));
+        Assert.Equal(1, fixture.Service.ValidationChecks);
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
+    /// <summary>При блокирующей сводке фокус адресуется первому ошибочному полю текущей формы.</summary>
+    [Fact]
+    public async Task BlockingPhoneNotificationRequestsFieldFocus()
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareWrite();
+        fixture.SetMember("JS", fixture.Context.Services.GetRequiredService<IJSRuntime>());
+        await fixture.InvokeEvent("ShowIssues", (object)new PhoneValidationIssue[]
+        {
+            new("QuickCall", "Замечание", PhoneValidationSeverity.WarningAllowed),
+            new("AtsDescription", "Необходимо указать Описание АТС"),
+            new("Number", "Дублирование полных номеров"),
+        });
+        await fixture.Invoke("FocusPhoneValidationAsync");
+
+        var call = Assert.Single(fixture.Context.JSInterop.Invocations["clayPhoneValidation.focus"]);
+        Assert.Equal("AtsDescription", call.Arguments[1]);
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
     /// <summary>Business day учитывает смещение клиента, а не только UTC-день сервера.</summary>
     [Fact]
     public async Task BusinessDay_UsesConfirmedClientOffset()
@@ -101,6 +222,23 @@ public sealed class TelAsyncStateTests
         await refresh;
 
         Assert.Equal("Manual", fixture.Model.AtsDescription);
+    }
+
+    /// <summary>Отказ автозаполнения отображается без потери прежнего описания.</summary>
+    [Fact]
+    public async Task AtsDescriptionFailedReadLeavesExistingText()
+    {
+        await using var fixture = new TelFixture();
+        fixture.Model.EmployeeId = 4;
+        fixture.Model.AtsDescription = "Manual";
+        fixture.Service.DescriptionDelay = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refresh = fixture.Invoke("RefreshAutomaticAtsDescriptionAsync", true);
+        fixture.Service.DescriptionDelay.SetException(new TimeoutException());
+
+        await refresh;
+
+        Assert.Equal("Manual", fixture.Model.AtsDescription);
+        Assert.Contains("Не удалось заполнить описание АТС", fixture.Get<string?>("_validationMessage"));
     }
 
     /// <summary>Save независимо повторно вычисляет capabilities вместо ожидания устаревшего ответа.</summary>
@@ -356,7 +494,8 @@ public sealed class TelAsyncStateTests
 
         fixture.ClickDeleteToolbarButton();
         var message = fixture.WaitForConfirmation();
-        Assert.Contains("Удалить номер, состав его PBX-группы, связи с оборудованием и параллельные вызовы?", message);
+        Assert.Contains("Вы уверены, что хотите удалить телефонный номер?", message);
+        Assert.Contains("состав его PBX-группы, связи с оборудованием и параллельные вызовы", message);
         Assert.Equal(pendingSync, message.Contains("синхронизация АТС не завершена", StringComparison.Ordinal));
 
         fixture.RespondToConfirmation("Нет");
@@ -383,6 +522,23 @@ public sealed class TelAsyncStateTests
 
         Assert.Equal(["read", "delete"], fixture.Service.Calls);
         Assert.True(fixture.Get<bool>("_allowNavigation"));
+    }
+
+    /// <summary>Ответ на вопрос об удалении не переносится на другую, более свежую модель редактора.</summary>
+    [Fact]
+    public async Task Delete_ConfirmationDoesNotApplyToReplacementModel()
+    {
+        await using var fixture = new TelFixture();
+        fixture.PrepareCloseState(draft: false, pendingSync: false);
+        var deleting = fixture.Invoke("DeleteAsync");
+        _ = fixture.WaitForConfirmation();
+        fixture.SetMember("_model", new Phone { Id = fixture.Model.Id, Number = "новый снимок" });
+        fixture.RespondToConfirmation("Да");
+        await deleting.WaitAsync(TimeSpan.FromSeconds(3));
+
+        Assert.Empty(fixture.Service.Calls);
+        Assert.False(fixture.Get<bool>("_deleted"));
+        Assert.Equal("новый снимок", fixture.Model.Number);
     }
 
     /// <summary>NavigationLock различает черновик и pending; отказ сохраняет URL и состояние формы.</summary>
@@ -556,7 +712,7 @@ public sealed class TelAsyncStateTests
 
         var cancel = fixture.Invoke("CancelAsync");
         var dialog = fixture.WaitForChild<ClayEditorCancelDialog>();
-        await fixture.RespondToChildAsync(dialog, "Отменить мои изменения и загрузить из БД");
+        await fixture.RespondToChildAsync(dialog, "Отменить мои изменения и начать заново");
         await cancel.WaitAsync(TimeSpan.FromSeconds(3));
 
         Assert.Equal(0, fixture.Model.Id);
@@ -828,6 +984,51 @@ public sealed class TelAsyncStateTests
         Assert.Equal(new DateTime(2026, 1, 2), Assert.Single(fixture.Service.SaveRequests).OriginalPhone.ChangedAtUtc);
     }
 
+    /// <summary>Обычный SQL-отказ позволяет поправить ввод, а неизвестный COMMIT не отправляется повторно.</summary>
+    [Theory]
+    [InlineData(false, 547)]
+    [InlineData(true, 53)]
+    public async Task PureSqlFailureAppearsOnceAndOnlyRejectedWriteCanBeRetried(bool commitStarted, int number)
+    {
+        await using var fixture = new TelFixture(draftsEnabled: false);
+        fixture.PrepareWrite();
+        fixture.Model.Notes = "Первый ввод";
+        var errors = fixture.Context.Services.GetRequiredService<global::Clayzor.Lib.Web.Controls.ClayErrorService>();
+        var bar = fixture.Context.Render<Clayzor.Lib.Web.Controls.Components.ClayErrorBar>();
+        var notifications = 0;
+        errors.OnChanged += () => notifications++;
+        var failure = SqlExceptionFactory.Create(number, "Тестовый отказ телефонной записи");
+        Action reject = () =>
+        {
+            errors.HandleSqlError(failure, "Server=fixture", commitStarted ? "COMMIT TRANSACTION" : "UPDATE fixture", []);
+            throw failure;
+        };
+        if (commitStarted) fixture.Service.BeforeSaveReply = () => { reject(); return Task.CompletedTask; };
+        else fixture.Service.BeforeCommit = reject;
+
+        await fixture.Invoke("SaveAsync", false);
+
+        bar.WaitForAssertion(() => Assert.Single(bar.FindAll(".clay-error-bar")));
+        Assert.Equal(1, notifications);
+        Assert.DoesNotContain("Тестовый отказ телефонной записи", fixture.PageMarkup);
+        Assert.Equal("Первый ввод", fixture.Model.Notes);
+        Assert.Empty(fixture.Service.SaveRequests);
+        fixture.Service.BeforeCommit = null;
+        fixture.Service.BeforeSaveReply = null;
+        fixture.Model.Notes = "Исправленный ввод";
+
+        await fixture.Invoke("SaveAsync", false);
+
+        if (commitStarted)
+        {
+            Assert.Empty(fixture.Service.SaveRequests);
+            Assert.Single(fixture.Service.Calls, call => call == "save");
+        }
+        else
+            Assert.Equal("Исправленный ввод", Assert.Single(fixture.Service.SaveRequests).Phone.Notes);
+        Assert.DoesNotContain(fixture.Service.Calls, call => call.StartsWith("sync:", StringComparison.Ordinal));
+    }
+
     /// <summary>Неизвестный ответ SQL после pre-cleanup не разрешает автоматическую компенсацию.</summary>
     [Fact]
     public async Task SqlUnknownAfterPreCleanup_NeverCompensates()
@@ -876,7 +1077,10 @@ public sealed class TelAsyncStateTests
         Assert.Equal(path == "retry" ? [] : ["read"], fixture.Service.Calls);
         Assert.Empty(fixture.Service.SaveRequests);
         Assert.Equal(path == "retry" ? 1 : 0, fixture.PendingCount);
-        Assert.Contains("Авторизация или цель АТС не подтверждены", fixture.Get<string?>("_validationMessage"));
+        var message = fixture.Get<string?>("_validationMessage");
+        Assert.Contains("Авторизация или цель АТС не подтверждены", message);
+        Assert.Contains("Xorcom, станция old", message);
+        Assert.Contains("отказ авторизации", message);
     }
 
     /// <summary>Повторная загрузка не применяет уже обработанный снимок регистрации.</summary>
@@ -1059,6 +1263,112 @@ public sealed class TelAsyncStateTests
         Assert.Equal("Base link", Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment).Notes);
         Assert.DoesNotContain(fixture.Context.JSInterop.Invocations["clayDraftStore.saveTypedScope"],
             call => Equals(call.Arguments[1], "tel-input"));
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
+    /// <summary>Подтверждённое удаление из редактора меняет только рабочий список. Отказ оставляет окно и строку.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EditParallelCall_DeleteRequiresConfirmationAndOriginalRow(bool confirm, bool stale)
+    {
+        await using var fixture = new TelFixture();
+        fixture.SetupChildren(new Dictionary<string, string>());
+        fixture.Service.LoadData = (id, _) =>
+        {
+            var data = TelDraftPhone(id);
+            data.Relations.ParallelCalls.Add(new PhoneParallelCall { CallNumber = "012345", DelayBeforeCall = 1 });
+            return data;
+        };
+        await fixture.LoadRoute(1002, 0);
+        fixture.SetMember("_availability", PhoneFormRules.Evaluate(new PhoneFormRuleInput { PhoneStationId = 7, StationSupportsParallelCalls = true }));
+        var row = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").ParallelCalls);
+        var pending = fixture.Invoke("OpenParallelDialogAsync", row);
+        var editor = fixture.WaitForChild<PhoneParallelCallDialog>();
+        var deleting = fixture.RespondToChildAsync(editor, "Удалить");
+        var question = fixture.WaitForChild<Clayzor.Lib.Web.Controls.Components.ConfirmDialog>();
+        Assert.Contains("Вы уверены, что хотите удалить телефонный номер", question.Markup);
+        if (stale) row.DelayBeforeCall = 9;
+        await fixture.RespondToChildAsync(question, confirm ? "Да" : "Нет");
+        await deleting.WaitAsync(TimeSpan.FromSeconds(3));
+        if (!confirm || stale)
+        {
+            Assert.False(pending.IsCompleted);
+            Assert.Same(row, Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").ParallelCalls));
+            if (stale) Assert.Equal(9, row.DelayBeforeCall);
+        }
+        else
+        {
+            await pending.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.Empty(fixture.Get<PhoneRelationsSnapshot>("_relations").ParallelCalls);
+        }
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
+    /// <summary>Просроченная дата видна ошибкой в дочернем окне до записи карточки Tel.</summary>
+    [Fact]
+    public async Task TelEquipmentReturn_PastDateKeepsChildOpenWithoutPublishing()
+    {
+        var clock = new TelTestClock(new DateTimeOffset(2031, 1, 7, 12, 0, 0, TimeSpan.Zero));
+        await using var fixture = new TelFixture(clock: clock);
+        fixture.SetupChildren(new Dictionary<string, string>());
+        fixture.Service.LoadData = (id, _) =>
+        {
+            var data = TelWithEquipment(id);
+            Assert.Single(data.Relations.Equipment).ReturnDate = new DateTime(2031, 1, 6);
+            return data;
+        };
+        await fixture.LoadRoute(1002, 0);
+
+        var row = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment);
+        var dialog = fixture.Invoke("EditEquipmentReturnAsync", row);
+        var editor = fixture.WaitForChild<EquipmentPhoneDialog>();
+        Assert.Contains("Срок возврата не может быть меньше текущей даты", editor.Markup,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.True(editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
+        await editor.InvokeAsync(() => (Task)typeof(EquipmentPhoneDialog)
+            .GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor.Instance, null)!);
+        Assert.False(dialog.IsCompleted);
+        Assert.Equal(new DateTime(2031, 1, 6), row.ReturnDate);
+        Assert.Empty(fixture.Service.SaveRequests);
+    }
+
+    /// <summary>Пустая дата и текущий бизнес-день допустимы, принятие остаётся локальным.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TelEquipmentReturn_EmptyOrTodayIsAcceptedInParentOnly(bool useToday)
+    {
+        var clock = new TelTestClock(new DateTimeOffset(2031, 1, 7, 12, 0, 0, TimeSpan.Zero));
+        await using var fixture = new TelFixture(clock: clock);
+        fixture.SetupChildren(new Dictionary<string, string>());
+        var date = useToday ? new DateTime(2031, 1, 7) : (DateTime?)null;
+        fixture.Service.LoadData = (id, _) =>
+        {
+            var data = TelWithEquipment(id);
+            data.Phone.FullNumber = "101";
+            var row = Assert.Single(data.Relations.Equipment);
+            row.ReturnDate = date;
+            row.Model = "Контрольная модель";
+            row.SerialNumber = "SN-123";
+            return data;
+        };
+        await fixture.LoadRoute(1002, 0);
+        var original = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment);
+        var dialog = fixture.Invoke("EditEquipmentReturnAsync", original);
+        var editor = fixture.WaitForChild<EquipmentPhoneDialog>();
+        Assert.Contains("Установить срок возврата оборудования", editor.Markup);
+        Assert.Contains("Дата окончания", editor.Markup);
+        Assert.Contains("Контрольная модель SN: SN-123", editor.Markup);
+        Assert.DoesNotContain("Срок возврата не может быть меньше текущей даты", editor.Markup);
+        await editor.InvokeAsync(() => editor.Find("textarea").InputAsync("Изменённое примечание"));
+        await fixture.RespondToChildAsync(editor, "OK");
+        await dialog.WaitAsync(TimeSpan.FromSeconds(3));
+
+        var accepted = Assert.Single(fixture.Get<PhoneRelationsSnapshot>("_relations").Equipment);
+        Assert.Equal(date, accepted.ReturnDate);
+        Assert.Equal("Изменённое примечание", accepted.Notes);
         Assert.Empty(fixture.Service.SaveRequests);
     }
 
@@ -1492,6 +1802,8 @@ public sealed class TelAsyncStateTests
         internal string CurrentUri =>
             _context.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri;
         internal string PageMarkup => _page.Markup;
+        internal void WaitForMarkup(string value) =>
+            _page.WaitForAssertion(() => Assert.Contains(value, _page.Markup));
         internal Task ClickJournalButtonAsync(string label) => _page.InvokeAsync(() =>
             _page.FindAll("button").Single(button => button.TextContent.Trim() == label).ClickAsync());
 
@@ -1579,6 +1891,7 @@ public sealed class TelAsyncStateTests
         internal List<PhoneSaveRequest> SaveRequests { get; } = [];
         internal List<string> Calls { get; } = [];
         internal bool ThrowOnSave { get; set; }
+        internal Action? BeforeCommit { get; set; }
         internal Func<Task>? BeforeSaveReply { get; set; }
         internal bool HasWriteConflict { get; set; }
         internal bool ThrowOnDelete { get; set; }
@@ -1590,6 +1903,7 @@ public sealed class TelAsyncStateTests
         internal List<(bool Pre, int Index)> WorkflowOrdinals { get; } = [];
         internal List<PhoneValidationIssue> ValidationIssues { get; } = [];
         internal string? SavedFullNumber { get; set; }
+        internal IReadOnlyList<PhoneValidationIssue> SavedIssues { get; set; } = [];
         internal PhoneDeleteSnapshot? PersistedSnapshot { get; set; }
         internal int LoadCalls { get; private set; }
         internal Func<int, bool, PhoneFormData>? LoadData { get; set; }
@@ -1633,19 +1947,23 @@ public sealed class TelAsyncStateTests
         public override Task<PhoneCapabilities> GetCapabilitiesAsync(int? stationId, int? phoneTypeId, int phoneId) =>
             InitialCapabilities?.Invoke(phoneId) ?? (_capabilities.Count > 0 ? _capabilities.Dequeue().Task : Task.FromResult(new PhoneCapabilities { HasPorts = stationId == 32 }));
 
-        public override Task<IReadOnlyList<PhoneValidationIssue>> ValidateServerAsync(PhoneSaveRequest request) =>
-            Task.FromResult<IReadOnlyList<PhoneValidationIssue>>(ValidationIssues);
+        internal int ValidationChecks { get; private set; }
+
+        public override Task<IReadOnlyList<PhoneValidationIssue>> ValidateServerAsync(PhoneSaveRequest request)
+        {
+            ValidationChecks++;
+            return Task.FromResult<IReadOnlyList<PhoneValidationIssue>>(ValidationIssues.ToArray());
+        }
 
         public override async Task<PhoneSaveResult> SaveAsync(PhoneSaveRequest request, string? windowsPrincipal, int employeeId,
             Guid attemptId, TelSqlBoundary? boundary = null)
         {
             if (SavedFullNumber is not null) request.Phone.FullNumber = SavedFullNumber;
             if (boundary is not null)
-            {
                 await boundary.Prepare();
-                boundary.Dispatch();
-            }
             Calls.Add("save");
+            BeforeCommit?.Invoke();
+            boundary?.Dispatch();
             if (BeforeSaveReply is not null)
                 await BeforeSaveReply();
             if (ThrowOnSave) throw new InvalidOperationException("SQL Save failed");
@@ -1656,7 +1974,7 @@ public sealed class TelAsyncStateTests
                     PhoneId = request.Phone.Id, VersionConflict = true,
                     Issues = [new PhoneValidationIssue("OriginalPhone", "Конфликт версий")],
                 };
-            return new PhoneSaveResult { PhoneId = request.Phone.Id, Saved = true };
+            return new PhoneSaveResult { PhoneId = request.Phone.Id, Saved = true, Issues = SavedIssues };
         }
 
         public override Task<PhoneDeleteSnapshot?> GetDeleteSnapshotAsync(int id)

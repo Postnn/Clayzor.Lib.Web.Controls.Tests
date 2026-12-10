@@ -42,4 +42,30 @@ public sealed class ClayFilterValueEditorTests
         Assert.True(string.IsNullOrEmpty(field.Label));
         Assert.True(field.Disabled);
     }
+    /// <summary>Подпись, тип поля и ошибка не меняют общую точку начала рамок условия.</summary>
+    [Theory]
+    [InlineData(false, ColumnType.Text)]
+    [InlineData(true, ColumnType.Text)]
+    [InlineData(true, ColumnType.Date)]
+    [InlineData(true, ColumnType.Boolean)]
+    public async Task ExpressionFieldsShareLayoutSlots(bool selected, ColumnType type)
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        var column = new ClayFilterColumnInfo { SqlName = "Value", DisplayName = "Колонка", Type = ColumnTypeRegistry.FromKind(type) };
+        var component = context.Render<ClayFilterExpression>(parameters => parameters
+            .Add(expression => expression.Node, new ColumnFilter
+            {
+                Column = selected ? "Value" : "",
+                Operator = column.Type.DefaultOperator,
+            })
+            .Add(expression => expression.Columns, [column]));
+
+        var slots = component.FindAll(".clay-filter-expression > .clay-filter-expression__field");
+        Assert.Equal(3, slots.Count);
+        Assert.All(slots, slot => Assert.NotNull(slot.QuerySelector(".mud-input-control .mud-input-outlined-border")));
+        Assert.All(slots.Take(2), slot => Assert.NotNull(slot.QuerySelector(".mud-input-outlined-with-label")));
+        Assert.Null(slots[2].QuerySelector(".mud-input-outlined-with-label"));
+    }
 }

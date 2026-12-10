@@ -7,6 +7,24 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверяет, что календарь и часы завершают переход только после принятого выбора и закрытия.</summary>
 public sealed class ClayPopupPickerFocusTests
 {
+    /// <summary>Проверяет ввод с секундами в зарегистрированном конвертере поля.</summary>
+    [Theory]
+    [InlineData("12:34:56", 45296)]
+    [InlineData("12:34:56", 45296, "H:mm:ss tt")]
+    [InlineData("00:00:00", 0)]
+    [InlineData("23:59:59", 86399)]
+    [InlineData("  ", null)]
+    public async Task ClockAcceptsTheDisplayedFormat(string text, int? seconds, string clockFormat = "HH:mm:ss")
+    {
+        await using var context = Setup(null);
+        var field = context.Render<ClayTime>(parameters => parameters
+            .Add(component => component.Options, new ClayTimeOptions { TimeFormat = clockFormat }));
+        var picker = field.FindComponent<ClayConfirmedTimeInput>().Instance;
+        await field.Find("input").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = text });
+        Assert.False(picker.HasErrors);
+        Assert.Equal(seconds.HasValue ? TimeSpan.FromSeconds(seconds.Value) : (TimeSpan?)null, picker.Time);
+    }
+
     [Theory]
     [InlineData("confirmed", true)]
     [InlineData("outside", false)]

@@ -87,6 +87,12 @@ public sealed partial class EquipmentFormTests
             int? duplicateEquipmentId, int employeeId, CancellationToken ct)
         {
             SimWriteCalls++;
+            if (TrackNewSimWrites)
+            {
+                SimSubmissions.Add((sim, mode, expectedVersion, duplicateEquipmentId));
+                SimEditorSnapshot = SimResetSnapshot;
+                NextSimDuplicate = null;
+            }
             return Task.CompletedTask;
         }
 

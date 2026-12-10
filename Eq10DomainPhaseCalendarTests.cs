@@ -165,6 +165,24 @@ public sealed class Eq10DomainPhaseCalendarTests
         Assert.Contains("DATEADD(day, 1, @BusinessToday)", connection.CommandLog[0]);
     }
 
+    /// <summary>SQL-причины соответствия SIM отображаются отдельно.</summary>
+    [Theory]
+    [InlineData(-1, "Договор связи не найден")]
+    [InlineData(-2, "не указан заказчик")]
+    [InlineData(-3, "не найдено или недоступно")]
+    [InlineData(-4, "не является заказчиком")]
+    [InlineData(-5, "без активного технического тарифа")]
+    [InlineData(0, "нет должности у заказчика")]
+    public async Task PersonalDataAdvisory_ExplainsEachRejection(int status, string message)
+    {
+        var connection = Connection(Script.Scalar(status));
+        var result = await Service(connection).GetPersonalDataAdvisoryAsync(7, 10, 99, "_TCS",
+            new DateTime(2026, 12, 7));
+
+        Assert.False(result.IsEligible);
+        Assert.Contains(message, result.Message);
+    }
+
     /// <summary>Post-commit Task ждёт deferred refresh и различает Committed/RefreshFailed.</summary>
     [Fact]
     public async Task CompleteCommitted_DeferredRefresh_DoesNotCompleteEarlyOrRepeatWrite()

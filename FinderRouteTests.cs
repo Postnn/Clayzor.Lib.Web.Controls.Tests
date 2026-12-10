@@ -4,6 +4,7 @@ using System.Security.Claims;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
+using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Inventory.Components.Pages.Default;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
+using MudBlazor;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
 
@@ -22,6 +24,67 @@ public sealed class FinderRouteTests
     private const string FirstRequest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string SecondRequest = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     private const string ReturnValue = "claySelectAdvancedSearch.returnValue";
+
+    /// <summary>Сбой новой загрузки не выглядит как пустой список и не разрешает выбрать старую строку.</summary>
+    [Fact]
+    public async Task FailedQueryKeepsPreviousRowsAndRetriesOriginalSearch()
+    {
+        using var db = new FinderConnection();
+        await using var context = CreateContext(db);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(Route(FirstRequest, station: 4));
+        var page = context.Render<Finder>();
+        Pick(page);
+        var grid = page.FindComponent<ClayGrid<FinderEquipmentRow>>();
+        db.FailNextPage = true;
+        var query = new ClayDataQuery { SearchText = "planned", PageSize = 35 };
+        await page.InvokeAsync(() => grid.Instance.OnQueryChanged.InvokeAsync(query));
+
+        var error = page.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Не удалось получить строки"));
+        Assert.Equal(Severity.Error, error.Instance.Severity);
+        Assert.Contains("Станция 4", page.Markup);
+        Assert.Contains("Показан предыдущий список", page.Markup);
+        Assert.True(Pick(page).HasAttribute("disabled"));
+        query.SearchText = "changed afterwards";
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить").ClickAsync(new MouseEventArgs());
+
+        Assert.Equal("%planned%", db.PageSearch.Last());
+        Assert.False(Pick(page).HasAttribute("disabled"));
+        Assert.DoesNotContain("Показан предыдущий список", page.Markup);
+    }
+
+    /// <summary>Отказ callback остаётся ошибкой открытого окна, а не успешным выбором.</summary>
+    [Fact]
+    public async Task RejectedReturnIsErrorWithoutClosing()
+    {
+        using var db = new FinderConnection();
+        await using var context = CreateContext(db);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(Route(FirstRequest, station: 4));
+        var page = context.Render<Finder>();
+        context.JSInterop.Setup<bool>(ReturnValue, _ => true).SetResult(false);
+        await Pick(page).ClickAsync(new MouseEventArgs());
+
+        var error = page.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Вызывающее окно недоступно"));
+        Assert.Equal(Severity.Error, error.Instance.Severity);
+        Assert.False(Pick(page).HasAttribute("disabled"));
+        Assert.Empty(context.JSInterop.Invocations["claySelectAdvancedSearch.close"]);
+    }
+
+    /// <summary>Ошибка первой загрузки не выглядит как подтверждённый пустой список.</summary>
+    [Fact]
+    public async Task StartupErrorAndEmptyRetryAreDistinct()
+    {
+        using var db = new FinderConnection { Empty = true, FailNextPage = true };
+        await using var context = CreateContext(db);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(Route(FirstRequest, station: 4));
+        var page = context.Render<Finder>();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось получить строки", page.Markup));
+        Assert.DoesNotContain("Нет данных", page.Markup);
+
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить").ClickAsync(new MouseEventArgs());
+
+        Assert.Contains("Нет данных", page.Markup);
+        Assert.DoesNotContain("Не удалось получить строки", page.Markup);
+    }
 
     /// <summary>Finder использует высоту контейнера и общие Clay-кнопки.</summary>
     [Fact]
@@ -150,6 +213,8 @@ public sealed class FinderRouteTests
         internal List<int> AvailabilityStations { get; } = [];
         internal bool Empty { get; init; }
         internal bool Unavailable { get; init; }
+        internal bool FailNextPage { get; set; }
+        internal List<string?> PageSearch { get; } = [];
 
         public override string ConnectionString { get; set; } = "";
         public override string Database => "";
@@ -188,6 +253,12 @@ public sealed class FinderRouteTests
                 return equipment.CreateDataReader();
             }
 
+            PageSearch.Add(parameters.Contains("search") ? parameters["search"].Value?.ToString() : null);
+            if (FailNextPage)
+            {
+                FailNextPage = false;
+                throw new InvalidOperationException("Ошибка чтения фикстуры.");
+            }
             var total = new DataTable();
             total.Columns.Add("Total", typeof(int));
             total.Rows.Add(Empty ? 0 : 1);

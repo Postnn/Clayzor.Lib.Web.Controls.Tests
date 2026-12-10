@@ -1,4 +1,5 @@
 using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Inventory;
 using Kesco.App.Web.Inventory.Services;
 
@@ -112,6 +113,54 @@ public sealed class EquipmentSimConcurrencyTests
         Assert.DoesNotContain(sensitiveFixtureText, failure.ToString());
         Assert.False(diagnostics.Called);
         Assert.Contains("IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION", connection.CommandLog[^1]);
+    }
+
+    /// <summary>Отказ вложенной команды не теряет SQL-контекст и не подтверждает транзакцию.</summary>
+    [Theory]
+    [InlineData(true, 50000)]
+    [InlineData(false, 50000)]
+    [InlineData(false, 53)]
+    public async Task EnlistedSimFailure_RetainsExactCommandWithoutSecrets(bool serviceRow, int number)
+    {
+        var sim = Source();
+        var error = SqlExceptionFactory.Create(number, $"fixture SQL rejected PIN {sim.Secrets.Pin}, PUK {sim.Secrets.Puk}");
+        var checks = new[]
+        {
+            Script.Rows(Script.Row(("Id", 4))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Администратор_тарифов_связи), ("PersonId", 0))),
+            Script.Rows(Script.Row((nameof(EquipmentType.HasSimCharacteristics), (byte)1))),
+        };
+        var entries = new Queue<ScriptEntry>(checks.Concat(checks));
+        if (!serviceRow)
+        {
+            entries.Enqueue(Script.Rows());
+            entries.Enqueue(SnapshotRow(sim));
+        }
+        entries.Enqueue(Script.Error(error));
+        using var connection = new ScriptedConnection(entries, emulateEquipmentIdentity: false) { AllowTransactions = true };
+        var errors = new ClayErrorService();
+        using var db = new DbManager("Server=fixture;Database=Inventory", errors, () => connection);
+        var service = new EquipmentFormService(db, new TestAuthenticationStateProvider());
+
+        if (serviceRow)
+            await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => service.SaveSimServiceAsync(
+                new EquipmentSimService { EquipmentId = 7, PhoneNumber = sim.PhoneNumber, ServiceTypeId = "2",
+                    ServiceName = "Fixture", DateFrom = new DateTime(2026, 12, 9) }, new DateTime(2026, 12, 9), 4, default));
+        else
+            await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => service.SaveSimAsync(
+                sim, EquipmentSimWriteMode.Edit, sim.CaptureVersion(), null, 4, default));
+
+        Assert.Equal(0, connection.CommittedTransactions);
+        Assert.Empty(entries);
+        Assert.Equal(connection.CommandLog[^1], Assert.Single(errors.CommandTexts));
+        Assert.Contains("Database=Inventory", errors.ConnectionString);
+        Assert.Contains(errors.Parameters, parameter => Equals(parameter.Value, 7));
+        if (!serviceRow)
+        {
+            Assert.Contains(errors.Parameters, parameter => parameter.Name.Contains("ИсходныйPIN") && Equals(parameter.Value, "***"));
+            Assert.DoesNotContain(sim.Secrets.Pin, errors.ErrorMessage);
+            Assert.DoesNotContain(sim.Secrets.Puk, errors.ExceptionDetails);
+        }
     }
 
     internal static EquipmentSimCard Source(int? personId = null) => new()
