@@ -14,6 +14,22 @@ public sealed class LocationSearchTests
         Assert.Equal(new LocationSearchTarget(null, null), target);
     }
 
+    /// <summary>Явный корневой id=0 открывает дерево без восстановления прежнего выбора.</summary>
+    [Fact]
+    public void Target_ZeroId_SelectsEmptyRoot()
+    {
+        Assert.True(LocationSearchRoutes.TryTarget("0", null, null, out var target));
+        Assert.Equal(new LocationSearchTarget(0, null), target);
+        Assert.False(target.ResolveSocket);
+    }
+
+    /// <summary>Нулевой код розетки не является допустимым идентификатором.</summary>
+    [Fact]
+    public void Target_ZeroSocketId_IsRejected()
+    {
+        Assert.False(LocationSearchRoutes.TryTarget("0", null, "1", out _));
+    }
+
     /// <summary>id имеет приоритет над idloc.</summary>
     [Fact]
     public void Target_IdWinsOverLegacyAlias()
@@ -41,13 +57,36 @@ public sealed class LocationSearchTests
 
     /// <summary>Нулевые, отрицательные и нечисловые коды отклоняются.</summary>
     [Theory]
-    [InlineData("0")]
     [InlineData("-1")]
     [InlineData("1x")]
     [InlineData(" 1")]
     public void Target_Invalid_IsRejected(string id)
     {
         Assert.False(LocationSearchRoutes.TryTarget(id, null, null, out _));
+    }
+
+    /// <summary>Возврат допускает только подтверждённый requestId и точный origin приложения.</summary>
+    [Theory]
+    [InlineData("0123456789abcdef0123456789abcdef", "http://localhost:5021", true)]
+    [InlineData("0123456789abcdef0123456789abcdef", "http://localhost:5021/", false)]
+    [InlineData("0123456789abcdef0123456789abcdef", "https://example.invalid", false)]
+    [InlineData("invalid", "http://localhost:5021", false)]
+    [InlineData(null, "http://localhost:5021", false)]
+    public void Return_ValidatesRequestAndOrigin(string? requestId, string? origin, bool expected)
+    {
+        Assert.Equal(expected, LocationSearchRoutes.IsLocalReturn(requestId, origin, "http://localhost:5021/Locations/"));
+    }
+
+    /// <summary>Служебные расположения не возвращаются, а -1 снимает ограничение WorkPlace.</summary>
+    [Theory]
+    [InlineData(55, 1, "-1", false)]
+    [InlineData(86, 1, "-1", false)]
+    [InlineData(199, 3, "-1", true)]
+    [InlineData(199, 3, "0,1,2,3,4,5", true)]
+    [InlineData(199, 3, "1,2", false)]
+    public void Return_EnforcesLocationRules(int id, int workPlace, string condition, bool expected)
+    {
+        Assert.Equal(expected, LocationSearchRoutes.CanReturnLocation(id, workPlace, condition));
     }
 
     /// <summary>Состояние дерева сохраняет якорь и выбор.</summary>
@@ -67,6 +106,23 @@ public sealed class LocationSearchTests
     public void ViewState_Invalid_ReturnsNull(string? json)
     {
         Assert.Null(LocationViewState.Read(json));
+    }
+
+    /// <summary>Подключения сохраняют исходный текст и получают ссылки из пакетного словаря.</summary>
+    [Fact]
+    public void NetworkConnections_PreserveTextAndResolveEquipment()
+    {
+        var row = new LocationNetworkRow { Id = 10, Connected = "srv1, srv2;missing" };
+        var equipment = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            [LocationNetworkConnections.Key(10, "SRV1")] = 101,
+            [LocationNetworkConnections.Key(10, "srv2")] = 102,
+        };
+
+        var parts = LocationNetworkConnections.Parse(row, equipment);
+
+        Assert.Equal(row.Connected, string.Concat(parts.Select(part => part.Text)));
+        Assert.Equal(new int?[] { 101, null, 102, null, null }, parts.Select(part => part.EquipmentId).ToArray());
     }
 
     /// <summary>Черновик Locations отключён конфигурацией без прикладной альтернативной реализации.</summary>
