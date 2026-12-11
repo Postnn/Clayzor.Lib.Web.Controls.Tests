@@ -1888,7 +1888,7 @@ public sealed partial class EquipmentFormTests
 
 
 
-    /// <summary>Global102 позволяет показать и скрыть пароль без роли редактирования43.</summary>
+    /// <summary>Global102 позволяет показать и скрыть пароль в его колонке без роли редактирования 43.</summary>
     [Fact]
     public async Task AccountPassword_ShowHideDoesNotRequireEditRole()
     {
@@ -1902,14 +1902,21 @@ public sealed partial class EquipmentFormTests
         WaitForSn(page, "CLAY_TEST_7");
         page.Find(".equipment-accounts-toggle").Click();
 
-        await InvokeHandler(page, "ToggleAccountPasswordAsync", account);
+        const string passwordCell = "td:has(.equipment-account-password)";
+        var cell = page.WaitForElement(passwordCell);
+        Assert.Contains("*****", cell.TextContent);
+        var actions = cell.ParentElement!.QuerySelector("td.clay-grid-service-cell")!;
+        Assert.Equal(2, actions.QuerySelectorAll("button").Count());
+        Assert.Null(actions.QuerySelector("button[aria-label='Показать пароль']"));
 
-        page.WaitForAssertion(() => Assert.Contains("secret", page.Markup));
+        page.Find($"{passwordCell} button[aria-label='Показать пароль']").Click();
+        page.WaitForAssertion(() => Assert.Contains("secret", page.Find(passwordCell).TextContent));
         Assert.Equal(1, fixture.Service.AccountPasswordCalls);
         Assert.False(PrivateBool(page.Instance, "_canEdit"));
 
-        await InvokeHandler(page, "ToggleAccountPasswordAsync", account);
+        page.Find($"{passwordCell} button[aria-label='Скрыть пароль']").Click();
 
+        page.WaitForAssertion(() => Assert.Contains("*****", page.Find(passwordCell).TextContent));
         Assert.DoesNotContain("secret", page.Markup);
         Assert.Equal(1, fixture.Service.AccountPasswordCalls);
     }

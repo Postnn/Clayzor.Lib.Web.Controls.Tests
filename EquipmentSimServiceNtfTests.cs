@@ -69,6 +69,19 @@ public sealed class EquipmentSimServiceNtfTests
         Assert.Equal(0, saves);
     }
 
+    /// <summary>Как в legacy, название произвольной услуги вводится при создании и защищено при редактировании.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(17, true)]
+    public async Task CustomServiceNameIsEditableOnlyForNewService(int id, bool readOnly)
+    {
+        await using var context = CreateContext();
+        var (dialog, _) = await ShowAsync(context,
+            new EquipmentSimService { Id = id, DateFrom = Today, ServiceName = "Разовая услуга" }, [], _ => { });
+
+        Assert.Equal(readOnly, dialog.FindComponent<ClayTextBox>().Instance.Options!.ReadOnly);
+    }
+
     private static BunitContext CreateContext()
     {
         var context = new BunitContext();

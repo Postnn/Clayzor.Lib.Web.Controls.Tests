@@ -112,6 +112,63 @@ function press(target, overrides = {}) {
 }
 
 {
+    document.body = new Element("body");
+    document.activeElement = document.body;
+    const modal = new Element("div", document.body, { class: "mud-dialog-container" });
+    const scope = freshScope(modal);
+    new Element("input", scope, { readonly: "" });
+    const password = new Element("input", scope, {}, { type: "password" });
+    update(scope, true, true);
+    nextFrame();
+    assert.equal(document.activeElement, password);
+    document.activeElement = document.body;
+    scope.dispatchEvent({ type: "focusout", target: password, relatedTarget: null });
+    nextFrame();
+    assert.equal(document.activeElement, password, "Lost modal initial focus returns to the password");
+
+    document.activeElement = document.body;
+    scope.dispatchEvent({ type: "focusout", target: password, relatedTarget: null });
+    nextFrame();
+    assert.equal(document.activeElement, document.body, "Initial focus recovery is attempted only once");
+    detach(scope);
+}
+
+{
+    document.body = new Element("body");
+    document.activeElement = document.body;
+    const modal = new Element("div", document.body, { class: "mud-dialog-container" });
+    const scope = freshScope(modal);
+    const password = new Element("input", scope, {}, { type: "password" });
+    update(scope, true, true);
+    nextFrame();
+    documentEvents.get("keydown")({ target: password, key: "Tab", isTrusted: true });
+    document.activeElement = document.body;
+    scope.dispatchEvent({ type: "focusout", target: password, relatedTarget: null });
+    nextFrame();
+    assert.equal(document.activeElement, document.body, "A user Tab never triggers initial focus recovery");
+    detach(scope);
+}
+
+{
+    document.body = new Element("body");
+    document.activeElement = document.body;
+    const modal = new Element("div", document.body, { class: "mud-dialog-container" });
+    const scope = freshScope(modal);
+    const password = new Element("input", scope, {}, { type: "password" });
+    const next = new Element("textarea", scope);
+    update(scope, false, true);
+    password.focus();
+    update(scope, true, true);
+    nextFrame();
+    assert.equal(password.focusCount, 1, "The ready scope does not refocus an already focused editor");
+    next.focus();
+    scope.dispatchEvent({ type: "focusout", target: password, relatedTarget: next });
+    nextFrame();
+    assert.equal(document.activeElement, next, "A real destination keeps focus");
+    detach(scope);
+}
+
+{
     const scope = freshScope();
     new Element("input", new Element("div", scope, { "data-clay-editor-exclude": "" }));
     new Element("input", scope, { readonly: "" });

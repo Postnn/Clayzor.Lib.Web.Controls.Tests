@@ -147,6 +147,41 @@ public sealed class InventoryMenuTests
         Assert.Equal("https://inventory/root/Admin/Queries.aspx?_idQuery=1001E", settings.Href);
     }
 
+    /// <summary>Ссылка карточки F28 сохраняет явно заданный путь, параметры, фрагмент и ключ.</summary>
+    [Theory]
+    [InlineData("/Equipment/Card?mode=1&id=old#data", "/Equipment/Card")]
+    [InlineData("/Inventory/Equipment/Card?mode=1&id=old#data", "/Inventory/Equipment/Card")]
+    [InlineData("Card?mode=1&id=old#data", "/Inventory/Reports/Card")]
+    public void CardLink_PreservesRootOrRelativePathAndEncodedId(string reference, string expectedPath)
+    {
+        var link = InventoryMenuUrlBuilder.BuildCardLink("@URI_test", "A+B (&)",
+            Config(new() { ["URI_test"] = reference }), "https://inventory/Inventory/Reports/Modifications");
+
+        Assert.Null(link.Error);
+        var url = new Uri(Assert.IsType<string>(link.Href));
+        Assert.Equal("inventory", url.Host);
+        Assert.Equal(expectedPath, url.AbsolutePath);
+        Assert.Equal("#data", url.Fragment);
+        var query = System.Web.HttpUtility.ParseQueryString(url.Query);
+        Assert.Equal("1", query["mode"]);
+        Assert.Equal(new[] { "A+B (&)" }, query.GetValues("id"));
+    }
+
+    /// <summary>Схемы вне HTTP(S) и неявное переключение хоста не являются путями карточки.</summary>
+    [Theory]
+    [InlineData("file:///C:/Documents/card")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("//other.example/card")]
+    [InlineData("/\\other.example/card")]
+    public void CardLink_RejectsUnsupportedSchemeOrNetworkPath(string reference)
+    {
+        var link = InventoryMenuUrlBuilder.BuildCardLink("@URI_test", "17",
+            Config(new() { ["URI_test"] = reference }), "https://inventory/Inventory/Reports/Modifications");
+
+        Assert.Null(link.Href);
+        Assert.NotNull(link.Error);
+    }
+
     [Fact]
     public void Composer_PreservesRootsActiveReportAndOmitsOperations()
     {
