@@ -31,6 +31,28 @@ public sealed class EquipmentSoftwareNtfTests
         Assert.Empty(provider.FindComponents<ConfirmDialog>());
     }
 
+    /// <summary>Примечание поддерживает предел legacy и не обрезается при сохранении другого поля.</summary>
+    [Theory]
+    [InlineData(301)]
+    [InlineData(1000)]
+    public async Task LongNotesRoundTripWhenAnotherFieldChanges(int length)
+    {
+        await using var context = CreateContext();
+        var saved = new List<EquipmentSoftwareInstallation>();
+        var value = ValidInstallation();
+        value.UninstalledAt = null;
+        value.Notes = new string('Я', length);
+        var (_, editor, _) = await OpenAsync(context, value, saved);
+
+        var notes = editor.Find("textarea");
+        Assert.Equal("1000", notes.GetAttribute("maxlength"));
+        Assert.Equal(value.Notes, notes.TextContent);
+        await editor.InvokeAsync(() => editor.Instance.Value.Distribution = "Новый дистрибутив");
+        await ClickAsync(editor, "OK");
+
+        Assert.Equal(new string('Я', length), Assert.Single(saved).Notes);
+    }
+
     /// <summary>Отказ и изменение после открытия вопроса не отправляют запись.</summary>
     [Theory]
     [InlineData(true, false, 1)]

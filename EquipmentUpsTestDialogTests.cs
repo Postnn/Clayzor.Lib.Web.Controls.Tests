@@ -74,17 +74,18 @@ public sealed class EquipmentUpsTestDialogTests
         await using var context = CreateContext();
         var provider = context.Render<MudDialogProvider>();
         var value = ExistingValue();
-        value.Issues = new string('x', 4000);
+        value.Issues = new string('x', 300);
         var reference = await ShowAsync(context, value);
         var dialog = provider.FindComponent<EquipmentUpsTestDialog>();
 
+        Assert.Equal("300", dialog.Find("textarea").GetAttribute("maxlength"));
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         Assert.Contains("Не удалось дописать", dialog.Markup);
         Assert.False(reference.Result.IsCompleted);
         await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync();
         Assert.True((await reference.Result.WaitAsync(TimeSpan.FromSeconds(2))).Canceled);
         Assert.Equal("srv-a,legacy", value.Servers);
-        Assert.Equal(4000, value.Issues.Length);
+        Assert.Equal(300, value.Issues.Length);
     }
 
     /// <summary>SQL row проходит через настоящее клонирование формы в активный выбор сервера.</summary>

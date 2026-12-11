@@ -77,7 +77,9 @@ public sealed class EquipmentPeriodDialogHelpTests
         Assert.Equal("noopener noreferrer", help.GetAttribute("rel"));
 
         const string changedNotes = "Несохранённая правка";
-        await dialogs.Find("textarea").InputAsync(changedNotes);
+        var notesInput = dialogs.Find("textarea");
+        Assert.Equal(responsible ? "255" : "300", notesInput.GetAttribute("maxlength"));
+        await notesInput.InputAsync(changedNotes);
         var originalState = editor.CaptureDraftState();
         Assert.NotNull(originalState);
         using var originalDraft = JsonDocument.Parse(originalState);
