@@ -1,4 +1,5 @@
 using Clayzor.Lib.Entities.Locations;
+using Clayzor.Lib.Web.Controls.Components.Tree.Models;
 using Kesco.App.Web.Locations.Components.Pages.Locations;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -123,6 +124,15 @@ public sealed class LocationSearchTests
 
         Assert.Equal(row.Connected, string.Concat(parts.Select(part => part.Text)));
         Assert.Equal(new int?[] { 101, null, 102, null, null }, parts.Select(part => part.EquipmentId).ToArray());
+    }
+
+    /// <summary>Характеристика обновляется в текущем узле без замены экземпляра дерева.</summary>
+    [Fact]
+    public void TreeNode_RawValueUpdatesInPlace()
+    {
+        var node = new ClayTreeNode { Id = "199" };
+        node.SetRawValue("WorkPlace", 3);
+        Assert.Equal(3, node.Raw["WorkPlace"]);
     }
 
     /// <summary>Черновик Locations отключён конфигурацией без прикладной альтернативной реализации.</summary>

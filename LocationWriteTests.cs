@@ -1,3 +1,4 @@
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Locations;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -21,6 +22,28 @@ public sealed class LocationWriteTests
     {
         var error = Assert.Throws<LocationRuleException>(() => LocationNameRules.Normalize(name));
         Assert.Equal("Укажите наименование расположения.", error.Message);
+    }
+
+    /// <summary>Reorder не добавляет locking hint, конфликтующий с представлением расположений.</summary>
+    [Fact]
+    public void ReorderSql_DoesNotConflictWithViewLockHints()
+    {
+        Assert.DoesNotContain("HOLDLOCK", SQLQueries.UPDATE_LocationOrder, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("@OldL", SQLQueries.UPDATE_LocationOrder);
+        Assert.Contains("@NewL", SQLQueries.UPDATE_LocationOrder);
+    }
+
+    /// <summary>Рабочее место без розетки не перемещается, остальные случаи допустимы.</summary>
+    [Theory]
+    [InlineData(1, 0, false)]
+    [InlineData(1, 1, true)]
+    [InlineData(0, 0, true)]
+    [InlineData(3, 0, true)]
+    public void Move_WorkplaceRequiresSocket(int workPlace, int socketCount, bool allowed)
+    {
+        var error = Record.Exception(() => LocationMoveRules.RequireWorkplaceSocket(workPlace, socketCount));
+        Assert.Equal(allowed, error is null);
+        if (!allowed) Assert.Contains("должна быть розетка", error!.Message);
     }
 
     /// <summary>Ограничение legacy составляет ровно 50 символов.</summary>

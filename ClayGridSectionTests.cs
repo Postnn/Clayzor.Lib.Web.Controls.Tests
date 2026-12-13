@@ -42,6 +42,30 @@ public sealed class ClayGridSectionTests
         Assert.Equal(1, added);
     }
 
+    /// <summary>Статическая пагинация скрыта до десяти записей и появляется на пороге.</summary>
+    [Fact]
+    public async Task SectionGrid_PaginationAppearsAtTenRecords()
+    {
+        await using var ctx = CreateContext();
+        var options = Options();
+        options.ShowPagination = true;
+        var cut = ctx.Render<ClayGrid<string>>(parameters => parameters
+            .Add(component => component.Items, ["101"])
+            .Add(component => component.TotalCount, 9)
+            .Add(component => component.Options, options)
+            .Add(component => component.ColumnDefs, ColumnDefs())
+            .Add(component => component.Columns, Columns()));
+
+        Assert.Empty(cut.FindAll(".clay-grid-paginator"));
+        var atThreshold = ctx.Render<ClayGrid<string>>(parameters => parameters
+            .Add(component => component.Items, ["101"])
+            .Add(component => component.TotalCount, 10)
+            .Add(component => component.Options, options)
+            .Add(component => component.ColumnDefs, ColumnDefs())
+            .Add(component => component.Columns, Columns()));
+        Assert.Single(atThreshold.FindAll(".clay-grid-paginator"));
+    }
+
     /// <summary>Пустая секция выводит заданный текст и сохраняет команду добавления.</summary>
     [Fact]
     public async Task SectionGrid_ShowsEmptyTextAndAddCommand()

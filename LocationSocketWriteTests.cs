@@ -31,6 +31,13 @@ public sealed class LocationSocketWriteTests
         Assert.Equal(10, LocationSocketRules.NormalizeName("1234567890").Length);
     }
 
+    /// <summary>Snapshot пустого примечания одинаково обрабатывает NULL и пустую строку.</summary>
+    [Fact]
+    public void UpdateSocket_NullAndEmptyNotesUseSameSnapshotValue()
+    {
+        Assert.Contains("ISNULL(Примечание,'')=@OriginalNotes", SQLQueries.UPDATE_LocationSocket);
+    }
+
     /// <summary>На руках и на починку запрещены для возврата.</summary>
     [Theory]
     [InlineData((int)Расположения.На_руках)]
