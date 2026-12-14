@@ -1,7 +1,11 @@
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Entities.Inventory;
+using Clayzor.Lib.Web.Controls;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Grid;
+using Clayzor.Lib.Web.Controls.Components.Tree;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Users.Components.Pages;
@@ -22,36 +26,173 @@ public sealed class UsersSearchTests
     /// <summary>
     /// Параметр search отображается в поле и применяется уже к первой серверной загрузке.
     /// </summary>
-    [Fact]
-    public async Task InitialSearch_AppliesToFieldAndFirstSqlLoad()
+    [Theory]
+    [InlineData("/search", true)]
+    [InlineData("/search", false)]
+    [InlineData("/Search.aspx", true)]
+    [InlineData("/Search.aspx", false)]
+    public async Task InitialSearch_AppliesToFieldAndFirstSqlLoad(string path, bool sharedEmployee)
     {
         DapperColumnMapper.Initialize();
+        var commands = new Queue<ScriptEntry>();
+        commands.Enqueue(Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Примеров Наблюдатель"),
+            ("КодОбщегоСотрудника", sharedEmployee ? 8 : DBNull.Value),
+            ("ОбщийСотрудник", sharedEmployee ? "Тестов Общий" : ""))));
+        commands.Enqueue(Script.Rows());
+        commands.Enqueue(Script.Rows());
+        var connection = new ScriptedConnection(commands);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);
+        var errorService = new ClayErrorService();
+        ctx.Services.AddSingleton<ClayErrorService>(errorService);
+        ctx.Services.AddSingleton<ISqlErrorHandler>(errorService);
+        ctx.Services.AddSingleton(new ClayAppSettings());
+        var configuration = new ConfigurationBuilder().Build();
+        ctx.Services.AddSingleton<IConfiguration>(configuration);
+        ctx.Services.AddClayTree(configuration);
+        ctx.Services.AddSingleton(new DbManager("Server=test", errorService, () => connection));
+        ctx.Services.AddSingleton(new Clayzor.Lib.Web.Controls.Services.ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        var navigation = new FakeNavigationManager();
+        navigation.NavigateTo("http://localhost" + path + "?return=1&requestId=request-1&search=Примеров&userstate=3");
+        ctx.Services.AddSingleton<NavigationManager>(navigation);
+
+        var page = ctx.Render<Search>();
+
+        page.WaitForAssertion(() => Assert.Contains("Примеров Наблюдатель", page.Markup));
+        var searchField = page.Find(".users-search-input .clay-text input");
+        Assert.Equal("Примеров", searchField.GetAttribute("value"));
+        Assert.Equal("Поиск по ФИО и номеру телефона", searchField.GetAttribute("placeholder"));
+        Assert.Equal("dbo.sp_Сотрудники_Поиск", connection.CommandLog[0]);
+        var parameters = connection.ParameterLog[0];
+        Assert.Equal("Примеров", parameters["Search"]);
+        Assert.Equal("012", parameters["Состояние"]);
+        Assert.Equal(DBNull.Value, parameters["КодПодразделения"]);
+        Assert.DoesNotContain("ВключаяПодчиненныеПодразделения", parameters.Keys);
+        Assert.Equal(sharedEmployee, page.Markup.Contains("Тестов Общий"));
+        Assert.Equal(sharedEmployee, page.Markup.Contains("http://localhost/user?id=8"));
+        Assert.Equal(Icons.Material.Filled.ArrowBack,
+            page.FindComponents<ClayButton>().Single(button => button.Instance.Text == "Выбрать").Instance.Icon);
+        var headers = page.FindAll("#users-search-grid thead th").Select(cell => cell.TextContent.Trim())
+            .Where(text => text.Length > 0);
+        Assert.Equal(sharedEmployee ? new[] { "Сотрудник", "Группа посменной работы" } : ["Сотрудник"], headers);
+        var originalRoute = navigation.Uri;
+        var links = page.FindAll("#users-search-grid tbody a");
+        Assert.Equal(sharedEmployee ? 2 : 1, links.Count);
+        Assert.All(links, link => Assert.Equal("_blank", link.GetAttribute("target")));
+        var ids = sharedEmployee ? new[] { 3, 8 } : [3];
+        foreach (var id in ids)
+            await page.InvokeAsync(() => page.Find($"#users-search-grid tbody a[href='http://localhost/user?id={id}']")
+                .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        var windows = ctx.JSInterop.Invocations["clayFormWindow.open"];
+        Assert.Equal(ids.Select(id => $"http://localhost/user?id={id}"), windows.Select(call => call.Arguments[0]));
+        Assert.Equal(ids.Select(id => $"users-employee-{id}"), windows.Select(call => call.Arguments[1]));
+        Assert.Equal(originalRoute, navigation.Uri);
+        page.WaitForAssertion(() =>
+        {
+            Assert.NotNull(page.Find(".inventory-list-page.users-search-layout"));
+            var panel = page.FindComponent<ClayTreePanel>();
+            Assert.NotNull(panel.Find("[role='separator'][aria-orientation='vertical']"));
+            var tree = page.FindComponent<ClayTreeView>();
+            Assert.True(tree.Instance.Options.ShowLines);
+            Assert.Equal("Организации", tree.Instance.Options.PanelTitle);
+            Assert.Equal("Организации", tree.Find("[role='tree']").GetAttribute("aria-label"));
+            Assert.Equal("Организации", tree.Find(".clay-tree-panel-title").TextContent);
+            Assert.Same(tree.Instance, tree.FindComponent<ClayTreeQuickSearch>().Instance.Tree);
+            Assert.NotNull(tree.Find("button[aria-label='Обновить дерево']"));
+        });
+    }
+
+    /// <summary>Пустая команда и узел ноль обходятся без SQL, параметры подразделения типизированы.</summary>
+    [Fact]
+    public async Task EmployeeSearchDepartment_UsesFlagOnlyForValidDepartment()
+    {
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()]));
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
+        Assert.Empty(await EmployeeSearchData.SearchAsync(db, "", null, "invalid", true));
+        Assert.Empty(await EmployeeSearchData.SearchAsync(db, "", 0, "0", true));
+        Assert.Empty(connection.CommandLog);
+        Assert.Empty(await EmployeeSearchData.SearchAsync(db, "", 19, "invalid", false));
+        var parameters = Assert.Single(connection.ParameterLog);
+        Assert.Equal(19, parameters["КодПодразделения"]);
+        Assert.Equal((byte)0, parameters["ВключаяПодчиненныеПодразделения"]);
+        Assert.Equal(DBNull.Value, parameters["Состояние"]);
+    }
+
+    /// <summary>Искажённые подписи процедуры восстанавливаются по ключам без изменения порядка и корректных имён.</summary>
+    [Fact]
+    public async Task EmployeeSearchRepairsDamagedEmployeeAndSharedNames()
+    {
+        using var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(
+                Script.Row(("КодСотрудника", 3), ("Сотрудник", "?????"), ("КодОбщегоСотрудника", 8), ("ОбщийСотрудник", "??????")),
+                Script.Row(("КодСотрудника", 2), ("Сотрудник", "Подпись процедуры"), ("КодОбщегоСотрудника", DBNull.Value), ("ОбщийСотрудник", DBNull.Value))),
+            Script.Rows(
+                Script.Row(("Id", 8), ("Name", "Общий сотрудник"), ("NameEn", DBNull.Value)),
+                Script.Row(("Id", 3), ("Name", "Примеров Иван"), ("NameEn", DBNull.Value))),
+        ]));
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
+
+        var result = await EmployeeSearchData.SearchAsync(db, "Иван", null, null, true);
+
+        Assert.Equal(new[] { 3, 2 }, result.Select(row => row.Id));
+        Assert.Equal("Примеров Иван", result[0].Name);
+        Assert.Equal("Общий сотрудник", result[0].SharedName);
+        Assert.Equal("Подпись процедуры", result[1].Name);
+        Assert.Equal(2, connection.CommandLog.Count);
+    }
+
+    /// <summary>Начальный выбор без дублей сохраняет порядок после исключения и добавления.</summary>
+    [Fact]
+    public async Task MultiSelectReturnsRemainingEmployeesInOrderOnlyOnce()
+    {
         var connection = new ScriptedConnection(new Queue<ScriptEntry>([
-            new ScriptEntry { Scalar = 1 },
-            Script.Rows(Script.Row(("Id", 3), ("Name", "Примеров Наблюдатель"), ("NameEn", "Prim Observer"))),
+            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Третий"))),
+            Script.Rows(),
+            Script.Rows(Script.Row(("Id", 1), ("Name", "Первый")), Script.Row(("Id", 2), ("Name", "Второй"))),
+            Script.Rows(),
         ]));
         await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddMudExtensions();
-        var errorService = new ClayErrorService();
-        ctx.Services.AddSingleton<ClayErrorService>(errorService);
-        ctx.Services.AddSingleton<ISqlErrorHandler>(errorService);
         ctx.Services.AddSingleton(new ClayAppSettings());
-        ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-        ctx.Services.AddSingleton(new DbManager("Server=test", errorService, () => connection));
-        ctx.Services.AddSingleton(new Clayzor.Lib.Web.Controls.Services.ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        var errors = new ClayErrorService();
+        ctx.Services.AddSingleton(errors);
+        ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
+        ctx.Services.AddSingleton(new DbManager("Server=fixture", errors, () => connection));
+        ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        var configuration = new ConfigurationBuilder().Build();
+        ctx.Services.AddSingleton<IConfiguration>(configuration);
+        ctx.Services.AddClayTree(configuration);
         var navigation = new FakeNavigationManager();
-        navigation.NavigateTo("http://localhost/search?return=1&requestId=request-1&search=Примеров");
+        navigation.NavigateTo("http://localhost/Search.aspx?return=2&requestId=request-1&selectedid=1,2,1&search=Третий");
         ctx.Services.AddSingleton<NavigationManager>(navigation);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
 
         var page = ctx.Render<Search>();
 
-        page.WaitForAssertion(() => Assert.Equal(2, connection.CommandLog.Count));
-        var searchField = page.FindComponents<MudTextField<string>>().Single();
-        Assert.Equal("Примеров", searchField.Find("input").GetAttribute("value"));
-        Assert.All(connection.CommandLog, sql => Assert.Contains("Name LIKE @search", sql));
-        Assert.Contains("Примеров Наблюдатель", page.Markup);
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("#users-selected-grid button[aria-label='Исключить']").Count));
+        Assert.Equal(Icons.Material.Filled.ArrowBack,
+            page.FindComponents<ClayButton>().Single(button => button.Instance.Text == "Выбрать").Instance.Icon);
+        Assert.NotNull(page.Find(".users-selected-employees #users-selected-grid"));
+        Assert.Equal(2, page.FindAll(".users-selected-employees .users-selection-actions button").Count);
+        page.Find("#users-selected-grid button[aria-label='Исключить']").Click();
+        page.Find("#users-search-grid button[aria-label='Выбрать']").Click();
+        page.Find("#users-search-grid button[aria-label='Выбрать']").Click();
+        page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").Click();
+
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal("request-1", call.Arguments[0]);
+        var actual = System.Text.Json.JsonSerializer.Serialize(call.Arguments[1]);
+        var expected = System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new { value = 2, label = "Второй" }, new { value = 3, label = "Третий" },
+        });
+        Assert.Equal(expected, actual);
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
     }
 
     /// <summary>
