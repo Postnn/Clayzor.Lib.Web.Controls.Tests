@@ -1,3 +1,4 @@
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Locations;
 using Clayzor.Lib.Web.Controls.Components.Tree.Models;
 using Kesco.App.Web.Locations.Components.Pages.Locations;
@@ -148,6 +149,24 @@ public sealed class LocationSearchTests
             .SingleOrDefault(item => (string?)item.Attribute("key") == "ClayDraft:Enabled");
         Assert.NotNull(setting);
         Assert.Equal("false", setting.Attribute("value")?.Value);
+    }
+
+    /// <summary>Фильтр по значению применяется внутри серверной страницы.</summary>
+    [Fact]
+    public void PageSql_AppliesValueFilter()
+    {
+        var sql = LocationSearchData.BuildPageSql("SELECT 1 AS Id;", "Id", "IsIt IN (@p0)");
+        Assert.Contains("FROM (SELECT 1 AS Id) _src", sql);
+        Assert.Contains("WHERE IsIt IN (@p0)", sql);
+    }
+
+    /// <summary>Distinct для фильтра использует TOP и белый список колонок.</summary>
+    [Fact]
+    public void DistinctValuesSql_UsesTopAndColumn()
+    {
+        var sql = SQLQueries.SELECT_LocationDistinctValues("SELECT 1 AS IsIt;", "IsIt", null, 103);
+        Assert.Contains("DISTINCT TOP (103) _src.[IsIt]", sql);
+        Assert.DoesNotContain("OFFSET", sql);
     }
 
     /// <summary>Пагинация использует ROW_NUMBER и параметризованные границы.</summary>

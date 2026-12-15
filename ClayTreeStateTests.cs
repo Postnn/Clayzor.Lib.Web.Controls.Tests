@@ -1,5 +1,11 @@
 using System.Text.Json;
+using Bunit;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities.Tree;
 using Clayzor.Lib.Web.Controls.Components.Grid.Dynamic;
+using Clayzor.Lib.Web.Controls.Components.Tree.DataSources;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
 using Clayzor.Lib.Web.Controls.Components.Tree;
 using Clayzor.Lib.Web.Controls.Components.Tree.Models;
 using Clayzor.Lib.Web.Controls.Components.Tree.State;
@@ -160,6 +166,48 @@ public class ClayTreeStateTests
         var store = CreateStore(prefix);
         var (a, s) = store.BuildParamNames("Tree1");
         Assert.NotEqual(a, s);
+    }
+
+    /// <summary>Фильтр по умолчанию не мешает восстановлению выделения.</summary>
+    [Fact]
+    public async Task DefaultFilter_DoesNotBlockSelectionRestore()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddSingleton<ISqlErrorHandler, FakeSqlErrorHandler>();
+        context.Services.AddSingleton(new DbManager("Server=test"));
+        context.Services.AddSingleton<IClayTreeStateStore, SelectedState>();
+        var options = new ClayTreeOptions
+        {
+            TreeId = "locations-search",
+            SelectSql = "unused",
+            HierarchyMode = ClayTreeHierarchyMode.ParentKey,
+            Schema = new ClayTreeSchema { IdColumn = "Id", TextColumn = "Text", ParentColumn = "ParentId" },
+            FilterDefaults = new Dictionary<string, object?> { ["Closed"] = false },
+            LoadStatePathAsync = _ => Task.FromResult<IReadOnlyList<string>>(["5001"]),
+        };
+
+        var tree = context.Render<ClayTreeView>(parameters => parameters
+            .Add(item => item.Options, options)
+            .Add(item => item.DataSource, new SingleRootSource()));
+
+        var selected = tree.WaitForElement(".clay-tree-node--selected");
+        Assert.Equal("5001", selected.GetAttribute("data-clay-tree-node"));
+    }
+
+    private sealed class SelectedState : IClayTreeStateStore
+    {
+        public Task<ClayTreeState?> LoadAsync(string treeId, CancellationToken ct = default) =>
+            Task.FromResult<ClayTreeState?>(new ClayTreeState { SelectedIds = ["5001"] });
+
+        public Task SaveAsync(string treeId, ClayTreeState state, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private sealed class SingleRootSource : IClayTreeDataSource
+    {
+        public Task<ClayTreeLoadResult> LoadLevelAsync(ClayTreeLoadRequest request, CancellationToken ct = default) =>
+            Task.FromResult(new ClayTreeLoadResult([new ClayTreeNode { Id = "5001", RawId = 5001, Text = "Выкса" }]));
     }
 
     private static ClaySqlTreeStateStore CreateStore(string prefix)
