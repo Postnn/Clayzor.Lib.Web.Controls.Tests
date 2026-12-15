@@ -23,6 +23,64 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// </summary>
 public sealed class UsersSearchTests
 {
+    /// <summary>Штатное дерево читает обе ветви, восстанавливает отдел и записывает совместимое состояние.</summary>
+    [Fact]
+    public async Task OrganisationsRestoreBothBranchesAndSaveSelectedDepartment()
+    {
+        DapperColumnMapper.Initialize();
+        static Dictionary<string, object?> Node(int id, int? parent) =>
+            Script.Row(("_id", id), ("_parent", (object?)parent ?? DBNull.Value), ("_text", $"Узел {id}"),
+                ("_haschildren", parent == null ? 1 : 0));
+        static ScriptEntry State(string json) =>
+            Script.Rows(Script.Row(("Параметр", "UsersTreeState"), ("Значение", json)));
+        var commands = new Queue<ScriptEntry>([
+            Script.Rows(), Script.Rows(Node(1, null), Node(2, null)),
+            State("""{"core":{"open":[1,"2"],"selected":["11"]}}"""),
+            Script.Rows(Script.Row(("КодСотрудника", 7), ("Сотрудник", "Примеров Иван"))),
+            Script.Rows(Node(11, 1)), Script.Rows(Node(22, 2)),
+            Script.NonQuery(), State("""{"core":{"open":["1","2"],"selected":["22"]}}"""),
+            Script.Rows(), Script.NonQuery(), State("""{"core":{"open":["2"],"selected":["22"]}}""")
+        ]);
+        var connection = new ScriptedConnection(commands);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);
+        var errorService = new ClayErrorService();
+        ctx.Services.AddSingleton<ClayErrorService>(errorService);
+        ctx.Services.AddSingleton<ISqlErrorHandler>(errorService);
+        ctx.Services.AddSingleton(new ClayAppSettings());
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["URI_styles"] = "https://example.org/Styles/" }).Build();
+        ctx.Services.AddSingleton<IConfiguration>(configuration);
+        ctx.Services.AddClayTree(configuration);
+        ctx.Services.AddSingleton(new DbManager("Server=test", errorService, () => connection));
+        ctx.Services.AddSingleton(new Clayzor.Lib.Web.Controls.Services.ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        var navigation = new FakeNavigationManager();
+        navigation.NavigateTo("http://localhost/search?clid=42");
+        ctx.Services.AddSingleton<NavigationManager>(navigation);
+
+        var page = ctx.Render<Search>();
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll(".users-tree-icon").Count));
+        Assert.Equal(2, page.FindAll("img[src='https://example.org/Styles/House.gif']").Count);
+        Assert.Equal(2, page.FindAll("img[src='https://example.org/Styles/Users.gif']").Count);
+        Assert.NotNull(page.Find("[data-clay-tree-node='11'][aria-selected='true']"));
+        Assert.Contains("Примеров Иван", page.Markup);
+        Assert.Equal(11, connection.ParameterLog[3]["КодПодразделения"]);
+        page.Find("[data-clay-tree-node='22'] [data-clay-tree-caption]").Click();
+        page.WaitForAssertion(() => Assert.Equal(9, connection.CommandLog.Count));
+        var tree = page.FindComponent<ClayTreeView>();
+        await page.InvokeAsync(() => tree.Instance.CollapseNodeAsync("1"));
+        Assert.Empty(commands);
+        foreach (var index in new[] { 6, 9 })
+        {
+            Assert.Contains("[vwНастройки]", connection.CommandLog[index]);
+            Assert.Equal(42, connection.ParameterLog[index]["clid"]);
+            Assert.Equal("UsersTreeState", connection.ParameterLog[index]["name"]);
+        }
+        Assert.Equal("""{"core":{"open":["2"],"selected":["22"]}}""", connection.ParameterLog[9]["value"]);
+    }
+
     /// <summary>
     /// Параметр search отображается в поле и применяется уже к первой серверной загрузке.
     /// </summary>
@@ -40,6 +98,7 @@ public sealed class UsersSearchTests
             ("ОбщийСотрудник", sharedEmployee ? "Тестов Общий" : ""))));
         commands.Enqueue(Script.Rows());
         commands.Enqueue(Script.Rows());
+        commands.Enqueue(Script.Rows()); // UsersTreeState
         var connection = new ScriptedConnection(commands);
         await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -153,6 +212,7 @@ public sealed class UsersSearchTests
             Script.Rows(),
             Script.Rows(Script.Row(("Id", 1), ("Name", "Первый")), Script.Row(("Id", 2), ("Name", "Второй"))),
             Script.Rows(),
+            Script.Rows(), // UsersTreeState
         ]));
         await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
