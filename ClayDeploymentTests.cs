@@ -33,16 +33,39 @@ public sealed class ClayDeploymentTests : IDisposable
     public void NewPageFollowsStylesPointer()
     {
         var config = new ConfigurationManager();
-        Assert.Equal("_content/Clayzor", ClayAssetPath.Resolve(config));
+        Assert.Equal("_content/Clayzor/css/clay.css", ClayAssetPath.Resolve(config).Url("css/clay.css"));
         var file = Path.Combine(_root, "active");
         config["ClayStyles:ActiveFile"] = file;
         config["URI_styles"] = "https://example.org/Styles/";
         foreach (var version in new[] { "r01", "r02", "r01" })
         {
             File.WriteAllText(file, version);
-            Assert.Equal($"https://example.org/Styles/Clayzor/releases/{version}", ClayAssetPath.Resolve(config));
+            var assets = ClayAssetPath.Resolve(config);
+            Assert.Equal($"https://example.org/Styles/Clayzor/css/clay.css?v={version}", assets.Url("css/clay.css"));
+            Assert.Equal($"https://example.org/Styles/Clayzor/js/clayTreePanel.js?v={version}", assets.Url("js/clayTreePanel.js"));
         }
         File.WriteAllText(file, "../outside");
+        Assert.Throws<InvalidDataException>(() => ClayAssetPath.Resolve(config));
+    }
+
+    /// <summary>Автономные приложения и IIS получают корректные пути сторонних ресурсов.</summary>
+    [Fact]
+    public void SharedLibrariesHaveIndependentCacheKey()
+    {
+        const string file = "MudBlazor/MudBlazor.min.js";
+        var config = new ConfigurationManager();
+        Assert.Equal($"_content/{file}", ClayAssetPath.Resolve(config).LibraryUrl(file));
+        var active = Path.Combine(_root, "styles.active");
+        File.WriteAllText(active, "r03");
+        config["ClayStyles:ActiveFile"] = active;
+        config["URI_styles"] = "https://example.org/Styles/";
+        Assert.Equal($"_content/{file}", ClayAssetPath.Resolve(config).LibraryUrl(file));
+        var hash = new string('A', 64);
+        config["ClayLibraries:Hash"] = hash;
+        var assets = ClayAssetPath.Resolve(config);
+        Assert.Equal($"https://example.org/Styles/Clayzor/Libraries/{file}?v={hash}", assets.LibraryUrl(file));
+        Assert.Equal("https://example.org/Styles/Clayzor/css/clay.css?v=r03", assets.Url("css/clay.css"));
+        config["ClayLibraries:Hash"] = "broken";
         Assert.Throws<InvalidDataException>(() => ClayAssetPath.Resolve(config));
     }
 
