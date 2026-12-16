@@ -67,7 +67,8 @@ public sealed class UsersSearchTests
         Assert.NotNull(page.Find("[data-clay-tree-node='11'][aria-selected='true']"));
         Assert.Contains("Примеров Иван", page.Markup);
         Assert.Equal(11, connection.ParameterLog[3]["КодПодразделения"]);
-        page.Find("[data-clay-tree-node='22'] [data-clay-tree-caption]").Click();
+        await page.InvokeAsync(() => page.Find("[data-clay-tree-node='22'] [data-clay-tree-caption]")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
         page.WaitForAssertion(() => Assert.Equal(9, connection.CommandLog.Count));
         var tree = page.FindComponent<ClayTreeView>();
         await page.InvokeAsync(() => tree.Instance.CollapseNodeAsync("1"));
