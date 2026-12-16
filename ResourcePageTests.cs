@@ -31,7 +31,8 @@ public class ResourcePageTests
     private static ScriptedConnection Prepare(BunitContext ctx, IEnumerable<ScriptEntry> resourceRows, string query)
     {
         DapperColumnMapper.Initialize();
-        var users = new ScriptedConnection(new([Actor(), Script.Rows(), Actor(), Actor(), Actor()]), false);
+        var users = new ScriptedConnection(new([Actor(), Script.Rows(), Script.Rows(),
+            Script.Rows(Script.Row(("Word", "гaз"))), Script.Rows(Script.Row(("Word", "новый")))]), false);
         var resources = new ScriptedConnection(new(resourceRows), false);
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
@@ -46,6 +47,7 @@ public class ResourcePageTests
         ctx.Services.AddScoped<ClayTreeMemoryStateStore>();
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddSingleton(new DbManager("Server=fixture", errors, () => resources));
+        ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", errors, () => new ScriptedConnection(new(), false)));
         ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=fixture", errors, () => users));
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         var nav = new FakeNavigationManager();
@@ -124,7 +126,7 @@ public class ResourcePageTests
         using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
         var query = new ResourceQuery(ResourceScope.Search("1", null), new(false, false, []), "", false, HasTreeFilter: true);
         var filter = new ClayFilterGroupNode { Nodes = [new ColumnFilter { Column = "Name", Operator = op, Value = "газ" }] };
-        var result = await ResourceSearch.ReadAsync(db, query, default,
+        var result = await ResourceSearch.ReadAsync(db, db, query, default,
             args => ClayCompositeSqlBuilder.Build(filter, args, new HashSet<string> { "Name" }));
         Assert.Equal(1, Assert.Single(result.Matches));
         var sql = Assert.Single(connection.CommandLog);
@@ -208,8 +210,8 @@ public class ResourcePageTests
         page.WaitForAssertion(() => Assert.Contains("Показаны первые 100", page.Markup));
         Assert.Equal(3, conn.CommandLog.Count);
         Assert.Equal(100, conn.ParameterLog.Last()["Limit"]);
-        Assert.Equal("<w>Газ</w>", conn.ParameterLog.Last()["Words"]);
-        Assert.Contains("fn_ReplaceRusLat", conn.CommandLog.Last());
+        Assert.Equal("<w>гaз</w>", conn.ParameterLog.Last()["Words"]);
+        Assert.DoesNotContain("fn_ReplaceRusLat", conn.CommandLog.Last());
         Assert.Contains("CHARINDEX(N' '+t.Word,N' '+r.РесурсRL)", conn.CommandLog.Last());
         Assert.Contains("Найдено ресурсов: 121", page.Find(".clay-tree-panel-pane .clay-tree-toolbar-info").TextContent);
     }
@@ -228,18 +230,128 @@ public class ResourcePageTests
         var other = new ResourceNode { Id = 8, Parent = 1, Left = 8, Right = 9 };
         var descendant = new ResourceNode { Id = 5, Parent = 3, Left = 3, Right = 4 };
         var root = new ResourceNode { Id = 1, Left = 1, Right = 10 };
-        Assert.NotNull(await ResourceSearch.MoveAsync(db, 4, "test", root, other, false, default));
-        Assert.NotNull(await ResourceSearch.MoveAsync(db, 4, "test", source, source, false, default));
-        Assert.NotNull(await ResourceSearch.MoveAsync(db, 4, "test", source, descendant, false, default));
+        Assert.NotNull(await ResourceSearch.MoveAsync(db, 27, root, other, false, default));
+        Assert.NotNull(await ResourceSearch.MoveAsync(db, 27, source, source, false, default));
+        Assert.NotNull(await ResourceSearch.MoveAsync(db, 27, source, descendant, false, default));
+        Assert.NotNull(await ResourceSearch.MoveAsync(db, 0, source, other, reorder, default));
         Assert.Empty(conn.CommandLog);
-        var failure = await ResourceSearch.MoveAsync(db, 4, "test", source, other, reorder, default);
+        var failure = await ResourceSearch.MoveAsync(db, 27, source, other, reorder, default);
         Assert.Equal(outcome == 1, failure == null);
         var parameters = Assert.Single(conn.ParameterLog);
+        Assert.Equal(27, parameters["Actor"]);
+        Assert.False(parameters.ContainsKey("Login"));
+        Assert.False(parameters.ContainsKey("ActorGuid"));
+        var command = Assert.Single(conn.CommandLog);
+        Assert.Contains("КодСотрудника=@Actor", command);
+        Assert.DoesNotContain("Инвентаризация.dbo.Сотрудники", command);
+        Assert.DoesNotContain("SUSER_", command);
         Assert.Equal(reorder, parameters["Reorder"]);
         Assert.Equal(3, parameters["Id"]);
         Assert.Equal(8, parameters["Target"]);
         Assert.Equal(2, parameters["ExpectedLeft"]);
         Assert.Equal(8, parameters["TargetLeft"]);
         Assert.Contains("vwРесурсыТекущегоСотрудника_Редактирование", Assert.Single(conn.CommandLog));
+    }
+
+    /// <summary>Ошибка пустой конфигурации указывает конкретное подключение справочника.</summary>
+    [Fact]
+    public void MissingResourceConnection()
+    {
+        var config = new ConfigurationBuilder().Build();
+        Assert.Contains("DS_resource", Assert.Throws<InvalidOperationException>(() => config.RequireConnection("DS_resource")).Message);
+    }
+
+    /// <summary>Проверяет оба подключения и отказ без расширения выдачи при потере слова.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WordNormalizationBelongsToUsers(bool complete)
+    {
+        var response = complete ? Script.Rows(Script.Row(("Word", "tect"))) : Script.Rows();
+        using var local = new ScriptedConnection(new([response]), false);
+        using var remote = new ScriptedConnection(new([Script.Rows()]), false);
+        using var users = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => local);
+        using var resources = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => remote);
+        var query = new ResourceQuery(new(), new(false, false, []), "Тест", false);
+        if (complete)
+        {
+            await ResourceSearch.ReadAsync(resources, users, query, default);
+            Assert.Equal("<w>tect</w>", Assert.Single(remote.ParameterLog)["Words"]);
+            Assert.DoesNotContain("Инвентаризация.", Assert.Single(remote.CommandLog));
+        }
+        else
+        {
+            await Assert.ThrowsAsync<FormatException>(() => ResourceSearch.ReadAsync(resources, users, query, default));
+            Assert.Empty(remote.CommandLog);
+        }
+        Assert.Contains("dbo.fn_ReplaceRusLat", Assert.Single(local.CommandLog));
+        Assert.Equal("<w>Тест</w>", Assert.Single(local.ParameterLog)["Words"]);
+    }
+
+    /// <summary>При resID SQL не запрашивает соседей на каждом уровне пути.</summary>
+    [Fact]
+    public async Task RestoreSelectedBranchWithoutSiblings()
+    {
+        await using var ctx = new BunitContext();
+        var root = Row(1, "Корень", null, false);
+        var middle = Row(2, "Родитель", 1, false);
+        var selected = Row(3, "Цель", 2);
+        foreach (var row in new[] { root, middle, selected }) row["HasChildren"] = true;
+        var db = Prepare(ctx, [Script.Rows(root, middle, selected), Script.Rows(Row(4, "Потомок", 3))], "resID=3");
+        var page = ctx.Render<Home>();
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll("[role=treeitem]").Count), TimeSpan.FromSeconds(4));
+        Assert.NotNull(page.Find("[data-clay-tree-node='3'][aria-selected='true']"));
+        Assert.Equal(2, db.CommandLog.Count);
+        Assert.Equal(3, db.ParameterLog.Last()["ParentId"]);
+    }
+
+    /// <summary>Просмотр прав не разрешает запись и не смешивает сотрудника с логином справочника.</summary>
+    [Fact]
+    public async Task ReadOnlyGrantsInSearch()
+    {
+        await using var ctx = new BunitContext();
+        var rows = Script.Rows(Row(1, "Ресурс"));
+        var conn = Prepare(ctx, [rows, Script.Rows(Script.Row(("value", 0))),
+            Script.Rows(Script.Row(("КодСотрудника", 33), ("Сотрудник", "Обладатель права"),
+                ("МожетДаватьПрава", (byte)0), ("Наследуется", 1)))], "resID=1");
+        using var directory = new ScriptedConnection(new([Script.Rows()]), false);
+        ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory));
+        var page = ctx.Render<Home>();
+        page.WaitForAssertion(() => Assert.Contains("Права доступа", page.Markup));
+        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent.Trim() == "Права доступа")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        page.WaitForAssertion(() => Assert.Contains("Обладатель права", page.Find("#resource-rights").TextContent));
+        Assert.Equal(2, page.FindAll("#resource-rights [role=checkbox]").Count);
+        Assert.All(page.FindAll("#resource-rights [role=checkbox]"), item => Assert.True(item.HasAttribute("aria-disabled")));
+        Assert.Equal(4, Assert.Single(directory.ParameterLog)["Actor"]);
+        Assert.Equal(3, conn.CommandLog.Count);
+    }
+
+    /// <summary>Изменения списка организаций локальны для диалога, при отмене исходные лица остаются.</summary>
+    [Fact]
+    public async Task CancelPeopleDialog()
+    {
+        await using var ctx = new BunitContext();
+        Prepare(ctx, [], "");
+        var rows = Script.Rows(Script.Row(("КодЛица", 21), ("Кличка", "Вторая")),
+                               Script.Row(("КодЛица", 17), ("Кличка", "Первая")));
+        using var directory = new ScriptedConnection(new([rows]), false);
+        ctx.Services.AddSingleton(new Clayzor.Lib.Web.DBSelect.Persons.PersonSelectDataSource(
+            new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory)));
+        var provider = ctx.Render<MudBlazor.MudDialogProvider>();
+        var initial = ResourcePersons.Parse("17,21-0-1");
+        var dialog = await ctx.Services.GetRequiredService<MudBlazor.IDialogService>().ShowAsync<FilterOrgs>(
+            "Организации", new MudBlazor.DialogParameters { ["Initial"] = initial });
+        provider.WaitForAssertion(() => Assert.Contains("Вторая", provider.Markup));
+        Assert.True(provider.Markup.IndexOf("Первая", StringComparison.Ordinal) < provider.Markup.IndexOf("Вторая", StringComparison.Ordinal));
+        Assert.Contains("Связаны со всеми", provider.Markup);
+        await provider.FindAll("button[aria-label='Удалить из списка']").First().ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.DoesNotContain("Связаны со всеми", provider.Markup);
+        Assert.DoesNotContain("Первая", provider.Markup);
+        await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Отмена").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.True((await dialog.Result)!.Canceled);
+        Assert.Equal([17, 21], initial.Ids.ToArray());
+        Assert.True(initial.Enabled && initial.All);
+        Assert.Single(directory.CommandLog);
     }
 }
