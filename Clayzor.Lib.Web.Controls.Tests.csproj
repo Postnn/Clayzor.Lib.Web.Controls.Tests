@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\Kesco.App.Web.Users\Kesco.App.Web.Users.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Resources\Kesco.App.Web.Resources.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Locations\Kesco.App.Web.Locations.csproj" />
+    <ProjectReference Include="..\..\src\Kesco.App.Web.Persons\Kesco.App.Web.Persons.csproj" />
     <ProjectReference Include="..\..\src\Clayzor.Lib.Web.Menu.Queries\Clayzor.Lib.Web.Menu.Queries.csproj" />
   </ItemGroup>
 </Project>
