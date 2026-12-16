@@ -285,3 +285,74 @@ export async function runAcceptedReceiptReplayFixture() {
 }
 
 await runAcceptedReceiptReplayFixture();
+
+// Resource picker uses the ordinary single-ID protocol, without an acknowledgement.
+{
+    const parent = browser('http://localhost:5020/Equipment/ModelEquipmentForm?id=7');
+    const origin = 'http://localhost:5023';
+    const calls = [];
+    const children = [];
+    parent.clayFormWindow = {
+        openHandle(href) {
+            const child = browser(href);
+            child.opener = parent;
+            children.push(child);
+            return child;
+        },
+    };
+    const receiver = { async invokeMethodAsync(...args) { calls.push(args); } };
+    const term = 'Газ + "Ё"';
+    for (const id of [requestId, secondId]) {
+        parent.claySelectAdvancedSearch.open(origin + '/Search.aspx?ResourceRoot=2,3&search=' +
+            encodeURIComponent(term), id, receiver);
+    }
+    const [a, b] = children;
+    assert.equal(a.location.searchParams.get('search'), term);
+    assert.equal(a.location.searchParams.get('ResourceRoot'), '2,3');
+    assert.equal(a.location.searchParams.get('returnOrigin'), parent.location.origin);
+    const message = (source, id, from = origin) => parent.message({ source, origin: from,
+        data: { type: 'clay-select-return', requestId: id, value: 42 } });
+    await message(a, secondId);
+    await message(b, secondId, 'http://localhost:5000');
+    assert.deepEqual(calls, []);
+    a.close();
+    await message(a, requestId);
+    assert.deepEqual(calls, [], 'Closed picker must not commit a queued result before the close timer runs');
+    parent.tick();
+    assert.deepEqual(calls, [['CancelAsync', requestId]]);
+    await Promise.all([message(b, secondId), message(b, secondId)]);
+    await message(b, secondId);
+    assert.deepEqual(calls, [['CancelAsync', requestId], ['CompleteAsync', secondId, 42]]);
+    assert.equal(b.closed, true);
+}
+
+// The V3 callback is a separate POST adapter. Simulate a URL-encoded form round trip.
+{
+    const code = await readFile(new URL('../../src/Clayzor.Lib.Web.Controls/wwwroot/js/clayFormWindow.js', import.meta.url), 'utf8');
+    const data = {};
+    let deliveries = 0;
+    const window = { location: new URL('http://localhost:5023/Search.aspx'), opener: { closed: false } };
+    const document = {
+        createElement(tag) {
+            if (tag === 'input') return {};
+            assert.equal(tag, 'form');
+            return {
+                appendChild(field) { data[field.name] = field.value; },
+                submit() { deliveries++; }
+            };
+        },
+        body: { appendChild() {} }
+    };
+    vm.runInNewContext(code, { window, document, URL });
+    const text = 'Газ + "Ё" и 100%';
+    const result = [{ value: '42', label: text }];
+    const url = 'http://localhost:5020/DialogResult.ashx';
+    assert.equal(await window.clayDialogResult.finish(url, text, 'key', false, result), true);
+    const form = new URLSearchParams(new URLSearchParams(data).toString());
+    assert.equal(form.get('control'), text);
+    assert.equal(form.get('callbackkey'), 'key');
+    assert.equal(form.get('multiReturn'), '1');
+    assert.equal(form.get('escaped'), '1');
+    assert.deepEqual(JSON.parse(unescape(form.get('value'))), result);
+    assert.equal(deliveries, 1);
+}
