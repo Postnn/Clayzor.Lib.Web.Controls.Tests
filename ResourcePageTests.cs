@@ -1,4 +1,5 @@
 using Clayzor.Lib.Entities.Resources;
+using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Filter;
 using Clayzor.Lib.Web.Controls.Components.Grid;
 using Kesco.App.Web.Resources.Services;
@@ -29,6 +30,39 @@ public class ResourcePageTests
         return ctx.Render<Home>();
     }
 
+    /// <summary>Команда панели открывает диалог, ограничение из URL запрещает его менять.</summary>
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("orgList=17", true)]
+    public async Task OrganisationCommandInTree(string query, bool locked)
+    {
+        await using var ctx = new BunitContext();
+        var root = Row(7, "Газ");
+        root["HasChildren"] = false;
+        var db = Prepare(ctx, [Script.Rows(root)], query);
+        var provider = ctx.Render<MudBlazor.MudDialogProvider>();
+        var page = RenderSearch(ctx);
+        const string selector = "button[aria-label='Фильтр по организациям']";
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".resources-search " + selector)));
+        var button = Assert.Single(page.FindAll(selector));
+        Assert.Equal(locked, button.HasAttribute("disabled"));
+        Assert.Empty(page.FindAll(".clay-tree-panel-details [role=checkbox]"));
+        if (locked)
+        {
+            Assert.Contains(page.FindComponents<ClayButton>(), b => b.Instance.Text == "Ресурсы организаций: «Первая»");
+            return;
+        }
+
+        page.WaitForAssertion(() => Assert.Contains("Газ", page.Markup), TimeSpan.FromSeconds(4));
+        var opening = button.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<FilterOrgs>()));
+        await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Отмена")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await opening;
+        Assert.Single(db.CommandLog);
+        Assert.Contains("Газ", page.Markup);
+    }
+
     private static ScriptEntry Actor() => Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор")));
     private static Dictionary<string, object?> Row(int id, string name, int? parent = null, bool match = true) =>
         Script.Row(("Id", id), ("Name", name), ("TextMatch", match), ("Parent", (object?)parent ?? DBNull.Value),
@@ -50,6 +84,9 @@ public class ResourcePageTests
         var config = new ConfigurationBuilder().Build();
         ctx.Services.AddSingleton<IConfiguration>(config);
         ctx.Services.AddClayTree(config);
+        ctx.Services.AddTransient(_ => new Clayzor.Lib.Web.DBSelect.Persons.PersonSelectDataSource(
+            new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => new ScriptedConnection(new([
+                Script.Rows(Script.Row(("КодЛица", 17), ("Кличка", "Первая")))]), false))));
         ctx.Services.AddScoped<ClayTreeMemoryStateStore>();
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddSingleton(new DbManager("Server=fixture", errors, () => resources));
@@ -60,6 +97,31 @@ public class ResourcePageTests
         nav.NavigateTo("http://localhost/Search.aspx?" + query);
         ctx.Services.AddSingleton<NavigationManager>(nav);
         return resources;
+    }
+
+    /// <summary>Просмотр доступен для предка и подгруженного узла вне совпадений поиска.</summary>
+    [Fact]
+    public async Task BrowseFilteredBranch()
+    {
+        await using var ctx = new BunitContext();
+        var dollar = Row(184, "доллар", 1);
+        dollar["HasChildren"] = true;
+        var db = Prepare(ctx, [Script.Rows(Row(1, "Деньги", null, false), dollar),
+            Script.Rows(dollar), Script.Rows(Row(186, "Французский франк", 184))], "search=долл");
+        var page = RenderSearch(ctx);
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("[role=treeitem]").Count), TimeSpan.FromSeconds(4));
+        var tree = page.FindComponent<ClayTreeView>().Instance;
+        await page.InvokeAsync(() => tree.CollapseNodeAsync("1"));
+        await page.InvokeAsync(() => tree.ExpandNodeAsync("1"));
+        await page.InvokeAsync(() => tree.ExpandNodeAsync("184"));
+        Assert.Contains("Французский франк", page.Find(".clay-tree").TextContent);
+        foreach (var (id, name) in new[] { (184, "доллар"), (186, "Французский франк"), (1, "Деньги") })
+        {
+            page.FindAll("[data-clay-tree-caption]").Single(x => x.TextContent.Contains(name)).Click();
+            page.WaitForAssertion(() => Assert.Contains(name, page.Find(".clay-tree-panel-details").TextContent));
+            Assert.Equal(id, page.FindComponent<ResourcePermissions>().Instance.ResourceId);
+        }
+        Assert.Equal(3, db.CommandLog.Count);
     }
 
     /// <summary>Узел пути не возвращается. При смене фильтра прежняя строка сразу теряет действие выбора.</summary>
@@ -85,6 +147,11 @@ public class ResourcePageTests
         await page.InvokeAsync(() => tree.Instance.ExpandNodeAsync("1"));
         page.WaitForAssertion(() => Assert.Equal(3, page.FindAll("[role=treeitem]").Count));
         Assert.Contains("Бензин", page.Markup);
+        var extra = page.FindAll("[data-clay-tree-caption]").Single(x => x.TextContent.Contains("Бензин"));
+        extra.Click();
+        page.FindAll("[data-clay-tree-caption]").Single(x => x.TextContent.Contains("Бензин")).DoubleClick();
+        Assert.Empty(page.FindAll(".clay-tree-panel-details button[aria-label='Выбрать']"));
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
         Assert.DoesNotContain("(отфильтровано)", page.Markup);
         Assert.Single(page.FindAll(".clay-tree button").Where(x => x.GetAttribute("aria-label") == "Выбрать ресурс"));
         Assert.Equal(2, conn.CommandLog.Count);
@@ -382,6 +449,11 @@ public class ResourcePageTests
         await provider.FindAll("button[aria-label='Удалить из списка']").First().ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Assert.DoesNotContain("Связаны со всеми", provider.Markup);
         Assert.DoesNotContain("Первая", provider.Markup);
+        await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Очистить")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.Empty(provider.FindAll(".resource-org-row"));
+        Assert.Contains("Только неиспользуемые ресурсы", provider.Markup);
+        Assert.Equal("false", provider.Find("[role=checkbox]").GetAttribute("aria-checked"));
         await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Отмена").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Assert.True((await dialog.Result)!.Canceled);
         Assert.Equal([17, 21], initial.Ids.ToArray());
@@ -404,15 +476,27 @@ public class ResourcePageTests
         settings.Columns.Add("Value", typeof(string));
         settings.Rows.Add("ResourceOrgList", "17");
         var prefs = new ScriptEntry { ReaderFactory = () => settings.CreateDataReader() };
-        var connection = Prepare(ctx, [rows, rows], PickerUrl, prefs);
+        var connection = Prepare(ctx, [rows, Script.Rows()], PickerUrl, prefs);
+        var provider = ctx.Render<MudBlazor.MudDialogProvider>();
         var page = RenderSearch(ctx);
         const string arrow = "button[aria-label='Выбрать ресурс']";
         page.WaitForElement(arrow, TimeSpan.FromSeconds(4));
+        var oldChoice = page.FindComponents<ClayButton>().Single(b => b.Instance.Text == "Выбрать ресурс").Instance.OnClick;
         if (changeText) page.Find(".resources-search input").Input("Вода");
-        else page.Find(".clay-tree-panel-details [role=checkbox]").Click();
+        else
+        {
+            var opening = page.Find("button[aria-label='Фильтр по организациям']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            provider.WaitForAssertion(() => Assert.Contains("Первая", provider.Markup));
+            provider.Find(".resource-org-filter [role=checkbox]").Click();
+            await provider.FindAll("button").Single(b => b.TextContent.Trim() == "ОК")
+                .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await opening;
+            page.WaitForAssertion(() => Assert.Equal(2, connection.CommandLog.Count));
+        }
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(arrow)));
-        page.Find("[data-clay-tree-caption]").DoubleClick();
-        Assert.Single(connection.CommandLog);
+        if (changeText) page.Find("[data-clay-tree-caption]").DoubleClick();
+        await page.InvokeAsync(() => oldChoice.InvokeAsync());
+        Assert.Equal(changeText ? 1 : 2, connection.CommandLog.Count);
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
     }
 
