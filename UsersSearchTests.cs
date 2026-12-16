@@ -122,7 +122,12 @@ public sealed class UsersSearchTests
         var page = ctx.Render<Search>();
 
         page.WaitForAssertion(() => Assert.Contains("Примеров Наблюдатель", page.Markup));
-        var searchField = page.Find(".users-search-input .clay-text input");
+        Assert.Empty(page.FindAll(".clay-page-bar .users-search-input"));
+        var resultsPanel = page.Find(".clay-tree-panel-details .clay-search-panel.mud-paper");
+        Assert.NotNull(resultsPanel.QuerySelector(".clay-search-controls .clay-checkbox"));
+        Assert.NotNull(resultsPanel.QuerySelector(".users-search-input input"));
+        Assert.NotNull(resultsPanel.QuerySelector(".clay-search-matches #users-search-grid.clay-search-embedded"));
+        var searchField = page.Find(".clay-tree-panel-details .clay-search-results .users-search-input .clay-text input");
         Assert.Equal("Примеров", searchField.GetAttribute("value"));
         Assert.Equal("Поиск по ФИО и номеру телефона", searchField.GetAttribute("placeholder"));
         Assert.Equal("dbo.sp_Сотрудники_Поиск", connection.CommandLog[0]);

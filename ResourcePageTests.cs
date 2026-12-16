@@ -159,10 +159,18 @@ public class ResourcePageTests
         Assert.True(tree.HasActiveFilter);
         Assert.Equal("Газ%", conn.ParameterLog.Last()["p0"]);
         await page.Find("button[aria-label='Обновить дерево']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        Assert.Equal("Газ%", conn.ParameterLog.Last()["p0"]);
+        page.WaitForAssertion(() =>
+        {
+            Assert.Equal(3, conn.CommandLog.Count);
+            Assert.Equal("Газ%", conn.ParameterLog.Last()["p0"]);
+        }, TimeSpan.FromSeconds(4));
         await page.InvokeAsync(tree.ClearFilterAsync);
-        Assert.False(tree.HasActiveFilter);
-        Assert.False(conn.ParameterLog.Last().ContainsKey("p0"));
+        page.WaitForAssertion(() =>
+        {
+            Assert.Equal(4, conn.CommandLog.Count);
+            Assert.False(tree.HasActiveFilter);
+            Assert.False(conn.ParameterLog.Last().ContainsKey("p0"));
+        }, TimeSpan.FromSeconds(4));
     }
 
     /// <summary>Начальная загрузка получает корни, изменение строки не обращается к SQL до Enter.</summary>
