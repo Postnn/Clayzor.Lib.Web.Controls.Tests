@@ -16,6 +16,33 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки серверного быстрого поиска ClayTreeView.</summary>
 public sealed class ClayTreeQuickSearchTests
 {
+    /// <summary>Ввод, пауза, потеря фокуса и повтор клавиши не запускают запрос. Enter отправляет всю строку.</summary>
+    [Fact]
+    public async Task InputWaitsForEnterAndClearResetsSearch()
+    {
+        await using var context = CreateContext();
+        var source = new RecordingSource();
+        var tree = context.Render<ClayTreeView>(p => p
+            .Add(c => c.Options, Options())
+            .Add(c => c.DataSource, source));
+        tree.WaitForElement(".clay-tree-empty");
+        var search = context.Render<ClayTreeQuickSearch>(p => p.Add(c => c.Tree, tree.Instance));
+        search.Find("input").Input("Мос");
+        await Task.Delay(400);
+        search.Find("input").Blur();
+        Assert.Null(source.LastSql);
+        search.Find("input").Input("Москва");
+        await search.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", Repeat = true });
+        Assert.Null(source.LastSql);
+        await search.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal("%Москва%", source.LastParameters.Get<string>("p0"));
+        Assert.Equal("Москва", tree.Instance.QuickSearchText);
+        var field = search.FindComponent<MudBlazor.MudTextField<string>>();
+        await search.InvokeAsync(() => field.Instance.OnClearButtonClick.InvokeAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        Assert.Empty(tree.Instance.QuickSearchText);
+        Assert.Empty(tree.Instance.RootNodes);
+    }
+
     [Fact]
     public async Task QuickSearch_CombinesWithCustomFilterAndClearRestoresCustomFilter()
     {

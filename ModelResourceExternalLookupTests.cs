@@ -22,6 +22,8 @@ public sealed class ModelResourceExternalLookupTests
     [InlineData("read-failure")]
     [InlineData("stale")]
     [InlineData("cancel")]
+    [InlineData("actor-changed")]
+    [InlineData("outside-root")]
     public async Task LegacyResourceReturn_IsFreshAndVerifiedBeforePublishing(string outcome)
     {
         DapperColumnMapper.Initialize();
@@ -31,6 +33,9 @@ public sealed class ModelResourceExternalLookupTests
         var entry = outcome switch
         {
             "missing" => Script.Rows(),
+            "outside-root" => Script.Rows(
+                Script.Row(("Id", 100), ("Left", 1), ("Right", 2), ("TextMatch", true)),
+                Script.Row(("Id", 42), ("Left", 3), ("Right", 4), ("TextMatch", true))),
             "read-failure" => Script.Error(SqlExceptionFactory.Create(53, "resource unavailable")),
             _ => Script.Rows(Script.Row(("КодРесурса", 42), ("РесурсРус", "Подтверждённый ресурс"))),
         };
@@ -48,10 +53,17 @@ public sealed class ModelResourceExternalLookupTests
         Field("_canEdit", true);
         Field("_loadedKey", (7, 0));
         Field("CurrentUser", new Employee { Id = 4 });
+        var actorConnection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", outcome == "actor-changed" ? 5 : 4), ("Сотрудник", "Оператор")))
+        ]), false);
+        using var users = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => actorConnection);
+        Property("Db", users);
+        Property("Authentication", new TestAuthenticationStateProvider());
         Property("ResourceSource", source);
         Property("AdvancedSearchService", search);
         Property("Configuration", new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> { ["URI_resource_search"] = "http://localhost/resource/search" }).Build());
+            new Dictionary<string, string?> { ["URI_resource_search"] = "http://localhost/resource/search" +
+                (outcome == "outside-root" ? "?ResourceRoot=100" : "") }).Build());
 
         var pending = (Task<ClaySelectExternalResult<ResourceLookup, int?>?>)form.GetMethod("OpenResourceSearchAsync", flags)!
             .Invoke(page, [new ClaySelectAdvancedSearchContext()])!;
@@ -70,6 +82,6 @@ public sealed class ModelResourceExternalLookupTests
         if (outcome == "current") Assert.Equal(42, accepted?.Item?.Id);
         else Assert.Null(accepted);
         Assert.Equal(outcome is "stale" or "cancel" ? 0 : 1, connection.CommandLog.Count);
-        Assert.Equal(outcome is "missing" or "read-failure", form.GetField("_validationMessage", flags)!.GetValue(page) is string);
+        Assert.Equal(outcome is "missing" or "read-failure" or "outside-root" or "actor-changed", form.GetField("_validationMessage", flags)!.GetValue(page) is string);
     }
 }
