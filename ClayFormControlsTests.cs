@@ -233,6 +233,27 @@ public sealed class ClayFormControlsTests
         cut.WaitForAssertion(() => Assert.Equal("15.01.2026 12:00:00", cut.Find("time").TextContent));
     }
 
+    /// <summary>Все редакторы получают единую подпись, ссылку и локальное время, пустая строка не выводится.</summary>
+    [Fact]
+    public async Task EntityForm_CentralChangeInfo()
+    {
+        await using var ctx = new BunitContext();
+        ctx.Services.AddMudServices();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.JSInterop.Setup<int>("clayGridTimeZone.getOffsetMinutes", _ => true).SetResult(-180);
+        var stamp = new DateTime(2026, 12, 16, 10, 30, 0, DateTimeKind.Utc);
+        var cut = ctx.Render<ClayEntityForm>(p => p.Add(c => c.Changed, new ClayChangeInfo(4, "Редактор", stamp, "/employee/4"))
+            .Add(c => c.Footer, "<span id='presence'>Присутствие</span>"));
+        var footer = cut.Find("footer.clay-entity-form-footer");
+        Assert.NotNull(footer.QuerySelector("#presence"));
+        Assert.Equal("Изменил:", footer.QuerySelector(".clay-changed-label")!.TextContent);
+        Assert.Equal("/employee/4", footer.QuerySelector("a")!.GetAttribute("href"));
+        Assert.Equal("Редактор", footer.QuerySelector("a")!.TextContent);
+        cut.WaitForAssertion(() => Assert.Equal("16.12.2026 07:30:00", cut.Find("time").TextContent));
+        var empty = ctx.Render<ClayEntityForm>(p => p.Add(c => c.Changed, new ClayChangeInfo(null, null, stamp)));
+        Assert.Empty(empty.FindAll(".clay-entity-form-footer"));
+    }
+
     /// <summary>Каркас оставляет toolbar и footer вне прокручиваемого содержимого.</summary>
     [Fact]
     public async Task EntityForm_KeepsToolbarAndFooterOutsideScrollableContent()
