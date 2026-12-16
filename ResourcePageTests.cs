@@ -88,6 +88,12 @@ public class ResourcePageTests
             new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => new ScriptedConnection(new([
                 Script.Rows(Script.Row(("КодЛица", 17), ("Кличка", "Первая")))]), false))));
         ctx.Services.AddScoped<ClayTreeMemoryStateStore>();
+        ctx.Services.AddSingleton(new ResourceDetails(new DbManager("Server=fixture", errors,
+            () => new ScriptedConnection(new([Script.Rows(), Script.Rows(), Script.Rows()]), false))));
+        ctx.Services.AddTransient(_ => new Clayzor.Lib.Web.DBSelect.Equipment.ResourceSelectDataSource(
+            new DbManager("Server=fixture", errors, () => new ScriptedConnection(new([Script.Rows()]), false))));
+        ctx.Services.AddSingleton(new Clayzor.Lib.Web.DBSelect.Employees.EmployeeSelectDataSource(
+            new DbManager("Server=fixture", errors, () => new ScriptedConnection(new([Script.Rows()]), false))));
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddSingleton(new DbManager("Server=fixture", errors, () => resources));
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", errors, () => new ScriptedConnection(new(), false)));
@@ -97,6 +103,365 @@ public class ResourcePageTests
         nav.NavigateTo("http://localhost/Search.aspx?" + query);
         ctx.Services.AddSingleton<NavigationManager>(nav);
         return resources;
+    }
+
+    /// <summary>Переименование в панели обновляет подпись без повторной загрузки корня.</summary>
+    [Fact]
+    public async Task CardRenameUpdatesTree()
+    {
+        await using var ctx = new BunitContext();
+        var original = Row(184, "доллар");
+        original["Editable"] = true;
+        original["Scale"] = 2;
+        var saved = Row(184, "доллар США");
+        saved["Editable"] = true;
+        saved["Scale"] = 2;
+        var db = Prepare(ctx, [Script.Rows(original), Script.Rows(saved)], "");
+        using var directory = new ScriptedConnection(new([Script.Rows(Script.Row(("value", 1)))]), false);
+        ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory));
+        var page = RenderSearch(ctx);
+        page.WaitForElement("[data-clay-tree-caption]");
+        await page.InvokeAsync(() => page.Find("[data-clay-tree-caption]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        Assert.Single(page.FindComponents<ResourceNodeMenu>());
+        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "ОК");
+        Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+        page.WaitForElement(".resource-data textarea");
+        var card = page.FindComponent<ResourceCard>();
+        Assert.True(card.Instance.Embedded);
+        card.FindAll("textarea").First().Input("доллар США");
+        await card.FindAll("button").Single(b => b.TextContent.Trim() == "Применить")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        page.WaitForAssertion(() => Assert.Contains("доллар США", page.Find("[data-clay-tree-caption]").TextContent));
+        Assert.False(card.Instance.Modified);
+        Assert.Equal(2, db.CommandLog.Count);
+        Assert.Equal(4, db.ParameterLog.Last()["Actor"]);
+        Assert.Equal("доллар США", db.ParameterLog.Last()["Name"]);
+    }
+
+    /// <summary>Адресный ответ карточки обновляет нужный узел, не затирая локальную правку.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CardWindowRefresh(bool editHere)
+    {
+        await using var ctx = new BunitContext();
+        var original = Row(184, "доллар");
+        original["Editable"] = true;
+        original["Scale"] = 2;
+        var other = Row(186, "франк");
+        other["Editable"] = false;
+        other["Scale"] = 2;
+        var db = Prepare(ctx, [Script.Rows(original, other), Script.Rows(Row(184, "доллар США"))], "");
+        ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);
+        var page = RenderSearch(ctx);
+        page.WaitForElement("[data-clay-tree-caption]");
+        await page.InvokeAsync(() => page.Find("[data-clay-tree-caption]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        page.WaitForElement(".resource-data textarea");
+        var menu = page.FindComponents<ResourceNodeMenu>().Single(m => m.Instance.Row.Id == 184);
+        await page.InvokeAsync(() => menu.Instance.Execute.InvokeAsync(ResourceAction.Open));
+        var target = Assert.IsType<Microsoft.JSInterop.DotNetObjectReference<Home.RefreshTarget>>(
+            Assert.Single(ctx.JSInterop.Invocations["clayFormWindow.registerRefresh"]).Arguments[1]);
+        var open = Assert.Single(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+        Assert.EndsWith("Resource.aspx?id=184", open.Arguments[0]!.ToString());
+        Assert.Equal(target.Value.Key, open.Arguments[3]);
+        if (editHere) page.FindComponent<ResourceCard>().FindAll("textarea").First().Input("Мой вариант");
+        else page.FindAll("[data-clay-tree-caption]").Single(x => x.TextContent.Contains("франк")).Click();
+        await target.Value.RefreshFromChildAsync();
+        page.WaitForAssertion(() => Assert.Contains("доллар США", page.Find(".clay-tree").TextContent));
+        Assert.Equal(184, db.ParameterLog.Last()["Id"]);
+        var card = page.FindComponent<ResourceCard>();
+        if (editHere)
+        {
+            Assert.Contains("изменён в другом окне", card.Markup);
+            Assert.Equal("Мой вариант", card.FindAll("textarea").First().TextContent);
+        }
+        else Assert.Equal(186, card.Instance.Row.Id);
+    }
+
+    /// <summary>Состав меню зависит от права V3 и наличия родителя.</summary>
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, null)]
+    [InlineData(true, 1)]
+    public async Task LegacyNodeMenu(bool allowed, int? parent)
+    {
+        await using var ctx = new BunitContext();
+        Prepare(ctx, [], "");
+        using var directory = new ScriptedConnection(new([allowed ? Script.Rows(Script.Row(("value", 1))) : Script.Rows()]), false);
+        ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory));
+        var provider = ctx.Render<MudBlazor.MudPopoverProvider>();
+        var menu = ctx.Render<ResourceNodeMenu>(p => p.Add(x => x.Row, new ResourceNode { Id = 7, Parent = parent })
+            .Add(x => x.Actor, 4));
+        await menu.Find("button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        provider.WaitForAssertion(() => Assert.Contains(allowed ? "Редактировать" : "Открыть", provider.Markup));
+        Assert.Equal(allowed, provider.Markup.Contains("Добавить дочерний"));
+        Assert.Equal(allowed && parent != null, provider.Markup.Contains("Копировать"));
+        Assert.Equal(allowed && parent != null, provider.Markup.Contains("Удалить"));
+        Assert.Equal(4, directory.ParameterLog.Single()["Actor"]);
+    }
+
+    /// <summary>Создание и копирование не меняют исходную запись, отсутствие результата не равно успеху.</summary>
+    [Theory]
+    [InlineData(ResourceAction.Child, 7)]
+    [InlineData(ResourceAction.Copy, 1)]
+    public async Task NewCardCreatesSeparateRow(ResourceAction action, int parent)
+    {
+        using var directory = new ScriptedConnection(new([Script.Rows(Script.Row(("value", 1))), Script.Rows(Script.Row(("value", 1)))]), false);
+        using var people = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory);
+        using var conn = new ScriptedConnection(new([Script.Rows(Row(19, "Новый", parent)), Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => conn);
+        var original = new ResourceNode { Id = 7, Parent = 1, Editable = true, Name = "Образец", UnitId = 3, Scale = 0, SpecialVat = 1 };
+        var saved = await original.SaveCardAsync(db, people, 4, action, "Новый", "", "0");
+        Assert.Equal(19, saved.Id);
+        Assert.Equal("Образец", original.Name);
+        Assert.Equal(parent, conn.ParameterLog.Single()["Parent"]);
+        Assert.Equal(3, conn.ParameterLog.Single()["Unit"]);
+        Assert.Equal(action == ResourceAction.Copy, conn.ParameterLog.Single()["Copy"]);
+        await Assert.ThrowsAsync<FormatException>(() => original.SaveCardAsync(db, people, 4, action, "Другой", "", "0"));
+    }
+
+    /// <summary>Нулевой код процедуры без фактического удаления не закрывает форму.</summary>
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(0, true, false)]
+    [InlineData(1, true, false)]
+    public async Task DeleteVerifiesResult(int status, bool stillExists, bool expected)
+    {
+        var row = Row(7, "Образец", 1);
+        row["Editable"] = true;
+        using var directory = new ScriptedConnection(new([Script.Rows(Script.Row(("value", 1)))]), false);
+        using var people = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory);
+        using var resources = new ScriptedConnection(new([Script.Rows(row), stillExists ? Script.Rows(row) : Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => resources);
+        using var procedure = new ScriptedConnection(new([Script.Rows(Script.Row(("ProcedureStatus", status)))]), false);
+        using var users = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => procedure);
+        var original = new ResourceNode { Id = 7, Parent = 1, Editable = true };
+        Assert.Equal(expected, await original.DeleteCardAsync(db, people, users, 4, -1));
+        Assert.Contains("master.dbo.sp_Delete_Ресурс", procedure.CommandLog.Single());
+        Assert.Equal(-1, procedure.ParameterLog.Single()["Replacement"]);
+    }
+
+    /// <summary>Закрытие предупреждения сохраняет ввод, повторная попытка снова запускает проверку.</summary>
+    [Fact]
+    public async Task CardValidationCanBeDismissed()
+    {
+        await using var ctx = new BunitContext();
+        var row = Row(220, "профили");
+        row["Editable"] = true;
+        row["Scale"] = 0;
+        var db = Prepare(ctx, [Script.Rows(row)], "");
+        var page = RenderSearch(ctx);
+        page.WaitForElement("[data-clay-tree-caption]");
+        await page.InvokeAsync(() => page.Find("[data-clay-tree-caption]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        page.WaitForElement(".resource-data textarea");
+        var card = page.FindComponent<ResourceCard>();
+        card.FindAll("textarea")[1].Input("Нельзя");
+        async Task Apply() => await card.FindAll("button").Single(b => b.TextContent.Trim() == "Применить")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await Apply();
+        Assert.Contains("кириллицы", card.Find(".mud-alert").TextContent);
+        await card.Find(".mud-alert button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.Empty(card.FindAll(".mud-alert"));
+        Assert.Equal("Нельзя", card.FindAll("textarea")[1].TextContent);
+        Assert.True(card.Instance.Modified);
+        await Apply();
+        Assert.Contains("кириллицы", card.Find(".mud-alert").TextContent);
+        Assert.Single(db.CommandLog);
+    }
+
+    /// <summary>Вкладки не теряют несохранённый текст, унаследованные строки защищены.</summary>
+    [Fact]
+    public async Task CardTabsKeepChanges()
+    {
+        await using var ctx = new BunitContext();
+        var resource = Row(220, "профили");
+        resource["Editable"] = true;
+        resource["Scale"] = 0;
+        Prepare(ctx, [Script.Rows(resource)], "");
+        var types = Script.Rows(
+            Script.Row(("Id", 1), ("Name", "Блюдо"), ("Category", "Ресторан"), ("CategoryId", 4), ("Direct", false), ("Inherited", true)),
+            Script.Row(("Id", 2), ("Name", "Тара"), ("Category", "Ресторан"), ("CategoryId", 4), ("Direct", false), ("Inherited", true)));
+        using var conn = new ScriptedConnection(new([Script.Rows(), Script.Rows(), types, Script.Rows()]), false);
+        ctx.Services.AddSingleton(new ResourceDetails(new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => conn)));
+        var page = RenderSearch(ctx);
+        page.WaitForElement("[data-clay-tree-caption]");
+        await page.InvokeAsync(() => page.Find("[data-clay-tree-caption]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        page.WaitForElement(".resource-data textarea").Input("Новый профиль");
+        var tabs = page.FindComponent<MudBlazor.MudTabs>();
+        page.WaitForAssertion(() => Assert.Equal(4, page.FindAll("[role=tab]").Count));
+        await page.InvokeAsync(() => tabs.Instance.ActivatePanelAsync(1));
+        page.WaitForAssertion(() => Assert.Contains("Блюдо", page.Find("#resource-types").TextContent));
+        Assert.Contains("Тара", page.Find("#resource-types").TextContent);
+        Assert.Empty(page.FindAll("button[aria-label='Удалить тип']"));
+        await page.InvokeAsync(() => tabs.Instance.ActivatePanelAsync(2));
+        page.WaitForAssertion(() => Assert.Contains("Данный ресурс не используется ни одним лицом", page.Markup));
+        await page.InvokeAsync(() => tabs.Instance.ActivatePanelAsync(0));
+        Assert.Equal("Новый профиль", page.Find(".resource-data textarea").TextContent);
+        Assert.Single(page.FindAll(".resource-unit-line input[maxlength='1']"));
+        Assert.Equal(3, page.FindAll(".resource-compact-field").Count);
+        Assert.True(page.FindComponent<ResourceCard>().Instance.Modified);
+        Assert.Equal(4, conn.CommandLog.Count);
+    }
+
+    /// <summary>Прямой отзыв оставляет наследование. Собственное право изменить нельзя.</summary>
+    [Fact]
+    public void GrantChangesDoNotRemoveParent()
+    {
+        ResourceRight[] snapshot =
+        [
+            new() { ResourceId = 2, EmployeeId = 4, Admin = true },
+            new() { ResourceId = 2, EmployeeId = 7 },
+            new() { ResourceId = 220, EmployeeId = 7, Admin = true }
+        ];
+        var state = new ResourceRights(220, 4, snapshot, [new(4, "Я", true, true), new(7, "Коллега", true, false)]);
+        state.Set(4, "Я", null);
+        Assert.Null(state.Changes());
+        state.Set(7, "Коллега", null);
+        Assert.True(state.Rows().Single(x => x.EmployeeId == 7).Inherited);
+        Assert.False(state.Rows().Single(x => x.EmployeeId == 7).Admin);
+        Assert.Contains("flag=\"-1\"", state.Changes());
+        state.Set(7, "Коллега", true);
+        Assert.Null(state.Changes());
+        state.Set(10001, "Новый", false);
+        state.Set(10001, "Новый", null);
+        Assert.False(state.Modified);
+    }
+
+    /// <summary>Сохранение отличает отсутствие НДС от нуля, связывает точность с кодом строки.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task CardNullableTax(int? vat)
+    {
+        using var remote = new ScriptedConnection(new([Script.Rows(Row(7, "Газ природный", 1)), Script.Rows(Script.Row(("value", 1)))]), false);
+        using var directory = new ScriptedConnection(new([Script.Rows(Script.Row(("value", 1)))]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => remote);
+        using var persons = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory);
+        var original = new ResourceNode { Id = 7, Parent = 1, Editable = true, Name = "Газ", Scale = 0 };
+        await original.SaveCardAsync(db, persons, 4, ResourceAction.Open, "Газ\nприродный", "", "0", new(1, null, vat, null));
+        Assert.Equal("Газ природный", remote.ParameterLog[0]["Name"]);
+        Assert.Equal((object?)vat ?? DBNull.Value, remote.ParameterLog[0]["Vat"]);
+        var details = new ResourceDetails(db);
+        var link = new ResourceUsage { Id = 30, PersonId = 18, Scale = 0 };
+        Assert.False(await details.ChangeScaleAsync(original, link, 4, 9));
+        Assert.True(await details.ChangeScaleAsync(original, link, 4, 8));
+        Assert.Equal(30, remote.ParameterLog[1]["Link"]);
+        Assert.Equal(18, remote.ParameterLog[1]["Person"]);
+        Assert.Equal(2, remote.CommandLog.Count);
+    }
+
+    /// <summary>Границы десятичных полей и отсутствие округления при вводе.</summary>
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1000000000,01")]
+    [InlineData("1 000,01")]
+    [InlineData("1.234,56")]
+    [InlineData("1.23456")]
+    public void UnitNumberRejectsOutOfRange(string value)
+    {
+        Assert.Throws<FormatException>(() => ResourceUnitChanges.ParseNumber(value, 4, "Количество"));
+        Assert.Equal(1000000000m, ResourceUnitChanges.ParseNumber("1000000000", 4, "Количество"));
+        Assert.Equal(1.2345m, ResourceUnitChanges.ParseNumber("1,2345", 4, "Количество"));
+        Assert.Equal(1.2345m, ResourceUnitChanges.ParseNumber("1.2345", 4, "Количество"));
+        Assert.Throws<FormatException>(() => ResourceUnitChanges.ParseNumber("1.2345", 3, "Брутто"));
+    }
+
+    /// <summary>Идентификаторы строк различают упаковки с одинаковой единицей.</summary>
+    [Fact]
+    public void UnitPatchKeepsStableKeys()
+    {
+        var old = new ResourceExtraUnit { Id = 13, UnitId = 2, Amount = 1.2345m, Equivalent = 2m };
+        var other = old with { Id = 17, Scale = 3 };
+        var before = new[] { old, other };
+        Assert.Null(new ResourceUnitChanges(before, [old, other]).ToXml(1, 1));
+        var edit = new ResourceUnitChanges(before, [old, other with { Amount = 3m }]);
+        var xml = System.Xml.Linq.XElement.Parse(edit.ToXml(1, 1)!);
+        Assert.Equal("1.2345", xml.Elements("row").First().Attribute("amount")!.Value);
+        Assert.Equal("17", xml.Elements("row").Last().Attribute("id")!.Value);
+        Assert.Throws<FormatException>(() => edit.ToXml(1, 3));
+        Assert.Throws<FormatException>(() => new ResourceUnitChanges(before, [other with { Id = 25 }]).ToXml(1, 1));
+        Assert.Empty(System.Xml.Linq.XElement.Parse(new ResourceUnitChanges(before, []).ToXml(1, null)!).Elements("row"));
+    }
+
+    /// <summary>Коэффициенты принимаются в копию, не округляются до отображаемой точности.</summary>
+    [Fact]
+    public async Task ExtraUnitAcceptKeepsStoragePrecision()
+    {
+        await using var ctx = new BunitContext();
+        var db = Prepare(ctx, [], "");
+        var provider = ctx.Render<MudBlazor.MudDialogProvider>();
+        var units = new ResourceOption[] { new() { Id = 1, Name = "шт" }, new() { Id = 2, Name = "ящик" } };
+        var dialog = await ctx.Services.GetRequiredService<MudBlazor.IDialogService>().ShowAsync<ExUnit>(
+            "Единица", new MudBlazor.DialogParameters { ["MainUnit"] = 1, ["Units"] = units });
+        provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<ExUnit>()));
+        var form = provider.FindComponent<ExUnit>();
+        var select = form.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<ResourceOption, int?>>();
+        await form.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(2));
+        Assert.Equal("1", form.FindAll(".clay-form-field input")[1].GetAttribute("value"));
+        foreach (var (index, value) in new[] { (0,"2"), (1,"1,2345"), (2,"20.4567"), (3,"0,123") })
+            form.FindAll(".clay-form-field input")[index].Input(value);
+        await form.FindAll("button").Single(b => b.TextContent.Trim() == "ОК").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        var result = Assert.IsType<ExUnit.Result>((await dialog.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Data);
+        Assert.Equal(1.2345m, result.Row!.Amount);
+        Assert.Equal(20.4567m, result.Row.Equivalent);
+        Assert.Equal(0.123m, result.Row.Gross);
+        Assert.Empty(db.CommandLog);
+    }
+
+    /// <summary>Удаление из вложенного окна и отмена карточки не записывают данные.</summary>
+    [Fact]
+    public async Task ExtraUnitDeleteAndCancel()
+    {
+        await using var ctx = new BunitContext();
+        var row = Row(220, "профили");
+        row["Editable"] = true;
+        row["Scale"] = 2;
+        row["UnitId"] = 1;
+        var db = Prepare(ctx, [Script.Rows(row)], "");
+        var units = Script.Rows(Script.Row(("Id", 1), ("Name", "шт")), Script.Row(("Id", 2), ("Name", "коробка")));
+        var extra = Script.Rows(Script.Row(("Id", 43), ("UnitId", 2), ("Name", "коробка"), ("Amount", 1.2345m), ("Equivalent", 20m), ("Scale", 2)));
+        using var remote = new ScriptedConnection(new([units, Script.Rows(), extra]), false);
+        ctx.Services.AddSingleton(new ResourceDetails(new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => remote)));
+        var provider = ctx.Render<MudBlazor.MudDialogProvider>();
+        var page = RenderSearch(ctx);
+        page.WaitForElement("[data-clay-tree-caption]");
+        await page.InvokeAsync(() => page.Find("[data-clay-tree-caption]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        const string edit = "button[aria-label='Изменить единицу']";
+        var click = new Microsoft.AspNetCore.Components.Web.MouseEventArgs();
+        var opening = page.WaitForElement(edit).ClickAsync(click);
+        provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<ExUnit>()));
+        await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Отмена").ClickAsync(click);
+        await opening;
+        Assert.False(page.FindComponent<ResourceCard>().Instance.Modified);
+        opening = page.Find(edit).ClickAsync(click);
+        provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<ExUnit>()));
+        await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Удалить").ClickAsync(click);
+        await opening;
+        Assert.Empty(page.FindAll(edit));
+        Assert.True(page.FindComponent<ResourceCard>().Instance.Modified);
+        var cancel = page.FindAll("button").Single(b => b.TextContent.Trim() == "Отмена").ClickAsync(click);
+        provider.WaitForAssertion(() => Assert.Contains("Отменить изменения ресурса?", provider.Markup));
+        await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Да").ClickAsync(click);
+        await cancel;
+        page.WaitForElement(edit);
+        Assert.False(page.FindComponent<ResourceCard>().Instance.Modified);
+        Assert.Single(db.CommandLog);
+        Assert.Equal(3, remote.CommandLog.Count);
+    }
+
+    /// <summary>Ошибочные поля и попытка замены самим собой не вызывают запись.</summary>
+    [Fact]
+    public async Task CardRejectsInvalidInput()
+    {
+        using var conn = new ScriptedConnection(new(), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => conn);
+        var row = new ResourceNode { Id = 7, Parent = 1, Editable = true };
+        foreach (var (name, latin, scale) in new[] { (" ", "", "0"), ("Газ", "Ё", "1"), ("Газ", "", "9"), ("Газ", "", "") })
+            await Assert.ThrowsAsync<FormatException>(() => row.SaveCardAsync(db, db, 4, ResourceAction.Open, name, latin, scale));
+        Assert.False(await row.DeleteCardAsync(db, db, db, 4, 7));
+        Assert.Empty(conn.CommandLog);
     }
 
     /// <summary>Просмотр доступен для предка и подгруженного узла вне совпадений поиска.</summary>
@@ -418,9 +783,8 @@ public class ResourcePageTests
         using var directory = new ScriptedConnection(new([Script.Rows()]), false);
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory));
         var page = RenderSearch(ctx);
-        page.WaitForAssertion(() => Assert.Contains("Права доступа", page.Markup));
-        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent.Trim() == "Права доступа")
-            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        page.WaitForAssertion(() => Assert.Contains("Права на редактирование", page.Markup));
+        await page.InvokeAsync(() => page.FindComponent<MudBlazor.MudTabs>().Instance.ActivatePanelAsync(3));
         page.WaitForAssertion(() => Assert.Contains("Обладатель права", page.Find("#resource-rights").TextContent));
         Assert.Equal(2, page.FindAll("#resource-rights [role=checkbox]").Count);
         Assert.All(page.FindAll("#resource-rights [role=checkbox]"), item => Assert.True(item.HasAttribute("aria-disabled")));
