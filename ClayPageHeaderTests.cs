@@ -53,4 +53,22 @@ public class ClayPageHeaderTests
         Assert.Equal(menu ? 0 : 1, page.FindAll(".clay-page-bar__commands").Count);
         if (!menu) Assert.Equal("Искать", page.Find(".clay-page-bar__commands").TextContent);
     }
+
+    /// <summary>Шапка и вкладка получают общий текст. Скрытие шапки не очищает вкладку.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WindowTitleMatchesForm(bool hide)
+    {
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var head = ctx.Render<Microsoft.AspNetCore.Components.Web.HeadOutlet>();
+        var page = ctx.Render<ClaySearchPage>(p => p
+            .Add(x => x.Title, "Сотрудники")
+            .Add(x => x.HideTitle, hide)
+            .AddChildContent("Список"));
+        head.WaitForAssertion(() => Assert.Equal("Сотрудники", head.Find("title").TextContent));
+        if (hide) Assert.Empty(page.FindAll("h1"));
+        else Assert.Equal(head.Find("title").TextContent, page.Find("h1").TextContent);
+    }
 }
