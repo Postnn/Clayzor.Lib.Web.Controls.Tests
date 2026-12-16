@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
+using MudBlazor.Extensions;
 using System.Reflection;
 using System.Text.Json;
 using Bunit;
@@ -83,5 +86,59 @@ public sealed class ModelResourceExternalLookupTests
         else Assert.Null(accepted);
         Assert.Equal(outcome is "stale" or "cancel" ? 0 : 1, connection.CommandLog.Count);
         Assert.Equal(outcome is "missing" or "read-failure" or "outside-root" or "actor-changed", form.GetField("_validationMessage", flags)!.GetValue(page) is string);
+    }
+    /// <summary>Фактическая форма Inventory открывает расширенный поиск из ClaySelect и применяет только проверенный ответ.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SelectionFromRenderedModel(bool accepted)
+    {
+        DapperColumnMapper.Initialize();
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var actor = Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор")));
+        var roles = Script.Rows(Script.Row(("RoleId", 43), ("PersonId", 0)));
+        var local = new ScriptedConnection(new([Script.Rows(), actor, roles, actor]), false);
+        var selected = Script.Rows(Script.Row(("КодРесурса", 42), ("РесурсРус", "Газ + топливо")));
+        var remote = new ScriptedConnection(new([Script.Rows(), selected, selected]), false);
+        var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => local);
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        ctx.Services.AddSingleton(db);
+        ctx.Services.AddSingleton(new EquipmentTypeSelectDataSource(db));
+        ctx.Services.AddSingleton(new MemoryTypeSelectDataSource(db));
+        ctx.Services.AddSingleton(new ResourceSelectDataSource(new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => remote)));
+        ctx.Services.AddSingleton(new ClayDraftService(ctx.JSInterop.JSRuntime,
+            new Clayzor.Lib.Web.Settings.ClayDraftSettings { Enabled = false }));
+        ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        ctx.Services.AddSingleton<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        var bridge = new ClaySelectAdvancedSearchService(ctx.JSInterop.JSRuntime);
+        ctx.Services.AddSingleton(bridge);
+        ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["URI_resource_search"] = "http://localhost:5023/Search.aspx?clid=32" }).Build());
+        var page = ctx.Render<ModelEquipmentForm>();
+        page.WaitForAssertion(() => Assert.Single(page.FindComponents<ClaySelect<ResourceLookup, int?>>()), TimeSpan.FromSeconds(5));
+        var field = page.FindComponent<ClaySelect<ResourceLookup, int?>>();
+        await page.InvokeAsync(() => field.Find(".clay-select-button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        field.WaitForElement(".clay-select-advanced");
+        var waiting = page.InvokeAsync(() => field.Find(".clay-select-advanced").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        try
+        {
+            page.WaitForAssertion(() => Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]));
+            var open = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+            Assert.StartsWith("http://localhost:5023/Search.aspx?clid=32&search=", Assert.IsType<string>(open.Arguments[0]));
+            var key = Assert.IsType<string>(open.Arguments[1]);
+            if (accepted)
+            {
+                using var result = JsonDocument.Parse("42");
+                await bridge.CompleteAsync(key, result.RootElement.Clone());
+                await bridge.CompleteAsync(key, result.RootElement.Clone());
+            }
+            else await bridge.CancelAsync(key);
+            await waiting.WaitAsync(TimeSpan.FromSeconds(4));
+            Assert.Equal(accepted ? 42 : (int?)null, field.Instance.Value);
+            if (accepted) Assert.Equal("Газ + топливо", field.Find("input").GetAttribute("value"));
+        }
+        finally { await bridge.DisposeAsync(); }
     }
 }

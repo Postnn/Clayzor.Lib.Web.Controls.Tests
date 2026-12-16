@@ -28,10 +28,10 @@ public class ResourcePageTests
         Script.Row(("Id", id), ("Name", name), ("TextMatch", match), ("Parent", (object?)parent ?? DBNull.Value),
             ("Left", id), ("Right", parent.HasValue ? id + 1 : id + 10));
 
-    private static ScriptedConnection Prepare(BunitContext ctx, IEnumerable<ScriptEntry> resourceRows, string query)
+    private static ScriptedConnection Prepare(BunitContext ctx, IEnumerable<ScriptEntry> resourceRows, string query, ScriptEntry? settings = null)
     {
         DapperColumnMapper.Initialize();
-        var users = new ScriptedConnection(new([Actor(), Script.Rows(), Script.Rows(),
+        var users = new ScriptedConnection(new([Actor(), Script.Rows(), settings ?? Script.Rows(),
             Script.Rows(Script.Row(("Word", "гaз"))), Script.Rows(Script.Row(("Word", "новый")))]), false);
         var resources = new ScriptedConnection(new(resourceRows), false);
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -353,5 +353,87 @@ public class ResourcePageTests
         Assert.Equal([17, 21], initial.Ids.ToArray());
         Assert.True(initial.Enabled && initial.All);
         Assert.Single(directory.CommandLog);
+    }
+
+    private const string PickerUrl = "return=1&requestId=12345678123456781234567812345678&returnOrigin=http://localhost";
+
+    /// <summary>Пока дерево не обновлено, загруженная строка не выдаётся ни стрелкой, ни двойным щелчком.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnsavedCriteriaPreventReturn(bool changeText)
+    {
+        await using var ctx = new BunitContext();
+        var rows = Script.Rows(Row(7, "Газ"));
+        var settings = new System.Data.DataTable();
+        settings.Columns.Add("Name", typeof(string));
+        settings.Columns.Add("Value", typeof(string));
+        settings.Rows.Add("ResourceOrgList", "17");
+        var prefs = new ScriptEntry { ReaderFactory = () => settings.CreateDataReader() };
+        var connection = Prepare(ctx, [rows, rows], PickerUrl, prefs);
+        var page = ctx.Render<Home>();
+        const string arrow = "button[aria-label='Выбрать ресурс']";
+        page.WaitForElement(arrow, TimeSpan.FromSeconds(4));
+        if (changeText) page.Find(".resources-search input").Input("Вода");
+        else page.Find(".clay-tree-panel-details [role=checkbox]").Click();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(arrow)));
+        page.Find("[data-clay-tree-caption]").DoubleClick();
+        Assert.Single(connection.CommandLog);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+    }
+
+    /// <summary>Повторный ввод во время перепроверки отменяет прежний ответ даже при восстановлении строки.</summary>
+    [Fact]
+    public async Task SelectionDoesNotSurviveAnInputRoundTrip()
+    {
+        await using var ctx = new BunitContext();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var connection = Prepare(ctx, [Script.Rows(Row(7, "Газ")),
+            new() { Rows = [Row(7, "Газ")], Started = started, Release = release }], PickerUrl);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        var page = ctx.Render<Home>();
+        var choose = page.WaitForElement("button[aria-label='Выбрать ресурс']", TimeSpan.FromSeconds(4))
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            page.Find(".resources-search input").Input("Вода");
+            page.Find(".resources-search input").Input("");
+        }
+        finally { release.TrySetResult(); }
+        await choose.WaitAsync(TimeSpan.FromSeconds(4));
+        Assert.Equal(2, connection.CommandLog.Count);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+    }
+
+    /// <summary>Стрелка Search.aspx возвращает строковый код без подписи, как RenderNodeButton V3.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MvcSearchButtonUsesLegacyPayload(bool trusted)
+    {
+        await using var ctx = new BunitContext();
+        var rows = Script.Rows(Row(42, "Кириллица + \"кавычки\""));
+        const string control = "Поле + 1";
+        var origin = trusted ? "http://localhost" : "http://foreign.invalid";
+        Prepare(ctx, [rows, rows], "return=1&control=" + Uri.EscapeDataString(control) +
+            "&callbackkey=token&callbackUrl=" + Uri.EscapeDataString(origin + "/app/DialogResult.ashx"));
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(true);
+        var page = ctx.Render<Home>();
+        await page.WaitForElement("button[aria-label='Выбрать ресурс']", TimeSpan.FromSeconds(4))
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        if (!trusted)
+        {
+            Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+            Assert.Contains("Не удалось передать ресурс", page.Markup);
+            return;
+        }
+        var result = Assert.Single(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        Assert.Equal(control, result.Arguments[1]);
+        Assert.Equal("token", result.Arguments[2]);
+        Assert.Equal(false, result.Arguments[3]);
+        Assert.Equal("""[{"value":"42","label":""}]""", System.Text.Json.JsonSerializer.Serialize(result.Arguments[4]));
     }
 }
