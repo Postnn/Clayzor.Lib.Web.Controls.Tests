@@ -27,6 +27,8 @@ public sealed class ModelResourceExternalLookupTests
     [InlineData("cancel")]
     [InlineData("actor-changed")]
     [InlineData("outside-root")]
+    [InlineData("two-roots")]
+    [InlineData("outside-both")]
     public async Task LegacyResourceReturn_IsFreshAndVerifiedBeforePublishing(string outcome)
     {
         DapperColumnMapper.Initialize();
@@ -35,7 +37,8 @@ public sealed class ModelResourceExternalLookupTests
         await using var search = new ClaySelectAdvancedSearchService(context.JSInterop.JSRuntime);
         var entry = outcome switch
         {
-            "missing" => Script.Rows(),
+            "missing" or "outside-both" => Script.Rows(),
+            "two-roots" => Script.Rows(Script.Row(("Id", 42), ("Name", "Выбранный"), ("TextMatch", true))),
             "outside-root" => Script.Rows(
                 Script.Row(("Id", 100), ("Left", 1), ("Right", 2), ("TextMatch", true)),
                 Script.Row(("Id", 42), ("Left", 3), ("Right", 4), ("TextMatch", true))),
@@ -66,7 +69,7 @@ public sealed class ModelResourceExternalLookupTests
         Property("AdvancedSearchService", search);
         Property("Configuration", new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["URI_resource_search"] = "http://localhost/resource/search" +
-                (outcome == "outside-root" ? "?ResourceRoot=100" : "") }).Build());
+                (outcome == "outside-root" ? "?ResourceRoot=100" : outcome is "two-roots" or "outside-both" ? "?ResourceRoot=100,200" : "") }).Build());
 
         var pending = (Task<ClaySelectExternalResult<ResourceLookup, int?>?>)form.GetMethod("OpenResourceSearchAsync", flags)!
             .Invoke(page, [new ClaySelectAdvancedSearchContext()])!;
@@ -82,10 +85,15 @@ public sealed class ModelResourceExternalLookupTests
         var accepted = await pending.WaitAsync(TimeSpan.FromSeconds(3));
 
         Assert.Equal(12, model.ResourceId);
-        if (outcome == "current") Assert.Equal(42, accepted?.Item?.Id);
+        if (outcome is "current" or "two-roots") Assert.Equal(42, accepted?.Item?.Id);
         else Assert.Null(accepted);
         Assert.Equal(outcome is "stale" or "cancel" ? 0 : 1, connection.CommandLog.Count);
-        Assert.Equal(outcome is "missing" or "read-failure" or "outside-root" or "actor-changed", form.GetField("_validationMessage", flags)!.GetValue(page) is string);
+        if (outcome is "two-roots" or "outside-both")
+        {
+            Assert.Equal(2, connection.ParameterLog.Single()["RootCount"]);
+            Assert.Equal(42, connection.ParameterLog.Single()["Choice"]);
+        }
+        Assert.Equal(outcome is "missing" or "read-failure" or "outside-root" or "outside-both" or "actor-changed", form.GetField("_validationMessage", flags)!.GetValue(page) is string);
     }
     /// <summary>Фактическая форма Inventory открывает расширенный поиск из ClaySelect и применяет только проверенный ответ.</summary>
     [Theory]

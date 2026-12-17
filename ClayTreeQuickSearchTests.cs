@@ -25,7 +25,7 @@ public sealed class ClayTreeQuickSearchTests
         var tree = context.Render<ClayTreeView>(p => p
             .Add(c => c.Options, Options())
             .Add(c => c.DataSource, source));
-        tree.WaitForElement(".clay-tree-empty");
+        Assert.Equal("Нет данных", tree.WaitForElement(".clay-tree-empty").TextContent.Trim());
         var search = context.Render<ClayTreeQuickSearch>(p => p.Add(c => c.Tree, tree.Instance));
         search.Find("input").Input("Мос");
         await Task.Delay(400);
