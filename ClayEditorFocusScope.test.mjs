@@ -186,11 +186,12 @@ function press(target, overrides = {}) {
     assert.equal(document.activeElement, document.body);
     update(scope, true, true);
     nextFrame();
-    assert.equal(document.activeElement, first);
-    second.focus();
+    assert.equal(document.activeElement, second, "Readonly picker does not take initial focus");
+    assert.equal(first.focusCount, 0);
+    first.focus();
     update(scope, true, true);
     nextFrame();
-    assert.equal(document.activeElement, second);
+    assert.equal(document.activeElement, first);
     assert.equal(first.focusCount, 1);
     detach(scope);
 }
@@ -286,7 +287,8 @@ function press(target, overrides = {}) {
     const otherItem = new Element("div", otherMenu, { role: "option" });
     update(scope, true, true);
     nextFrame();
-    assert.equal(document.activeElement, picker);
+    assert.equal(document.activeElement, next);
+    picker.focus();
     assert.equal(claimNativeSelectionAdvance("type"), null);
     const key = (value, modifiers = {}) => documentEvents.get("keydown")({ target: picker, key: value, isTrusted: true, ...modifiers });
     key("ArrowDown");
@@ -562,6 +564,9 @@ console.log("Clay editor focus: input, fixed lists, popup selection and dialog r
     document.body = new Element("body");
     document.activeElement = document.body;
     const page = new Element("div", document.body, { class: "clay-search-page" });
+    new Element("div", page, { "data-clay-focus-editor": "", role: "checkbox" });
+    new Element("select", page);
+    new Element("input", page, {}, {type:"number"});
     focusSearchPage(page);
     nextFrame();
     assert.equal(document.activeElement, document.body);
@@ -587,4 +592,24 @@ console.log("Clay editor focus: input, fixed lists, popup selection and dialog r
     nextFrame();
     assert.equal(document.activeElement, second);
     assert.equal(notify, null);
+}
+
+{
+    const scope = freshScope();
+    new Element("div", scope, { "data-clay-focus-editor": "", role: "checkbox" });
+    new Element("input", scope, {}, {type:"checkbox"});
+    new Element("input", scope, {}, {type:"date"});
+    new Element("input", scope, {inputmode:"decimal"});
+    new Element("input", scope, {id:"clay-number-42"});
+    new Element("input", new Element("div", scope, { class: "clay-time" }));
+    const first = new Element("input", scope, {role:"combobox"}, {type:"search"});
+    const plain = new Element("input", scope);
+    const flag = new Element("div", scope, {"data-clay-focus-editor":"", role:"checkbox"});
+    update(scope, true, true);
+    nextFrame();
+    assert.equal(document.activeElement, first);
+    plain.focus();
+    press(plain);
+    assert.equal(document.activeElement, flag, "Enter still includes non-text editors");
+    detach(scope);
 }
