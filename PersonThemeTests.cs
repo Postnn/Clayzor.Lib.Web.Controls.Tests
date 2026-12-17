@@ -59,6 +59,52 @@ public sealed class PersonThemeTests
         Assert.Equal(2, reads);
     }
 
+    /// <summary>Унаследованные конфликтующие отметки снимаются по одной, новый выбор нормализует ветку.</summary>
+    [Theory]
+    [InlineData(SearchMode.Multiple, false)]
+    [InlineData(SearchMode.Hosted, false)]
+    [InlineData(SearchMode.Independent, true)]
+    public void BranchSelection(SearchMode mode, bool independent)
+    {
+        PersonTheme[] rows = [new(11,"Группа (1)",null,1,6,1), new(12,"Элемент",11,2,3,1),
+            new(21,"Вторая",null,7,8,1), new(22,"Только просмотр",null,9,10,0)];
+        var marks = new ThemeSelection(mode, [11,12,21]);
+        marks.Toggle(rows[0], rows);
+        Assert.Equal([12,21], marks.Ids);
+        marks.Toggle(rows[0], rows);
+        marks.Toggle(rows[3], rows);
+        Assert.Equal(independent ? new[] {11,12,21} : [11,21], marks.Ids);
+        marks.Toggle(rows[1], rows);
+        Assert.Equal(independent ? new[] {11,21} : [12,21], marks.Ids);
+    }
+
+    /// <summary>Служебное исключение не вырезает подстроки и доступных детей.</summary>
+    [Fact]
+    public void WholeKeys()
+    {
+        PersonTheme[] rows = [new(179,"Иное",null,1,4,1),new(1179,"А",179,2,3,1),new(1790,"Б",null,5,6,1)];
+        Assert.Equal([1179,1790], ThemeSelection.Visible(rows, SearchMode.Single).Select(x=>x.Id).ToArray());
+        Assert.Equal(3, ThemeSelection.Visible(rows, SearchMode.Browse).Length);
+        var expanded = ThemeSelection.Expanded([new(0,"Каталог",null,0,0,0),new(12,"А",null,1,2,1),
+            new(120,"Б",null,3,6,1),new(121,"В",120,4,5,1)], "121,999,broken");
+        Assert.True(expanded.SetEquals(["0","120","121"]));
+    }
+
+    /// <summary>Фиксированное пустое раскрытие, кодирование заявки и запрет чужого адресата.</summary>
+    [Fact]
+    public void ReturnContract()
+    {
+        var entry = Open("ThemeTreeTemplate=&_ThemeTreeTemplate=12&pID=7&pText=A%2BB%26");
+        Assert.Equal("",entry.FixedTree);
+        Assert.Equal("12",entry.FallbackTree);
+        Assert.Null(entry.RequestUrl(null));
+        Assert.Contains("p1=A%2BB%26",entry.RequestUrl("https://example.test/request"));
+        const string query = "return=2&requestId=12345678123456781234567812345678&returnAck=1&returnOrigin=";
+        Assert.Throws<FormatException>(()=>Open(query+"http://localhost:5024"));
+        Assert.NotNull(Open(query+"http://localhost:5025").RequestId);
+        Assert.Throws<FormatException>(()=>Open("return=1&returnAck=1"));
+    }
+
     /// <summary>Невидимый родитель не появляется в выдаче. Цикл отклоняется.</summary>
     [Fact]
     public async Task VisibleTree()
