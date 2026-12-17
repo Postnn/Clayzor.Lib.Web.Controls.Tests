@@ -4,6 +4,7 @@ using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.DBSelect.Employees;
@@ -26,7 +27,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 public class PersonSearchFormTests
 {
     private static PersonSearchDataResult Result(params int[] ids) => new(
-        ids.Select(id => new PersonSearchRow { Id = id, Name = $"Лицо {id}", Inn = id.ToString() }).ToArray(), false);
+        ids.Select(id => new PersonSearchRow { Id = id, Name = $"Лицо {id}", Inn = id.ToString() }).ToArray(), ids.Length);
 
     /// <summary>Первый вход не читает каталог, а execute и текст запускают одно чтение.</summary>
     [Fact]
@@ -34,7 +35,7 @@ public class PersonSearchFormTests
     {
         using var session = new PersonSearchSession();
         var calls = 0;
-        Task<PersonSearchDataResult> Read(PersonSearchQuery query, int size, CancellationToken token)
+        Task<PersonSearchDataResult> Read(PersonSearchQuery query, PersonSearchPageRequest request, CancellationToken token)
         {
             calls++;
             return Task.FromResult(Result());
@@ -60,7 +61,7 @@ public class PersonSearchFormTests
         using var session = new PersonSearchSession();
         var first = new TaskCompletionSource<PersonSearchDataResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        Task<PersonSearchDataResult> Read(PersonSearchQuery query, int size, CancellationToken token)
+        Task<PersonSearchDataResult> Read(PersonSearchQuery query, PersonSearchPageRequest request, CancellationToken token)
         {
             calls++;
             return query.Search == "А" ? first.Task : Task.FromResult(Result(2));
@@ -78,6 +79,30 @@ public class PersonSearchFormTests
 
         await session.EnterAsync(Read, 30);
         Assert.Equal(3, calls);
+    }
+
+    /// <summary>ClayGrid передаёт номер страницы, размер и направление сортировки в следующее чтение.</summary>
+    [Fact]
+    public async Task GridQueryChangesPageAndSort()
+    {
+        using var session = new PersonSearchSession();
+        session.EditSearch("А");
+        await session.EnterAsync((_, _, _) => Task.FromResult(Result(1, 2)), 40);
+        PersonSearchPageRequest? captured = null;
+        await session.ChangePageAsync((_, request, _) =>
+        {
+            captured = request;
+            return Task.FromResult(Result(3, 4));
+        }, new ClayDataQuery
+        {
+            PageNumber = 3, PageSize = 20,
+            SortColumns = [new SortColumn("INN", true)]
+        });
+
+        Assert.Equal(new PersonSearchPageRequest(3, 20, PersonSearchSortField.Inn, true), captured);
+        Assert.Equal(3, session.PageNumber);
+        Assert.Equal(20, session.PageSize);
+        Assert.Equal([3, 4], session.Rows.Select(row => row.Id));
     }
 
     /// <summary>Повтор неизменного текста при потере фокуса не отменяет выполняющийся поиск.</summary>
@@ -180,24 +205,28 @@ public class PersonSearchFormTests
         Assert.Null(reset.Search);
     }
 
-    /// <summary>Процедура вызывается один раз с limit+1, ИНН сохраняется, равные псевдонимы упорядочены по ID.</summary>
+    /// <summary>Процедура снимает ограничение, возвращает общий счётчик и страницу с устойчивой сортировкой.</summary>
     [Fact]
-    public async Task DataUsesRealLimitAndStableSecondaryKey()
+    public async Task DataUsesSqlPaginationAndStableSecondaryKey()
     {
         DapperColumnMapper.Initialize();
-        var connection = new ScriptedConnection(new([Script.Rows(
-            Script.Row(("КодЛица", 9), ("Кличка", "Один"), ("ИНН", "9")),
+        var connection = new ScriptedConnection(new([
+            Script.NonQuery(), Script.Scalar(3), Script.Rows(
             Script.Row(("КодЛица", 3), ("Кличка", "Один"), ("ИНН", DBNull.Value)),
             Script.Row(("КодЛица", 7), ("Кличка", "Один"), ("ИНН", "7")))]), false);
         using var db = new DbManager("Server=fixture", null, () => connection);
-        var result = await PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "Один" }, 2);
+        var result = await PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "Один" },
+            new PersonSearchPageRequest(1, 2, PersonSearchSortField.Nickname, false));
 
         Assert.Equal([3, 7], result.Rows.Select(row => row.Id));
         Assert.Null(result.Rows[0].Inn);
-        Assert.True(result.HasMore);
+        Assert.Equal(3, result.TotalCount);
         Assert.Single(connection.CommandLog);
-        Assert.Equal("dbo.sp_Лица_Поиск", connection.CommandLog[0]);
-        Assert.Equal(3, connection.ParameterLog[0]["PersonSelectTop"]);
+        Assert.Contains("dbo.sp_Лица_Поиск", connection.CommandLog[0]);
+        Assert.Contains("ROW_NUMBER() OVER (ORDER BY Кличка ASC, КодЛица ASC)", connection.CommandLog[0]);
+        Assert.Equal(1, connection.ParameterLog[0]["__start"]);
+        Assert.Equal(2, connection.ParameterLog[0]["__end"]);
+        Assert.Null(connection.ParameterLog[0]["PersonSelectTop"]);
         Assert.Equal("Один", connection.ParameterLog[0]["Search"]);
     }
 
@@ -209,7 +238,8 @@ public class PersonSearchFormTests
         var connection = new ScriptedConnection(new([Script.Error(expected)]), false);
         using var db = new DbManager("Server=fixture", null, () => connection);
         var actual = await Assert.ThrowsAsync<SqlException>(() =>
-            PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "А" }, 30));
+            PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "А" },
+                new PersonSearchPageRequest(1, 30, PersonSearchSortField.Nickname, false)));
         Assert.Same(expected, actual);
     }
 
