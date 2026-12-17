@@ -39,6 +39,26 @@ public sealed class PersonThemeTests
     [InlineData("return=5")]
     public void InvalidScope(string query) => Assert.Throws<FormatException>(() => Open(query));
 
+    /// <summary>Повторный запрос корней после поиска не добавляет посторонние темы.</summary>
+    [Theory]
+    [InlineData("Группа", 1)]
+    [InlineData("Несуществующая", 0)]
+    public async Task FilteredRoots(string term, int count)
+    {
+        PersonTheme[] rows = [new(1, "Группа", null, 1, 2, 1), new(2, "Другая", null, 3, 4, 1)];
+        var query = "";
+        var reads = 0;
+        var tree = new PersonThemeTree(rows, () => query, _ => { reads++; return Task.FromResult(rows); });
+        Assert.Equal(2, (await tree.LoadLevelAsync(new(null))).Nodes.Count);
+        query = term;
+        Assert.Equal(count, (await tree.LoadFilteredAsync("", new(), 100)).Nodes.Count);
+        Assert.Empty((await tree.LoadLevelAsync(new(null))).Nodes);
+        Assert.Equal(1, reads);
+        query = "";
+        Assert.Equal(2, (await tree.LoadLevelAsync(new(null))).Nodes.Count);
+        Assert.Equal(2, reads);
+    }
+
     /// <summary>Невидимый родитель не появляется в выдаче. Цикл отклоняется.</summary>
     [Fact]
     public async Task VisibleTree()
