@@ -90,7 +90,8 @@ public sealed class UsersSearchTests
     [InlineData("/search", false)]
     [InlineData("/Search.aspx", true)]
     [InlineData("/Search.aspx", false)]
-    public async Task InitialSearch_AppliesToFieldAndFirstSqlLoad(string path, bool sharedEmployee)
+    [InlineData("/search", false, true)]
+    public async Task InitialSearch_AppliesToFieldAndFirstSqlLoad(string path, bool sharedEmployee, bool items = false)
     {
         DapperColumnMapper.Initialize();
         var commands = new Queue<ScriptEntry>();
@@ -116,7 +117,7 @@ public sealed class UsersSearchTests
         ctx.Services.AddSingleton(new DbManager("Server=test", errorService, () => connection));
         ctx.Services.AddSingleton(new Clayzor.Lib.Web.Controls.Services.ClayFormWindowService(ctx.JSInterop.JSRuntime));
         var navigation = new FakeNavigationManager();
-        navigation.NavigateTo("http://localhost" + path + "?return=1&requestId=12345678123456781234567812345678&returnOrigin=http://localhost&search=Примеров&userstate=3");
+        navigation.NavigateTo("http://localhost" + path + "?return=1&requestId=12345678123456781234567812345678&returnOrigin=http://localhost&search=Примеров&userstate=3" + (items ? "&returnFormat=items" : ""));
         ctx.Services.AddSingleton<NavigationManager>(navigation);
 
         var page = ctx.Render<Search>();
@@ -168,6 +169,17 @@ public sealed class UsersSearchTests
             Assert.Same(tree.Instance, tree.FindComponent<ClayTreeQuickSearch>().Instance.Tree);
             Assert.NotNull(tree.Find("button[aria-label='Обновить дерево']"));
         });
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        await page.Find("button[aria-label='Выбрать']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        var result = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]).Arguments[1];
+        if (!items) Assert.Equal(3, result);
+        else
+        {
+            var json = System.Text.Json.JsonSerializer.SerializeToElement(result);
+            Assert.Equal(1, json.GetArrayLength());
+            Assert.Equal(3, json[0].GetProperty("value").GetInt32());
+            Assert.Equal("Примеров Наблюдатель", json[0].GetProperty("label").GetString());
+        }
     }
 
     /// <summary>Пустая команда и узел ноль обходятся без SQL, параметры подразделения типизированы.</summary>

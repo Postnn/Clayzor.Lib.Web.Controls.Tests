@@ -47,8 +47,8 @@ function transport(invokeMethodAsync) {
             return child;
         },
     };
-    const open = (id, multiple = false, recovery = null) => {
-        parent.claySelectAdvancedSearch.open(childOrigin + '/search.aspx', id, { invokeMethodAsync }, multiple, true, recovery);
+    const open = (id, multiple = false, recovery = null, query = '') => {
+        parent.claySelectAdvancedSearch.open(childOrigin + '/search.aspx' + query, id, { invokeMethodAsync }, multiple, true, recovery);
         return children.get(id);
     };
     const choose = (child, id, value) => {
@@ -366,4 +366,22 @@ await runAcceptedReceiptReplayFixture();
     assert.equal(form.get('escaped'), '1');
     assert.deepEqual(JSON.parse(unescape(form.get('value'))), result);
     assert.equal(deliveries, 1);
+}
+
+export async function runItemReturnFixture() {
+    const calls = [];
+    const fixture = transport(async (method, id, revision, value) => {
+        calls.push(value);
+        return 'Accepted';
+    });
+    const child = fixture.open(requestId, false, null, '?returnFormat=items');
+    const item = { value: 27, label: 'Тема' };
+    for (const bad of [27, [], [item, item]])
+        assert.equal(await fixture.choose(child, requestId, bad), false);
+    assert.equal(await fixture.choose(child, requestId, [item]), true);
+    assert.deepEqual(calls, [[item]]);
+    const legacy = fixture.open(secondId);
+    assert.equal(await fixture.choose(legacy, secondId, [item]), false);
+    assert.equal(await fixture.choose(legacy, secondId, 27), true);
+    assert.equal(calls[1], 27);
 }
