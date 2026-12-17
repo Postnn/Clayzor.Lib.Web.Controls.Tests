@@ -364,7 +364,7 @@ public class PersonSearchFormTests
         }
     }
 
-    private static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
+    internal static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection)
     {
         DapperColumnMapper.Initialize();
@@ -390,12 +390,14 @@ public class PersonSearchFormTests
         var usersManager = new DbManager("Server=users", errors, () => users);
         ctx.Services.AddKeyedSingleton("DS_user", usersManager);
         ctx.Services.AddSingleton(new EmployeeSelectDataSource(usersManager));
-        DbManager LookupDatabase() => new("Server=lookup", errors,
-            () => new ScriptedConnection(new([Script.Rows()]), false));
+        DbManager LookupDatabase(params Dictionary<string, object?>[] rows) => new("Server=lookup", errors,
+            () => new ScriptedConnection(new([Script.Rows(rows)]), false));
         ctx.Services.AddKeyedSingleton("project", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.BusinessProject));
         ctx.Services.AddKeyedSingleton("country", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Country));
         ctx.Services.AddKeyedSingleton("theme", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Theme));
-        ctx.Services.AddKeyedSingleton("incorporationForm", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.IncorporationForm));
+        ctx.Services.AddKeyedSingleton("incorporationForm", new PersonFilterLookupDataSource(LookupDatabase(
+            Script.Row(("Id", 1), ("Name", "ООО"), ("PersonKind", 1)),
+            Script.Row(("Id", 2), ("Name", "ИП"), ("PersonKind", 2))), PersonFilterLookupKind.IncorporationForm));
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
         var navigation = new FakeNavigationManager();

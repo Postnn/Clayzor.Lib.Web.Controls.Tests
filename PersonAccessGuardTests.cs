@@ -57,6 +57,23 @@ public class PersonAccessGuardTests
         Assert.False(called);
     }
 
+    /// <summary>Прямое действие с проектом повторно проверяет роли 71–76 и блокируется после их отзыва.</summary>
+    [Fact]
+    public async Task RevokedProjectRoleBlocksDirectAction()
+    {
+        using var guard = Guard(
+            new([Employee(), Role(71, 7), Employee(), Script.Rows()]),
+            new([Snapshot(7, 4), Snapshot(7, 4)]));
+        var opened = await guard.ReadAsync(7);
+        Assert.True(PersonAccessPolicy.CanSelectBusinessProject(opened.CurrentUser!));
+        var called = false;
+        var allowed = await guard.RunIfCurrentAsync(opened,
+            context => PersonAccessPolicy.CanSelectBusinessProject(context.CurrentUser!),
+            _ => { called = true; return Task.CompletedTask; });
+        Assert.False(allowed);
+        Assert.False(called);
+    }
+
     /// <summary>Запоздалый ответ прежнего лица отменяется и не возвращает его модель.</summary>
     [Fact]
     public async Task LateResponseIsRejected()
