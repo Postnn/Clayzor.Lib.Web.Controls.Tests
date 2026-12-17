@@ -63,8 +63,8 @@ public sealed class LocationSocketWriteTests
     public void LocalReturn_ValidatesRequestAndOrigin()
     {
         var id = Guid.NewGuid().ToString("N");
-        Assert.True(LocationSearchRoutes.IsLocalReturn(id, "http://localhost:5021", "http://localhost:5021/"));
-        Assert.False(LocationSearchRoutes.IsLocalReturn(id, "http://other", "http://localhost:5021/"));
-        Assert.False(LocationSearchRoutes.IsLocalReturn("bad", "http://localhost:5021", "http://localhost:5021/"));
+        Assert.True(LocationSearchRoutes.IsAllowedReturn(id, "http://localhost:5021", "http://localhost:5021/", new Microsoft.Extensions.Configuration.ConfigurationManager { ["ClaySelect:RestrictReturnOrigins"] = "true" }));
+        Assert.False(LocationSearchRoutes.IsAllowedReturn(id, "http://other", "http://localhost:5021/", new Microsoft.Extensions.Configuration.ConfigurationManager { ["ClaySelect:RestrictReturnOrigins"] = "true" }));
+        Assert.False(LocationSearchRoutes.IsAllowedReturn("bad", "http://localhost:5021", "http://localhost:5021/", new Microsoft.Extensions.Configuration.ConfigurationManager { ["ClaySelect:RestrictReturnOrigins"] = "true" }));
     }
 }

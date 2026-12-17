@@ -81,7 +81,7 @@ globalThis.cancelAnimationFrame = id => frames.delete(id);
 
 const { update, detach, claimNativeSelectionAdvance, completeNativeSelectionAdvance, claimTextEntry, completeTextEntry,
     captureDialogReturn, restoreDialogReturn, claimPopupSelection, completePopupSelection,
-    captureSelectionById, completeSelectionById } =
+    captureSelectionById, completeSelectionById, focusSearchPage } =
     await import("../../src/Clayzor.Lib.Web.Controls/wwwroot/js/clayEditorFocus.js");
 
 function nextFrame() {
@@ -530,4 +530,61 @@ console.log("Clay editor focus: input, fixed lists, popup selection and dialog r
     assert.equal(press(before, { key: "Tab" }).defaultPrevented, false);
     assert.equal(press(before, { key: "Tab", shiftKey: true }).defaultPrevented, false);
     detach(scope);
+}
+
+{
+    document.body = new Element("body");
+    const page = new Element("div", document.body, { class: "clay-search-page" });
+    const first = new Element("input", page, { id: "employee" });
+    const tree = new Element("input", new Element("div", page, { class: "clay-tree" }), { id: "tree" });
+    const grid = new Element("input", new Element("div", page, { "data-clay-editor-exclude": "" }));
+    const last = new Element("input", page, { id: "catalog" });
+    first.focus();
+    const id = captureSelectionById("employee");
+    assert.ok(id);
+    assert.equal(completeSelectionById("employee", id), true);
+    assert.equal(document.activeElement, last);
+    assert.equal(completeSelectionById("employee", id), false);
+    assert.equal(completeSelectionById("catalog", captureSelectionById("catalog")), false);
+    assert.equal(last.focusCount, 1);
+    assert.equal(grid.focusCount, 0);
+    tree.focus();
+    assert.equal(captureSelectionById("tree"), null);
+}
+
+{
+    let notify;
+    globalThis.MutationObserver = class {
+        constructor(callback) { notify = callback; }
+        observe() {}
+        disconnect() { notify = null; }
+    };
+    document.body = new Element("body");
+    document.activeElement = document.body;
+    const page = new Element("div", document.body, { class: "clay-search-page" });
+    focusSearchPage(page);
+    nextFrame();
+    assert.equal(document.activeElement, document.body);
+    new Element("input", page, { disabled: "" });
+    new Element("input", page, { readonly: "" });
+    const first = new Element("input", page);
+    const second = new Element("input", page);
+    notify();
+    nextFrame();
+    assert.equal(document.activeElement, first);
+    assert.equal(notify, null);
+    second.focus();
+    focusSearchPage(page);
+    nextFrame();
+    assert.equal(document.activeElement, second);
+    assert.equal(first.focusCount, 1);
+
+    document.activeElement = document.body;
+    const late = new Element("div", document.body, { class: "clay-search-page" });
+    focusSearchPage(late);
+    second.focus();
+    new Element("input", late);
+    nextFrame();
+    assert.equal(document.activeElement, second);
+    assert.equal(notify, null);
 }

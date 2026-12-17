@@ -81,6 +81,17 @@ export async function runAdvancedSearchFixture() {
     await parent.message({ origin: childOrigin, source: child, data: { ...message, value: [] } });
     assert.equal(calls.length, 0);
 
+    const parameters = child.location.searchParams;
+    parameters.append('unknown', '1');
+    parameters.append('UNKNOWN', '2');
+    parameters.append('REQUESTID', secondId);
+    assert.equal(await choose(child, requestId, 42), false);
+    assert.equal(calls.length, 0);
+    parameters.delete('REQUESTID');
+    for (const key of ['return', 'returnOrigin', 'requestId', 'returnAck']) {
+        parameters.set(key.toUpperCase(), parameters.get(key));
+        parameters.delete(key);
+    }
     assert.equal(await choose(child, requestId, 11), false);
     assert.equal(child.closed, false);
     assert.ok(parent.claySelectAdvancedSearch.requests[requestId]);

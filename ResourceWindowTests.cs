@@ -10,6 +10,17 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки независимых входов Resource.aspx и границ вложенного выбора.</summary>
 public class ResourceWindowTests
 {
+    /// <summary>Посторонние параметры не влияют на карточку, одиночные ограничения остаются строгими.</summary>
+    [Fact]
+    public void UnknownPageParameters()
+    {
+        var card = Open("ID=220&extra=1&EXTRA=2&ResourceRoot=2&tag=");
+        Assert.Equal(220,card.Source);
+        Assert.Equal(2,Assert.Single(card.Window.Scope.Roots).Id);
+        Assert.Throws<FormatException>(() => Open("id=220&ID=221&tag=1"));
+        Assert.Throws<FormatException>(() => Open("id=220&extra=1&resourceRoot=2&ResourceRoot=3"));
+    }
+
     private static ResourceCardEntry Open(string query) => ResourceCardEntry.Parse(
         new Uri("http://localhost:5023/Resource.aspx?" + query),
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

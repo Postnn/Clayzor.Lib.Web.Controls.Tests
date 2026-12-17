@@ -119,11 +119,58 @@ public sealed class PersonLookupTests
         Assert.Null(await source.ChooseAsync(config, 17, "Пример", (url, _) =>
         {
             Assert.Contains("return=1&clid=17", url);
+            Assert.Contains("userstate=3", url);
+            Assert.DoesNotContain("AccountDisabled",url);
             return Task.FromResult<int?>(7);
         }));
         Assert.NotNull(await new ThemeEmployeeSource(db, true).GetByIdAsync(7));
         Assert.Empty((await source.SearchAsync(new() { SearchText = "один два три четыре" })).Items);
         Assert.Equal(3, remote.CommandLog.Count);
+    }
+
+    /// <summary>Users получает только ограничение состояния, а SQL подсказок проверяет и учётную запись.</summary>
+    [Fact]
+    public async Task EmployeeAccountScope()
+    {
+        var address = ThemeEmployeeSource.SearchUrl(new Uri("http://localhost:5022/search?userstate=1&search=old&clid=7"), "А+Б");
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(address).Query);
+        Assert.Equal("3", Assert.Single(query["userstate"]));
+        Assert.Equal("А+Б", Assert.Single(query["search"]));
+        Assert.Equal("7", Assert.Single(query["clid"]));
+        using var remote = new ScriptedConnection(new([Script.Rows(),Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
+        var source = new ThemeEmployeeSource(db);
+        await source.SearchAsync(new() { SearchText = "Белов" });
+        Assert.Null(await source.GetByIdAsync(3110));
+        Assert.Equal(2,remote.CommandLog.Count);
+        Assert.All(remote.CommandLog,sql =>
+        {
+            Assert.Contains("e.Состояние=0",sql);
+            Assert.Contains("e.AccountDisabled=0",sql);
+            Assert.Contains("e.AccountExpires>GETUTCDATE()",sql);
+            Assert.Contains("DATALENGTH(e.SID)>0",sql);
+            Assert.Contains("RTRIM(e.Login)",sql);
+        });
+    }
+
+    /// <summary>Users подтверждает выбор до проверки возможности выдать право. Подсказки остаются строгими.</summary>
+    [Theory]
+    [InlineData(0, "учётной записи")]
+    [InlineData(1, "Работает")]
+    [InlineData(2, "Работает")]
+    public async Task ExternalEmployeeRemainsSelected(int status,string reason)
+    {
+        Clayzor.Lib.Entities.MedicalTests.DapperColumnMapper.Initialize();
+        using var remote = new ScriptedConnection(new([Script.Rows(), Script.Rows(Script.Row(
+            ("КодСотрудника",7),("Сотрудник","Пример"),("Состояние",status))), Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
+        var source = new ThemeEmployeeSource(db,acceptUsersSelection:true);
+        Assert.Empty((await source.SearchAsync(new() { SearchText="Пример" })).Items);
+        var selected = await source.GetByIdAsync(7);
+        Assert.NotNull(selected);
+        Assert.Contains(reason,await Clayzor.Lib.Entities.PersonTypes.ThemeEmployees.AssignmentWarningAsync(db,selected,default));
+        Assert.Equal(false,remote.ParameterLog[0]["History"]);
+        Assert.Equal(true,remote.ParameterLog[1]["History"]);
     }
 
     /// <summary>Единственная строка при переполнении не принимается по Enter.</summary>

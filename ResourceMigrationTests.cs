@@ -22,7 +22,7 @@ public class ResourceMigrationTests
     private static ResourceEntry Entry(string raw) =>
         ResourceEntry.Parse(new Uri("http://localhost:5023/Search.aspx?" + raw),
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-                { ["Resources:ReturnOrigins:0"] = "http://localhost:5020" }).Build());
+                { ["ClaySelect:RestrictReturnOrigins"] = "true", ["Resources:ReturnOrigins:0"] = "http://localhost:5020" }).Build());
 
     private static ResourceQuery Query(ResourceScope scope) =>
         new(scope, new(false, false, []), "", false);

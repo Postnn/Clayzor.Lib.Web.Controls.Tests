@@ -97,7 +97,7 @@ public sealed class TerritorialEntityTests
     [InlineData("http://localhost:5650/other", false)]
     public void SelectionCallbackRequiresExactApplicationOrigin(string origin, bool expected)
     {
-        Assert.Equal(expected, TerritorialEntityRoutes.IsLocalReturn(Guid.NewGuid().ToString("N"), origin, "http://localhost:5650/"));
+        Assert.Equal(expected, TerritorialEntityRoutes.IsAllowedReturn(Guid.NewGuid().ToString("N"), origin, "http://localhost:5650/", new Microsoft.Extensions.Configuration.ConfigurationManager { ["ClaySelect:RestrictReturnOrigins"] = "true" }));
     }
 
     [Fact]

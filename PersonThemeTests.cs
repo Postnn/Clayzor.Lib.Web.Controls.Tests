@@ -100,9 +100,31 @@ public sealed class PersonThemeTests
         Assert.Null(entry.RequestUrl(null));
         Assert.Contains("p1=A%2BB%26",entry.RequestUrl("https://example.test/request"));
         const string query = "return=2&requestId=12345678123456781234567812345678&returnAck=1&returnOrigin=";
-        Assert.Throws<FormatException>(()=>Open(query+"http://localhost:5024"));
+        Assert.NotNull(Open(query+"http://localhost:5024").RequestId);
         Assert.NotNull(Open(query+"http://localhost:5025").RequestId);
         Assert.Throws<FormatException>(()=>Open("return=1&returnAck=1"));
+    }
+
+    /// <summary>Адрес выбора из Persons не расширяет доверенные источники и не подменяет фильтры.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("27,45")]
+    public void PersonsSelection(string ids)
+    {
+        const string origin = "http://localhost:5024";
+        var address = new Uri($"http://localhost:5025/search?t=1&selectedid={ids}&return=2&requestId=ee34d53d9d1046ca911806d138755db1&returnOrigin=http%3A%2F%2Flocalhost%3A5024&returnAck=1");
+        var entry = SearchEntry.Parse(address, [origin]);
+        Assert.Equal(SearchMode.Multiple, entry.Mode);
+        Assert.Equal(ids, string.Join(",", entry.Selected));
+        Assert.Throws<FormatException>(() => SearchEntry.Parse(address, []));
+        Assert.Equal("items", SearchEntry.Parse(new Uri(address + "&returnFormat=items")).ReturnFormat);
+        Assert.Throws<FormatException>(() => SearchEntry.Parse(new Uri(address + "&returnFormat=bad")));
+        var extra = SearchEntry.Parse(new Uri(address + "&T=2&extra=&extra=x"), [origin]);
+        Assert.Equal(entry.RequestId, extra.RequestId);
+        Assert.Equal(entry.Selected, extra.Selected);
+        Assert.Equal(SearchMode.Browse, Open("t=2").Mode);
+        Assert.Throws<FormatException>(() => SearchEntry.Parse(new Uri(address + "&REQUESTID=invalid"), [origin]));
+        Assert.Throws<FormatException>(() => SearchEntry.Parse(new Uri(address + "&callbackUrl=https://example.com"), [origin]));
     }
 
     /// <summary>Невидимый родитель не появляется в выдаче. Цикл отклоняется.</summary>

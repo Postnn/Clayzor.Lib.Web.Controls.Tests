@@ -76,7 +76,7 @@ public sealed class LocationSearchTests
     [InlineData(null, "http://localhost:5021", false)]
     public void Return_ValidatesRequestAndOrigin(string? requestId, string? origin, bool expected)
     {
-        Assert.Equal(expected, LocationSearchRoutes.IsLocalReturn(requestId, origin, "http://localhost:5021/Locations/"));
+        Assert.Equal(expected, LocationSearchRoutes.IsAllowedReturn(requestId, origin, "http://localhost:5021/Locations/", new Microsoft.Extensions.Configuration.ConfigurationManager { ["ClaySelect:RestrictReturnOrigins"] = "true" }));
     }
 
     /// <summary>Служебные расположения не возвращаются, а -1 снимает ограничение WorkPlace.</summary>

@@ -43,12 +43,17 @@ public class ClayPageHeaderTests
     public async Task SearchPageOwnsLayout(bool menu)
     {
         await using var ctx = new BunitContext();
+        var focus = ctx.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js");
+        focus.SetupVoid("focusSearchPage", _ => true).SetVoidResult();
         var page = ctx.Render<ClaySearchPage>(p => p
             .Add(x => x.Title, "Ресурсы")
             .Add(x => x.HasMenu, menu)
             .Add(x => x.Commands, b => b.AddContent(0, "Искать"))
             .AddChildContent("<section>Результаты</section>"));
         Assert.Single(page.FindAll(".clay-search-page h1"));
+        Assert.Single(focus.Invocations["focusSearchPage"]);
+        page.Render();
+        Assert.Single(focus.Invocations["focusSearchPage"]);
         Assert.Equal("Результаты", page.Find(".clay-search-page > section").TextContent);
         Assert.Equal(menu ? 0 : 1, page.FindAll(".clay-page-bar__commands").Count);
         if (!menu) Assert.Equal("Искать", page.Find(".clay-page-bar__commands").TextContent);

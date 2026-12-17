@@ -116,7 +116,7 @@ public sealed class UsersSearchTests
         ctx.Services.AddSingleton(new DbManager("Server=test", errorService, () => connection));
         ctx.Services.AddSingleton(new Clayzor.Lib.Web.Controls.Services.ClayFormWindowService(ctx.JSInterop.JSRuntime));
         var navigation = new FakeNavigationManager();
-        navigation.NavigateTo("http://localhost" + path + "?return=1&requestId=request-1&search=Примеров&userstate=3");
+        navigation.NavigateTo("http://localhost" + path + "?return=1&requestId=12345678123456781234567812345678&returnOrigin=http://localhost&search=Примеров&userstate=3");
         ctx.Services.AddSingleton<NavigationManager>(navigation);
 
         var page = ctx.Render<Search>();
@@ -234,7 +234,7 @@ public sealed class UsersSearchTests
         ctx.Services.AddSingleton<IConfiguration>(configuration);
         ctx.Services.AddClayTree(configuration);
         var navigation = new FakeNavigationManager();
-        navigation.NavigateTo("http://localhost/Search.aspx?return=2&requestId=request-1&selectedid=1,2,1&search=Третий");
+        navigation.NavigateTo("http://localhost/Search.aspx?return=2&requestId=12345678123456781234567812345678&returnOrigin=http://localhost&selectedid=1,2,1&search=Третий");
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
 
@@ -251,7 +251,7 @@ public sealed class UsersSearchTests
         page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").Click();
 
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
-        Assert.Equal("request-1", call.Arguments[0]);
+        Assert.Equal("12345678123456781234567812345678", call.Arguments[0]);
         var actual = System.Text.Json.JsonSerializer.Serialize(call.Arguments[1]);
         var expected = System.Text.Json.JsonSerializer.Serialize(new[]
         {
