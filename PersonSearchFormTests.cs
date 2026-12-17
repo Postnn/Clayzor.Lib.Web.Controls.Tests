@@ -1,0 +1,381 @@
+using Bunit;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Select;
+using Clayzor.Lib.Web.Controls.Services;
+using Clayzor.Lib.Web.DBSelect.Employees;
+using Clayzor.Lib.Web.DBSelect.Persons;
+using Clayzor.Lib.Web.Settings;
+using Kesco.App.Web.Persons.Components;
+using Kesco.App.Web.Persons.Services;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Extensions;
+using MudBlazor.Services;
+using PersonHome = Kesco.App.Web.Persons.Components.Pages.Home;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверяет форму поиска, поколения запросов и фактические параметры процедуры.</summary>
+public class PersonSearchFormTests
+{
+    private static PersonSearchDataResult Result(params int[] ids) => new(
+        ids.Select(id => new PersonSearchRow { Id = id, Name = $"Лицо {id}", Inn = id.ToString() }).ToArray(), false);
+
+    /// <summary>Первый вход не читает каталог, а execute и текст запускают одно чтение.</summary>
+    [Fact]
+    public async Task InitialReadRequiresExecuteOrText()
+    {
+        using var session = new PersonSearchSession();
+        var calls = 0;
+        Task<PersonSearchDataResult> Read(PersonSearchQuery query, int size, CancellationToken token)
+        {
+            calls++;
+            return Task.FromResult(Result());
+        }
+        await session.InitializeAsync(Read, 30, false);
+        Assert.Equal(0, calls);
+        Assert.False(session.HasQuery);
+
+        session.EditSearch("А");
+        await session.InitializeAsync(Read, 30, false);
+        Assert.Equal(1, calls);
+
+        using var explicitSearch = new PersonSearchSession();
+        await explicitSearch.InitializeAsync(Read, 30, true);
+        Assert.Equal(2, calls);
+        Assert.True(explicitSearch.HasQuery);
+    }
+
+    /// <summary>Поздний ответ А не заменяет Б, а Enter выполняет ровно одну команду.</summary>
+    [Fact]
+    public async Task LatestGenerationWinsAndEnterIsSingleCommand()
+    {
+        using var session = new PersonSearchSession();
+        var first = new TaskCompletionSource<PersonSearchDataResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        Task<PersonSearchDataResult> Read(PersonSearchQuery query, int size, CancellationToken token)
+        {
+            calls++;
+            return query.Search == "А" ? first.Task : Task.FromResult(Result(2));
+        }
+        session.EditSearch("А");
+        var pending = session.EnterAsync(Read, 30);
+        session.EditSearch("Б");
+        await session.EnterAsync(Read, 30);
+        first.SetResult(Result(1));
+        await pending;
+
+        Assert.Equal(2, calls);
+        Assert.Equal(2, Assert.Single(session.Rows).Id);
+        Assert.False(session.Loading);
+
+        await session.EnterAsync(Read, 30);
+        Assert.Equal(3, calls);
+    }
+
+    /// <summary>Повтор неизменного текста при потере фокуса не отменяет выполняющийся поиск.</summary>
+    [Fact]
+    public async Task UnchangedBlurTextDoesNotCancelPendingSearch()
+    {
+        using var session = new PersonSearchSession();
+        var pendingResult = new TaskCompletionSource<PersonSearchDataResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        session.EditSearch("А");
+        var pending = session.EnterAsync((_, _, _) =>
+        {
+            calls++;
+            return pendingResult.Task;
+        }, 30);
+        session.EditSearch("А");
+        pendingResult.SetResult(Result(7));
+        await pending;
+
+        Assert.Equal(1, calls);
+        Assert.Equal(7, Assert.Single(session.Rows).Id);
+        Assert.False(session.Failed);
+    }
+
+    /// <summary>SQL-отказ не подменяется нулём строк, а следующий пустой результат является нормальным.</summary>
+    [Fact]
+    public async Task SqlFailureAndEmptyResultAreDistinct()
+    {
+        using var session = new PersonSearchSession();
+        var error = SqlExceptionFactory.Create(207, "search rejected");
+        await session.SearchAsync((_, _, _) => throw error, 30);
+        Assert.True(session.HasQuery);
+        Assert.True(session.Failed);
+        Assert.False(session.Loading);
+        Assert.Empty(session.Rows);
+        session.ResetEditable();
+        Assert.True(session.Failed);
+
+        await session.SearchAsync((_, _, _) => Task.FromResult(Result()), 30);
+        Assert.False(session.Failed);
+        Assert.Empty(session.Rows);
+    }
+
+    /// <summary>Сброс сохраняет выдачу и навязанные ограничения, очищая редактируемые значения.</summary>
+    [Fact]
+    public async Task ResetPreservesRowsAndForcedConstraints()
+    {
+        using var session = new PersonSearchSession();
+        session.Initialize(new PersonSearchQuery
+        {
+            Search = "А", WhereSearch = 4, WhereSearchLocked = true, HowSearch = 2,
+            BusinessProject = 20, ProjectLocked = true, PersonType = 7, PersonCheck = 3
+        });
+        await session.SearchAsync((_, _, _) => Task.FromResult(Result(7)), 30);
+        session.ResetEditable();
+
+        Assert.Equal(7, Assert.Single(session.Rows).Id);
+        Assert.Equal(4, session.Query.WhereSearch);
+        Assert.Equal(20, session.Query.BusinessProject);
+        Assert.Equal(1, session.Query.HowSearch);
+        Assert.Null(session.Query.Search);
+        Assert.Null(session.Query.PersonType);
+        Assert.Null(session.Query.PersonCheck);
+    }
+
+    /// <summary>URL восстанавливает маски, списки, дату и признак execute, сброс не отменяет блокировки.</summary>
+    [Fact]
+    public void RequestRoundTripPreservesExternalRestrictions()
+    {
+        var request = PersonSearchRequest.Parse(new Uri(
+            "http://localhost/Persons/Search.aspx?execute=1&Search=%D0%90&PersonWhereSearch=4&PersonHowSearch=2" +
+            "&PersonBProject=20&PersonAllBProject=0&PersonThemes=%20&PersonUsers=4%2C8&PersonValidAt=15.01.2026"));
+        Assert.True(request.Execute);
+        Assert.Equal(4, request.Query.WhereSearch);
+        Assert.True(request.Query.WhereSearchLocked);
+        Assert.True(request.Query.ProjectLocked);
+        Assert.Equal(0, request.Query.AllBusinessProject);
+        Assert.Empty(request.Query.Themes!);
+        Assert.Equal([4, 8], request.Query.ResponsibleEmployees);
+        Assert.Equal(new DateTime(2026, 1, 15), request.Query.ValidAt);
+        var parameters = request.Query.ToParameters(31);
+        Assert.Equal(" ", parameters.Get<string>("PersonThemes"));
+        Assert.Equal("4,8", parameters.Get<string>("PersonUsers"));
+        Assert.Equal(31, parameters.Get<int>("PersonSelectTop"));
+
+        var withDefaults = request.WithDefaults(new PersonSearchQuery
+        {
+            PersonType = 2, PersonCheck = 1, Area = 12, BusinessProject = 30, ResponsibleEmployees = [9]
+        });
+        Assert.Equal(2, withDefaults.Query.PersonType);
+        Assert.Equal(1, withDefaults.Query.PersonCheck);
+        Assert.Equal(12, withDefaults.Query.Area);
+        Assert.Equal(20, withDefaults.Query.BusinessProject);
+        Assert.Equal([4, 8], withDefaults.Query.ResponsibleEmployees);
+
+        var reset = request.Query.ResetEditable();
+        Assert.Equal(4, reset.WhereSearch);
+        Assert.Equal(20, reset.BusinessProject);
+        Assert.Equal(0, reset.AllBusinessProject);
+        Assert.Null(reset.Search);
+    }
+
+    /// <summary>Процедура вызывается один раз с limit+1, ИНН сохраняется, равные псевдонимы упорядочены по ID.</summary>
+    [Fact]
+    public async Task DataUsesRealLimitAndStableSecondaryKey()
+    {
+        DapperColumnMapper.Initialize();
+        var connection = new ScriptedConnection(new([Script.Rows(
+            Script.Row(("КодЛица", 9), ("Кличка", "Один"), ("ИНН", "9")),
+            Script.Row(("КодЛица", 3), ("Кличка", "Один"), ("ИНН", DBNull.Value)),
+            Script.Row(("КодЛица", 7), ("Кличка", "Один"), ("ИНН", "7")))]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var result = await PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "Один" }, 2);
+
+        Assert.Equal([3, 7], result.Rows.Select(row => row.Id));
+        Assert.Null(result.Rows[0].Inn);
+        Assert.True(result.HasMore);
+        Assert.Single(connection.CommandLog);
+        Assert.Equal("dbo.sp_Лица_Поиск", connection.CommandLog[0]);
+        Assert.Equal(3, connection.ParameterLog[0]["PersonSelectTop"]);
+        Assert.Equal("Один", connection.ParameterLog[0]["Search"]);
+    }
+
+    /// <summary>Обязательное чтение пробрасывает SQL-ошибку в ClayErrorService.</summary>
+    [Fact]
+    public async Task DataDoesNotTurnSqlFailureIntoEmptyPage()
+    {
+        var expected = SqlExceptionFactory.Create(207, "fixture search failure");
+        var connection = new ScriptedConnection(new([Script.Error(expected)]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var actual = await Assert.ThrowsAsync<SqlException>(() =>
+            PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "А" }, 30));
+        Assert.Same(expected, actual);
+    }
+
+    /// <summary>Обычная ссылка открывает верное досье и не завершает выбор.</summary>
+    [Fact]
+    public async Task BrowseOpensDossierWithoutReturningSelection()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Тест", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
+        page.Find("#persons-search-grid tbody a").Click();
+
+        var call = Assert.Single(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+        Assert.Equal("http://localhost/Dossier.aspx?id=7", call.Arguments[0]);
+        Assert.Equal("persons-dossier-7", call.Arguments[1]);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.DoesNotContain("Выбрать", page.Markup);
+    }
+
+    /// <summary>Команда возврата передаёт только явно выбранный ID и не открывает досье.</summary>
+    [Fact]
+    public async Task PickerReturnsExplicitRowWithoutOpeningDossier()
+    {
+        const string requestId = "0123456789abcdef0123456789abcdef";
+        await using var ctx = RenderPage(
+            $"http://localhost/Persons/Search.aspx?return=1&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost&Search=Тест",
+            out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid button[aria-label='Выбрать']")));
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        page.Find("#persons-search-grid button[aria-label='Выбрать']").Click();
+
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(requestId, call.Arguments[0]);
+        Assert.Equal(7, call.Arguments[1]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+    }
+
+    /// <summary>Дополнительные переключатели формируют маски и списки, сброс очищает их.</summary>
+    [Fact]
+    public async Task AdditionalFiltersBuildLegacyParameters()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Тест", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
+        var filters = page.FindComponent<PersonSearchFilters>();
+        foreach (var label in new[] { "Показывать только", "Достоверность лица", "Страна регистрации",
+                     "Организационно-правовая форма", "Ответственные сотрудники", "Типы лиц" })
+            Assert.Contains(label, filters.Markup);
+
+        filters.FindAll("button").Single(button => button.TextContent.Trim() == "Убрать ограничения на поиск").Click();
+        void Toggle(string label) => page.FindComponents<ClayCheckbox>().Single(item => item.Instance.Label == label)
+            .Find("div").Click();
+        Toggle("Показывать только");
+        Toggle("Достоверность лица");
+        Toggle("Страна регистрации");
+        Toggle("Организационно-правовая форма");
+        Toggle("Ответственные сотрудники");
+        Toggle("Типы лиц");
+        Toggle("организации");
+
+        var query = filters.Instance.Search.Query;
+        Assert.Equal(6, query.PersonType);
+        Assert.Equal(3, query.PersonCheck);
+        Assert.Equal(0, query.Area);
+        Assert.Equal(0, query.LegalForm);
+        Assert.Empty(query.ResponsibleEmployees!);
+        Assert.Empty(query.Themes!);
+        var parameters = query.ToParameters();
+        Assert.Equal(6, parameters.Get<int>("PersonType"));
+        Assert.Equal(3, parameters.Get<int>("PersonCheck"));
+        Assert.Equal(" ", parameters.Get<string>("PersonUsers"));
+        Assert.Equal(" ", parameters.Get<string>("PersonThemes"));
+
+        filters.Instance.Search.ResetEditable();
+        Assert.Null(filters.Instance.Search.Query.PersonType);
+        Assert.Null(filters.Instance.Search.Query.PersonCheck);
+        Assert.Null(filters.Instance.Search.Query.Area);
+        Assert.Null(filters.Instance.Search.Query.LegalForm);
+        Assert.Null(filters.Instance.Search.Query.ResponsibleEmployees);
+        Assert.Null(filters.Instance.Search.Query.Themes);
+        Assert.Single(filters.Instance.Search.Rows);
+    }
+
+    /// <summary>Справочники фильтров используют параметризованные запросы и сохраняют вид ОПФ.</summary>
+    [Fact]
+    public async Task FilterSourcesReadBoundedSetsAndIncorporationKinds()
+    {
+        static (ScriptedConnection Connection, DbManager Db) Database(params Dictionary<string, object?>[] rows)
+        {
+            var connection = new ScriptedConnection(new([Script.Rows(rows)]), false);
+            return (connection, new DbManager("Server=fixture", null, () => connection));
+        }
+        var (projectConnection, projectDb) = Database(Script.Row(("Id", 20), ("Name", "Проект")));
+        using (projectDb)
+        {
+            var source = new PersonFilterLookupDataSource(projectDb, PersonFilterLookupKind.BusinessProject);
+            var result = await source.SearchAsync(new ClaySelectSearchRequest { SearchText = "Про", Limit = 9 });
+            Assert.Equal(20, Assert.Single(result.Items).Id);
+            Assert.Equal("Про", projectConnection.ParameterLog[0]["Search"]);
+            Assert.Equal(10, projectConnection.ParameterLog[0]["LimitPlusOne"]);
+            Assert.Contains("vwБизнесПроекты", projectConnection.CommandLog[0]);
+        }
+        var (countryConnection, countryDb) = Database(Script.Row(("Id", 2), ("Name", "Страна")));
+        using (countryDb)
+        {
+            var source = new PersonFilterLookupDataSource(countryDb, PersonFilterLookupKind.Country);
+            Assert.Equal(2, Assert.Single((await source.SearchAsync(new ClaySelectSearchRequest { Limit = 9 })).Items).Id);
+            Assert.Contains("КодТТерритории = 2", countryConnection.CommandLog[0]);
+        }
+        var (themeConnection, themeDb) = Database(Script.Row(("Id", 7), ("Name", "Тема")));
+        using (themeDb)
+        {
+            var source = new PersonFilterLookupDataSource(themeDb, PersonFilterLookupKind.Theme);
+            Assert.Equal(7, Assert.Single(await source.GetByIdsAsync([7])).Id);
+            Assert.Equal("7", themeConnection.ParameterLog[0]["Ids"]);
+        }
+        var (formsConnection, formsDb) = Database(
+            Script.Row(("Id", 1), ("Name", "ООО"), ("PersonKind", 1)),
+            Script.Row(("Id", 2), ("Name", "ИП"), ("PersonKind", 2)));
+        using (formsDb)
+        {
+            var source = new PersonFilterLookupDataSource(formsDb, PersonFilterLookupKind.IncorporationForm);
+            var forms = (await source.GetAllAsync()).ToArray();
+            Assert.Equal([1, 2], forms.Select(item => item.PersonKind));
+            Assert.Contains("ОргПравФормы", formsConnection.CommandLog[0]);
+        }
+    }
+
+    private static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection)
+    {
+        DapperColumnMapper.Initialize();
+        var users = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Тестов Оператор"))),
+            Script.Rows(), Script.Rows()
+        ]), false);
+        personConnection = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("КодЛица", 7), ("Кличка", "Тест & Ко"), ("ИНН", "123")))
+        ]), false);
+        var errors = new ClayErrorService();
+        var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        ctx.Services.AddSingleton(errors);
+        ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
+        ctx.Services.AddSingleton(new ClayAppSettings());
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        var persons = personConnection;
+        ctx.Services.AddSingleton(new DbManager("Server=persons", errors, () => persons));
+        var usersManager = new DbManager("Server=users", errors, () => users);
+        ctx.Services.AddKeyedSingleton("DS_user", usersManager);
+        ctx.Services.AddSingleton(new EmployeeSelectDataSource(usersManager));
+        DbManager LookupDatabase() => new("Server=lookup", errors,
+            () => new ScriptedConnection(new([Script.Rows()]), false));
+        ctx.Services.AddKeyedSingleton("project", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.BusinessProject));
+        ctx.Services.AddKeyedSingleton("country", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Country));
+        ctx.Services.AddKeyedSingleton("theme", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Theme));
+        ctx.Services.AddKeyedSingleton("incorporationForm", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.IncorporationForm));
+        ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
+        var navigation = new FakeNavigationManager();
+        navigation.NavigateTo(url);
+        ctx.Services.AddSingleton<NavigationManager>(navigation);
+        ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        page = ctx.Render<PersonHome>();
+        return ctx;
+    }
+}

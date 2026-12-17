@@ -99,6 +99,49 @@ public class PersonSettingsTests
         Assert.False(editor.CancelChoices().Prompt);
     }
 
+    /// <summary>Сохранённые фильтры читаются со значениями по умолчанию и пробелом списка.</summary>
+    [Fact]
+    public void SearchPreferencesReadLegacyValues()
+    {
+        var read = PersonPreferenceReader.Read([
+            new PersonPreferenceRow { Name = "PersonType", Value = "2" },
+            new PersonPreferenceRow { Name = "PersonCheck", Value = "1" },
+            new PersonPreferenceRow { Name = "PersonHowSearch", Value = "2" },
+            new PersonPreferenceRow { Name = "PersonBProject", Value = "20" },
+            new PersonPreferenceRow { Name = "PersonAllBProject", Value = "0" },
+            new PersonPreferenceRow { Name = "PersonArea", Value = "12" },
+            new PersonPreferenceRow { Name = "PersonUsers", Value = "4,8" },
+            new PersonPreferenceRow { Name = "PersonThemes", Value = " " }
+        ]);
+        Assert.Equal(2, read.Search.PersonType);
+        Assert.Equal(1, read.Search.PersonCheck);
+        Assert.Equal(2, read.Search.HowSearch);
+        Assert.Equal(20, read.Search.BusinessProject);
+        Assert.Equal(0, read.Search.AllBusinessProject);
+        Assert.Equal(12, read.Search.Area);
+        Assert.Equal([4, 8], read.Search.ResponsibleEmployees);
+        Assert.Empty(read.Search.Themes!);
+        Assert.Equal(" ", read.Search.ToParameters().Get<string>("PersonThemes"));
+        Assert.Equal(7, PersonEditorPreferences.Default.Search.PersonType);
+        Assert.Equal(3, PersonEditorPreferences.Default.Search.PersonCheck);
+    }
+
+    /// <summary>Пустые маски в БД означают штатные значения по умолчанию.</summary>
+    [Fact]
+    public void EmptySearchMasksUseDefaults()
+    {
+        var read = PersonPreferenceReader.Read([
+            new PersonPreferenceRow { Name = "PersonWhereSearch", Value = "" },
+            new PersonPreferenceRow { Name = "PersonHowSearch", Value = "" },
+            new PersonPreferenceRow { Name = "PersonType", Value = "" },
+            new PersonPreferenceRow { Name = "PersonCheck", Value = "" }
+        ]);
+        Assert.Equal(1, read.Search.WhereSearch);
+        Assert.Equal(1, read.Search.HowSearch);
+        Assert.Equal(7, read.Search.PersonType);
+        Assert.Equal(3, read.Search.PersonCheck);
+    }
+
     /// <summary>Язык нормализуется, а Persons не запрашивает ключ черновиков.</summary>
     [Fact]
     public void CultureAndDisabledDrafts()
