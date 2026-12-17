@@ -560,7 +560,7 @@ public partial class ResourcePageTests
         page.WaitForAssertion(() => Assert.Contains("доллар США", page.Find("[data-clay-tree-caption]").TextContent));
         Assert.Equal(4, db.CommandLog.Count);
         page.Find(".resource-data textarea").Input("Второе изменение");
-        Assert.False(Apply().HasAttribute("disabled"));
+        page.WaitForAssertion(() => Assert.False(Apply().HasAttribute("disabled")));
     }
 
     /// <summary>Работа с новой упаковкой не записывает её до общего применения.</summary>

@@ -204,13 +204,13 @@ public sealed class ClayDynamicGridReadNtfTests
                 Assert.False(apply().HasAttribute("disabled"));
 
                 pickers[1].Find("input").Change("31.02.2026");
-                Assert.Contains("31.02.2026", pickers[1].Markup);
-                Assert.True(apply().HasAttribute("disabled"));
+                pickers[1].WaitForAssertion(() => Assert.Contains("31.02.2026", pickers[1].Markup));
+                dialog.WaitForAssertion(() => Assert.True(apply().HasAttribute("disabled")));
                 Assert.Equal(9, pickers[0].Instance.Date?.Day);
 
                 pickers[1].Find("input").Change("091126");
-                Assert.Equal(new DateTime(2026, 11, 9), pickers[1].Instance.Date);
-                Assert.False(apply().HasAttribute("disabled"));
+                pickers[1].WaitForAssertion(() => Assert.Equal(new DateTime(2026, 11, 9), pickers[1].Instance.Date));
+                dialog.WaitForAssertion(() => Assert.False(apply().HasAttribute("disabled")));
             }
         }
         finally
