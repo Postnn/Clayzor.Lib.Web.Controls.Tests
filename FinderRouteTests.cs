@@ -138,12 +138,14 @@ public sealed class FinderRouteTests
     [InlineData("1", FirstRequest, "http://localhost", false, false)]
     [InlineData("2", FirstRequest, "http://localhost", true, false)]
     [InlineData("1", "invalid", "http://localhost", true, false)]
-    [InlineData("1", FirstRequest, "https://other.invalid", true, false)]
+    [InlineData("1", FirstRequest, "https://other.invalid", true, false, true)]
+    [InlineData("1", FirstRequest, "https://other.invalid", false, false, false)]
     [InlineData("1", FirstRequest, "http://localhost", false, true)]
-    public async Task CancelNeverSubmitsSelection(string mode, string request, string origin, bool disabled, bool empty)
+    public async Task CancelNeverSubmitsSelection(string mode, string request, string origin, bool disabled, bool empty, bool restrict = false)
     {
         using var db = new FinderConnection { Empty = empty };
         await using var context = CreateContext(db);
+        context.Services.GetRequiredService<IConfiguration>()["ClaySelect:RestrictReturnOrigins"] = restrict.ToString();
         var close = context.JSInterop.SetupVoid("claySelectAdvancedSearch.close").SetVoidResult();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo(Route(request, station: 4, mode, origin));
         var page = context.Render<Finder>();
@@ -190,7 +192,7 @@ public sealed class FinderRouteTests
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddMudServices();
         context.Services.AddSingleton(new ClayAppSettings());
-        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager());
         context.Services.AddSingleton<ClayErrorService>();
         context.Services.AddSingleton<ClayFormWindowService>();
         context.Services.AddSingleton(new DbManager("Server=test", null, () => connection));

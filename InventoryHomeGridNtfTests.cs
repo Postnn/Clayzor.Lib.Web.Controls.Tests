@@ -16,6 +16,8 @@ public sealed class InventoryHomeGridNtfTests
     public async Task DynamicGrid_UsesLegacyEmptyResultText()
     {
         await using var context = new BunitContext();
+        var focus = context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js");
+        focus.SetupVoid("focusSearchPage", _ => true).SetVoidResult();
         context.Services.AddSingleton(new ClayAppSettings());
         context.ComponentFactories.AddStub<ClayGrid<IClayGridRow>>();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/?id=1001&hidemenu=1");
