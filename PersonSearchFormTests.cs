@@ -211,9 +211,7 @@ public class PersonSearchFormTests
     {
         DapperColumnMapper.Initialize();
         var connection = new ScriptedConnection(new([
-            Script.NonQuery(), Script.Scalar(3), Script.Rows(
-            Script.Row(("КодЛица", 3), ("Кличка", "Один"), ("ИНН", DBNull.Value)),
-            Script.Row(("КодЛица", 7), ("Кличка", "Один"), ("ИНН", "7")))]), false);
+            SearchPage(3, (3, "Один", null), (7, "Один", "7"))]), false);
         using var db = new DbManager("Server=fixture", null, () => connection);
         var result = await PersonSearchData.SearchAsync(db, new PersonSearchQuery { Search = "Один" },
             new PersonSearchPageRequest(1, 2, PersonSearchSortField.Nickname, false));
@@ -226,7 +224,7 @@ public class PersonSearchFormTests
         Assert.Contains("ROW_NUMBER() OVER (ORDER BY Кличка ASC, КодЛица ASC)", connection.CommandLog[0]);
         Assert.Equal(1, connection.ParameterLog[0]["__start"]);
         Assert.Equal(2, connection.ParameterLog[0]["__end"]);
-        Assert.Null(connection.ParameterLog[0]["PersonSelectTop"]);
+        Assert.Same(DBNull.Value, connection.ParameterLog[0]["PersonSelectTop"]);
         Assert.Equal("Один", connection.ParameterLog[0]["Search"]);
     }
 
@@ -375,7 +373,7 @@ public class PersonSearchFormTests
             Script.Rows(), Script.Rows()
         ]), false);
         personConnection = new ScriptedConnection(new([
-            Script.Rows(Script.Row(("КодЛица", 7), ("Кличка", "Тест & Ко"), ("ИНН", "123")))
+            SearchPage(1, (7, "Тест & Ко", "123"))
         ]), false);
         var errors = new ClayErrorService();
         var ctx = new BunitContext();
@@ -408,4 +406,21 @@ public class PersonSearchFormTests
         page = ctx.Render<PersonHome>();
         return ctx;
     }
+
+    // Одна команда возвращает сначала общее число строк, затем запрошенную страницу.
+    private static ScriptEntry SearchPage(int count, params (int Id, string Name, string? Inn)[] items) => new()
+    {
+        ReaderFactory = () =>
+        {
+            var total = new System.Data.DataTable();
+            total.Columns.Add("Total", typeof(int));
+            total.Rows.Add(count);
+            var rows = new System.Data.DataTable();
+            rows.Columns.Add("КодЛица", typeof(int));
+            rows.Columns.Add("Кличка", typeof(string));
+            rows.Columns.Add("ИНН", typeof(string));
+            foreach (var item in items) rows.Rows.Add(item.Id, item.Name, item.Inn);
+            return new System.Data.DataTableReader([total, rows]);
+        }
+    };
 }
