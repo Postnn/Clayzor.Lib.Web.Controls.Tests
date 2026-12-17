@@ -46,6 +46,44 @@ public class ResourceMigrationTests
         Assert.Equal(ResourceReturn.Clay, Entry("return=1&requestId=12345678123456781234567812345678&returnOrigin=http://localhost:5020").Return);
     }
 
+    /// <summary>Отключение сохранённого списка одного клиента не меняет обязательные условия другого.</summary>
+    [Fact]
+    public void IndependentWindowFilters()
+    {
+        var saved = new Dictionary<string, string> { ["ResourceOrgList"] = "90", ["ResourceOrgCriteria"] = "true" };
+        var first = Entry("clid=32&ResourceRoot=100,200&orgList=17").Initial(saved);
+        var second = Entry("clid=44&ResourceRoot=100,200&_orgList=21").Initial(saved);
+        Assert.Equal([17], first.Persons.Ids.ToArray());
+        Assert.Equal([21], second.Persons.Ids.ToArray());
+        Assert.Equal([90], Entry("clid=44").Initial(saved).Persons.Ids.ToArray());
+        var disabled = second with { Persons = second.Persons with { Enabled = false } };
+        Assert.Equal([100, 200], disabled.Scope.Roots.Select(x => x.Id).ToArray());
+        Assert.False(disabled.Persons.Enabled);
+        Assert.True(first.Persons.Enabled);
+        Assert.True(second.Persons.Enabled);
+        Assert.Equal([100, 200], first.Scope.Roots.Select(x => x.Id).ToArray());
+        foreach (var prefix in new[] { "_resourceRoot", "ResourceRoot" })
+        {
+            var scope = Entry(prefix + "=100").Scope;
+            Assert.Equal(5, ResourceResult.Build(Tree(), Query(scope)).Count);
+            Assert.Throws<FormatException>(() => ResourceResult.Build(Tree(), Query(scope) with { Restore = 200 }));
+        }
+    }
+
+    /// <summary>Неверная область отвергается до поиска и восстановления узла.</summary>
+    [Theory]
+    [InlineData("_resourceRoot=100,110")]
+    [InlineData("ResourceRoot=100&_resourceRoot=110")]
+    [InlineData("ResourceRoot=100&ResourceRoot=110")]
+    [InlineData("ResourceRoot=2147483648")]
+    [InlineData("ResourceRoot=100,bad")]
+    [InlineData("ResourceRoot=")]
+    public void RejectWindowBeforeRestore(string bad)
+    {
+        Assert.Throws<FormatException>(() => Entry(bad));
+        Assert.Throws<FormatException>(() => Entry(bad + "&resID=110"));
+    }
+
     /// <summary>F01. Ошибка параметра не приводит к открытию всего дерева.</summary>
     [Theory]
     [InlineData("ResourceRoot=")]
