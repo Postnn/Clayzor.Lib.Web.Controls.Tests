@@ -180,6 +180,11 @@ public sealed class UsersPhotoFlowTests
             page.WaitForAssertion(() => Assert.Contains("Нет прав", page.Markup));
             Assert.Equal(0, saved);
             Assert.Single(page.FindAll("img"));
+            page.Find(".mud-alert button").Click();
+            page.WaitForAssertion(() => Assert.Empty(page.FindAll(".mud-alert")));
+            Assert.Single(page.FindAll("img"));
+            Assert.Equal(new DateTime(2020, 3, 5), page.FindComponent<ClayDatePicker>().Instance.Value);
+            Assert.Equal(0, saved);
         }
     }
 
