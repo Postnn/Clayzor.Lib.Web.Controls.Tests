@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Text;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
@@ -5,8 +7,10 @@ using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.DBSelect.Persons;
 using Kesco.App.Web.Persons.Components;
+using Kesco.App.Web.Persons.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Services;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -81,14 +85,18 @@ public sealed class PersonSelectionP09Tests
         var persons = new ScriptedConnection(new([
             Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 1), ("Verified", true))),
             Script.Rows(Script.Row(("Id", 7), ("Name", "Физическое лицо"), ("CardType", 2))),
-            Script.Rows(Script.Row(("ТипКонтакта", "Телефон"), ("Контакт", "101"),
-                ("НомерМеждународный", "+100"), ("Примечание", "внутренний"), ("Порядок", 2))),
+            Script.Rows(Script.Row(("КодТипаКонтакта", 20), ("ТипКонтакта", "Телефон"), ("Контакт", "101"),
+                ("НомерМеждународный", "100"), ("Примечание", "внутренний"), ("Порядок", 2)),
+                Script.Row(("КодТипаКонтакта", 21), ("ТипКонтакта", "Факс"), ("Контакт", "201"),
+                ("НомерМеждународный", "+200"), ("Примечание", ""), ("Порядок", 3))),
             Script.Scalar(1)]), false);
         var users = new ScriptedConnection(new([
             Script.Rows(Script.Row(("Id", 4), ("Name", "Сотрудник"))),
             Script.Rows(Script.Row(("Reader", "Вход"), ("PassedAt", new DateTime(2026, 12, 17, 10, 0, 0)))),
-            Script.Rows(Script.Row(("ТипКонтакта", "Email"), ("Контакт", "user@example.test"),
-                ("ТелефонныйНомер", ""), ("Примечание", ""), ("Порядок", 1), ("ВСправочнике", true)))]), false);
+            Script.Rows(Script.Row(("КодТипаКонтакта", 40), ("ТипКонтакта", "Email"), ("Контакт", "user@example.test"),
+                ("ТелефонныйНомер", "+999"), ("Примечание", ""), ("Порядок", 1), ("ВСправочнике", true)),
+                Script.Row(("КодТипаКонтакта", -1), ("ТипКонтакта", "Вне справочника"), ("Контакт", "102"),
+                ("ТелефонныйНомер", "ignored"), ("Примечание", "локальный"), ("Порядок", 4), ("ВСправочнике", false)))]), false);
         using var personsDb = new DbManager("Server=persons", null, () => persons);
         using var usersDb = new DbManager("Server=users", null, () => users);
         var info = await PersonInfoData.ReadAsync(personsDb, usersDb, 7);
@@ -97,9 +105,131 @@ public sealed class PersonSelectionP09Tests
         Assert.True(info.HasLogotypes);
         Assert.Equal("Сотрудник", info.EmployeeName);
         Assert.Equal("Вход", info.LastPassageReader);
-        Assert.Equal(2, info.Contacts.Count);
+        Assert.Equal(4, info.Contacts.Count);
         Assert.Equal("Email", info.Contacts[0].Type);
+        Assert.Equal("", info.Contacts[0].PhoneNumber);
+        Assert.Equal("+100", info.Contacts[1].PhoneNumber);
+        Assert.Equal(20, info.Contacts[1].ContactType);
+        Assert.Equal("+200", info.Contacts[2].PhoneNumber);
+        Assert.Equal("102", info.Contacts[3].Text);
+        Assert.Equal("102", info.Contacts[3].PhoneNumber);
+        Assert.Equal(-1, info.Contacts[3].ContactType);
+        Assert.False(info.Contacts[3].InDictionary);
         Assert.Equal(7, persons.CommandLog.Count + users.CommandLog.Count);
+    }
+
+    /// <summary>Подсказка показывает локальные контакты без лишнего номера и скрывает битый логотип.</summary>
+    [Fact]
+    public async Task HintKeepsContactSemanticsAndHidesBrokenLogo()
+    {
+        var info = new PersonInfo(7, "Лицо", true, null, null, null, [
+            new PersonInfoContact("Email", "user@example.test", "", "", 1, true, 40),
+            new PersonInfoContact("Телефон", "101", "+100", "внутренний", 2, true, 20),
+            new PersonInfoContact("Вне справочника", "102", "102", "", 3, false, -1)
+        ]);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddSingleton(new DbManager("Server=persons", null, () => new ScriptedConnection(new(), false)));
+        ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", null, () => new ScriptedConnection(new(), false)));
+        var popovers = ctx.Render<MudPopoverProvider>();
+        var hint = ctx.Render<PersonInfoHint>(builder => builder.Add(x => x.PersonId, 7));
+        SetInfo(hint, info);
+        var tooltip = hint.FindComponent<MudTooltip>();
+        await tooltip.InvokeAsync(() => tooltip.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object> { [nameof(MudTooltip.Visible)] = true })));
+        popovers.WaitForAssertion(() => Assert.Contains("101", popovers.Markup));
+        Assert.Contains("user@example.test", popovers.Markup);
+        Assert.DoesNotContain("+100", popovers.Markup);
+        Assert.DoesNotContain("+999", popovers.Markup);
+        Assert.Contains("mud-text-secondary", popovers.Markup);
+        await popovers.Find("img").TriggerEventAsync("onerror", EventArgs.Empty);
+        popovers.WaitForAssertion(() => Assert.Empty(popovers.FindAll("img")));
+        SetInfo(hint, info with { HasLogotypes = false, Contacts = [] });
+        popovers.WaitForAssertion(() => Assert.Contains("Контакты отсутствуют.", popovers.Markup));
+    }
+
+    /// <summary>SQL-сбой отличается от отказа доступа и допускает повторное чтение.</summary>
+    [Fact]
+    public async Task HintSqlFailureCanRetry()
+    {
+        var persons = new ScriptedConnection(new([
+            Script.Error(SqlExceptionFactory.Create(207, "temporary")),
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 1), ("Verified", true))),
+            Script.Rows(Script.Row(("Id", 7), ("Name", "Восстановлено"), ("CardType", 1))),
+            Script.Rows(), Script.Scalar(0)]), false);
+        using var personsDb = new DbManager("Server=persons", null, () => persons);
+        using var usersDb = new DbManager("Server=users", null, () => new ScriptedConnection(new(), false));
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddSingleton(personsDb);
+        ctx.Services.AddKeyedSingleton("DS_user", usersDb);
+        var popovers = ctx.Render<MudPopoverProvider>();
+        var hint = ctx.Render<PersonInfoHint>(builder => builder.Add(x => x.PersonId, 7));
+        await hint.Find("span").MouseEnterAsync();
+        var tooltip = hint.FindComponent<MudTooltip>();
+        await tooltip.InvokeAsync(() => tooltip.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object> { [nameof(MudTooltip.Visible)] = true })));
+        popovers.WaitForAssertion(() => Assert.Contains("Не удалось загрузить сведения", popovers.Markup));
+        await hint.Find("span").MouseEnterAsync();
+        hint.WaitForAssertion(() => Assert.Equal("Восстановлено", CurrentInfo(hint)?.Name));
+    }
+
+    /// <summary>Полные PNG/JPEG/GIF принимаются; пустые, неизвестные и обрезанные байты отклоняются.</summary>
+    [Fact]
+    public void ImageFormatsRejectUnknownAndTruncatedData()
+    {
+        var png = Png();
+        Assert.Equal("image/png", ImageType(png));
+        Assert.Equal("image/jpeg", ImageType([0xFF, 0xD8, 0xFF, 0x00, 0xFF, 0xD9]));
+        Assert.Equal("image/gif", ImageType([.. "GIF89a"u8.ToArray(), 0x3B]));
+        Assert.Null(ImageType([]));
+        Assert.Null(ImageType([1, 2, 3]));
+        Assert.Null(ImageType(png[..^1]));
+        Assert.Null(ImageType([0xFF, 0xD8, 0xFF, 0x00]));
+        Assert.Null(ImageType([.. "GIF89a"u8.ToArray()]));
+    }
+
+    /// <summary>Чтение логотипа повторно проверяет доступ и не использует старое разрешение.</summary>
+    [Fact]
+    public async Task LogotypeChecksAccessOnEveryRead()
+    {
+        var png = Png();
+        var persons = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 1), ("Verified", true))),
+            Script.Rows(Script.Row(("Логотип", png))),
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 0), ("Verified", false)))]), false);
+        using var db = new DbManager("Server=persons", null, () => persons);
+        Assert.Equal(png, await PersonInfoData.ReadLogotypeAsync(db, 7));
+        Assert.Null(await PersonInfoData.ReadLogotypeAsync(db, 7));
+        Assert.Equal(3, persons.CommandLog.Count);
+    }
+
+    private static string? ImageType(byte[] bytes) => (string?)typeof(PersonInfoEndpoints).GetMethod("ImageContentType",
+        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, [bytes]);
+
+    private static byte[] Png()
+    {
+        byte[] signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        return [.. signature, .. Chunk("IHDR", 13), .. Chunk("IDAT", 1), .. Chunk("IEND", 0)];
+    }
+
+    private static byte[] Chunk(string type, int length)
+    {
+        var result = new byte[length + 12];
+        BinaryPrimitives.WriteInt32BigEndian(result, length);
+        Encoding.ASCII.GetBytes(type).CopyTo(result, 4);
+        return result;
+    }
+
+    private static void SetInfo(IRenderedComponent<PersonInfoHint> hint, PersonInfo info)
+    {
+        typeof(PersonInfoHint).GetField("_info", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(hint.Instance, info);
+        typeof(PersonInfoHint).GetField("_loaded", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(hint.Instance, true);
+        hint.Render();
     }
 
     /// <summary>Ответ прежнего ID после смены записи не попадает в подсказку.</summary>

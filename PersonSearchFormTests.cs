@@ -19,6 +19,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
+using System.Text.Json;
 using PersonHome = Kesco.App.Web.Persons.Components.Pages.Home;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -96,13 +97,23 @@ public class PersonSearchFormTests
         }, new ClayDataQuery
         {
             PageNumber = 3, PageSize = 20,
-            SortColumns = [new SortColumn("INN", true)]
+            SortColumns = [new SortColumn("INN", false), new SortColumn("Nickname, ID", false)]
         });
 
-        Assert.Equal(new PersonSearchPageRequest(3, 20, PersonSearchSortField.Inn, true), captured);
+        Assert.Equal(new PersonSearchPageRequest(3, 20, PersonSearchSortField.Inn, false,
+            PersonSearchSortField.Nickname, false), captured);
         Assert.Equal(3, session.PageNumber);
         Assert.Equal(20, session.PageSize);
         Assert.Equal([3, 4], session.Rows.Select(row => row.Id));
+
+        await session.ChangePageAsync((_, request, _) =>
+        {
+            captured = request;
+            return Task.FromResult(Result(2, 1));
+        }, new ClayDataQuery { PageNumber = 1, PageSize = 20, SortColumns = [new SortColumn("Nickname, ID", true)] });
+        Assert.Equal(new PersonSearchPageRequest(1, 20, PersonSearchSortField.Nickname, true), captured);
+        Assert.Null(session.SecondarySortField);
+        Assert.Equal([2, 1], session.Rows.Select(row => row.Id));
     }
 
     /// <summary>Повтор неизменного текста при потере фокуса не отменяет выполняющийся поиск.</summary>
@@ -226,6 +237,24 @@ public class PersonSearchFormTests
         Assert.Equal(2, connection.ParameterLog[0]["__end"]);
         Assert.Same(DBNull.Value, connection.ParameterLog[0]["PersonSelectTop"]);
         Assert.Equal("Один", connection.ParameterLog[0]["Search"]);
+    }
+
+    /// <summary>ИНН 1↑ и псевдоним 2↑ дают порядок 2,1 на второй странице без дублирования ID.</summary>
+    [Fact]
+    public async Task DataUsesBothVisibleSortKeysAndPageBounds()
+    {
+        DapperColumnMapper.Initialize();
+        var connection = new ScriptedConnection(new([
+            SearchPage(2, (2, "А", "1"), (1, "Я", "1"))]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var result = await PersonSearchData.SearchAsync(db, new PersonSearchQuery(),
+            new PersonSearchPageRequest(2, 2, PersonSearchSortField.Inn, false, PersonSearchSortField.Nickname, false));
+
+        Assert.Equal([2, 1], result.Rows.Select(row => row.Id));
+        Assert.Contains("ROW_NUMBER() OVER (ORDER BY ИНН ASC, Кличка ASC, КодЛица ASC)", connection.CommandLog[0]);
+        Assert.Equal(3, connection.ParameterLog[0]["__start"]);
+        Assert.Equal(4, connection.ParameterLog[0]["__end"]);
+        Assert.Equal(1, connection.CommandLog[0].Split("КодЛица ASC").Length - 1);
     }
 
     /// <summary>Обязательное чтение пробрасывает SQL-ошибку в ClayErrorService.</summary>
@@ -362,6 +391,44 @@ public class PersonSearchFormTests
             Assert.Equal([1, 2], forms.Select(item => item.PersonKind));
             Assert.Contains("ОргПравФормы", formsConnection.CommandLog[0]);
         }
+    }
+
+    /// <summary>Пустой массив осознанно очищает Users/Themes; отмена и неверный/дублированный ответ сохраняют прежние ID.</summary>
+    [Fact]
+    public async Task ExternalSelectionsDistinguishEmptyCancelAndInvalidResults()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Тест", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
+        var filters = page.FindComponent<PersonSearchFilters>();
+        filters.Instance.Search.UpdateQuery(query => query with { ResponsibleEmployees = [4], Themes = [7] });
+
+        Assert.Equal(ClaySelectReturnDecision.Accepted, await ApplyFilter(filters, "ApplyEmployeesAsync", "[]"));
+        Assert.Equal(ClaySelectReturnDecision.Accepted, await ApplyFilter(filters, "ApplyThemesAsync", "[]"));
+        Assert.Empty(filters.Instance.Search.Query.ResponsibleEmployees!);
+        Assert.Empty(filters.Instance.Search.Query.Themes!);
+
+        await ApplyFilter(filters, "ApplyEmployeesAsync", "[{\"value\":4,\"label\":\"Сотрудник 4\"},{\"value\":8,\"label\":\"Сотрудник 8\"}]");
+        await ApplyFilter(filters, "ApplyThemesAsync", "[{\"value\":7,\"label\":\"Тема 7\"},{\"value\":9,\"label\":\"Тема 9\"}]");
+        Assert.Equal([4, 8], filters.Instance.Search.Query.ResponsibleEmployees);
+        Assert.Equal([7, 9], filters.Instance.Search.Query.Themes);
+        filters.Render();
+        Assert.Contains("Сотрудник 8", filters.Markup);
+        Assert.Contains("Тема 9", filters.Markup);
+
+        Assert.Equal(ClaySelectReturnDecision.Rejected, await ApplyFilter(filters, "ApplyEmployeesAsync", "{}"));
+        Assert.Equal(ClaySelectReturnDecision.Rejected, await ApplyFilter(filters, "ApplyThemesAsync",
+            "[{\"value\":7},{\"value\":7}]"));
+        Assert.Equal([4, 8], filters.Instance.Search.Query.ResponsibleEmployees);
+        Assert.Equal([7, 9], filters.Instance.Search.Query.Themes);
+    }
+
+    private static async Task<ClaySelectReturnDecision> ApplyFilter(IRenderedComponent<PersonSearchFilters> filters,
+        string name, string json)
+    {
+        var method = filters.Instance.GetType().GetMethod(name,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        return await filters.InvokeAsync(async () => await (Task<ClaySelectReturnDecision>)method.Invoke(filters.Instance,
+            [JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!);
     }
 
     internal static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
