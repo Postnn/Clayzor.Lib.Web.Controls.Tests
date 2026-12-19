@@ -13,8 +13,10 @@ using Kesco.App.Web.Persons.Components;
 using Kesco.App.Web.Persons.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
@@ -66,16 +68,26 @@ public sealed class PersonDossierP13Tests
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["URI_store"] = "http://localhost/Store.aspx?tab=1"
+            ["URI_directory"] = "http://localhost/Directory.aspx?tab=1",
+            ["URI_requisites_form"] = "http://localhost/Requisites/Index",
+            ["URI_natural_form"] = "http://localhost/Natural/Index"
         }).Build();
-        var link = PersonDossierLinks.Resolve("@store", "name=Счет&sectionId=@id", 9, 7, 1, config);
+        var baseUri = new Uri("http://localhost/Persons/");
+        var link = PersonDossierLinks.Resolve("@directory", "name=Счет&sectionId=@id", 9, 7, 1, config, baseUri);
         Assert.Equal(1, link.Address.Count(c => c == '?'));
         Assert.Contains("%D0%A1%D1%87%D0%B5%D1%82", link.Address);
         Assert.Contains("sectionId=7", link.Address);
-        Assert.Contains("type=1", PersonDossierLinks.Resolve(null, null, 9, 7, 1, config).Address);
-        Assert.Contains("type=2&act=1", PersonDossierLinks.Resolve("aspect.aspx", null, 10, 7, 2, config).Address);
-        Assert.Contains("idclient=7", PersonDossierLinks.Resolve("/Form.aspx", null, 1, 7, 1, config).Address);
-        Assert.False(PersonDossierLinks.Resolve("@missing", null, 1, 7, 1, config).Available);
+        Assert.Contains("type=1", PersonDossierLinks.Resolve(null, null, 9, 7, 1, config, baseUri).Address);
+        Assert.Contains("type=2&act=1", PersonDossierLinks.Resolve("aspect.aspx", null, 10, 7, 2, config, baseUri).Address);
+        var local = PersonDossierLinks.Resolve("/Dossier.aspx", null, 1, 7, 1, config, baseUri);
+        Assert.Equal("http://localhost/Persons/Dossier.aspx?idclient=7", local.Address);
+        Assert.Equal("http://localhost/Persons/Dossier.aspx?tab=1",
+            PersonDossierLinks.Resolve("/Dossier.aspx?tab=1", null, 1, 7, 1, config, baseUri).Address);
+        Assert.False(PersonDossierLinks.Resolve("/Form.aspx", null, 1, 7, 1, config, baseUri).Available);
+        Assert.False(PersonDossierLinks.Resolve("@missing", null, 1, 7, 1, config, baseUri).Available);
+        Assert.False(PersonDossierLinks.Resolve(null, null, 9, 7, 1, new ConfigurationBuilder().Build(), baseUri).Available);
+        Assert.False(PersonDossierLinks.Resolve("http://localhost/Store.aspx", null, 1, 7, 1, config, baseUri).Available);
+        Assert.False(PersonDossierLinks.Resolve("http://localhost/Card.aspx", null, 1, 7, 1, config, baseUri).Available);
     }
 
     /// <summary>Отмена не меняет досье, подтверждённое изменение вызывает один общий возврат.</summary>
@@ -130,9 +142,9 @@ public sealed class PersonDossierP13Tests
         await using var ctx = RenderSections(out var page, out _, "http://localhost/Resource.aspx", false,
             Access(7, 2), Script.Rows(Section(19)), Script.Rows(Resource(1, 19, 90)),
             Access(7, 2), Script.Rows(Section(19)), Script.Rows(Resource(2, 19, 91)));
-        page.WaitForAssertion(() => Assert.NotNull(page.Find("button[aria-label='Открыть ресурс']")));
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("button[aria-label^='Открыть ресурс:']")));
         await InvokeSection(page, "RefreshAsync", 19);
-        page.Find("button[aria-label='Открыть ресурс']").Click();
+        page.Find("button[aria-label^='Открыть ресурс:']").Click();
         var calls = ctx.JSInterop.Invocations["clayFormWindow.open"];
         var call = Assert.Single(calls);
         Assert.Contains("id=91", call.Arguments[0]?.ToString());
@@ -151,6 +163,138 @@ public sealed class PersonDossierP13Tests
         Assert.Contains("Показать недействующие реквизиты", popovers.Markup);
         Assert.Contains("Показать недействующие реквизиты, склады и счета", popovers.Markup);
         Assert.DoesNotContain("Хранить старые реквизиты", popovers.Markup);
+    }
+
+    /// <summary>Редактор версии получает одиночный items, ID записи/секции и hideOldVer только при входном флаге.</summary>
+    [Fact]
+    public async Task PropsEditorUsesSingleItemsAndHideOldVersion()
+    {
+        await using var ctx = RenderSections(out var page, out _, null, false, Access(7, 0));
+        page.Instance.HideOldVersion = true;
+        var definition = new PersonDossierSection { Id = 6, FormUrl = "http://localhost/Requisites/Index" };
+        var row = new PersonDossierContextRow { Id = 77, Caption = "Дата@" };
+        var pending = await StartSection(page, "EditPropsAsync", definition, row);
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var query = QueryHelpers.ParseQuery(new Uri(call.Arguments[0]!.ToString()!).Query);
+        Assert.Equal("77", query["id"].ToString());
+        Assert.Equal("6", query["sectionId"].ToString());
+        Assert.Equal("true", query["hideOldVer"].ToString());
+        Assert.Equal("1", query["return"].ToString());
+        Assert.Equal("items", query["returnFormat"].ToString());
+        Assert.Equal(false, call.Arguments[3]);
+        Assert.Equal(true, call.Arguments[4]);
+        await ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>().CancelAsync(call.Arguments[1]!.ToString()!);
+        await pending;
+    }
+
+    /// <summary>Подтверждённое создание завершает возврат при сбое окна; повторяется только навигация по сохранённому ID.</summary>
+    [Fact]
+    public async Task CreatedPersonDoesNotRepeatSaveWhenNavigationFails()
+    {
+        await using var ctx = RenderSections(out var page, out var connection, null, false,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows());
+        var open = ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true);
+        open.SetResult(false);
+        var decision = await InvokeDecision(page, "ApplyCreatedAsync",
+            JsonDocument.Parse("[{\"value\":90,\"label\":\"Новое лицо\"}]").RootElement.Clone());
+        Assert.Equal("Accepted", decision);
+        page.WaitForAssertion(() => Assert.Contains("Лицо 90 создано", page.Markup));
+        var reads = connection.CommandLog.Count;
+        open.SetResult(true);
+        page.Find("button[aria-label='Открыть созданное лицо']").Click();
+        page.WaitForAssertion(() => Assert.DoesNotContain("Лицо 90 создано", page.Markup));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        Assert.Equal(2, ctx.JSInterop.Invocations["clayFormWindow.open"].Count);
+        Assert.All(ctx.JSInterop.Invocations["clayFormWindow.open"], call => Assert.Contains("id=90", call.Arguments[0]?.ToString()));
+    }
+
+    /// <summary>После успешной дочерней записи сбой чтения даёт отдельный повтор без повторной записи.</summary>
+    [Fact]
+    public async Task AcceptedChangeOffersReadRetry()
+    {
+        await using var ctx = RenderSections(out var page, out _, null, false,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(),
+            Script.Error(SqlExceptionFactory.Create(207, "read failed")),
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(Resource(4, 19, 91)));
+        var decision = await InvokeDecision(page, "ApplyChangeAsync",
+            JsonDocument.Parse("[{\"value\":90,\"label\":\"Изменено\"}]").RootElement.Clone());
+        Assert.Equal("Accepted", decision);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("button[aria-label='Повторить чтение']")));
+        page.Find("button[aria-label='Повторить чтение']").Click();
+        page.WaitForAssertion(() => Assert.Contains("Ресурс", page.Markup));
+    }
+
+    /// <summary>Разбираются только положительные ID непосредственно на a.resourceRef, включая двух соседей.</summary>
+    [Fact]
+    public void ResourceParserReadsIndependentAnchors()
+    {
+        var field = "Обычный <span data-id=\"17\">текст &lt;без кода&gt;</span>" +
+            "<a class='other resourceRef' data-id='81'><b>Бумага</b></a>" +
+            "<a data-id='82' class=\"resourceRef\">Плёнка</a>" +
+            "<a class='resourceRef' data-id='-3'>Отрицательный</a><a class='resourceRef'>Без ID</a>";
+        var resources = PersonResourceReferenceParser.Read(field);
+        Assert.Equal([81, 82], resources.Select(item => item.Id));
+        Assert.Equal(["Бумага", "Плёнка"], resources.Select(item => item.Caption));
+        Assert.Empty(PersonResourceReferenceParser.Read("2 &lt; 3, resourceRef data-id=17"));
+    }
+
+    /// <summary>Две ссылки одной строки открывают собственные ID после обновления.</summary>
+    [Fact]
+    public async Task TwoResourcesOpenTheirOwnIds()
+    {
+        var row = Script.Row(("Код", 1), ("Надпись", "Ресурсы"),
+            ("Поле", "<span data-id='17'>Договор</span><a class='resourceRef' data-id='81'>Бумага</a><a class='resourceRef' data-id='82'>Плёнка</a>"),
+            ("КодВкладки", 19), ("Порядок", 1));
+        await using var ctx = RenderSections(out var page, out _, "http://localhost/Resource.aspx", false,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(row));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("button[aria-label^='Открыть ресурс:']").Count));
+        page.FindAll("button[aria-label^='Открыть ресурс:']")[1].Click();
+        page.FindAll("button[aria-label^='Открыть ресурс:']")[0].Click();
+        var calls = ctx.JSInterop.Invocations["clayFormWindow.open"];
+        Assert.Equal(2, calls.Count);
+        Assert.Contains("id=82", calls[0].Arguments[0]?.ToString());
+        Assert.Contains("id=81", calls[1].Arguments[0]?.ToString());
+        Assert.DoesNotContain("id=17", calls[0].Arguments[0]?.ToString());
+    }
+
+    /// <summary>Отсутствие общего скрипта оставляет кнопку справки и форму доступными.</summary>
+    [Fact]
+    public void HelpScriptFailureDoesNotDiscardForm()
+    {
+        var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        ctx.Services.AddSingleton(new ClayAppSettings { UriWikiHelp = "https://example.test/forms" });
+        ctx.JSInterop.SetupVoid("ClayFormHelp.register").SetException(new JSException("missing"));
+        var page = ctx.Render<ClayFormHelpButton>(parameters => parameters
+            .Add(component => component.Form, new ClayFormHelp("persons/dossier")));
+        Assert.NotNull(page.Find("a[href='https://example.test/forms/persons/dossier']"));
+    }
+
+    /// <summary>Отсутствующий локальный редактор отключён в меню и содержит причину до нажатия.</summary>
+    [Fact]
+    public async Task MissingEditorIsDisabledBeforeClick()
+    {
+        await using var ctx = RenderSections(out var page, out _, null, true,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(),
+            Script.Rows(Script.Row(("Id", 9), ("Caption", "Изменить реквизиты"), ("RolesAccess", null))));
+        var popovers = ctx.Render<MudPopoverProvider>();
+        page.WaitForAssertion(() => Assert.Equal(3, page.FindComponents<MudMenu>().Count));
+        var add = page.FindComponents<MudMenu>()[1];
+        await add.InvokeAsync(() => add.Instance.OpenMenuAsync(new EventArgs(), false));
+        var item = popovers.FindComponents<MudMenuItem>().Single(component => component.Instance.ChildContent is not null);
+        Assert.True(item.Instance.Disabled);
+        Assert.Contains("Редактор ещё не перенесён", item.Markup);
+    }
+
+    private static async Task<Task> StartSection(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)
+    {
+        var method = page.Instance.GetType().GetMethod(name,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task? operation = null;
+        await page.InvokeAsync(() => { operation = (Task)method.Invoke(page.Instance, args)!; });
+        return operation!;
     }
 
     private static async Task InvokeSection(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)
@@ -212,6 +356,6 @@ public sealed class PersonDossierP13Tests
         ("Id", id), ("PersonType", 1), ("ViewName", "Stores"), ("Caption", $"Раздел {id}"),
         ("MinLevelChecked", 0), ("MinLevelNotChecked", 0));
     private static Dictionary<string, object?> Resource(int id, int tab, int resourceId) => Script.Row(
-        ("Код", id), ("Надпись", "Ресурс"), ("Поле", $"<span class='resourceRef' data-id='{resourceId}'>Ресурс</span>"),
+        ("Код", id), ("Надпись", "Ресурс"), ("Поле", $"<a class='resourceRef' data-id='{resourceId}'>Ресурс</a>"),
         ("КодВкладки", tab), ("Порядок", id));
 }

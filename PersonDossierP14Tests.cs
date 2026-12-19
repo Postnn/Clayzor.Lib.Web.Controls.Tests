@@ -42,7 +42,7 @@ public sealed class PersonDossierP14Tests
     public async Task PropsKeepGroupsAndEditSelectedVersion()
     {
         await using var ctx = Render(out var page, out _, 188, "ru",
-            Access(7, 2), Script.Rows(Section(9, "Props", "/Card/Index")),
+            Access(7, 2), Script.Rows(Section(9, "Props", "http://localhost/Card/Index")),
             Script.Rows(Context(1, 9, "ОПФ", "Первая", 1), Context(2, 9, "ОПФ", "Вторая", 2),
                 Context(10, 9, "Дата@", "1980-01-01#2050-01-01", 1),
                 Context(20, 9, "Дата@", "2020-01-01#2021-01-01", 2)));
