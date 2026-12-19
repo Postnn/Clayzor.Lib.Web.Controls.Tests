@@ -245,12 +245,12 @@ public class PersonSearchFormTests
     [Fact]
     public async Task BrowseOpensDossierWithoutReturningSelection()
     {
-        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Тест", out var page, out _);
+        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Тест&clid=20", out var page, out _);
         page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
         page.Find("#persons-search-grid tbody a").Click();
 
         var call = Assert.Single(ctx.JSInterop.Invocations["clayFormWindow.open"]);
-        Assert.Equal("http://localhost/Dossier.aspx?id=7", call.Arguments[0]);
+        Assert.Equal("http://localhost/Dossier.aspx?id=7&clid=20", call.Arguments[0]);
         Assert.Equal("persons-dossier-7", call.Arguments[1]);
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.DoesNotContain("Выбрать", page.Markup);

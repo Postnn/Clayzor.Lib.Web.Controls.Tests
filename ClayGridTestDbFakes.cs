@@ -151,7 +151,7 @@ internal sealed class ScriptedCommand : DbCommand
         return e.ReaderFactory?.Invoke() ?? new ScriptedDataReader(e.Rows ?? []);
     }
 
-    public override Task<int> ExecuteNonQueryAsync(CancellationToken ct)
+    public override async Task<int> ExecuteNonQueryAsync(CancellationToken ct)
     {
         var e = GetEntry();
         CommandLog.Add(CommandText);
@@ -161,9 +161,12 @@ internal sealed class ScriptedCommand : DbCommand
         foreach (var parameter in DbParameterCollection.Cast<DbParameter>()
                      .Where(parameter => parameter.Direction == ParameterDirection.ReturnValue && parameter.Value is null or DBNull))
             parameter.Value = 0;
+        e.Started?.TrySetResult();
+        if (e.Release is not null)
+            await e.Release.Task.WaitAsync(ct);
         if (e.Exception is not null) throw e.Exception;
         e.SetNonQueryOutputs?.Invoke(DbParameterCollection);
-        return Task.FromResult(e.AffectedRows ?? 1);
+        return e.AffectedRows ?? 1;
     }
 
     public override async Task<object?> ExecuteScalarAsync(CancellationToken ct)

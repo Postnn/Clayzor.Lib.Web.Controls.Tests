@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 
@@ -135,6 +136,21 @@ public sealed class PersonDossierP13Tests
         var calls = ctx.JSInterop.Invocations["clayFormWindow.open"];
         var call = Assert.Single(calls);
         Assert.Contains("id=91", call.Arguments[0]?.ToString());
+    }
+
+    /// <summary>Оба режима DateOld описывают отображение, а не хранение реквизитов.</summary>
+    [Fact]
+    public async Task HistoryMenuDescribesDisplayModes()
+    {
+        await using var ctx = RenderSections(out var page, out _, null, true,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(), Script.Rows());
+        var popovers = ctx.Render<MudPopoverProvider>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindComponents<MudMenu>()));
+        var menu = page.FindComponents<MudMenu>().Last();
+        await menu.InvokeAsync(() => menu.Instance.OpenMenuAsync(new EventArgs(), false));
+        Assert.Contains("Показать недействующие реквизиты", popovers.Markup);
+        Assert.Contains("Показать недействующие реквизиты, склады и счета", popovers.Markup);
+        Assert.DoesNotContain("Хранить старые реквизиты", popovers.Markup);
     }
 
     private static async Task InvokeSection(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)

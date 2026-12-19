@@ -95,13 +95,17 @@ public sealed class PersonDossierP11Tests
     public void RequestParsingIsStrictAndCaseInsensitive()
     {
         var request = PersonDossierRequest.Parse(new Uri(
-            "http://localhost/Dossier.aspx?ID=7&EMPLOYEEID=4&personmainmenu=false&HIDEOLDVER=true&Unknown=1&unknown=2"));
+            "http://localhost/Dossier.aspx?ID=7&EMPLOYEEID=4&personmainmenu=false&HIDEOLDVER=true&CLID=20&Unknown=1&unknown=2"));
         Assert.Equal(7, request.PersonId);
         Assert.Equal(4, request.EmployeeId);
         Assert.False(request.ShowMainMenu);
         Assert.True(request.HideOldVersion);
+        Assert.Equal(20, request.Clid);
+        Assert.Equal(0, PersonDossierRequest.Parse(new Uri("http://localhost/Dossier.aspx?id=1&clid=")).Clid);
         Assert.Throws<FormatException>(() => PersonDossierRequest.Parse(new Uri("http://localhost/Dossier.aspx?id=1&id=2")));
         Assert.Throws<FormatException>(() => PersonDossierRequest.Parse(new Uri("http://localhost/Dossier.aspx?id=bad")));
+        Assert.Throws<FormatException>(() => PersonDossierRequest.Parse(new Uri("http://localhost/Dossier.aspx?id=1&clid=-1")));
+        Assert.Throws<FormatException>(() => PersonDossierRequest.Parse(new Uri("http://localhost/Dossier.aspx?id=1&clid=bad")));
     }
 
     /// <summary>Смена id отменяет прежний запрос, очищает DOM и не принимает поздний ответ.</summary>
@@ -115,8 +119,8 @@ public sealed class PersonDossierP11Tests
             Snapshot(7, 2), delayed, Snapshot(8, 2), Person(8, "Новое лицо", 1), Snapshot(8, 2), Script.Rows()
         ]), false);
         using var usersConnection = new ScriptedConnection(new([
-            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows(),
-            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows()
+            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows(), Script.Rows(),
+            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows(), Script.Rows()
         ]), false);
         var errors = new ClayErrorService();
         var ctx = new BunitContext();

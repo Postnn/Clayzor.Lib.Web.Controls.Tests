@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Settings;
+using Kesco.App.Web.Persons.Services;
 using Microsoft.Data.SqlClient;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -140,6 +141,19 @@ public class PersonSettingsTests
         Assert.Equal(1, read.Search.HowSearch);
         Assert.Equal(7, read.Search.PersonType);
         Assert.Equal(3, read.Search.PersonCheck);
+    }
+
+    /// <summary>Ключи секций и меню используют ru, et и нейтральный ресурс; неизвестный ключ сохраняет Caption.</summary>
+    [Theory]
+    [InlineData("ru", "реквизиты", "контакт")]
+    [InlineData("et-EE", "detailid", "kontakt")]
+    [InlineData("en", "details", "contact")]
+    public void CaptionKeysUseResourcesAndFallback(string language, string section, string menu)
+    {
+        Assert.Equal(section, PersonDossierCaptions.Get("Persons_Dossier_Section_6", "Резерв", language));
+        Assert.Equal(menu, PersonDossierCaptions.Get("Persons_Dossier_Menu_1", "Резерв", language));
+        Assert.Equal("Резерв", PersonDossierCaptions.Get("Unknown_Key", "Резерв", language));
+        Assert.Equal("Резерв", PersonDossierCaptions.Get(null, "Резерв", language));
     }
 
     /// <summary>Язык нормализуется, а Persons не запрашивает ключ черновиков.</summary>

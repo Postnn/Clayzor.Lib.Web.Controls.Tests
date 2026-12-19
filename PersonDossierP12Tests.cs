@@ -1,5 +1,6 @@
 using Bunit;
 using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Services;
@@ -147,6 +148,139 @@ public sealed class PersonDossierP12Tests
         Assert.Empty(RefreshRegistrations(page));
     }
 
+    /// <summary>Настройки применяются до первого контекста; пустой набор не раскрывается и не записывается.</summary>
+    [Fact]
+    public async Task PreferencesRestoreBeforeFirstReadWithoutWrite()
+    {
+        var preferences = PersonEditorPreferences.Default with { DateOld = 2, ShowChanged = true, SectionsJ = "7" };
+        await using var ctx = Render(out var page, out var connection, preferences, 20, 1,
+            Access(7, 2), Script.Rows(Section(7), Section(8)),
+            Script.Rows(Context(1, 7, "семь"), Context(2, 8, "восемь")));
+        page.WaitForAssertion(() => Assert.Contains("семь", page.Markup));
+        Assert.DoesNotContain("восемь", page.Markup);
+        Assert.Equal((byte)2, connection.ParameterLog[2]["DateOld"]);
+        Assert.Equal(3, connection.CommandLog.Count);
+    }
+
+    /// <summary>Пустой набор физического лица независим; скрытые ID сохраняются при переключении.</summary>
+    [Fact]
+    public async Task NaturalEmptySectionsSaveOnlyNaturalMaskAndKeepHiddenIds()
+    {
+        var preferences = PersonEditorPreferences.Default with { SectionsJ = "7,99", SectionsN = "" };
+        await using var ctx = Render(out var page, out var connection, preferences, 21, 2,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "скрыто")), Script.NonQuery());
+        page.WaitForAssertion(() => Assert.DoesNotContain("скрыто", page.Markup));
+        await Invoke(page, "Toggle", 7);
+        var write = Assert.Single(connection.ParameterLog, parameters => parameters.ContainsKey("Name"));
+        Assert.Equal("PersonDSectionsN", write["Name"]);
+        Assert.Equal("7", write["Value"]);
+        Assert.Equal(21, write["Clid"]);
+
+        await using var second = Render(out var legal, out var legalConnection, preferences, 21, 1,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "открыто")), Script.NonQuery());
+        legal.WaitForAssertion(() => Assert.Contains("открыто", legal.Markup));
+        await Invoke(legal, "Toggle", 7);
+        Assert.Equal("99", legalConnection.ParameterLog.Last()["Value"]);
+        Assert.Equal("PersonDSectionsJ", legalConnection.ParameterLog.Last()["Name"]);
+    }
+
+    /// <summary>Свёрнутая секция остаётся свёрнутой после её обновления и общего возврата редактора.</summary>
+    [Fact]
+    public async Task CollapsedSectionSurvivesRefreshAndReload()
+    {
+        var preferences = PersonEditorPreferences.Default with { SectionsJ = "7,8" };
+        await using var ctx = Render(out var page, out _, preferences, 20, 1,
+            Access(7, 2), Script.Rows(Section(7), Section(8)),
+            Script.Rows(Context(1, 7, "семь"), Context(2, 8, "восемь")), Script.NonQuery(),
+            Access(7, 2), Script.Rows(Section(8)), Script.Rows(Context(3, 8, "обновлено")),
+            Access(7, 2), Script.Rows(Section(7), Section(8)),
+            Script.Rows(Context(4, 7, "семья"), Context(5, 8, "возврат")));
+        page.WaitForAssertion(() => Assert.Contains("восемь", page.Markup));
+        await Invoke(page, "Toggle", 8);
+        await Invoke(page, "RefreshAsync", 8);
+        Assert.DoesNotContain("обновлено", page.Markup);
+        await Invoke(page, "ReloadAsync");
+        page.WaitForAssertion(() => Assert.Contains("семья", page.Markup));
+        Assert.DoesNotContain("возврат", page.Markup);
+    }
+
+    /// <summary>Каждый осознанный режим 0→1→2→0 сохраняет только PersonDateOld.</summary>
+    [Fact]
+    public async Task HistorySequencePersistsEachSelectedMode()
+    {
+        await using var ctx = Render(out var page, out var connection, PersonEditorPreferences.Default, 20, 1,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "ноль")),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(2, 7, "один")), Script.NonQuery(),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(3, 7, "два")), Script.NonQuery(),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(4, 7, "снова ноль")), Script.NonQuery());
+        page.WaitForAssertion(() => Assert.Contains("ноль", page.Markup));
+        await Invoke(page, "ChangeHistoryAsync", 1);
+        await Invoke(page, "ChangeHistoryAsync", 2);
+        await Invoke(page, "ChangeHistoryAsync", 0);
+        var writes = connection.ParameterLog.Where(parameters => parameters.ContainsKey("Name")).ToArray();
+        Assert.Equal(["PersonDateOld", "PersonDateOld", "PersonDateOld"], writes.Select(parameters => parameters["Name"]));
+        Assert.Equal(["1", "2", "0"], writes.Select(parameters => parameters["Value"]));
+        Assert.All(writes, parameters => Assert.Equal(20, parameters["Clid"]));
+    }
+
+    /// <summary>Сохранения сериализуются, а последний выбор записывается после ранее начатой операции.</summary>
+    [Fact]
+    public async Task RapidPreferenceChangesKeepLatestChoice()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delayed = new ScriptEntry { AffectedRows = 1, Started = started, Release = release };
+        await using var ctx = Render(out var page, out var connection, PersonEditorPreferences.Default, 20, 1,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "начальная")), delayed,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(2, 7, "история")), Script.NonQuery());
+        page.WaitForAssertion(() => Assert.Contains("начальная", page.Markup));
+        var first = await Start(page, "ToggleChangesAsync");
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var second = await Start(page, "ChangeHistoryAsync", 1);
+        release.TrySetResult();
+        await first;
+        await second;
+        var writes = connection.ParameterLog.Where(parameters => parameters.ContainsKey("Name")).ToArray();
+        Assert.Equal(["PersonChange", "PersonDateOld"], writes.Select(parameters => parameters["Name"]));
+        Assert.Equal("1", writes[^1]["Value"]);
+        Assert.Contains("история", page.Markup);
+    }
+
+    /// <summary>Сбой записи настройки не повторяет чтение и не скрывает успешное досье.</summary>
+    [Fact]
+    public async Task SettingsFailureDoesNotRepeatBusinessRead()
+    {
+        await using var ctx = Render(out var page, out var connection, PersonEditorPreferences.Default, 20, 1,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "сохранено")),
+            Script.Error(SqlExceptionFactory.Create(547, "settings rejected")));
+        page.WaitForAssertion(() => Assert.Contains("сохранено", page.Markup));
+        await Invoke(page, "ToggleChangesAsync");
+        Assert.Equal(4, connection.CommandLog.Count);
+        Assert.Contains("сохранено", page.Markup);
+    }
+
+    /// <summary>После частичного отказа исходный снимок содержит только подтверждённые поля; следующий выбор повторяет лишь долг.</summary>
+    [Fact]
+    public async Task PartialSettingsFailureRetriesOnlyUnconfirmedValues()
+    {
+        var error = SqlExceptionFactory.Create(547, "settings rejected");
+        await using var ctx = Render(out var page, out var connection, PersonEditorPreferences.Default, 20, 1,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "начальная")), Script.Error(error),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(2, 7, "один")), Script.NonQuery(), Script.Error(error),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(3, 7, "два")), Script.NonQuery(), Script.NonQuery(),
+            Script.NonQuery());
+        page.WaitForAssertion(() => Assert.Contains("начальная", page.Markup));
+        await Invoke(page, "ToggleChangesAsync");
+        await Invoke(page, "ChangeHistoryAsync", 1);
+        await Invoke(page, "ChangeHistoryAsync", 2);
+        await Invoke(page, "ToggleChangesAsync");
+        var writes = connection.ParameterLog.Where(parameters => parameters.ContainsKey("Name")).ToArray();
+        Assert.Equal(["PersonChange", "PersonDateOld", "PersonChange", "PersonDateOld", "PersonChange", "PersonChange"],
+            writes.Select(parameters => parameters["Name"]));
+        Assert.Equal("0", writes[^1]["Value"]);
+        Assert.Equal(6, connection.CommandLog.Count(command => command.Contains("INSERT", StringComparison.OrdinalIgnoreCase)));
+    }
+
     private static Dictionary<int, CancellationTokenSource> RefreshRegistrations(IRenderedComponent<PersonDossierSections> page) =>
         (Dictionary<int, CancellationTokenSource>)page.Instance.GetType().GetField("_refreshes",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!;
@@ -163,12 +297,17 @@ public sealed class PersonDossierP12Tests
     private static async Task Invoke(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)
     {
         var method = page.Instance.GetType().GetMethod(name,
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!;
         await page.InvokeAsync(() => (Task)method.Invoke(page.Instance, args)!);
     }
 
     private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
-        out ScriptedConnection connection, params ScriptEntry[] scripts)
+        out ScriptedConnection connection, params ScriptEntry[] scripts) =>
+        Render(out page, out connection, null, 0, 1, scripts);
+
+    private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, PersonEditorPreferences? preferences, int clid, int personType,
+        params ScriptEntry[] scripts)
     {
         connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), false);
         var scripted = connection;
@@ -189,7 +328,10 @@ public sealed class PersonDossierP12Tests
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => scripted));
         page = ctx.Render<PersonDossierSections>(parameters => parameters
             .Add(component => component.PersonId, 7)
-            .Add(component => component.PersonType, 1)
+            .Add(component => component.PersonType, personType)
+            .Add(component => component.CurrentUser, new Employee { Id = 4 })
+            .Add(component => component.Preferences, preferences)
+            .Add(component => component.Clid, clid)
             .Add(component => component.ShowMainMenu, false));
         return ctx;
     }
