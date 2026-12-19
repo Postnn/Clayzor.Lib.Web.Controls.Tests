@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 using System.Text.Json;
@@ -431,17 +432,128 @@ public class PersonSearchFormTests
             [JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!);
     }
 
+    /// <summary>Home и ClayGrid используют один размер для начальной выдачи, страниц, смены размера и Enter.</summary>
+    [Fact]
+    public async Task HomeUsesConsistentPageSizeAndSavesOnlyIt()
+    {
+        static (int Id, string Name, string? Inn)[] Rows(int from, int count) =>
+            Enumerable.Range(from, count).Select(id => (id, $"Лицо {id}", (string?)null)).ToArray();
+        await using var ctx = RenderPageWithPageSize("http://localhost/Persons/Search?execute=1", out var page,
+            out var persons, out var users, 30, false,
+            SearchPage(45, Rows(1, 30)), SearchPage(45, Rows(31, 15)),
+            SearchPage(45, Rows(1, 20)), SearchPage(45, Rows(1, 20)));
+        page.WaitForAssertion(() => Assert.Equal(30, page.FindAll("#persons-search-grid tbody tr").Count));
+        Assert.Equal(1, persons.ParameterLog[0]["__start"]);
+        Assert.Equal(30, persons.ParameterLog[0]["__end"]);
+
+        var next = page.FindComponents<MudIconButton>().Single(button => button.Instance.Icon == Icons.Material.Filled.NavigateNext);
+        await next.InvokeAsync(() => next.Find("button").Click());
+        page.WaitForAssertion(() => Assert.Equal(15, page.FindAll("#persons-search-grid tbody tr").Count));
+        Assert.Equal(31, persons.ParameterLog[1]["__start"]);
+        Assert.Equal(60, persons.ParameterLog[1]["__end"]);
+
+        var numeric = page.FindComponent<MudNumericField<int>>();
+        await numeric.InvokeAsync(() => numeric.Instance.ValueChanged.InvokeAsync(20));
+        page.WaitForAssertion(() => Assert.Equal(20, page.FindAll("#persons-search-grid tbody tr").Count));
+        Assert.Equal(1, persons.ParameterLog[2]["__start"]);
+        Assert.Equal(20, persons.ParameterLog[2]["__end"]);
+        var saved = Assert.Single(users.ParameterLog.Where(parameters => parameters.ContainsKey("Name")));
+        Assert.Equal("PersonPageSize", saved["Name"]);
+        Assert.Equal("20", saved["Value"]);
+
+        await page.InvokeAsync(() => page.Find("button[aria-label='поиск']").Click());
+        page.WaitForAssertion(() => Assert.Equal(20, page.FindAll("#persons-search-grid tbody tr").Count));
+        Assert.Equal(1, persons.ParameterLog[3]["__start"]);
+        Assert.Equal(20, persons.ParameterLog[3]["__end"]);
+        Assert.Equal(4, users.CommandLog.Count);
+    }
+
+    /// <summary>Ошибка сохранения размера не отменяет поиск и оставляет новый размер действующим.</summary>
+    [Fact]
+    public async Task PageSizeSaveFailureDoesNotBlockSearch()
+    {
+        static (int Id, string Name, string? Inn)[] Rows(int from, int count) =>
+            Enumerable.Range(from, count).Select(id => (id, $"Лицо {id}", (string?)null)).ToArray();
+        await using var ctx = RenderPageWithPageSize("http://localhost/Persons/Search?execute=1", out var page,
+            out var persons, out var users, 30, true, SearchPage(45, Rows(1, 30)), SearchPage(45, Rows(1, 20)));
+        page.WaitForAssertion(() => Assert.Equal(30, page.FindAll("#persons-search-grid tbody tr").Count));
+        var numeric = page.FindComponent<MudNumericField<int>>();
+        await numeric.InvokeAsync(() => numeric.Instance.ValueChanged.InvokeAsync(20));
+        page.WaitForAssertion(() => Assert.Equal(20, page.FindAll("#persons-search-grid tbody tr").Count));
+        Assert.Equal(20, persons.ParameterLog[1]["__end"]);
+        Assert.Equal(2, persons.CommandLog.Count);
+        Assert.Equal(4, users.CommandLog.Count);
+    }
+
+    /// <summary>Полные наборы не пропускают и не повторяют ID; 1198 строк дают 40 страниц.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(30)]
+    [InlineData(31)]
+    [InlineData(45)]
+    [InlineData(120)]
+    [InlineData(1198)]
+    public async Task AllPagesReturnEveryIdExactlyOnce(int total)
+    {
+        using var session = new PersonSearchSession();
+        Task<PersonSearchDataResult> Read(PersonSearchQuery query, PersonSearchPageRequest request, CancellationToken token)
+        {
+            var start = (request.PageNumber - 1) * request.PageSize + 1;
+            var count = Math.Max(0, Math.Min(request.PageSize, total - start + 1));
+            return Task.FromResult(new PersonSearchDataResult(count == 0 ? [] :
+                Enumerable.Range(start, count).Select(id => new PersonSearchRow { Id = id, Name = "Один" }).ToArray(), total));
+        }
+        session.EditSearch("А");
+        await session.EnterAsync(Read, 30);
+        var ids = session.Rows.Select(row => row.Id).ToList();
+        var pages = (int)Math.Ceiling(total / 30d);
+        while (session.PageNumber < pages)
+        {
+            await session.ChangePageAsync(Read, new ClayDataQuery { PageNumber = session.PageNumber + 1, PageSize = 30 });
+            ids.AddRange(session.Rows.Select(row => row.Id));
+        }
+        Assert.Equal(Enumerable.Range(1, total), ids);
+        Assert.Equal(Math.Max(1, pages), session.PageNumber);
+        if (total == 1198) Assert.Equal(28, session.Rows.Count);
+    }
+
+    /// <summary>После редактирования условий страница продолжает последний выполненный набор.</summary>
+    [Fact]
+    public async Task PagingUsesLastExecutedQueryAfterFilterEdit()
+    {
+        using var session = new PersonSearchSession();
+        session.EditSearch("А");
+        await session.EnterAsync((_, _, _) => Task.FromResult(Result(1, 2)), 30);
+        session.UpdateQuery(query => query with { Search = "Б" });
+        string? actual = null;
+        await session.ChangePageAsync((query, request, _) =>
+        {
+            actual = query.Search;
+            return Task.FromResult(Result(3));
+        }, new ClayDataQuery { PageNumber = 2, PageSize = 30 });
+        Assert.Equal("А", actual);
+        Assert.Equal(2, session.PageNumber);
+    }
+
     internal static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
-        out ScriptedConnection personConnection)
+        out ScriptedConnection personConnection) =>
+        RenderPageWithPageSize(url, out page, out personConnection, out _, 30);
+
+    internal static BunitContext RenderPageWithPageSize(string url, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection, out ScriptedConnection userConnection, int pageSize,
+        bool failPageSizeSave = false, params ScriptEntry[] personPages)
     {
         DapperColumnMapper.Initialize();
         var users = new ScriptedConnection(new([
             Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Тестов Оператор"))),
-            Script.Rows(), Script.Rows()
+            Script.Rows(), Script.Rows(Script.Row(("Name", "PersonPageSize"), ("Value", pageSize.ToString()))),
+            failPageSizeSave ? Script.Error(SqlExceptionFactory.Create(547, "preference rejected")) : Script.NonQuery()
         ]), false);
-        personConnection = new ScriptedConnection(new([
-            SearchPage(1, (7, "Тест & Ко", "123"))
-        ]), false);
+        userConnection = users;
+        personConnection = new ScriptedConnection(new(personPages.Length > 0
+            ? personPages
+            : [SearchPage(1, (7, "Тест & Ко", "123"))]), false);
         var errors = new ClayErrorService();
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
