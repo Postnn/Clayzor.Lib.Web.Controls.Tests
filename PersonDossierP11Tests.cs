@@ -115,6 +115,7 @@ public sealed class PersonDossierP11Tests
             Snapshot(7, 2), delayed, Snapshot(8, 2), Person(8, "Новое лицо", 1), Snapshot(8, 2), Script.Rows()
         ]), false);
         using var usersConnection = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows(),
             Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows()
         ]), false);
         var errors = new ClayErrorService();

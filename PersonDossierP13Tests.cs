@@ -12,6 +12,7 @@ using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Persons.Components;
 using Kesco.App.Web.Persons.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Extensions;
@@ -41,6 +42,23 @@ public sealed class PersonDossierP13Tests
         Assert.Equal([1, 4], items.Select(item => item.Id));
     }
 
+    /// <summary>Роль конкретного лица не открывает меню другого лица, ошибочные роли закрыты.</summary>
+    [Fact]
+    public async Task RolesUseCurrentPersonScope()
+    {
+        var user = new Employee { Id = 4 };
+        user.SetRoleGrants([new EmployeeRoleGrant { RoleId = 11, PersonId = 7 }]);
+        using var first = new ScriptedConnection(new([Script.Rows(Script.Row(("Id", 1), ("Caption", "Меню"), ("RolesAccess", "11")))]), false);
+        using var second = new ScriptedConnection(new([Script.Rows(Script.Row(("Id", 1), ("Caption", "Меню"), ("RolesAccess", "11")))]), false);
+        using var invalid = new ScriptedConnection(new([Script.Rows(Script.Row(("Id", 1), ("Caption", "Меню"), ("RolesAccess", "bad")))]), false);
+        using var db1 = new DbManager("Server=persons", null, () => first);
+        using var db2 = new DbManager("Server=persons", null, () => second);
+        using var db3 = new DbManager("Server=persons", null, () => invalid);
+        Assert.Single(await PersonDossierMenuData.ReadAsync(db1, 7, 1, user));
+        Assert.Empty(await PersonDossierMenuData.ReadAsync(db2, 8, 1, user));
+        Assert.Empty(await PersonDossierMenuData.ReadAsync(db3, 7, 1, user));
+    }
+
     /// <summary>URL сохраняет query, кодирует кириллицу и поддерживает специальные реквизиты.</summary>
     [Fact]
     public void LinksKeepQueryAndEncodeParameters()
@@ -65,7 +83,7 @@ public sealed class PersonDossierP13Tests
     {
         await using var ctx = RenderSections(out var page, out var connection, null, true,
             Access(7, 2), Script.Rows(Section(19)), Script.Rows(), Script.Rows(),
-            Access(7, 2), Script.Rows(Section(19)), Script.Rows());
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(), Script.Rows());
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindComponents<ClayMenu>()));
         var before = connection.CommandLog.Count;
         var cancel = await InvokeDecision(page, "ApplyChangeAsync", JsonDocument.Parse("[]").RootElement.Clone());
@@ -74,7 +92,7 @@ public sealed class PersonDossierP13Tests
         var accepted = await InvokeDecision(page, "ApplyChangeAsync",
             JsonDocument.Parse("[{\"value\":90,\"label\":\"Ресурс\"}]").RootElement.Clone());
         Assert.Equal("Accepted", accepted);
-        Assert.Equal(before + 3, connection.CommandLog.Count);
+        Assert.Equal(before + 4, connection.CommandLog.Count);
     }
 
     /// <summary>Справка использует зарегистрированный путь и один раз подключает F1.</summary>
@@ -164,6 +182,8 @@ public sealed class PersonDossierP13Tests
         ctx.Services.AddSingleton(new ClayAppSettings());
         ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => scripted));
+        ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => scripted));
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddSingleton<NavigationManager>(new FakeNavigationManager());
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();

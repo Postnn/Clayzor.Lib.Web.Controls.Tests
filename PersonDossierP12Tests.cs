@@ -6,6 +6,7 @@ using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Persons.Components;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Extensions;
@@ -79,6 +80,19 @@ public sealed class PersonDossierP12Tests
         Assert.Contains("соседняя", page.Markup);
     }
 
+    /// <summary>Обновление применяет новые пороги и Verified, не сохраняя закрытые строки.</summary>
+    [Fact]
+    public async Task RefreshUsesNewThresholdAndVerified()
+    {
+        await using var ctx = Render(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7, null, 1)), Script.Rows(Context(1, 7, "исходная")),
+            Access(7, 2, false), Script.Rows(Section(7, null, 3)), Script.Rows(Context(2, 7, "закрытая")));
+        page.WaitForAssertion(() => Assert.Contains("исходная", page.Markup));
+        await Invoke(page, "RefreshAsync", 7);
+        page.WaitForAssertion(() => Assert.Contains("Раздел недоступен.", page.Markup));
+        Assert.DoesNotContain("закрытая", page.Markup);
+    }
+
     /// <summary>Последовательность 1→2→0 отменяет прежние запросы и не возвращает их строки.</summary>
     [Fact]
     public async Task HistorySequenceDropsStaleResults()
@@ -101,6 +115,49 @@ public sealed class PersonDossierP12Tests
         Assert.DoesNotContain("прежняя история", page.Markup);
         Assert.DoesNotContain("режим два", page.Markup);
         release.TrySetCanceled();
+    }
+
+    /// <summary>Finally прежнего запроса не удаляет регистрацию нового запроса той же секции.</summary>
+    [Fact]
+    public async Task OldRefreshFinallyKeepsNewRegistration()
+    {
+        var startedA = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseA = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var startedB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseB = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delayedA = new ScriptEntry { Rows = Script.Rows(Context(1, 7, "A")).Rows, Started = startedA, Release = releaseA };
+        var delayedB = new ScriptEntry { Rows = Script.Rows(Context(2, 7, "B")).Rows, Started = startedB, Release = releaseB };
+        await using var ctx = Render(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(0, 7, "начальная")),
+            Access(7, 2), Script.Rows(Section(7)), delayedA,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(3, 7, "история")),
+            Access(7, 2), Script.Rows(Section(7)), delayedB);
+        page.WaitForAssertion(() => Assert.Contains("начальная", page.Markup));
+        var taskA = await Start(page, "RefreshAsync", 7);
+        await startedA.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await Invoke(page, "ChangeHistoryAsync", 1);
+        var taskB = await Start(page, "RefreshAsync", 7);
+        await startedB.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        releaseA.TrySetCanceled();
+        await taskA;
+        Assert.True(RefreshRegistrations(page).ContainsKey(7));
+        Assert.False(RefreshRegistrations(page)[7].IsCancellationRequested);
+        RefreshRegistrations(page)[7].Cancel();
+        await taskB;
+        Assert.Empty(RefreshRegistrations(page));
+    }
+
+    private static Dictionary<int, CancellationTokenSource> RefreshRegistrations(IRenderedComponent<PersonDossierSections> page) =>
+        (Dictionary<int, CancellationTokenSource>)page.Instance.GetType().GetField("_refreshes",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!;
+
+    private static async Task<Task> Start(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)
+    {
+        var method = page.Instance.GetType().GetMethod(name,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task? operation = null;
+        await page.InvokeAsync(() => { operation = (Task)method.Invoke(page.Instance, args)!; });
+        return operation!;
     }
 
     private static async Task Invoke(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)
@@ -127,6 +184,8 @@ public sealed class PersonDossierP12Tests
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
         ctx.Services.AddSingleton<NavigationManager>(new FakeNavigationManager());
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => scripted));
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => scripted));
         page = ctx.Render<PersonDossierSections>(parameters => parameters
             .Add(component => component.PersonId, 7)
@@ -135,10 +194,10 @@ public sealed class PersonDossierP12Tests
         return ctx;
     }
 
-    private static ScriptEntry Access(int id, int level) => Script.Rows(Script.Row(("PersonId", id), ("AccessLevel", level), ("Verified", true)));
-    private static Dictionary<string, object?> Section(int id, string? view = null) => Script.Row(
+    private static ScriptEntry Access(int id, int level, bool verified = true) => Script.Rows(Script.Row(("PersonId", id), ("AccessLevel", level), ("Verified", verified)));
+    private static Dictionary<string, object?> Section(int id, string? view = null, int min = 0) => Script.Row(
         ("Id", id), ("PersonType", 1), ("ViewName", view), ("Caption", $"Раздел {id}"),
-        ("MinLevelChecked", 0), ("MinLevelNotChecked", 0));
+        ("MinLevelChecked", min), ("MinLevelNotChecked", min));
     private static Dictionary<string, object?> Context(int id, int tab, string text) => Script.Row(
         ("Код", id), ("Надпись", "Поле"), ("Поле", text), ("КодВкладки", tab), ("Порядок", id));
 }
