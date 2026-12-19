@@ -112,7 +112,7 @@ public sealed class PersonDossierP11Tests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var delayed = new ScriptEntry { Rows = Person(7, "Прежнее лицо", 1).Rows, Started = started, Release = release };
         using var personsConnection = new ScriptedConnection(new([
-            Snapshot(7, 2), delayed, Snapshot(8, 2), Person(8, "Новое лицо", 1)
+            Snapshot(7, 2), delayed, Snapshot(8, 2), Person(8, "Новое лицо", 1), Snapshot(8, 2), Script.Rows()
         ]), false);
         using var usersConnection = new ScriptedConnection(new([
             Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Оператор"))), Script.Rows()
@@ -129,12 +129,14 @@ public sealed class PersonDossierP11Tests
         ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => personsConnection));
         ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => usersConnection));
+        ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
         var navigation = new FakeNavigationManager();
-        navigation.NavigateTo("http://localhost/Dossier.aspx?id=7");
+        navigation.NavigateTo("http://localhost/Dossier.aspx?id=7&PersonMainMenu=false");
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         var page = ctx.Render<Dossier>();
         await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await page.InvokeAsync(() => navigation.NavigateTo("http://localhost/Dossier.aspx?id=8"));
+        await page.InvokeAsync(() => navigation.NavigateTo("http://localhost/Dossier.aspx?id=8&PersonMainMenu=false"));
         page.WaitForAssertion(() => Assert.Contains("Новое лицо", page.Markup));
         Assert.DoesNotContain("Прежнее лицо", page.Markup);
         release.TrySetCanceled();
