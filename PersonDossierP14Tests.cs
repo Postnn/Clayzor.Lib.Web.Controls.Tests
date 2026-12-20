@@ -1,8 +1,10 @@
+using System.Text.Json;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Persons.Components;
@@ -57,6 +59,32 @@ public sealed class PersonDossierP14Tests
         Assert.Contains("sectionId=9", call.Arguments[0]?.ToString());
     }
 
+    /// <summary>Возврат редактора сохраняет DateOld, обновляет Props и показывает дату последнего изменения.</summary>
+    [Fact]
+    public async Task PropsReturnKeepsHistoryAndRefreshesDates()
+    {
+        var preferences = PersonEditorPreferences.Default with { DateOld = 1, ShowChanged = true };
+        await using var ctx = RenderWithPreferences(out var page, out var connection, 188, "ru", preferences,
+            Access(7, 2), Script.Rows(Section(9, "Props", "http://localhost/Card/Index")),
+            Script.Rows(Context(20, 9, "ОПФ", "До возврата", 2)),
+            Access(7, 2), Script.Rows(Section(9, "Props", "http://localhost/Card/Index")),
+            Script.Rows(Context(20, 9, "Дата@", "2022-01-01#2023-01-01", 2, "Автор", new DateTime(2026, 2, 3, 12, 0, 0))));
+        page.WaitForAssertion(() => Assert.Contains("До возврата", page.Markup));
+        Assert.Equal(1, Convert.ToInt32(connection.ParameterLog[2]["DateOld"]));
+
+        var method = page.Instance.GetType().GetMethod("ApplyChangeAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var decision = await page.InvokeAsync(async () => await (Task<ClaySelectReturnDecision>)method.Invoke(page.Instance,
+            [JsonDocument.Parse("[{\"value\":20,\"label\":\"Версия\"}]").RootElement.Clone(), CancellationToken.None])!);
+
+        Assert.Equal(ClaySelectReturnDecision.Accepted, decision);
+        page.WaitForAssertion(() => Assert.Contains("С 01.01.2022 До 31.12.2022", page.Markup));
+        Assert.DoesNotContain("До возврата", page.Markup);
+        Assert.Contains("Автор", page.Markup);
+        Assert.Contains("2026-02-03T12:00:00.0000000Z", page.Markup);
+        Assert.Equal(1, Convert.ToInt32(connection.ParameterLog[^1]["DateOld"]));
+    }
+
     /// <summary>Пустая секция Info полностью скрыта.</summary>
     [Fact]
     public async Task EmptyInfoIsHidden()
@@ -107,7 +135,15 @@ public sealed class PersonDossierP14Tests
     }
 
     private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page, out ScriptedConnection connection,
-        int territory, string language, params ScriptEntry[] scripts)
+        int territory, string language, params ScriptEntry[] scripts) =>
+        RenderCore(out page, out connection, territory, language, null, scripts);
+
+    private static BunitContext RenderWithPreferences(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, int territory, string language, PersonEditorPreferences preferences,
+        params ScriptEntry[] scripts) => RenderCore(out page, out connection, territory, language, preferences, scripts);
+
+    private static BunitContext RenderCore(out IRenderedComponent<PersonDossierSections> page, out ScriptedConnection connection,
+        int territory, string language, PersonEditorPreferences? preferences, params ScriptEntry[] scripts)
     {
         connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), false);
         var scripted = connection;
@@ -126,12 +162,15 @@ public sealed class PersonDossierP14Tests
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => scripted));
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => scripted));
-        page = ctx.Render<PersonDossierSections>(parameters => parameters
-            .Add(component => component.PersonId, 7)
-            .Add(component => component.PersonType, 1)
-            .Add(component => component.TerritoryId, territory)
-            .Add(component => component.CurrentUser, new Employee { Id = 4, Language = language })
-            .Add(component => component.ShowMainMenu, false));
+        page = ctx.Render<PersonDossierSections>(parameters =>
+        {
+            parameters.Add(component => component.PersonId, 7)
+                .Add(component => component.PersonType, 1)
+                .Add(component => component.TerritoryId, territory)
+                .Add(component => component.CurrentUser, new Employee { Id = 4, Language = language })
+                .Add(component => component.ShowMainMenu, false);
+            if (preferences is not null) parameters.Add(component => component.Preferences, preferences);
+        });
         return ctx;
     }
 
