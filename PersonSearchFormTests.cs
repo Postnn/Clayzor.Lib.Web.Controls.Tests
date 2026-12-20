@@ -140,6 +140,29 @@ public class PersonSearchFormTests
         Assert.False(session.Failed);
     }
 
+    /// <summary>Поздняя SQL-ошибка А после успешного Б или Dispose не выходит из старой задачи и не меняет Б.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StaleSqlFailureDoesNotEscapeAfterNewResultOrDispose(bool dispose)
+    {
+        using var session = new PersonSearchSession();
+        var first = new TaskCompletionSource<PersonSearchDataResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<PersonSearchDataResult> Read(PersonSearchQuery query, PersonSearchPageRequest request, CancellationToken token) =>
+            query.Search == "А" ? first.Task : Task.FromResult(Result(2));
+        session.EditSearch("А");
+        var pending = session.EnterAsync(Read, 30);
+        session.EditSearch("Б");
+        await session.EnterAsync(Read, 30);
+        if (dispose) session.Dispose();
+        first.SetException(SqlExceptionFactory.Create(207, "stale"));
+        await pending;
+
+        Assert.Equal(2, Assert.Single(session.Rows).Id);
+        Assert.False(session.Failed);
+        Assert.False(session.Loading);
+    }
+
     /// <summary>SQL-отказ не подменяется нулём строк, а следующий пустой результат является нормальным.</summary>
     [Fact]
     public async Task SqlFailureAndEmptyResultAreDistinct()
@@ -499,14 +522,43 @@ public class PersonSearchFormTests
         Assert.Equal([4, 8], filters.Instance.Search.Query.ResponsibleEmployees);
     }
 
+    /// <summary>Ответ окна А после отключения и повторного включения фильтра не затирает состояние нового окна.</summary>
+    [Fact]
+    public async Task ExternalSelectionFromPreviousFilterGenerationIsStale()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Тест", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
+        var filters = page.FindComponent<PersonSearchFilters>();
+        filters.Instance.Search.UpdateQuery(query => query with { ResponsibleEmployees = [4], Themes = [7] });
+        filters.Render();
+        var employeesVersion = FilterVersion(filters, "_employeesVersion");
+        var themesVersion = FilterVersion(filters, "_themesVersion");
+        filters.Instance.Search.UpdateQuery(query => query with { ResponsibleEmployees = null, Themes = null });
+        filters.Render();
+        filters.Instance.Search.UpdateQuery(query => query with { ResponsibleEmployees = [], Themes = [] });
+        filters.Render();
+
+        Assert.Equal(ClaySelectReturnDecision.Stale, await ApplyFilter(filters, "ApplyEmployeesAsync",
+            "[{\"value\":8,\"label\":\"Старый сотрудник\"}]", employeesVersion));
+        Assert.Equal(ClaySelectReturnDecision.Stale, await ApplyFilter(filters, "ApplyThemesAsync",
+            "[{\"value\":9,\"label\":\"Старая тема\"}]", themesVersion));
+        Assert.Empty(filters.Instance.Search.Query.ResponsibleEmployees!);
+        Assert.Empty(filters.Instance.Search.Query.Themes!);
+    }
+
     private static async Task<ClaySelectReturnDecision> ApplyFilter(IRenderedComponent<PersonSearchFilters> filters,
-        string name, string json)
+        string name, string json, long? version = null)
     {
         var method = filters.Instance.GetType().GetMethod(name,
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var currentVersion = FilterVersion(filters, name == "ApplyEmployeesAsync" ? "_employeesVersion" : "_themesVersion");
         return await filters.InvokeAsync(async () => await (Task<ClaySelectReturnDecision>)method.Invoke(filters.Instance,
-            [JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!);
+            [JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None, version ?? currentVersion])!);
     }
+
+    private static long FilterVersion(IRenderedComponent<PersonSearchFilters> filters, string name) =>
+        (long)filters.Instance.GetType().GetField(name,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(filters.Instance)!;
 
     /// <summary>Непустые внешние ограничения отключены в UI и не меняются через обработчики.</summary>
     [Fact]

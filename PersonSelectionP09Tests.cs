@@ -387,6 +387,48 @@ public sealed class PersonSelectionP09Tests
         Assert.Null(CurrentInfo(hint)?.EmployeeName);
     }
 
+    /// <summary>Отмена А после регистрации Б обрабатывается токеном А и не выбрасывает исключение из задачи.</summary>
+    [Fact]
+    public async Task HintCancellationUsesItsOwnOperationToken()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var persons = new ScriptedConnection(new([
+            new ScriptEntry
+            {
+                Rows = [Script.Row(("PersonId", 1), ("AccessLevel", 1), ("Verified", true))],
+                Release = release
+            },
+            Script.Rows(Script.Row(("PersonId", 2), ("AccessLevel", 1), ("Verified", true))),
+            Script.Rows(Script.Row(("Id", 2), ("Name", "Новое"), ("CardType", 1))),
+            Script.Rows(), Script.Scalar(0)]), false);
+        using var personsDb = new DbManager("Server=persons", null, () => persons);
+        using var usersDb = new DbManager("Server=users", null, () => new ScriptedConnection(new(), false));
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddSingleton(personsDb);
+        ctx.Services.AddKeyedSingleton("DS_user", usersDb);
+        var hint = ctx.Render<PersonInfoHint>(builder => builder.Add(x => x.PersonId, 1));
+        var load = typeof(PersonInfoHint).GetMethod("LoadAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task? first = null;
+        Task? second = null;
+        await hint.InvokeAsync(async () =>
+        {
+            first = (Task)load.Invoke(hint.Instance, null)!;
+            await hint.Instance.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object>
+            {
+                [nameof(PersonInfoHint.PersonId)] = 2
+            }));
+            second = (Task)load.Invoke(hint.Instance, null)!;
+        });
+
+        await second!;
+        await first!;
+        Assert.Equal(2, CurrentInfo(hint)?.Id);
+        Assert.Equal("Новое", CurrentInfo(hint)?.Name);
+    }
+
     private static PersonInfo? CurrentInfo(IRenderedComponent<PersonInfoHint> hint) =>
         typeof(PersonInfoHint).GetField("_info", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(hint.Instance) as PersonInfo;
