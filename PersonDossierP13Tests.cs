@@ -87,7 +87,7 @@ public sealed class PersonDossierP13Tests
         Assert.False(PersonDossierLinks.Resolve("@missing", null, 1, 7, 1, config, baseUri).Available);
         Assert.False(PersonDossierLinks.Resolve(null, null, 9, 7, 1, new ConfigurationBuilder().Build(), baseUri).Available);
         Assert.True(PersonDossierLinks.Resolve("http://localhost/Store.aspx", null, 1, 7, 1, config, baseUri).Available);
-        Assert.False(PersonDossierLinks.Resolve("http://localhost/Card.aspx", null, 1, 7, 1, config, baseUri).Available);
+        Assert.True(PersonDossierLinks.Resolve("http://localhost/Card.aspx", null, 1, 7, 1, config, baseUri).Available);
     }
 
     /// <summary>Отмена не меняет досье, подтверждённое изменение вызывает один общий возврат.</summary>
