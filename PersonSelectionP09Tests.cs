@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using System.Text.RegularExpressions;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
@@ -44,8 +45,126 @@ public sealed class PersonSelectionP09Tests
         foreach (var column in new[] { "КодЛица", "ТипЛица", "ГосОрганизация", "Проверено", "БИК", "ИНН", "КодТерритории", "КодБизнесПроекта" })
             Assert.Contains(column, sql);
         Assert.Contains("НазваниеRL LIKE", sql);
+        var bound = connection.ParameterLog[0];
+        Assert.Equal("А", bound["SearchWord0"]);
+        Assert.Equal(10, bound["LimitPlusOne"]);
+        Assert.Equal(1, bound["КодЛицаIds1"]);
+        Assert.Equal(2, bound["КодЛицаIds2"]);
+        Assert.Equal(3, bound["КодЛицаNotIds1"]);
+        Assert.Equal(1, bound["ТипЛицаIds1"]);
+        Assert.Equal("123", bound["ИННValues1"]);
+        Assert.Equal("456", bound["ИННNotValues1"]);
+        Assert.Equal(7, bound["КодТерриторииIds1"]);
+        Assert.Equal(8, bound["КодТерриторииNotIds1"]);
+        Assert.Equal(20, bound["КодБизнесПроектаIds1"]);
+        Assert.Equal(21, bound["КодБизнесПроектаNotIds1"]);
         Assert.Null(await source.GetByIdAsync(99));
         Assert.Equal(2, connection.CommandLog.Count);
+        Assert.DoesNotContain("@Search", connection.CommandLog[1]);
+        Assert.False(connection.ParameterLog[1].ContainsKey("Search"));
+        Assert.Equal(99, connection.ParameterLog[1]["Id"]);
+    }
+
+    /// <summary>Ровно Limit строк не создают ложний признак продолжения.</summary>
+    [Fact]
+    public async Task SimpleSelectExactLimitHasNoMore()
+    {
+        var connection = new ScriptedConnection(new([
+            Script.Rows(Enumerable.Range(1, 9).Select(id => Script.Row(("КодЛица", id), ("Кличка", $"Лицо {id}"))).ToArray())]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var source = new PersonSimpleSelectDataSource(db);
+        var result = await source.SearchAsync(new() { SearchText = "", Limit = 9 });
+        Assert.Equal(9, result.Items.Count);
+        Assert.False(result.HasMore);
+    }
+
+    /// <summary>Восстановление разрешает included ID, отклоняет excluded ID и не добавляет текстовый фильтр.</summary>
+    [Fact]
+    public async Task SimpleSelectGetByIdKeepsRestrictionsWithoutSearch()
+    {
+        var connection = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("КодЛица", 7), ("Кличка", "Разрешённое"))),
+            Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var source = new PersonSimpleSelectDataSource(db, new()
+        {
+            Ids = [7, 8], NotIds = [8], PersonTypes = [1], TerritoryIds = [188],
+            BusinessProjectIds = [20], Inns = ["123"], IsState = false, IsChecked = true, IsBank = false
+        });
+
+        Assert.Equal(7, (await source.GetByIdAsync(7))?.Id);
+        Assert.Null(await source.GetByIdAsync(8));
+        Assert.Equal(2, connection.CommandLog.Count);
+        foreach (var sql in connection.CommandLog)
+        {
+            Assert.DoesNotContain("НазваниеRL", sql);
+            Assert.DoesNotContain("@Search", sql);
+            Assert.Contains("КодЛица = @Id", sql);
+            Assert.Contains("КодЛица IN (", sql);
+            Assert.Contains("КодЛица NOT IN (", sql);
+            Assert.Contains("ТипЛица IN (", sql);
+            Assert.Contains("КодТерритории IN (", sql);
+            Assert.Contains("КодБизнесПроекта IN (", sql);
+            Assert.Contains("ИНН IN (", sql);
+            Assert.Contains("ГосОрганизация = 0", sql);
+            Assert.Contains("Проверено = 1", sql);
+            Assert.Contains("БИК = '' AND SWIFT = ''", sql);
+        }
+        Assert.Equal(7, connection.ParameterLog[0]["Id"]);
+        Assert.Equal(8, connection.ParameterLog[1]["Id"]);
+    }
+
+    /// <summary>Пустой разрешающий набор остаётся строгим, а пустой исключающий не запрещает выдачу.</summary>
+    [Fact]
+    public async Task SimpleSelectEmptySetsKeepTheirDistinctMeaning()
+    {
+        var connection = new ScriptedConnection(new([
+            Script.Rows(),
+            Script.Rows(Script.Row(("КодЛица", 7), ("Кличка", "Разрешённое")))]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var emptyIncluded = new PersonSimpleSelectDataSource(db, new() { Ids = [] });
+        Assert.Empty((await emptyIncluded.SearchAsync(new() { SearchText = "", Limit = 9 })).Items);
+        Assert.Contains("1 = 0", connection.CommandLog[0]);
+
+        var emptyExcluded = new PersonSimpleSelectDataSource(db, new() { NotIds = [] });
+        Assert.Equal(7, (await emptyExcluded.GetByIdAsync(7))?.Id);
+        Assert.Contains("NOT IN", connection.CommandLog[1]);
+        Assert.Contains("1 = 0", connection.CommandLog[1]);
+    }
+
+    /// <summary>Недопустимый ID отклоняется до создания SQL-команды.</summary>
+    [Fact]
+    public async Task SimpleSelectRejectsInvalidIdWithoutRead()
+    {
+        var connection = new ScriptedConnection(new(), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var source = new PersonSimpleSelectDataSource(db);
+        foreach (var id in new int?[] { null, 0, -1 })
+            Assert.Null(await source.GetByIdAsync(id));
+        Assert.Empty(connection.CommandLog);
+    }
+
+    /// <summary>Несколько слов ищутся независимо, StartsWith означает начало слова, спецсимволы параметризованы.</summary>
+    [Fact]
+    public async Task SimpleSelectUsesLegacyWordSearchSemantics()
+    {
+        Assert.Equal(["Альфа", "Мост", "Most_100", "50%"],
+            PersonSimpleLookupData.SearchWords("  Альфа-\r\nМост\u00A0 Most_100  50% "));
+        var connection = new ScriptedConnection(new([Script.Rows(), Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var starts = new PersonSimpleSelectDataSource(db, new() { StartsWith = true });
+        await starts.SearchAsync(new() { SearchText = "Альфа   Мост", Limit = 9 });
+        var startsSql = connection.CommandLog[0];
+        Assert.Contains("LIKE '% ' +", startsSql);
+        Assert.Equal(2, Regex.Matches(startsSql, "НазваниеRL").Count);
+        Assert.Equal("Альфа", connection.ParameterLog[0]["SearchWord0"]);
+        Assert.Equal("Мост", connection.ParameterLog[0]["SearchWord1"]);
+
+        var contains = new PersonSimpleSelectDataSource(db);
+        await contains.SearchAsync(new() { SearchText = "50%_[x]", Limit = 9 });
+        Assert.Contains("LIKE '%' +", connection.CommandLog[1]);
+        Assert.Contains("fn_ReplaceKeySymbols(@SearchWord0)", connection.CommandLog[1]);
+        Assert.Equal("50%_[x]", connection.ParameterLog[1]["SearchWord0"]);
     }
 
     /// <summary>Существующий полный источник сохраняет лимит, HasMore и восстановление по ID.</summary>
