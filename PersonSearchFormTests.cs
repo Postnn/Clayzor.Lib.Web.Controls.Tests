@@ -259,6 +259,23 @@ public class PersonSearchFormTests
         Assert.Equal(1, connection.CommandLog[0].Split("КодЛица ASC").Length - 1);
     }
 
+    /// <summary>Проверка выбора использует тот же фильтр и находит ID на последней странице без искусственного лимита.</summary>
+    [Fact]
+    public async Task SelectionCheckUsesFilterAndReadsToLastPage()
+    {
+        DapperColumnMapper.Initialize();
+        var rows = Enumerable.Range(1, 250).Select(id => (id, $"Лицо {id}", (string?)null)).ToArray();
+        var connection = new ScriptedConnection(new([
+            SearchPage(250, rows.Take(100).ToArray()), SearchPage(250, rows.Skip(100).Take(100).ToArray()),
+            SearchPage(250, rows.Skip(200).ToArray()), SearchPage(1, (7, "Другой", null))]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var query = new PersonSearchQuery { PersonType = 2 };
+        Assert.True(await PersonSearchData.CanSelectAsync(db, query, 250));
+        Assert.False(await PersonSearchData.CanSelectAsync(db, query, 8));
+        Assert.All(connection.ParameterLog, parameters => Assert.Equal(2, parameters["PersonType"]));
+        Assert.Equal(4, connection.CommandLog.Count);
+    }
+
     /// <summary>Обязательное чтение пробрасывает SQL-ошибку в ClayErrorService.</summary>
     [Fact]
     public async Task DataDoesNotTurnSqlFailureIntoEmptyPage()
@@ -302,6 +319,56 @@ public class PersonSearchFormTests
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Equal(requestId, call.Arguments[0]);
         Assert.Equal(7, call.Arguments[1]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+    }
+
+    /// <summary>items возвращает один объект с числовым value и подписью после свежей проверки исходного фильтра.</summary>
+    [Fact]
+    public async Task PickerItemsReturnsSingleObjectAfterFreshFilterCheck()
+    {
+        const string requestId = "0123456789abcdef0123456789abcdef";
+        await using var ctx = RenderPage(
+            $"http://localhost/Persons/Search.aspx?return=1&returnFormat=items&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost&Search=Тест&PersonType=2",
+            out var page, out var persons);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid button[aria-label='Выбрать']")));
+        page.Find("#persons-search-grid button[aria-label='Выбрать']").Click();
+
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        var json = JsonSerializer.Serialize(call.Arguments[1]);
+        using var returned = JsonDocument.Parse(json);
+        Assert.Equal(7, returned.RootElement[0].GetProperty("value").GetInt32());
+        Assert.Equal("Тест & Ко", returned.RootElement[0].GetProperty("label").GetString());
+        Assert.Equal(requestId, call.Arguments[0]);
+        Assert.Equal(2, persons.ParameterLog[^1]["PersonType"]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+    }
+
+    /// <summary>ID, отсутствующий при свежем чтении фильтра, не отправляется и не открывает досье.</summary>
+    [Fact]
+    public async Task StalePickerIdIsRejectedWithoutDelivery()
+    {
+        const string requestId = "0123456789abcdef0123456789abcdef";
+        await using var ctx = RenderPageWithPageSize(
+            $"http://localhost/Persons/Search.aspx?return=1&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost&Search=Тест",
+            out var page, out _, out _, 30, false, navigations: 1,
+            SearchPage(1, (7, "Прежняя строка", null)), SearchPage(1));
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid button[aria-label='Выбрать']")));
+        page.Find("#persons-search-grid button[aria-label='Выбрать']").Click();
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+        Assert.False((bool)typeof(PersonHome).GetField("_returning",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!);
+    }
+
+    /// <summary>Старый вызов без канала показывает причину и не имитирует доставку закрытием.</summary>
+    [Fact]
+    public async Task LegacyWithoutDeliveryChannelDisablesSelection()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search.aspx?return=1&Search=Тест", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid button[aria-label='Выбрать']")));
+        Assert.True(page.Find("#persons-search-grid button[aria-label='Выбрать']").HasAttribute("disabled"));
+        Assert.Contains("не задан канал передачи результата", page.Markup);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
     }
 
@@ -626,7 +693,7 @@ public class PersonSearchFormTests
         userConnection = users;
         personConnection = new ScriptedConnection(new(personPages.Length > 0
             ? personPages
-            : [SearchPage(1, (7, "Тест & Ко", "123"))]), false);
+            : [SearchPage(1, (7, "Тест & Ко", "123")), SearchPage(1, (7, "Тест & Ко", "123"))]), false);
         var errors = new ClayErrorService();
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;

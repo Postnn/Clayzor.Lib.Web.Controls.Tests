@@ -103,4 +103,31 @@ public class PersonDialogTests
             JsonSerializer.Serialize(new { url = "https://invalid.example/callback" })));
         Assert.Equal(400, ((IStatusCodeHttpResult)PersonDialogEndpoints.Start(context)).StatusCode);
     }
+
+    /// <summary>items разрешён только для Clay; отсутствие return, дубли и смешанные каналы отклоняются.</summary>
+    [Fact]
+    public void EntryValidatesTransportAndDeliveryChannel()
+    {
+        const string id = "0123456789abcdef0123456789abcdef";
+        var items = PersonDialogEntry.Parse(new Uri(
+            $"http://localhost/Search.aspx?return=1&returnFormat=items&requestId={id}&returnOrigin=http%3A%2F%2Flocalhost"),
+            new ConfigurationBuilder().Build());
+        Assert.Equal(PersonReturnMode.Clay, items.Return);
+        Assert.Equal("items", items.ReturnFormat);
+        Assert.True(items.CanDeliver);
+
+        var legacy = PersonDialogEntry.Parse(new Uri("http://localhost/Search.aspx?return=1"), new ConfigurationBuilder().Build());
+        Assert.False(legacy.CanDeliver);
+        Assert.NotNull(legacy.DeliveryError);
+
+        foreach (var url in new[]
+        {
+            $"http://localhost/Search.aspx?requestId={id}&returnOrigin=http%3A%2F%2Flocalhost",
+            $"http://localhost/Search.aspx?return=1&control=field&returnFormat=items",
+            $"http://localhost/Search.aspx?return=1&requestId={id}&requestId={id}&returnOrigin=http%3A%2F%2Flocalhost",
+            $"http://localhost/Search.aspx?return=1&requestId={id}&returnOrigin=http%3A%2F%2Flocalhost&returnAck=2",
+            $"http://localhost/Search.aspx?return=0&requestId={id}&returnOrigin=http%3A%2F%2Flocalhost"
+        })
+            Assert.Throws<FormatException>(() => PersonDialogEntry.Parse(new Uri(url), new ConfigurationBuilder().Build()));
+    }
 }
