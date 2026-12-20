@@ -55,6 +55,46 @@ public sealed class PersonDossierP11Tests
         Assert.Empty(conflictConnection.CommandLog);
     }
 
+    /// <summary>При двух сотрудниках одного лица явно запрошенный А не заменяется Б.</summary>
+    [Fact]
+    public async Task ExplicitEmployeeIsNotReplacedByAnotherEmployee()
+    {
+        using var persons = Database([Snapshot(7, 2), Person(7, "Физлицо", 2)]);
+        var usersConnection = new ScriptedConnection(new([Employee(4, "Сотрудник А", 7), EmployeeLink(4, "Сотрудник А")]), false);
+        using var users = new DbManager("Server=users", null, () => usersConnection);
+        var entry = await PersonDossierEntryData.ResolveAsync(persons, users, 7, 4, true);
+        Assert.Equal(PersonDossierEntryStatus.Ready, entry.Status);
+        Assert.Equal(4, entry.EmployeeId);
+        Assert.Equal("Сотрудник А", entry.EmployeeName);
+        Assert.Contains("@EmployeeId", usersConnection.CommandLog[1]);
+        Assert.Equal(4, usersConnection.ParameterLog[1]["EmployeeId"]);
+    }
+
+    /// <summary>Вход только по лицу при нескольких сотрудниках не выбирает произвольного человека.</summary>
+    [Fact]
+    public async Task AmbiguousEmployeesAreNotShownForPersonOnlyEntry()
+    {
+        using var persons = Database([Snapshot(7, 2), Person(7, "Физлицо", 2)]);
+        using var users = Database([Script.Rows(EmployeeLink(4, "Сотрудник А").Rows![0], EmployeeLink(5, "Сотрудник Б").Rows![0])]);
+        var entry = await PersonDossierEntryData.ResolveAsync(persons, users, 7, null, true);
+        Assert.Equal(PersonDossierEntryStatus.Ready, entry.Status);
+        Assert.Equal(7, entry.PersonId);
+        Assert.Null(entry.EmployeeId);
+        Assert.Null(entry.EmployeeName);
+    }
+
+    /// <summary>Если подтверждённая связь исчезла между чтениями, досье не подменяет её другой строкой.</summary>
+    [Fact]
+    public async Task LostExplicitEmployeeLinkIsConflict()
+    {
+        using var persons = Database([Snapshot(7, 2), Person(7, "Физлицо", 2)]);
+        using var users = Database([Employee(4, "Сотрудник А", 7), Script.Rows()]);
+        var entry = await PersonDossierEntryData.ResolveAsync(persons, users, 7, 4, true);
+        Assert.Equal(PersonDossierEntryStatus.Conflict, entry.Status);
+        Assert.Null(entry.EmployeeId);
+        Assert.Null(entry.EmployeeName);
+    }
+
     /// <summary>Сотрудник без лица и неизвестный сотрудник различаются без запроса прав лица.</summary>
     [Fact]
     public async Task EmployeeWithoutPersonAndUnknownAreDistinct()

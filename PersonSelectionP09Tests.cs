@@ -237,6 +237,25 @@ public sealed class PersonSelectionP09Tests
         Assert.Equal(7, persons.CommandLog.Count + users.CommandLog.Count);
     }
 
+    /// <summary>Подсказка не выбирает произвольного сотрудника и его проход/контакты при неоднозначной связи.</summary>
+    [Fact]
+    public async Task InfoSkipsAmbiguousEmployeeDetails()
+    {
+        var persons = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 1), ("Verified", true))),
+            Script.Rows(Script.Row(("Id", 7), ("Name", "Физическое лицо"), ("CardType", 2))),
+            Script.Rows(), Script.Scalar(0)]), false);
+        var users = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("Id", 4), ("Name", "Сотрудник А")), Script.Row(("Id", 5), ("Name", "Сотрудник Б")))]), false);
+        using var personsDb = new DbManager("Server=persons", null, () => persons);
+        using var usersDb = new DbManager("Server=users", null, () => users);
+        var info = await PersonInfoData.ReadAsync(personsDb, usersDb, 7);
+        Assert.NotNull(info);
+        Assert.Null(info.EmployeeName);
+        Assert.Null(info.LastPassageAt);
+        Assert.Single(users.CommandLog);
+    }
+
     /// <summary>Подсказка показывает локальные контакты без лишнего номера и скрывает битый логотип.</summary>
     [Fact]
     public async Task HintKeepsContactSemanticsAndHidesBrokenLogo()
