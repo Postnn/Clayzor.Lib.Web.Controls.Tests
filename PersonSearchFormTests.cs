@@ -4,6 +4,7 @@ using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
@@ -214,7 +215,7 @@ public class PersonSearchFormTests
         Assert.Equal(4, reset.WhereSearch);
         Assert.Equal(20, reset.BusinessProject);
         Assert.Equal(0, reset.AllBusinessProject);
-        Assert.Null(reset.Search);
+        Assert.Equal("А", reset.Search);
     }
 
     /// <summary>Процедура снимает ограничение, возвращает общий счётчик и страницу с устойчивой сортировкой.</summary>
@@ -421,6 +422,14 @@ public class PersonSearchFormTests
             "[{\"value\":7},{\"value\":7}]"));
         Assert.Equal([4, 8], filters.Instance.Search.Query.ResponsibleEmployees);
         Assert.Equal([7, 9], filters.Instance.Search.Query.Themes);
+
+        filters.Instance.Search.UpdateQuery(query => query with
+        {
+            LockedFilters = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PersonUsers" }
+        });
+        Assert.Equal(ClaySelectReturnDecision.Stale, await ApplyFilter(filters, "ApplyEmployeesAsync",
+            "[{\"value\":9,\"label\":\"Поздний ответ\"}]"));
+        Assert.Equal([4, 8], filters.Instance.Search.Query.ResponsibleEmployees);
     }
 
     private static async Task<ClaySelectReturnDecision> ApplyFilter(IRenderedComponent<PersonSearchFilters> filters,
@@ -432,6 +441,65 @@ public class PersonSearchFormTests
             [JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!);
     }
 
+    /// <summary>Непустые внешние ограничения отключены в UI и не меняются через обработчики.</summary>
+    [Fact]
+    public async Task ExternalFiltersAreDisabledInUI()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?execute=1&PersonType=2&PersonCheck=1&PersonHowSearch=2&Search=A&PersonBProject=20", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
+        var filters = page.FindComponent<PersonSearchFilters>();
+        foreach (var label in new[] { "Показывать только", "организации", "физические лица", "банки", "Достоверность лица",
+                     "проверенные", "не проверенные", "Бизнес-проект", "работающие по любому бизнес-проекту", "включая подпроекты" })
+            Assert.True(filters.FindComponents<ClayCheckbox>().Single(item => item.Instance.Label == label).Instance.Disabled, label);
+        Assert.True(page.FindComponent<ClayText>().Instance.Options.Disabled);
+        Assert.True(page.FindComponent<ClayRadioGroup<int>>().Instance.Options.Disabled);
+    }
+
+    /// <summary>Стартовые _-значения применяются при включении фильтра и не становятся блокировкой.</summary>
+    [Fact]
+    public async Task UnderscoreInitialValueAppliesWhenUserEnablesFilter()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?execute=1&_PersonType=2", out var page, out _);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#persons-search-grid tbody a")));
+        var filters = page.FindComponent<PersonSearchFilters>();
+        var checkbox = filters.FindComponents<ClayCheckbox>().Single(item => item.Instance.Label == "Показывать только");
+        Assert.False(checkbox.Instance.Disabled);
+        await checkbox.InvokeAsync(() => checkbox.Instance.StateChanged.InvokeAsync(true));
+        Assert.Equal(2, filters.Instance.Search.Query.PersonType);
+        Assert.False(filters.Instance.Search.Query.IsLocked("PersonType"));
+    }
+
+    /// <summary>Смена URL в том же Home заменяет ограничения и идентификатор возврата.</summary>
+    [Fact]
+    public async Task HomeNavigationReplacesRestrictionsAndRequestId()
+    {
+        const string requestId = "0123456789abcdef0123456789abcdef";
+        await using var ctx = RenderPageWithPageSize(
+            "http://localhost/Persons/Search?execute=1&PersonType=2&PersonArea=188", out var page, out var persons, out _,
+            30, false, 2, SearchPage(1, (2, "Прежнее", null)), SearchPage(1, (1, "Новое", null)));
+        page.WaitForAssertion(() => Assert.Contains("Прежнее", page.Markup));
+        var navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        await page.InvokeAsync(() => navigation.NavigateTo(
+            $"http://localhost/Persons/Search?execute=1&PersonType=1&return=1&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost"));
+        await page.InvokeAsync(() => page.Instance.SetParametersAsync(ParameterView.Empty));
+        var locationField = typeof(NavigationManager).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .SingleOrDefault(field => field.Name.Contains("locationChanged", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(locationField);
+        var subscriptions = locationField!.GetValue(navigation) as Delegate;
+        Assert.NotNull(subscriptions);
+        Assert.Equal(navigation.Uri, typeof(PersonHome).GetField("_loadedAddress",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance));
+        var currentFilters = page.FindComponent<PersonSearchFilters>().Instance.Search.Query;
+        Assert.Null(currentFilters.ResponsibleEmployees);
+        Assert.Null(currentFilters.Themes);
+        page.WaitForAssertion(() => Assert.Contains("Новое", page.Markup));
+        Assert.Equal(1, page.FindComponent<PersonSearchFilters>().Instance.Search.Query.PersonType);
+        Assert.Null(page.FindComponent<PersonSearchFilters>().Instance.Search.Query.Area);
+        Assert.Equal(requestId, typeof(PersonHome).GetField("_requestId",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance));
+        Assert.Equal(2, persons.CommandLog.Count);
+    }
+
     /// <summary>Home и ClayGrid используют один размер для начальной выдачи, страниц, смены размера и Enter.</summary>
     [Fact]
     public async Task HomeUsesConsistentPageSizeAndSavesOnlyIt()
@@ -439,7 +507,7 @@ public class PersonSearchFormTests
         static (int Id, string Name, string? Inn)[] Rows(int from, int count) =>
             Enumerable.Range(from, count).Select(id => (id, $"Лицо {id}", (string?)null)).ToArray();
         await using var ctx = RenderPageWithPageSize("http://localhost/Persons/Search?execute=1", out var page,
-            out var persons, out var users, 30, false,
+            out var persons, out var users, 30, false, navigations: 1,
             SearchPage(45, Rows(1, 30)), SearchPage(45, Rows(31, 15)),
             SearchPage(45, Rows(1, 20)), SearchPage(45, Rows(1, 20)));
         page.WaitForAssertion(() => Assert.Equal(30, page.FindAll("#persons-search-grid tbody tr").Count));
@@ -475,7 +543,7 @@ public class PersonSearchFormTests
         static (int Id, string Name, string? Inn)[] Rows(int from, int count) =>
             Enumerable.Range(from, count).Select(id => (id, $"Лицо {id}", (string?)null)).ToArray();
         await using var ctx = RenderPageWithPageSize("http://localhost/Persons/Search?execute=1", out var page,
-            out var persons, out var users, 30, true, SearchPage(45, Rows(1, 30)), SearchPage(45, Rows(1, 20)));
+            out var persons, out var users, 30, true, navigations: 1, SearchPage(45, Rows(1, 30)), SearchPage(45, Rows(1, 20)));
         page.WaitForAssertion(() => Assert.Equal(30, page.FindAll("#persons-search-grid tbody tr").Count));
         var numeric = page.FindComponent<MudNumericField<int>>();
         await numeric.InvokeAsync(() => numeric.Instance.ValueChanged.InvokeAsync(20));
@@ -542,14 +610,19 @@ public class PersonSearchFormTests
 
     internal static BunitContext RenderPageWithPageSize(string url, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection, out ScriptedConnection userConnection, int pageSize,
-        bool failPageSizeSave = false, params ScriptEntry[] personPages)
+        bool failPageSizeSave = false, int navigations = 1, params ScriptEntry[] personPages)
     {
         DapperColumnMapper.Initialize();
-        var users = new ScriptedConnection(new([
-            Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Тестов Оператор"))),
-            Script.Rows(), Script.Rows(Script.Row(("Name", "PersonPageSize"), ("Value", pageSize.ToString()))),
-            failPageSizeSave ? Script.Error(SqlExceptionFactory.Create(547, "preference rejected")) : Script.NonQuery()
-        ]), false);
+        var userScripts = new List<ScriptEntry>();
+        for (var index = 0; index < navigations; index++)
+        {
+            userScripts.Add(Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Тестов Оператор"))));
+            userScripts.Add(Script.Rows());
+            userScripts.Add(Script.Rows(Script.Row(("Name", "PersonPageSize"), ("Value", pageSize.ToString()))));
+        }
+        userScripts.Add(failPageSizeSave
+            ? Script.Error(SqlExceptionFactory.Create(547, "preference rejected")) : Script.NonQuery());
+        var users = new ScriptedConnection(new(userScripts), false);
         userConnection = users;
         personConnection = new ScriptedConnection(new(personPages.Length > 0
             ? personPages
@@ -570,7 +643,7 @@ public class PersonSearchFormTests
         ctx.Services.AddKeyedSingleton("DS_user", usersManager);
         ctx.Services.AddSingleton(new EmployeeSelectDataSource(usersManager));
         DbManager LookupDatabase(params Dictionary<string, object?>[] rows) => new("Server=lookup", errors,
-            () => new ScriptedConnection(new([Script.Rows(rows)]), false));
+            () => new ScriptedConnection(new([Script.Rows(rows), Script.Rows(rows)]), false));
         ctx.Services.AddKeyedSingleton("project", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.BusinessProject));
         ctx.Services.AddKeyedSingleton("country", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Country));
         ctx.Services.AddKeyedSingleton("theme", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Theme));

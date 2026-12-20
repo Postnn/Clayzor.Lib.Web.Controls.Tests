@@ -1,4 +1,5 @@
 using Clayzor.Lib.Entities.Persons;
+using Kesco.App.Web.Persons.Services;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
 
@@ -81,5 +82,76 @@ public class PersonSearchQueryTests
         Assert.Equal(new DateTime(1969, 12, 31), PersonSearchQuery.ParseDate("19691231"));
         Assert.Throws<FormatException>(() => new PersonSearchQuery { WhereSearch = 8 }.ToParameters());
         Assert.Throws<FormatException>(() => new PersonSearchQuery { Employee = 0 }.ToParameters());
+    }
+
+    /// <summary>Полный внешний маршрут сохраняет все непустые ограничения после сброса.</summary>
+    [Fact]
+    public void ResetPreservesEveryLockedExternalFilter()
+    {
+        var request = PersonSearchRequest.Parse(new Uri(
+            "http://localhost/Search.aspx?execute=1&PersonType=2&PersonHowSearch=2&PersonArea=188&PersonEmployee=-2" +
+            "&PersonThemes=7,9&PersonUsers=4,8&PersonLink=17&PersonLinkType=21&PersonValidAt=2026-01-15&PersonAllBProject=0"));
+        var reset = request.Query.ResetEditable();
+        Assert.Equal(2, reset.PersonType);
+        Assert.Equal(2, reset.HowSearch);
+        Assert.Equal(188, reset.Area);
+        Assert.Equal(-2, reset.Employee);
+        Assert.Equal([7, 9], reset.Themes);
+        Assert.Equal([4, 8], reset.ResponsibleEmployees);
+        Assert.Equal(17, reset.Link);
+        Assert.Equal(21, reset.LinkType);
+        Assert.Equal(new DateTime(2026, 1, 15), reset.ValidAt);
+        Assert.Equal(0, reset.AllBusinessProject);
+        Assert.Null(reset.PersonCheck);
+    }
+
+    /// <summary>Пустой список отключён и редактируем, пробел включает пустой набор с блокировкой; дубли ID устраняются.</summary>
+    [Fact]
+    public void EmptyAndWhitespaceListsHaveDistinctMeaning()
+    {
+        var empty = PersonSearchRequest.Parse(new Uri("http://localhost/Search?PersonUsers=&PersonThemes="));
+        Assert.Null(empty.Query.ResponsibleEmployees);
+        Assert.Null(empty.Query.Themes);
+        Assert.False(empty.Query.IsLocked("PersonUsers"));
+        Assert.False(empty.Query.IsLocked("PersonThemes"));
+
+        var whitespace = PersonSearchRequest.Parse(new Uri("http://localhost/Search?PersonUsers=%20&PersonThemes=7,7,9"));
+        Assert.Empty(whitespace.Query.ResponsibleEmployees!);
+        Assert.True(whitespace.Query.IsLocked("PersonUsers"));
+        Assert.Equal(" ", whitespace.Query.ToParameters().Get<string>("PersonUsers"));
+        Assert.Equal("7,9", whitespace.Query.ToParameters().Get<string>("PersonThemes"));
+    }
+
+    /// <summary>Стартовое _-значение не блокирует и имеет приоритет над CLID, не включая фильтр само.</summary>
+    [Fact]
+    public void UnderscoreInitialValuesAreEditableAndOverrideDefaults()
+    {
+        var request = PersonSearchRequest.Parse(new Uri("http://localhost/Search?_PersonType=2&_PersonUsers=4,8"));
+        Assert.Null(request.Query.PersonType);
+        Assert.Null(request.Query.ResponsibleEmployees);
+        Assert.False(request.Query.IsLocked("PersonType"));
+        var withDefaults = request.WithDefaults(new PersonSearchQuery { PersonType = 7, ResponsibleEmployees = [9] });
+        Assert.Null(withDefaults.Query.PersonType);
+        Assert.Null(withDefaults.Query.ResponsibleEmployees);
+        Assert.Equal(2, request.Query.InitialInt("PersonType"));
+        Assert.Equal([4, 8], request.Query.InitialIds("PersonUsers"));
+    }
+
+    /// <summary>Неверные ticks, флаги, повторы и конфликт дат отклоняются до чтения БД.</summary>
+    [Fact]
+    public void StrictRequestValidationRejectsInvalidInput()
+    {
+        foreach (var url in new[]
+        {
+            "http://localhost/Search?PersonValidAtTicks=9223372036854775807",
+            "http://localhost/Search?PersonValidAtTicks=1&PersonValidAt=2026-01-15",
+            "http://localhost/Search?PersonHowSearch=1&PersonHowSearch=2",
+            "http://localhost/Search?PersonSubThemes=2",
+            "http://localhost/Search?PersonSubBProject=2",
+            "http://localhost/Search?_PersonType=bad"
+        })
+            Assert.Throws<FormatException>(() => PersonSearchRequest.Parse(new Uri(url)));
+        Assert.Throws<FormatException>(() => PersonSearchRequest.Parse(new Uri("http://localhost/Search"))
+            .WithDefaults(new PersonSearchQuery { PersonType = 8 }));
     }
 }
