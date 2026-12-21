@@ -87,11 +87,32 @@ public sealed class PersonDossierP12Tests
     {
         await using var ctx = Render(out var page, out _,
             Access(7, 2), Script.Rows(Section(7, null, 1)), Script.Rows(Context(1, 7, "исходная")),
+            Access(7, 2, false), Script.Rows(Section(7, null, 3)), Script.Rows(Context(2, 7, "закрытая")),
             Access(7, 2, false), Script.Rows(Section(7, null, 3)), Script.Rows(Context(2, 7, "закрытая")));
         page.WaitForAssertion(() => Assert.Contains("исходная", page.Markup));
         await Invoke(page, "RefreshAsync", 7);
         page.WaitForAssertion(() => Assert.Contains("Раздел недоступен.", page.Markup));
         Assert.DoesNotContain("закрытая", page.Markup);
+    }
+
+    /// <summary>Переход 3→1 при частичном обновлении пересчитывает все секции и сохраняет их раскрытие.</summary>
+    [Fact]
+    public async Task AccessLevelChangeReloadsAllSectionsAndKeepsExpansion()
+    {
+        var preferences = PersonEditorPreferences.Default with { SectionsJ = "7,8" };
+        await using var ctx = Render(out var page, out var connection, preferences, 20, 1,
+            Access(7, 3), Script.Rows(Section(7), Section(8, min: 2)),
+            Script.Rows(Context(1, 7, "прежняя семь"), Context(2, 8, "прежняя восемь")),
+            Access(7, 1), Script.Rows(Section(7)), Script.Rows(Context(3, 7, "новая семь")),
+            Access(7, 1), Script.Rows(Section(7), Section(8, min: 2)),
+            Script.Rows(Context(3, 7, "новая семь"), Context(4, 8, "скрытая восемь")));
+        page.WaitForAssertion(() => Assert.Contains("прежняя восемь", page.Markup));
+        await Invoke(page, "RefreshAsync", 7);
+        page.WaitForAssertion(() => Assert.Contains("новая семь", page.Markup));
+        Assert.DoesNotContain("прежняя восемь", page.Markup);
+        Assert.DoesNotContain("скрытая восемь", page.Markup);
+        Assert.Contains("Раздел недоступен", page.Find("[data-section-id='8']").TextContent);
+        Assert.Equal(9, connection.CommandLog.Count);
     }
 
     /// <summary>Последовательность 1→2→0 отменяет прежние запросы и не возвращает их строки.</summary>

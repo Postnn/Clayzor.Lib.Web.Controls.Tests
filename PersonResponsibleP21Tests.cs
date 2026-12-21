@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 
@@ -67,7 +68,7 @@ public sealed class PersonResponsibleP21Tests
     [Fact]
     public async Task ResponsibleReturnValidatesWholeArrayAndMergesOnce()
     {
-        await using var ctx = Render(out var page, out var connection,
+        await using var ctx = Render(out var page, out var connection, out var provider,
             Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 1)),
             Script.Rows(), Current((4, false)), Access(2), Write(),
             Access(7, 2), Script.Rows(Section(12)), Script.Rows());
@@ -80,7 +81,11 @@ public sealed class PersonResponsibleP21Tests
             "[{\"value\":4},{\"value\":4}]"));
         Assert.Equal(before, connection.CommandLog.Count);
 
-        Assert.Equal(ClaySelectReturnDecision.Accepted, await Apply(page, [4], "[]", version));
+        var clearing = await StartApply(page, [4], "[]", version);
+        provider.WaitForElement(".mud-dialog");
+        Assert.Contains("Будут сняты: 4", provider.Markup);
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить изменение")).ClickAsync();
+        Assert.Equal(ClaySelectReturnDecision.Accepted, await clearing);
         page.WaitForAssertion(() => Assert.Contains("Нет данных.", page.Markup));
         Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
         var after = connection.CommandLog.Count;
@@ -88,11 +93,54 @@ public sealed class PersonResponsibleP21Tests
         Assert.Equal(after, connection.CommandLog.Count);
     }
 
+    /// <summary>Подтверждённая замена 8 на 9 удаляет и добавляет только разность, сохраняя Личное у 4.</summary>
+    [Fact]
+    public async Task ConfirmedReplacementWritesOnlyExactDifference()
+    {
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 0), Row(8, 12, 1)),
+            Script.Rows(), Current((4, true), (8, false)), Access(2), Allowed(4, 9), Write(), Write(),
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 0), Row(9, 12, 1)));
+        page.WaitForAssertion(() => Assert.Contains("Сотрудник 8", page.Markup));
+        var pending = await StartApply(page, [4, 8], "[{\"value\":4,\"label\":\"Сотрудник 4\"},{\"value\":9,\"label\":\"Сотрудник 9\"}]");
+        provider.WaitForElement(".mud-dialog");
+        Assert.Contains("Исходный набор: 4, 8", provider.Markup);
+        Assert.Contains("Новый набор: 4, 9", provider.Markup);
+        Assert.Contains("Будут сняты: 8", provider.Markup);
+        Assert.Contains("Будут добавлены: 9", provider.Markup);
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить изменение")).ClickAsync();
+        Assert.Equal(ClaySelectReturnDecision.Accepted, await pending);
+        page.WaitForAssertion(() => Assert.Contains("Сотрудник 9", page.Markup));
+        var delete = connection.CommandLog.FindIndex(sql => sql == SQLQueries.DELETE_ResponsibleEmployee);
+        var insert = connection.CommandLog.FindIndex(sql => sql == SQLQueries.INSERT_ResponsibleEmployee);
+        Assert.Equal(8, connection.ParameterLog[delete]["EmployeeId"]);
+        Assert.Equal(9, connection.ParameterLog[insert]["EmployeeId"]);
+        Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
+        Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.INSERT_ResponsibleEmployee));
+        Assert.DoesNotContain(SQLQueries.UPDATE_ResponsiblePersonal, connection.CommandLog);
+        Assert.Contains("Личное", page.Markup);
+    }
+
+    /// <summary>Смена лица во время подтверждения отзывает контекст и не выполняет запись.</summary>
+    [Fact]
+    public async Task PersonChangeDuringConfirmationCancelsWrite()
+    {
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 0), Row(8, 12, 1)), Access(8, 0));
+        page.WaitForAssertion(() => Assert.Contains("Сотрудник 8", page.Markup));
+        var pending = await StartApply(page, [4, 8], "[{\"value\":4,\"label\":\"Сотрудник 4\"}]");
+        provider.WaitForElement(".mud-dialog");
+        page.Render(parameters => parameters.Add(component => component.PersonId, 8));
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить изменение")).ClickAsync();
+        Assert.Equal(ClaySelectReturnDecision.Stale, await pending);
+        Assert.Empty(connection.CommandLog.Where(sql => sql.StartsWith("INSERT") || sql.StartsWith("DELETE") || sql.StartsWith("UPDATE")));
+    }
+
     /// <summary>Личное меняется только у выбранной пары и обновляет только её секцию.</summary>
     [Fact]
     public async Task PersonalFlagTargetsOnlySelectedPair()
     {
-        await using var ctx = Render(out var page, out var connection,
+        await using var ctx = Render(out var page, out var connection, out _,
             Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 1), Row(5, 12, 1)),
             Script.Rows(), Access(2), Write(),
             Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 0), Row(5, 12, 1)));
@@ -106,8 +154,54 @@ public sealed class PersonResponsibleP21Tests
         page.WaitForAssertion(() => Assert.Contains("Личное", page.Markup));
     }
 
+    /// <summary>После успешной записи сбой перечитывания предлагает только чтение без второго Merge.</summary>
+    [Fact]
+    public async Task SuccessfulWriteOffersReadRetryWithoutSecondMerge()
+    {
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 0), Row(8, 12, 1)),
+            Script.Rows(), Current((4, true), (8, false)), Access(2), Allowed(4), Write(),
+            Script.Error(SqlExceptionFactory.Create(50000, "reload")),
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 0)));
+        page.WaitForAssertion(() => Assert.Contains("Сотрудник 8", page.Markup));
+        var pending = await StartApply(page, [4, 8], "[{\"value\":4,\"label\":\"Сотрудник 4\"}]");
+        provider.WaitForElement(".mud-dialog");
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить изменение")).ClickAsync();
+        Assert.Equal(ClaySelectReturnDecision.Accepted, await pending);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("button[aria-label='Повторить чтение']")));
+        Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
+        await page.Find("button[aria-label='Повторить чтение']").ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains("Сотрудник 4", page.Markup));
+        Assert.DoesNotContain("Сотрудник 8", page.Markup);
+        Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
+        Assert.Equal(1, connection.CommittedTransactions);
+    }
+
+    /// <summary>False и SqlException при смене Личное не дают успешного обновления и не повторяют команду.</summary>
+    [Fact]
+    public async Task PersonalFlagRejectionAndSqlFailureDoNotRefresh()
+    {
+        await using var rejectedCtx = Render(out var rejected, out var rejectedConnection, out _,
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 1)),
+            Script.Rows(), Access(2), Script.NonQuery(0));
+        rejected.WaitForAssertion(() => Assert.Contains("Сотрудник 4", rejected.Markup));
+        await Invoke(rejected, "SetPersonalAsync", GetRow(rejected, 4));
+        Assert.Equal(6, rejectedConnection.CommandLog.Count);
+        Assert.Equal(1, rejectedConnection.CommandLog.Count(sql => sql == SQLQueries.UPDATE_ResponsiblePersonal));
+        Assert.Equal(0, rejectedConnection.CommittedTransactions);
+
+        await using var failedCtx = Render(out var failed, out var failedConnection, out _,
+            Access(7, 2), Script.Rows(Section(12)), Script.Rows(Row(4, 12, 1)),
+            Script.Rows(), Access(2), Script.Error(SqlExceptionFactory.Create(50000, "update")));
+        failed.WaitForAssertion(() => Assert.Contains("Сотрудник 4", failed.Markup));
+        await Invoke(failed, "SetPersonalAsync", GetRow(failed, 4));
+        Assert.Equal(6, failedConnection.CommandLog.Count);
+        Assert.Equal(1, failedConnection.RolledBackTransactions);
+        Assert.Equal(0, failedConnection.CommittedTransactions);
+    }
+
     private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
-        out ScriptedConnection connection, params ScriptEntry[] scripts)
+        out ScriptedConnection connection, out IRenderedComponent<MudDialogProvider> provider, params ScriptEntry[] scripts)
     {
         connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), true) { AllowTransactions = true };
         var scripted = connection;
@@ -126,6 +220,7 @@ public sealed class PersonResponsibleP21Tests
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => scripted));
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => scripted));
+        provider = ctx.Render<MudDialogProvider>();
         page = ctx.Render<PersonDossierSections>(parameters => parameters
             .Add(component => component.PersonId, 7)
             .Add(component => component.PersonType, 1)
@@ -141,6 +236,20 @@ public sealed class PersonResponsibleP21Tests
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         return await page.InvokeAsync(async () => await (Task<ClaySelectReturnDecision>)method.Invoke(page.Instance,
             [12, expected, version ?? ResponsibleVersion(page), JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!);
+    }
+
+    private static async Task<Task<ClaySelectReturnDecision>> StartApply(IRenderedComponent<PersonDossierSections> page,
+        int[] expected, string json, long? version = null)
+    {
+        var method = page.Instance.GetType().GetMethod("ApplyResponsibleEmployeesAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task<ClaySelectReturnDecision>? pending = null;
+        await page.InvokeAsync(() =>
+        {
+            pending = (Task<ClaySelectReturnDecision>)method.Invoke(page.Instance,
+                [12, expected, version ?? ResponsibleVersion(page), JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!;
+        });
+        return pending!;
     }
 
     private static long ResponsibleVersion(IRenderedComponent<PersonDossierSections> page) =>
