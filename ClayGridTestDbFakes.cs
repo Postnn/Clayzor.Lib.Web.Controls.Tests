@@ -86,6 +86,7 @@ internal sealed class ScriptEntry
     public int? Scalar { get; init; }
     public int? AffectedRows { get; init; }
     public Action<DbParameterCollection>? SetNonQueryOutputs { get; init; }
+    public Action<DbParameterCollection>? SetReaderOutputs { get; init; }
     public Exception? Exception { get; init; }
     public TaskCompletionSource? Started { get; init; }
     public TaskCompletionSource? Release { get; init; }
@@ -148,6 +149,7 @@ internal sealed class ScriptedCommand : DbCommand
         _owner.ParameterLog.Add(DbParameterCollection.Cast<DbParameter>()
             .ToDictionary(parameter => parameter.ParameterName, parameter => parameter.Value));
         if (e.Exception is not null) throw e.Exception;
+        e.SetReaderOutputs?.Invoke(DbParameterCollection);
         return e.ReaderFactory?.Invoke() ?? new ScriptedDataReader(e.Rows ?? []);
     }
 
@@ -199,6 +201,7 @@ internal sealed class ScriptedCommand : DbCommand
         if (e.Release is not null)
             await e.Release.Task.WaitAsync(ct);
         if (e.Exception is not null) throw e.Exception;
+        e.SetReaderOutputs?.Invoke(DbParameterCollection);
         var rows = e.Rows ?? (e.Scalar is int scalar ? [Script.Row(("Value", scalar))] : []);
         return e.ReaderFactory?.Invoke() ?? new ScriptedDataReader(rows);
     }
