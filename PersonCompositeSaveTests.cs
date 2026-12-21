@@ -144,6 +144,49 @@ public sealed class PersonCompositeSaveTests
         Assert.Empty(persons.CommandLog);
     }
 
+    /// <summary>Создание без назначений не вызывает Responsible и завершает карточку одним commit.</summary>
+    [Fact]
+    public async Task CreateWithoutResponsibleAssignmentsCommitsCardOnce()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Saved(42)]), false) { AllowTransactions = true };
+        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator",
+            Request(Individual(0, SaveAction.СоздатьЛицо)));
+        Assert.Equal(PersonSaveStatus.Saved, result.Status);
+        Assert.Equal(42, result.NewId);
+        Assert.Equal(1, persons.CommittedTransactions);
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.INSERT_ResponsibleEmployee ||
+            sql == SQLQueries.DELETE_ResponsibleEmployee || sql == SQLQueries.UPDATE_ResponsiblePersonal);
+    }
+
+    /// <summary>Отказ и конфликт Responsible после NewID откатывают карточку без частичной записи.</summary>
+    [Fact]
+    public async Task ResponsibleDenialAndConflictRollBackNewCard()
+    {
+        var deniedUsers = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var deniedPersons = new ScriptedConnection(new([Saved(42), Script.Rows(), Access(42, 0)]), false)
+            { AllowTransactions = true };
+        var denied = await PersonCompositeSaveData.SaveAsync(Db(deniedPersons), Db(deniedUsers), "DOMAIN\\operator",
+            Request(Individual(0, SaveAction.СоздатьЛицо)) with
+            { ResponsibleEmployees = new ResponsibleMergeRequest(0, 0, [], [4]) });
+        Assert.Equal(new PersonSaveOperationResult(PersonSaveStatus.Denied, 0, [], "ResponsibleEmployees"), denied);
+        Assert.Equal(1, deniedPersons.RolledBackTransactions);
+        Assert.Equal(0, deniedPersons.CommittedTransactions);
+        Assert.DoesNotContain(deniedPersons.CommandLog, sql => sql == SQLQueries.INSERT_ResponsibleEmployee);
+
+        var conflictUsers = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var conflictPersons = new ScriptedConnection(new([Saved(42),
+            Script.Rows(Script.Row(("EmployeeId", 9), ("Personal", false))), Access(42, 4)]), false)
+            { AllowTransactions = true };
+        var conflict = await PersonCompositeSaveData.SaveAsync(Db(conflictPersons), Db(conflictUsers), "DOMAIN\\operator",
+            Request(Individual(0, SaveAction.СоздатьЛицо)) with
+            { ResponsibleEmployees = new ResponsibleMergeRequest(0, 0, [], [4]) });
+        Assert.Equal(new PersonSaveOperationResult(PersonSaveStatus.Conflict, 0, [], "ResponsibleEmployees"), conflict);
+        Assert.Equal(1, conflictPersons.RolledBackTransactions);
+        Assert.Equal(0, conflictPersons.CommittedTransactions);
+        Assert.DoesNotContain(conflictPersons.CommandLog, sql => sql == SQLQueries.DELETE_ResponsibleEmployee);
+    }
+
     /// <summary>Enter и кнопка, вызванные одновременно, запускают один цикл и снимают Running после завершения.</summary>
     [Fact]
     public async Task EnterAndButtonShareOneCycle()
