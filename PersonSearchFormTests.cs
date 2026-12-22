@@ -1058,15 +1058,26 @@ public class PersonSearchFormTests
 
     internal static BunitContext RenderPageWithPageSize(string url, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection, out ScriptedConnection userConnection, int pageSize,
-        bool failPageSizeSave = false, int navigations = 1, params ScriptEntry[] personPages)
+        bool failPageSizeSave = false, int navigations = 1, params ScriptEntry[] personPages) =>
+        RenderPageCore(url, out page, out personConnection, out userConnection,
+            Enumerable.Repeat(pageSize, navigations).ToArray(), failPageSizeSave, personPages);
+
+    internal static BunitContext RenderPageWithPageSizes(string url, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection, out ScriptedConnection userConnection, int[] pageSizes,
+        bool failPageSizeSave = false, params ScriptEntry[] personPages) =>
+        RenderPageCore(url, out page, out personConnection, out userConnection, pageSizes, failPageSizeSave, personPages);
+
+    private static BunitContext RenderPageCore(string url, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection, out ScriptedConnection userConnection, int[] pageSizes,
+        bool failPageSizeSave, ScriptEntry[] personPages)
     {
         DapperColumnMapper.Initialize();
         var userScripts = new List<ScriptEntry>();
-        for (var index = 0; index < navigations; index++)
+        for (var index = 0; index < pageSizes.Length; index++)
         {
             userScripts.Add(Script.Rows(Script.Row(("КодСотрудника", 3), ("Сотрудник", "Тестов Оператор"))));
             userScripts.Add(Script.Rows());
-            userScripts.Add(Script.Rows(Script.Row(("Name", "PersonPageSize"), ("Value", pageSize.ToString()))));
+            userScripts.Add(Script.Rows(Script.Row(("Name", "PersonPageSize"), ("Value", pageSizes[index].ToString()))));
         }
         userScripts.Add(failPageSizeSave
             ? Script.Error(SqlExceptionFactory.Create(547, "preference rejected")) : Script.NonQuery());

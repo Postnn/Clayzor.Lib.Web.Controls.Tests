@@ -24,21 +24,24 @@ public sealed class PersonSearchP10Tests
         var filters = page.FindComponent<PersonSearchFilters>();
         page.WaitForAssertion(() => Assert.Equal(2, PrivateForms(filters, "_forms").Count));
         filters.FindAll("button").Single(button => button.TextContent.Trim() == "Убрать ограничения на поиск").Click();
-        void Toggle(string label) => page.FindComponents<ClayCheckbox>().Single(item => item.Instance.Label == label)
-            .Find("div").Click();
-        Toggle("Показывать только");
-        Toggle("Организационно-правовая форма");
-        Toggle("организации");
-        Toggle("физические лица");
-        Toggle("организации");
-        Toggle("банки");
+        async Task Toggle(string label)
+        {
+            var checkbox = page.FindComponents<ClayCheckbox>().Single(item => item.Instance.Label == label);
+            await checkbox.InvokeAsync(() => checkbox.Find("div").Click());
+        }
+        await Toggle("Показывать только");
+        await Toggle("Организационно-правовая форма");
+        await Toggle("организации");
+        await Toggle("физические лица");
+        await Toggle("организации");
+        await Toggle("банки");
 
         var legal = filters.FindComponent<ClayDropDownList<PersonFilterLookup, int?>>();
         Assert.Equal(2, PrivateForms(filters, "_forms").Count);
         Assert.Equal(["ООО"], PrivateForms(filters, "_visibleLegalForms").Select(item => item.Name));
         Assert.Equal(["ООО"], legal.Instance.Items.Select(item => item.Name));
         Assert.Equal(1, filters.Instance.Search.Query.PersonType);
-        Toggle("физические лица");
+        await Toggle("физические лица");
         Assert.Equal(2, legal.Instance.Items.Count());
     }
 

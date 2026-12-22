@@ -90,6 +90,7 @@ internal sealed class ScriptEntry
     public Exception? Exception { get; init; }
     public TaskCompletionSource? Started { get; init; }
     public TaskCompletionSource? Release { get; init; }
+    public bool IgnoreCancellation { get; init; }
 }
 
 /// <summary>
@@ -165,7 +166,7 @@ internal sealed class ScriptedCommand : DbCommand
             parameter.Value = 0;
         e.Started?.TrySetResult();
         if (e.Release is not null)
-            await e.Release.Task.WaitAsync(ct);
+            await (e.IgnoreCancellation ? e.Release.Task : e.Release.Task.WaitAsync(ct));
         if (e.Exception is not null) throw e.Exception;
         e.SetNonQueryOutputs?.Invoke(DbParameterCollection);
         return e.AffectedRows ?? 1;
@@ -179,7 +180,7 @@ internal sealed class ScriptedCommand : DbCommand
             .ToDictionary(parameter => parameter.ParameterName, parameter => parameter.Value));
         e.Started?.TrySetResult();
         if (e.Release is not null)
-            await e.Release.Task.WaitAsync(ct);
+            await (e.IgnoreCancellation ? e.Release.Task : e.Release.Task.WaitAsync(ct));
         if (e.Exception is not null) throw e.Exception;
         return e.Scalar;
     }
@@ -199,7 +200,7 @@ internal sealed class ScriptedCommand : DbCommand
             .ToDictionary(parameter => parameter.ParameterName, parameter => parameter.Size));
         e.Started?.TrySetResult();
         if (e.Release is not null)
-            await e.Release.Task.WaitAsync(ct);
+            await (e.IgnoreCancellation ? e.Release.Task : e.Release.Task.WaitAsync(ct));
         if (e.Exception is not null) throw e.Exception;
         e.SetReaderOutputs?.Invoke(DbParameterCollection);
         var rows = e.Rows ?? (e.Scalar is int scalar ? [Script.Row(("Value", scalar))] : []);
