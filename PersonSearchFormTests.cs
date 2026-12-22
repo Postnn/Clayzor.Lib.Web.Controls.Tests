@@ -780,6 +780,30 @@ public class PersonSearchFormTests
         return ctx;
     }
 
+    /// <summary>Сохранённый размер 5 открывает обе страницы восьми лиц.</summary>
+    [Fact]
+    public async Task G1RestoredFiveRows()
+    {
+        static ScriptEntry Slice(int start, int count) => SearchPage(8, Enumerable.Range(start, count)
+            .Select(i => (i, $"Лицо-{i}!", (string?)null)).ToArray());
+        await using var ctx = RenderPageWithPageSize("http://localhost/Persons/Search?execute=1",
+            out var page, out var db, out _, 5, false, 1, Slice(1,5), Slice(6,3), Slice(1,5));
+        void Check(int start, int count)
+        {
+            page.WaitForAssertion(() => Assert.Equal(count, page.FindAll("#persons-search-grid tbody tr").Count));
+            var rows = page.FindAll("#persons-search-grid tbody tr");
+            for (var i = 0; i < count; i++) Assert.Contains($"Лицо-{start+i}!", rows[i].TextContent);
+            Assert.Equal(start, db.ParameterLog.Last()["__start"]);
+            Assert.Equal(start+4, db.ParameterLog.Last()["__end"]);
+            Assert.Single(page.FindAll("#persons-search-grid .clay-grid-paginator"));
+        }
+        Check(1,5);
+        page.FindAll("#persons-search-grid .clay-grid-paginator button")[^2].Click();
+        Check(6,3);
+        page.FindAll("#persons-search-grid .clay-grid-paginator button")[^3].Click();
+        Check(1,5);
+    }
+
     // Одна команда возвращает сначала общее число строк, затем запрошенную страницу.
     private static ScriptEntry SearchPage(int count, params (int Id, string Name, string? Inn)[] items) => new()
     {

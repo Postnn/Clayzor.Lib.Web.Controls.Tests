@@ -67,6 +67,54 @@ public class ClayGridReinitTests : IDisposable
             new DbManager("Server=test", _errorService, () => conn));
     }
 
+    /// <summary>Dynamic использует штатный счётчик и соблюдает явное отключение пагинации.</summary>
+    [Theory]
+    [InlineData(0, 50, true, false)]
+    [InlineData(0, 50, true, true)]
+    [InlineData(8, 5, true, false)]
+    [InlineData(8, 5, true, true)]
+    [InlineData(51, 5, false, false)]
+    [InlineData(51, 5, false, true)]
+    [InlineData(0, 50, false, true)]
+    [InlineData(8, 5, false, true)]
+    public void G1Dynamic(int total, int size, bool enabled, bool showTotal)
+    {
+        var script = BuildInitScript(101, "Список", "SELECT * FROM A", "ColumnA", "Колонка", 1);
+        script[5] = Script.Scalar(total);
+        script[6] = Script.Rows(Enumerable.Range(1, Math.Min(total, size))
+            .Select(i => Script.Row(("ID", i), ("ColumnA", $"Строка-{i}"))).ToArray());
+        AppendScript(script);
+        _nav.NavigateTo("http://localhost/?id=101&CLID=1");
+        var cut = _ctx.Render<ClayGrid<ClayDynamicRow>>(p => p.Add(c => c.Options,
+            new ClayGridOptions { Dynamic = true, PageSize = size, ShowPagination = enabled,
+                ShowTotalWhenPagerHidden = showTotal }));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Empty(_globalQueue);
+            Assert.Empty(cut.FindAll(".clay-grid-error"));
+            Assert.Equal(total, cut.Instance.TotalCount);
+            Assert.Equal(Math.Min(total, size), cut.Instance.Items.Count());
+            Assert.Equal(enabled ? 1 : 0, cut.FindAll(".clay-grid-paginator").Count);
+            Assert.Equal(enabled ? 1 : 0, cut.Find(".clay-grid").TextContent.Split("Всего:").Length - 1);
+            if (!enabled) return;
+            var panel = cut.Find(".clay-grid-paginator").TextContent;
+            Assert.Contains($"Всего: {total} записей", panel);
+            Assert.Contains(total == 0 ? "Стр. 1 из 1" : "Стр. 1 из 2", panel);
+        });
+        if (enabled && total == 8)
+        {
+            AppendScript([Script.Scalar(8), Script.Rows(Enumerable.Range(6, 3)
+                .Select(i => Script.Row(("ID", i), ("ColumnA", $"Строка-{i}"))).ToArray())]);
+            cut.FindAll(".clay-grid-paginator button")[^2].Click();
+            cut.WaitForAssertion(() =>
+            {
+                Assert.Contains("Стр. 2 из 2", cut.Find(".clay-grid-paginator").TextContent);
+                Assert.Equal(3, cut.FindAll("tbody tr").Count);
+                Assert.Contains("Строка-8", cut.Find("tbody").TextContent);
+            });
+        }
+    }
+
     public void Dispose()
     {
         try { _ctx.Dispose(); } catch { }
