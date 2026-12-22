@@ -15,7 +15,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>
 /// DataReader, оборачивающий <see cref="List{Dictionary{string, object?}}"/> для Dapper.
 /// </summary>
-internal sealed class ScriptedDataReader : DbDataReader
+internal class ScriptedDataReader : DbDataReader
 {
     private readonly List<Dictionary<string, object?>> _rows;
     private int _index = -1;
@@ -123,7 +123,7 @@ internal sealed class ScriptedCommand : DbCommand
     public override void Prepare() { }
     protected override DbParameter CreateDbParameter() => new FakeParameter();
 
-    private ScriptEntry GetEntry() => _entry ??= _owner.DequeueEntry();
+    private ScriptEntry GetEntry() => _owner.Respond is { } respond ? respond(this) : _entry ??= _owner.DequeueEntry();
 
     public override int ExecuteNonQuery()
     {
@@ -213,6 +213,10 @@ internal sealed class ScriptedCommand : DbCommand
 internal sealed class ScriptedConnection : DbConnection
 {
     private readonly Queue<ScriptEntry> _entries;
+
+    /// <summary>Необязательный ответ по фактической команде. Без него используется прежняя очередь.</summary>
+    internal Func<DbCommand, ScriptEntry>? Respond { get; init; }
+
     private ConnectionState _state;
     public List<string> CommandLog { get; } = [];
     public List<Dictionary<string, object?>> ParameterLog { get; } = [];
