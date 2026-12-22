@@ -188,6 +188,98 @@ public sealed class StoreSearchFormTests
         view.Check(2,10,51);
     }
 
+    /// <summary>Порядок отрисованных заголовков сохраняется при смене размера и страницы.</summary>
+    [Fact]
+    public async Task ReorderedHeadersSurviveResize()
+    {
+        await using var view = new Screen(Rows(51), Rows(51,1,20), Rows(51,21,20));
+        view.FindStores();
+        string[] Headers() => view.Page.FindAll("#stores-search thead [data-col-sql][draggable=true]")
+            .Select(h => h.TextContent.Trim()).ToArray();
+        Assert.Equal(["Код", "Склад", "IBAN", "Филиал", "С", "По", "Примечание"], Headers());
+        var grid = view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>();
+        await grid.InvokeAsync(() => grid.Instance.OnColumnDrop("Iban", "Name", true));
+        string[] reordered = ["Код", "IBAN", "Склад", "Филиал", "С", "По", "Примечание"];
+        Assert.Equal(reordered, Headers());
+        await view.Resize(20);
+        view.Check(1,20,51);
+        Assert.Equal(reordered, Headers());
+        view.Next();
+        view.Check(2,20,51);
+        Assert.Equal(reordered, Headers());
+    }
+
+    private sealed class DelayedReader(bool fail) : ScriptedDataReader(Rows(73,1,20).Rows!)
+    {
+        internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource Cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal int Delivered;
+
+        /// <summary>Имитирует провайдер, продолжающий чтение после запроса отмены.</summary>
+        public override async Task<bool> ReadAsync(CancellationToken cancellationToken)
+        {
+            using var registration = cancellationToken.Register(() => Cancelled.TrySetResult());
+            Started.TrySetResult();
+            await Release.Task;
+            if (fail) throw SqlExceptionFactory.Create(547, "stale fixture");
+            if (!Read()) return false;
+            Delivered++;
+            return true;
+        }
+
+        /// <inheritdoc />
+        public override Task<bool> NextResultAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    /// <summary>Старое чтение удерживает семафор до ответа или ошибки, следующее ещё не завершено.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ObsoleteReaderIgnoresCancellation(bool fail)
+    {
+        var stale = new DelayedReader(fail);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var view = new Screen(Rows(51), new ScriptEntry { ReaderFactory = () => stale },
+            new ScriptEntry { Rows = Rows(33,1,10).Rows, Started = started, Release = release });
+        view.FindStores();
+        var timeout = TimeSpan.FromSeconds(5);
+        var older = view.Resize(20);
+        Task current = Task.CompletedTask;
+        try
+        {
+            await stale.Started.Task.WaitAsync(timeout);
+            current = view.Resize(10);
+            await stale.Cancelled.Task.WaitAsync(timeout);
+            Assert.False(started.Task.IsCompleted);
+            Assert.Equal(2, view.Db.CommandLog.Count);
+            stale.Release.TrySetResult();
+            await older.WaitAsync(timeout);
+            await started.Task.WaitAsync(timeout);
+            Assert.Equal(fail ? 0 : 20, stale.Delivered);
+            Assert.Equal(fail, view.Errors.HasError);
+            var grid = view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
+            Assert.True(grid.Loading);
+            Assert.NotEmpty(view.Page.FindAll("[aria-label='Загрузка складов']"));
+            Assert.Equal(51, grid.TotalCount);
+            Assert.Equal(Enumerable.Range(1, 50), grid.Items.Select(row => row.Id));
+            Assert.Contains("Склад-50!", view.Page.Find("#stores-search tbody").TextContent);
+            Assert.Equal(10, view.Page.FindComponent<MudNumericField<int>>().Instance.Value);
+            Assert.Contains("Всего: 51", view.Page.Find(".clay-grid-paginator").TextContent);
+        }
+        finally
+        {
+            stale.Release.TrySetResult();
+            release.TrySetResult();
+            await Task.WhenAll(older, current).WaitAsync(timeout);
+        }
+        view.Check(1,10,33);
+        Assert.Contains("Всего: 33", view.Page.Find(".clay-grid-paginator").TextContent);
+        Assert.False(view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Loading);
+        Assert.Empty(view.Page.FindAll("[aria-label='Загрузка складов']"));
+    }
+
     /// <summary>Длинные списки сворачиваются с сохранением всех значений.</summary>
     [Fact]
     public async Task CompactLimits()

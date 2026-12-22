@@ -15,7 +15,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>
 /// DataReader, оборачивающий <see cref="List{Dictionary{string, object?}}"/> для Dapper.
 /// </summary>
-internal sealed class ScriptedDataReader : DbDataReader
+internal class ScriptedDataReader : DbDataReader
 {
     private readonly List<Dictionary<string, object?>> _rows;
     private int _index = -1;
