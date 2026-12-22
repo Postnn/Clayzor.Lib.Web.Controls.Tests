@@ -31,14 +31,14 @@ public sealed class PersonSearchR3Tests
         var delayed = Delayed(SearchPage(Rows(1, 30)), started, release);
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             "http://localhost/Persons/Search?execute=1", out var page, out var persons, out _, 30, false, 1,
-            SearchPage(Rows(1, 30)), SearchPage(Rows(95, -30)), SearchPage(Rows(65, -30)), SearchPage(Rows(35, -30)),
-            delayed, SearchPage(Rows(5, -5)), SearchPage(Rows(35, -30)));
+            SearchPage(Rows(1, 30)), SearchPage(Rows(1, 30)), SearchPage(Rows(31, 30)), SearchPage(Rows(61, 30)),
+            delayed, SearchPage(Rows(91, 5)), SearchPage(Rows(61, 30)));
         page.WaitForAssertion(() => Assert.Equal(30, RowIds(page).Count));
         var grid = page.FindComponent<ClayGrid<PersonSearchRow>>();
         await grid.InvokeAsync(() => grid.Instance.ToggleSort("INN"));
         await NextPage(page);
         await NextPage(page);
-        page.WaitForAssertion(() => Assert.Equal(Enumerable.Range(6, 30).Reverse(), RowIds(page)));
+        page.WaitForAssertion(() => Assert.Equal(Enumerable.Range(61, 30), RowIds(page)));
         Assert.Equal("1↑", Assert.Single(page.FindAll(".chip-sort-badge")).TextContent.Trim());
         Assert.Equal(3, page.FindComponent<ClayGrid<PersonSearchRow>>().Instance.PageNumber);
         Assert.Equal(95, page.FindComponent<ClayGrid<PersonSearchRow>>().Instance.TotalCount);
@@ -56,15 +56,15 @@ public sealed class PersonSearchR3Tests
         page.WaitForAssertion(() => Assert.Contains("Поиск отменён", page.Markup));
 
         await NextPage(page);
-        page.WaitForAssertion(() => Assert.Equal(new[] { 5, 4, 3, 2, 1 }, RowIds(page)));
+        page.WaitForAssertion(() => Assert.Equal(new[] { 91, 92, 93, 94, 95 }, RowIds(page)));
         Assert.Equal(91, persons.ParameterLog[^1]["__start"]);
         Assert.Equal(120, persons.ParameterLog[^1]["__end"]);
         Assert.Contains("ROW_NUMBER() OVER (ORDER BY ИНН ASC, КодЛица ASC)", persons.CommandLog[^1]);
         Assert.Equal(acceptedFilter, page.FindComponent<PersonSearchFilters>().Instance.Search.SelectionQuery);
         await PreviousPage(page);
-        page.WaitForAssertion(() => Assert.Equal(Enumerable.Range(6, 30).Reverse(), RowIds(page)));
-        Assert.Equal(35, RowIds(page).First());
-        Assert.Equal(6, RowIds(page).Last());
+        page.WaitForAssertion(() => Assert.Equal(Enumerable.Range(61, 30), RowIds(page)));
+        Assert.Equal(61, RowIds(page).First());
+        Assert.Equal(90, RowIds(page).Last());
         Assert.Contains("ROW_NUMBER() OVER (ORDER BY ИНН ASC, КодЛица ASC)", persons.CommandLog[^1]);
     }
 
@@ -281,7 +281,7 @@ public sealed class PersonSearchR3Tests
 
     private static (int Id, string Name, string? Inn)[] Rows(int from, int count) =>
         (count >= 0 ? Enumerable.Range(from, count) : Enumerable.Range(from + count + 1, -count).Reverse())
-        .Select(id => (id, $"Лицо {id:D3}", (1000 - id).ToString())).ToArray();
+        .Select(id => (id, $"Лицо {id:D3}", id.ToString())).ToArray();
 
     private static List<int> RowIds(IRenderedComponent<PersonHome> page) => page
         .FindAll("#persons-search-grid tbody tr a")

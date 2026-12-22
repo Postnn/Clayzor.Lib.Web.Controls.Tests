@@ -22,6 +22,7 @@ using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 using System.Text.Json;
+using System.Data.Common;
 using PersonHome = Kesco.App.Web.Persons.Components.Pages.Home;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -95,7 +96,7 @@ public class PersonSearchFormTests
         await session.ChangePageAsync((_, request, _) =>
         {
             captured = request;
-            return Task.FromResult(Result(3, 4));
+            return Task.FromResult(Result(3, 4) with { TotalCount = 60 });
         }, new ClayDataQuery
         {
             PageNumber = 3, PageSize = 20,
@@ -744,7 +745,7 @@ public class PersonSearchFormTests
         await session.ChangePageAsync((query, request, _) =>
         {
             actual = query.Search;
-            return Task.FromResult(Result(3));
+            return Task.FromResult(Result(3) with { TotalCount = 31 });
         }, new ClayDataQuery { PageNumber = 2, PageSize = 30 });
         Assert.Equal("А", actual);
         Assert.Equal(2, session.PageNumber);
@@ -1074,10 +1075,18 @@ public class PersonSearchFormTests
         RenderPageCore(url, out page, out personConnection, out userConnection,
             Enumerable.Repeat(initialSize, navigations).ToArray(), false, personPages, store, saveStarted, saveRelease);
 
+    internal static BunitContext RenderPageWithResponders(string url, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection, out ScriptedConnection userConnection, int pageSize,
+        Func<DbCommand, ScriptEntry> personRespond, Func<DbCommand, ScriptEntry>? userRespond = null) =>
+        RenderPageCore(url, out page, out personConnection, out userConnection, [pageSize], false, [],
+            personRespond: personRespond, userRespond: userRespond, repeatLookups: true);
+
     private static BunitContext RenderPageCore(string url, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection, out ScriptedConnection userConnection, int[] pageSizes,
         bool failPageSizeSave, ScriptEntry[] personPages, PersonPageSizeFixtureStore? store = null,
-        TaskCompletionSource? saveStarted = null, TaskCompletionSource? saveRelease = null)
+        TaskCompletionSource? saveStarted = null, TaskCompletionSource? saveRelease = null,
+        Func<DbCommand, ScriptEntry>? personRespond = null, Func<DbCommand, ScriptEntry>? userRespond = null,
+        bool repeatLookups = false)
     {
         DapperColumnMapper.Initialize();
         var userScripts = new List<ScriptEntry>();
@@ -1109,7 +1118,7 @@ public class PersonSearchFormTests
         if (store is null)
             userScripts.Add(failPageSizeSave
                 ? Script.Error(SqlExceptionFactory.Create(547, "preference rejected")) : Script.NonQuery());
-        var users = new ScriptedConnection(new(userScripts), false);
+        var users = new ScriptedConnection(new(userScripts), false) { Respond = userRespond };
         if (store is not null)
             users.FallbackEntry = new ScriptEntry { AffectedRows = 1, SetNonQueryOutputs = store.Apply };
         userConnection = users;
@@ -1119,7 +1128,7 @@ public class PersonSearchFormTests
             {
                 ReaderFactory = SearchPage(1, (7, "Тест & Ко", "123")).ReaderFactory,
                 Scalar = 1
-            }]), false);
+            }]), false) { Respond = personRespond };
         var errors = new ClayErrorService();
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -1137,7 +1146,10 @@ public class PersonSearchFormTests
         ctx.Services.AddKeyedSingleton("DS_user", usersManager);
         ctx.Services.AddSingleton(new EmployeeSelectDataSource(usersManager));
         DbManager LookupDatabase(params Dictionary<string, object?>[] rows) => new("Server=lookup", errors,
-            () => new ScriptedConnection(new([Script.Rows(rows), Script.Rows(rows)]), false));
+            () => new ScriptedConnection(new([Script.Rows(rows), Script.Rows(rows)]), false)
+            {
+                FallbackEntry = repeatLookups ? Script.Rows(rows) : null
+            });
         ctx.Services.AddKeyedSingleton("project", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.BusinessProject));
         ctx.Services.AddKeyedSingleton("country", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Country));
         ctx.Services.AddKeyedSingleton("theme", new PersonFilterLookupDataSource(LookupDatabase(), PersonFilterLookupKind.Theme));
