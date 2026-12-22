@@ -79,7 +79,8 @@ public sealed class PersonSearchR3Tests
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             "http://localhost/Persons/Search?execute=1", out var page, out var persons, out _, 30, false, 1,
             SearchPage(Rows(1, 30)), SearchPage(Rows(1, 30)), SearchPage(Rows(95, -30)), SearchPage(Rows(95, -30)),
-            delayed, SearchPage(Rows(65, -30)));
+            delayed, SearchPage(Rows(65, -30)), SearchPage(Rows(1, 30)), SearchPage(Rows(95, -30)),
+            SearchPage(Rows(1, 30)), SearchPage(Rows(31, 30)));
         page.WaitForAssertion(() => Assert.Equal(30, RowIds(page).Count));
         var grid = page.FindComponent<ClayGrid<PersonSearchRow>>();
         await grid.InvokeAsync(() => grid.Instance.ToggleSort("Nickname"));
@@ -104,6 +105,19 @@ public sealed class PersonSearchR3Tests
         Assert.True(session.SortDescending);
         Assert.Equal(PersonSearchSortField.Nickname, session.SecondarySortField);
         Assert.False(session.SecondarySortDescending);
+
+        grid = page.FindComponent<ClayGrid<PersonSearchRow>>();
+        await grid.InvokeAsync(() => grid.Instance.ToggleSort("INN"));
+        Assert.Contains("ROW_NUMBER() OVER (ORDER BY ИНН ASC, КодЛица ASC)", persons.CommandLog[^1]);
+        grid = page.FindComponent<ClayGrid<PersonSearchRow>>();
+        await grid.InvokeAsync(() => grid.Instance.ToggleSort("INN"));
+        Assert.Contains("ROW_NUMBER() OVER (ORDER BY ИНН DESC, КодЛица ASC)", persons.CommandLog[^1]);
+        grid = page.FindComponent<ClayGrid<PersonSearchRow>>();
+        await grid.InvokeAsync(() => grid.Instance.ToggleSort("INN"));
+        Assert.Contains("ROW_NUMBER() OVER (ORDER BY Кличка ASC, КодЛица ASC)", persons.CommandLog[^1]);
+        await NextPage(page);
+        Assert.Equal(Enumerable.Range(31, 30), RowIds(page));
+        Assert.Contains("ROW_NUMBER() OVER (ORDER BY Кличка ASC, КодЛица ASC)", persons.CommandLog[^1]);
     }
 
     /// <summary>Намеренное снятие сортировки сохраняет стандартный порядок.</summary>
@@ -167,6 +181,39 @@ public sealed class PersonSearchR3Tests
         Assert.Equal(30, store.Value);
     }
 
+    /// <summary>Промежуточное 10 вытесняется, а возврат к сохранённому 30 выполняет компенсирующую запись.</summary>
+    [Fact]
+    public async Task PendingWritesCoalesceIntermediateSizeBeforeCompensatingSavedSize()
+    {
+        var store = new PersonPageSizeFixtureStore(30);
+        var saveStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saveRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(saveRelease);
+        await using var ctx = PersonSearchFormTests.RenderPageWithPageSizeStore(
+            "http://localhost/Persons/Search?execute=1&clid=20", out var page, out _, out _, 30, 1,
+            store, saveStarted, saveRelease,
+            SearchPage(Rows(1, 30)), SearchPage(Rows(1, 20)), SearchPage(Rows(1, 10)), SearchPage(Rows(1, 30)));
+        page.WaitForAssertion(() => Assert.Equal(30, RowIds(page).Count));
+        var numeric = page.FindComponent<MudNumericField<int>>();
+        Task? first = null;
+        await numeric.InvokeAsync(() => { first = numeric.Instance.ValueChanged.InvokeAsync(20); });
+        await saveStarted.Task.WaitAsync(Wait);
+        numeric = page.FindComponent<MudNumericField<int>>();
+        Task? second = null;
+        await numeric.InvokeAsync(() => { second = numeric.Instance.ValueChanged.InvokeAsync(10); });
+        numeric = page.FindComponent<MudNumericField<int>>();
+        Task? third = null;
+        await numeric.InvokeAsync(() => { third = numeric.Instance.ValueChanged.InvokeAsync(30); });
+        saveRelease.TrySetResult();
+        await first!.WaitAsync(Wait);
+        await second!.WaitAsync(Wait);
+        await third!.WaitAsync(Wait);
+
+        Assert.Equal(30, store.Value);
+        Assert.Equal([(20, 20), (20, 30)], store.Writes);
+        Assert.Equal(30, page.FindComponent<MudNumericField<int>>().Instance.Value);
+    }
+
     /// <summary>После замены входа старый выбор молчит, а новый Б возвращается один раз с полными аргументами.</summary>
     [Theory]
     [InlineData("mvc", "mvc", "DialogResult.ashx")]
@@ -182,10 +229,11 @@ public sealed class PersonSearchR3Tests
         var oldQuery = oldMode == "mvc"
             ? "mvc=1&control=oldControl&callbackKey=oldKey&callbackUrl=DialogResult.ashx"
             : "callbackKey=oldKey&callbackUrl=DialogResult.ashx";
+        var newId = oldMode == "mvc" && newMode == "mvc" ? 7 : 8;
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             $"http://localhost/Persons/Search.aspx?return=1&{oldQuery}&Search=А&clid=20",
             out var page, out _, out _, 30, false, 2,
-            SearchPage(1, (7, "Строка А", null)), check, SearchPage(1, (8, "Строка Б", null)), new ScriptEntry { Scalar = 1 });
+            SearchPage(1, (7, "Строка А", null)), check, SearchPage(1, (newId, "Строка Б", null)), new ScriptEntry { Scalar = 1 });
         ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(true);
         page.WaitForAssertion(() => Assert.Contains("Строка А", page.Markup));
         var button = page.FindComponents<ClayButton>().Single(item => item.Instance.Text == "Выбрать");
@@ -216,10 +264,10 @@ public sealed class PersonSearchR3Tests
         if (newMode == "mvc")
         {
             using var value = JsonDocument.Parse(json);
-            Assert.Equal("8", value.RootElement[0].GetProperty("value").GetString());
+            Assert.Equal(newId.ToString(), value.RootElement[0].GetProperty("value").GetString());
             Assert.Equal("Строка Б", value.RootElement[0].GetProperty("label").GetString());
         }
-        else Assert.Equal("8\u001fСтрока Б", JsonSerializer.Deserialize<string>(json));
+        else Assert.Equal($"{newId}\u001fСтрока Б", JsonSerializer.Deserialize<string>(json));
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
     }
 

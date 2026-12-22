@@ -1094,6 +1094,7 @@ public class PersonSearchFormTests
                         Script.Row(("Name", "PersonPageSize"), ("Value", store.Value.ToString()))])
                 });
             if (store is not null && index == 0)
+            {
                 userScripts.Add(new ScriptEntry
                 {
                     AffectedRows = 1,
@@ -1102,6 +1103,8 @@ public class PersonSearchFormTests
                     IgnoreCancellation = true,
                     SetNonQueryOutputs = store.Apply
                 });
+                userScripts.Add(new ScriptEntry { AffectedRows = 1, SetNonQueryOutputs = store.Apply });
+            }
         }
         if (store is null)
             userScripts.Add(failPageSizeSave

@@ -26,6 +26,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 public sealed class PersonSearchR2Tests
 {
     private const string RequestId = "0123456789abcdef0123456789abcdef";
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
 
     /// <summary>Во время чтения Б выбор строки А закрыт в DOM и в обработчике.</summary>
     [Fact]
@@ -33,6 +34,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var replacement = SearchPage(1, (8, "Новая строка", null));
         var delayed = new ScriptEntry
         {
@@ -49,13 +51,13 @@ public sealed class PersonSearchR2Tests
         var text = page.FindComponent<ClayText>();
         await text.InvokeAsync(() => text.Instance.ValueChanged.InvokeAsync("Б"));
         page.Find("button[aria-label='поиск']").Click();
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         var button = page.FindComponents<ClayButton>().Single(item => item.Instance.Text == "Выбрать");
         var disabled = button.Instance.Disabled;
         Task? returning = null;
         await button.InvokeAsync(() => { returning = button.Instance.OnClick.InvokeAsync(); });
         release.SetResult();
-        await returning!;
+        await returning!.WaitAsync(Wait);
 
         Assert.True(disabled);
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
@@ -68,6 +70,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var delayed = new ScriptEntry
         {
             ReaderFactory = SearchPage(1, (8, "Новая строка", null)).ReaderFactory,
@@ -84,7 +87,7 @@ public sealed class PersonSearchR2Tests
         var checkbox = filters.FindComponents<ClayCheckbox>().Single(item => item.Instance.Label == "Показывать только");
         await checkbox.InvokeAsync(() => checkbox.Find("div").Click());
         page.Find("button[aria-label='поиск']").Click();
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         await checkbox.InvokeAsync(() => checkbox.Find("div").Click());
         release.SetResult();
         page.WaitForAssertion(() => Assert.Contains("Поиск отменён", page.Markup));
@@ -102,6 +105,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var delayed = new ScriptEntry
         {
             ReaderFactory = SearchPage(45, Rows(1, 10)).ReaderFactory,
@@ -116,14 +120,14 @@ public sealed class PersonSearchR2Tests
         var numeric = page.FindComponent<MudNumericField<int>>();
         Task? changing = null;
         await numeric.InvokeAsync(() => { changing = numeric.Instance.ValueChanged.InvokeAsync(10); });
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         var navigation = ctx.Services.GetRequiredService<NavigationManager>();
         await page.InvokeAsync(() => navigation.NavigateTo("http://localhost/Persons/Search?clid=21"));
         await page.InvokeAsync(() => page.Instance.SetParametersAsync(ParameterView.Empty));
         page.WaitForAssertion(() => Assert.False((bool)typeof(PersonHome).GetField("_initialLoading",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!));
         release.SetResult();
-        await changing!;
+        await changing!.WaitAsync(Wait);
 
         Assert.DoesNotContain(users.ParameterLog, parameters => parameters.ContainsKey("Name") &&
             Equals(parameters["Name"], "PersonPageSize"));
@@ -136,6 +140,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var delayed = new ScriptEntry
         {
             ReaderFactory = SearchPage(95, Rows(1, 30)).ReaderFactory,
@@ -154,7 +159,7 @@ public sealed class PersonSearchR2Tests
         var text = page.FindComponent<ClayText>();
         await text.InvokeAsync(() => text.Instance.ValueChanged.InvokeAsync("Б"));
         page.Find("button[aria-label='поиск']").Click();
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         await text.InvokeAsync(() => text.Instance.ValueChanged.InvokeAsync("В"));
         release.SetResult();
         page.WaitForAssertion(() => Assert.Contains("Поиск отменён", page.Markup));
@@ -174,6 +179,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var delayed = new ScriptEntry
         {
             ReaderFactory = SearchPage(45, Rows(1, 20)).ReaderFactory,
@@ -188,11 +194,11 @@ public sealed class PersonSearchR2Tests
         var numeric = page.FindComponent<MudNumericField<int>>();
         Task? changing = null;
         await numeric.InvokeAsync(() => { changing = numeric.Instance.ValueChanged.InvokeAsync(20); });
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         var text = page.FindComponent<ClayText>();
         await text.InvokeAsync(() => text.Instance.ValueChanged.InvokeAsync("Отмена"));
         release.SetResult();
-        await changing!;
+        await changing!.WaitAsync(Wait);
         page.WaitForAssertion(() => Assert.Contains("Поиск отменён", page.Markup));
 
         Assert.Equal(30, page.FindComponent<MudNumericField<int>>().Instance.Value);
@@ -327,6 +333,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var check = new ScriptEntry { Scalar = 1, Started = started, Release = release, IgnoreCancellation = true };
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             $"http://localhost/Persons/Search.aspx?return=1&{mode}&Search=А&clid=20",
@@ -336,13 +343,13 @@ public sealed class PersonSearchR2Tests
         var button = page.FindComponents<ClayButton>().Single(item => item.Instance.Text == "Выбрать");
         Task? returning = null;
         await button.InvokeAsync(() => { returning = button.Instance.OnClick.InvokeAsync(); });
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         var navigation = ctx.Services.GetRequiredService<NavigationManager>();
         await page.InvokeAsync(() => navigation.NavigateTo(
             "http://localhost/Persons/Search.aspx?return=1&mvc=1&control=new&callbackKey=newKey&callbackUrl=DialogResult.ashx&clid=21"));
         await page.InvokeAsync(() => page.Instance.SetParametersAsync(ParameterView.Empty));
         release.SetResult();
-        await returning!;
+        await returning!.WaitAsync(Wait);
 
         Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
@@ -354,6 +361,7 @@ public sealed class PersonSearchR2Tests
     {
         var checkStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCheck = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(releaseCheck);
         var check = new ScriptEntry { Scalar = 1, Started = checkStarted, Release = releaseCheck, IgnoreCancellation = true };
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             $"http://localhost/Persons/Search.aspx?return=1&requestId={RequestId}&returnOrigin=http%3A%2F%2Flocalhost&execute=1",
@@ -363,15 +371,15 @@ public sealed class PersonSearchR2Tests
         var button = page.FindComponents<ClayButton>().Single(item => item.Instance.Text == "Выбрать");
         Task? returning = null;
         await button.InvokeAsync(() => { returning = button.Instance.OnClick.InvokeAsync(); });
-        await checkStarted.Task;
+        await checkStarted.Task.WaitAsync(Wait);
         var text = page.FindComponent<ClayText>();
         await text.InvokeAsync(() => text.Instance.ValueChanged.InvokeAsync("Б"));
         var session = page.FindComponent<PersonSearchFilters>().Instance.Search;
         var db = ctx.Services.GetRequiredService<DbManager>();
         var replacement = session.EnterAsync((query, request, token) => PersonSearchData.SearchAsync(db, query, request, token), 30);
         releaseCheck.SetResult();
-        await returning!;
-        await replacement;
+        await returning!.WaitAsync(Wait);
+        await replacement.WaitAsync(Wait);
         page.Render();
         page.WaitForAssertion(() => Assert.Contains("Строка Б", page.Markup));
 
@@ -386,6 +394,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var delayed = new ScriptEntry
         {
             ReaderFactory = SearchPage(45, Rows(1, 20)).ReaderFactory,
@@ -400,12 +409,12 @@ public sealed class PersonSearchR2Tests
         var numeric = page.FindComponent<MudNumericField<int>>();
         Task? first = null;
         await numeric.InvokeAsync(() => { first = numeric.Instance.ValueChanged.InvokeAsync(20); });
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         Task? second = null;
         await numeric.InvokeAsync(() => { second = numeric.Instance.ValueChanged.InvokeAsync(10); });
         release.SetResult();
-        await first!;
-        await second!;
+        await first!.WaitAsync(Wait);
+        await second!.WaitAsync(Wait);
 
         var saved = Assert.Single(users.ParameterLog.Where(parameters => parameters.ContainsKey("Name")));
         Assert.Equal(20, saved["Clid"]);
@@ -419,6 +428,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var delayed = new ScriptEntry
         {
             ReaderFactory = SearchPage(45, Rows(1, 30)).ReaderFactory,
@@ -435,11 +445,11 @@ public sealed class PersonSearchR2Tests
         grid = page.FindComponent<ClayGrid<PersonSearchRow>>();
         Task? sorting = null;
         await grid.InvokeAsync(() => { sorting = grid.Instance.ToggleSort("Nickname"); });
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         var text = page.FindComponent<ClayText>();
         await text.InvokeAsync(() => text.Instance.ValueChanged.InvokeAsync("Отмена"));
         release.SetResult();
-        await sorting!;
+        await sorting!.WaitAsync(Wait);
         page.WaitForAssertion(() => Assert.Contains("Поиск отменён", page.Markup));
 
         Assert.Equal(PersonSearchSortField.Inn, page.FindComponent<PersonSearchFilters>().Instance.Search.SortField);
@@ -502,6 +512,7 @@ public sealed class PersonSearchR2Tests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var guard = new ReleaseGuard(release);
         var error = SqlExceptionFactory.Create(207, "late error");
         var connection = new ScriptedConnection(new([new ScriptEntry
         {
@@ -515,10 +526,10 @@ public sealed class PersonSearchR2Tests
         using var cancellation = new CancellationTokenSource();
         var reading = PersonSearchData.SearchAsync(db, new PersonSearchQuery(),
             new PersonSearchPageRequest(1, 30, PersonSearchSortField.Nickname, false), cancellation.Token);
-        await started.Task;
+        await started.Task.WaitAsync(Wait);
         cancellation.Cancel();
         release.SetResult();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading).WaitAsync(Wait);
         Assert.False(errors.HasError);
         Assert.Empty(errors.CommandTexts);
     }
@@ -557,4 +568,9 @@ public sealed class PersonSearchR2Tests
     private static EmployeeSearchName? CurrentEmployee(IRenderedComponent<EmployeeInfoHint> hint) =>
         typeof(EmployeeInfoHint).GetField("_employee", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(hint.Instance) as EmployeeSearchName;
+
+    private sealed class ReleaseGuard(TaskCompletionSource release) : IDisposable
+    {
+        public void Dispose() => release.TrySetResult();
+    }
 }
