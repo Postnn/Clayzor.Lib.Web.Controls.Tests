@@ -281,7 +281,7 @@ public sealed class PersonSearchR3Tests
 
     private static (int Id, string Name, string? Inn)[] Rows(int from, int count) =>
         (count >= 0 ? Enumerable.Range(from, count) : Enumerable.Range(from + count + 1, -count).Reverse())
-        .Select(id => (id, $"Лицо {id:D3}", id.ToString())).ToArray();
+        .Select(id => (id, $"Лицо {id:D3}", id.ToString("D3"))).ToArray();
 
     private static List<int> RowIds(IRenderedComponent<PersonHome> page) => page
         .FindAll("#persons-search-grid tbody tr a")

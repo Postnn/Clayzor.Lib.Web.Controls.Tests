@@ -154,6 +154,12 @@ public sealed class PersonSearchR4OrderTests
         await ToggleSort(page, "Nickname");
         await ToggleSort(page, "INN");
         await ToggleSort(page, "INN");
+        var expectedOrder = source.OrderedIds(InnDescNicknameAsc);
+        Assert.NotEqual(source.OrderedIds("ИНН DESC, КодЛица ASC"), expectedOrder);
+        Assert.Equal(66, expectedOrder[29]);
+        Assert.Equal(67, expectedOrder[30]);
+        Assert.Equal(source.Row(67).Inn, source.Row(66).Inn);
+        Assert.Equal(source.Row(67).Name, source.Row(66).Name);
         var all = new List<int>();
         for (var number = 1; number <= 4; number++)
         {
@@ -261,14 +267,11 @@ internal sealed class OrderedPersonSearchSource
         _rows = Enumerable.Range(1, 95).Select(id => new PersonSearchRow
         {
             Id = id,
-            Inn = ((id + 2) / 3).ToString("D3"),
-            Name = $"Псевдоним {(id + 1) / 2:D2}"
+            Inn = ((id - 1) / 4).ToString("D3"),
+            Name = $"Псевдоним {4 - (id - 1) % 4:D1}"
         }).ToArray();
-        foreach (var id in new[] { 30, 31, 60, 61, 90, 91 })
-        {
-            _rows[id - 1].Inn = "900";
-            _rows[id - 1].Name = "Одинаковая граница";
-        }
+        _rows[65].Name = "Псевдоним 2";
+        _rows[63].Inn = "023";
         _orders = new()
         {
             ["ИНН ASC, КодЛица ASC"] = _rows.OrderBy(row => row.Inn, StringComparer.Ordinal).ThenBy(row => row.Id).ToArray(),
@@ -294,6 +297,8 @@ internal sealed class OrderedPersonSearchSource
     }
 
     internal IReadOnlyList<int> OrderedIds(string order) => _orders[order].Select(row => row.Id).ToArray();
+
+    internal PersonSearchRow Row(int id) => _rows[id - 1];
 
     internal IReadOnlyList<int> Expected(string order, int page, int size) => _orders[order]
         .Skip((page - 1) * size).Take(size).Select(row => row.Id).ToArray();

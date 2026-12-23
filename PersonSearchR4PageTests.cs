@@ -31,12 +31,12 @@ public sealed class PersonSearchR4PageTests
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             $"http://localhost/Persons/Search.aspx?return=1&requestId={RequestId}&returnOrigin=http%3A%2F%2Flocalhost&Search=А&execute=1",
             out var page, out var persons, out _, 5, false, 1,
-            SearchPage(8, 1, 2, 3, 4, 5), SearchPage(5), SearchPage(5, 1, 2, 3, 4, 5), new ScriptEntry { Scalar = 1 });
+            SearchPage(8, 1, 2, 3, 4, 5), SearchPage(5), SearchPage(5, 101, 102, 103, 104, 105), new ScriptEntry { Scalar = 1 });
         page.WaitForAssertion(() => Assert.Equal([1, 2, 3, 4, 5], RowIds(page)));
 
         await NextPage(page);
 
-        page.WaitForAssertion(() => Assert.Equal([1, 2, 3, 4, 5], RowIds(page)));
+        page.WaitForAssertion(() => Assert.Equal([101, 102, 103, 104, 105], RowIds(page)));
         AssertPage(page, 1, 5, 5);
         Assert.Equal(3, persons.CommandLog.Count);
         AssertBounds(persons, 1, 6, 10);
@@ -44,9 +44,12 @@ public sealed class PersonSearchR4PageTests
         Assert.All(persons.ParameterLog.Take(3), parameters => Assert.Equal("А", parameters["Search"]));
         var button = page.FindComponents<ClayButton>().First(item => item.Instance.Text == "Выбрать");
         await button.InvokeAsync(() => button.Instance.OnClick.InvokeAsync());
-        Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        var returnCall = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(RequestId, returnCall.Arguments[0]);
+        Assert.Equal(101, returnCall.Arguments[1]);
+        Assert.Equal(2, returnCall.Arguments.Count);
         Assert.Equal("А", persons.ParameterLog[^1]["Search"]);
-        Assert.Equal(1, persons.ParameterLog[^1]["PersonId"]);
+        Assert.Equal(101, persons.ParameterLog[^1]["PersonId"]);
     }
 
     /// <summary>Сокращение 11→10/6 восстанавливает именно вторую страницу.</summary>
@@ -55,11 +58,11 @@ public sealed class PersonSearchR4PageTests
     [InlineData(6, 1)]
     public async Task VanishedThirdPageRecoversSecond(int total, int rowCount)
     {
-        var expected = total == 10 ? [6, 7, 8, 9, 10] : new[] { 6 };
+        var expected = total == 10 ? [106, 107, 108, 109, 110] : new[] { 106 };
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             "http://localhost/Persons/Search?execute=1", out var page, out var persons, out _, 5, false, 1,
             SearchPage(11, 1, 2, 3, 4, 5), SearchPage(11, 6, 7, 8, 9, 10), SearchPage(total), SearchPage(total, expected),
-            SearchPage(total, 1, 2, 3, 4, 5));
+            SearchPage(total, 101, 102, 103, 104, 105));
         page.WaitForAssertion(() => Assert.Equal(5, RowIds(page).Count));
         await NextPage(page);
         page.WaitForAssertion(() => Assert.Equal([6, 7, 8, 9, 10], RowIds(page)));
@@ -73,7 +76,7 @@ public sealed class PersonSearchR4PageTests
         AssertBounds(persons, 2, 11, 15);
         AssertBounds(persons, 3, 6, 10);
         await PreviousPage(page);
-        page.WaitForAssertion(() => Assert.Equal([1, 2, 3, 4, 5], RowIds(page)));
+        page.WaitForAssertion(() => Assert.Equal([101, 102, 103, 104, 105], RowIds(page)));
         AssertPage(page, 1, total, 5);
     }
 
@@ -135,7 +138,7 @@ public sealed class PersonSearchR4PageTests
     public async Task RepeatedPositiveEmptyRecoveryFailsWithoutThirdReadAndCanRetry()
     {
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
-            "http://localhost/Persons/Search?execute=1", out var page, out var persons, out _, 5, false, 1,
+            $"http://localhost/Persons/Search.aspx?return=1&requestId={RequestId}&returnOrigin=http%3A%2F%2Flocalhost&execute=1", out var page, out var persons, out _, 5, false, 1,
             SearchPage(11, 1, 2, 3, 4, 5), SearchPage(11, 6, 7, 8, 9, 10), SearchPage(10), SearchPage(5),
             SearchPage(5, 1, 2, 3, 4, 5));
         page.WaitForAssertion(() => Assert.Equal(5, RowIds(page).Count));
@@ -146,6 +149,8 @@ public sealed class PersonSearchR4PageTests
         Assert.Empty(RowIds(page));
         Assert.Equal(4, persons.CommandLog.Count);
         Assert.Contains("Нажмите «поиск» для повтора", page.Markup);
+        Assert.Equal(2, page.Markup.Split("Нажмите «поиск» для повтора").Length);
+        Assert.DoesNotContain("Подробности ошибки приведены выше", page.Markup);
         Assert.Empty(page.FindAll("#persons-search-grid button[aria-label='Выбрать']"));
         await page.InvokeAsync(() => page.Find("button[aria-label='поиск']").Click());
         page.WaitForAssertion(() => Assert.Equal([1, 2, 3, 4, 5], RowIds(page)));
