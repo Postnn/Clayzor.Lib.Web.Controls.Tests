@@ -344,6 +344,57 @@ public sealed class PersonSelectionP09Tests
         Assert.Equal(3, persons.CommandLog.Count);
     }
 
+    /// <summary>Недоступный сотрудник не раскрывает имя и показывает явное состояние подсказки.</summary>
+    [Fact]
+    public async Task EmployeeHintHidesUnavailableEmployee()
+    {
+        var users = new ScriptedConnection(new([Script.Rows()]), false);
+        using var usersDb = new DbManager("Server=users", null, () => users);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddKeyedSingleton("DS_user", usersDb);
+        var popovers = ctx.Render<MudPopoverProvider>();
+        var hint = ctx.Render<EmployeeInfoHint>(builder => builder.Add(x => x.EmployeeId, 7));
+        await hint.Find("span").MouseEnterAsync();
+        var tooltip = hint.FindComponent<MudTooltip>();
+        await tooltip.InvokeAsync(() => tooltip.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object> { [nameof(MudTooltip.Visible)] = true })));
+        popovers.WaitForAssertion(() => Assert.Contains("Сведения недоступны", popovers.Markup));
+        Assert.Single(users.CommandLog);
+    }
+
+    /// <summary>Подсказка сотрудника применяет только ответ текущего EmployeeId.</summary>
+    [Fact]
+    public async Task EmployeeHintDropsStaleResponseAndKeepsEntityKind()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var users = new ScriptedConnection(new([
+            new ScriptEntry { Rows = [Script.Row(("Id", 1), ("Name", "Прежний сотрудник"))], Release = release },
+            Script.Rows(Script.Row(("Id", 2), ("Name", "Новый сотрудник")))]), false);
+        using var usersDb = new DbManager("Server=users", null, () => users);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddKeyedSingleton("DS_user", usersDb);
+        var hint = ctx.Render<EmployeeInfoHint>(builder => builder.Add(x => x.EmployeeId, 1));
+        _ = hint.Find("span").MouseEnterAsync();
+        await Task.Yield();
+        await hint.InvokeAsync(() => hint.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object> { [nameof(EmployeeInfoHint.EmployeeId)] = 2 })));
+        await hint.Find("span").MouseEnterAsync();
+        release.SetResult();
+
+        hint.WaitForAssertion(() => Assert.Equal("Новый сотрудник", CurrentEmployee(hint)?.Name));
+        Assert.Equal(2, CurrentEmployee(hint)?.Id);
+        Assert.Equal(2, hint.Instance.EmployeeId);
+        Assert.All(users.CommandLog, command => Assert.Contains("Сотрудники", command));
+    }
+
+    private static EmployeeSearchName? CurrentEmployee(IRenderedComponent<EmployeeInfoHint> hint) =>
+        typeof(EmployeeInfoHint).GetField("_employee", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(hint.Instance) as EmployeeSearchName;
+
     private static string? ImageType(byte[] bytes) => (string?)typeof(PersonInfoEndpoints).GetMethod("ImageContentType",
         System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, [bytes]);
 

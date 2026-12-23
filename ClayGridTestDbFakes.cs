@@ -90,6 +90,7 @@ internal sealed class ScriptEntry
     public Exception? Exception { get; init; }
     public TaskCompletionSource? Started { get; init; }
     public TaskCompletionSource? Release { get; init; }
+    public bool IgnoreCancellation { get; init; }
 }
 
 /// <summary>
@@ -129,6 +130,7 @@ internal sealed class ScriptedCommand : DbCommand
     {
         var e = GetEntry();
         CommandLog.Add(CommandText);
+        _owner.ExecutionLog.Add("ExecuteNonQuery");
         if (e.Exception is not null) throw e.Exception;
         e.SetNonQueryOutputs?.Invoke(DbParameterCollection);
         return e.AffectedRows ?? 1;
@@ -157,6 +159,7 @@ internal sealed class ScriptedCommand : DbCommand
     {
         var e = GetEntry();
         CommandLog.Add(CommandText);
+        _owner.ExecutionLog.Add("ExecuteNonQueryAsync");
         _owner.ParameterLog.Add(DbParameterCollection.Cast<DbParameter>()
             .ToDictionary(parameter => parameter.ParameterName, parameter => parameter.Value));
         _owner.TimeoutLog.Add(CommandTimeout);
@@ -165,7 +168,7 @@ internal sealed class ScriptedCommand : DbCommand
             parameter.Value = 0;
         e.Started?.TrySetResult();
         if (e.Release is not null)
-            await e.Release.Task.WaitAsync(ct);
+            await (e.IgnoreCancellation ? e.Release.Task : e.Release.Task.WaitAsync(ct));
         if (e.Exception is not null) throw e.Exception;
         e.SetNonQueryOutputs?.Invoke(DbParameterCollection);
         return e.AffectedRows ?? 1;
@@ -179,7 +182,7 @@ internal sealed class ScriptedCommand : DbCommand
             .ToDictionary(parameter => parameter.ParameterName, parameter => parameter.Value));
         e.Started?.TrySetResult();
         if (e.Release is not null)
-            await e.Release.Task.WaitAsync(ct);
+            await (e.IgnoreCancellation ? e.Release.Task : e.Release.Task.WaitAsync(ct));
         if (e.Exception is not null) throw e.Exception;
         return e.Scalar;
     }
@@ -199,7 +202,7 @@ internal sealed class ScriptedCommand : DbCommand
             .ToDictionary(parameter => parameter.ParameterName, parameter => parameter.Size));
         e.Started?.TrySetResult();
         if (e.Release is not null)
-            await e.Release.Task.WaitAsync(ct);
+            await (e.IgnoreCancellation ? e.Release.Task : e.Release.Task.WaitAsync(ct));
         if (e.Exception is not null) throw e.Exception;
         e.SetReaderOutputs?.Invoke(DbParameterCollection);
         var rows = e.Rows ?? (e.Scalar is int scalar ? [Script.Row(("Value", scalar))] : []);
@@ -222,6 +225,7 @@ internal sealed class ScriptedConnection : DbConnection
     public List<Dictionary<string, object?>> ParameterLog { get; } = [];
     public List<Dictionary<string, int>> ParameterSizeLog { get; } = [];
     public List<int> TimeoutLog { get; } = [];
+    public List<string> ExecutionLog { get; } = [];
 
     /// <summary>Эмулирует подтверждённую Windows/SQL-идентичность для старых сценариев EquipmentForm.</summary>
     internal bool EmulateEquipmentIdentity { get; }
@@ -243,6 +247,7 @@ internal sealed class ScriptedConnection : DbConnection
     public override void Close() => _state = ConnectionState.Closed;
     protected override DbCommand CreateDbCommand() => new ScriptedCommand(this, CommandLog);
     internal bool AllowTransactions { get; init; }
+    internal ScriptEntry? FallbackEntry { get; set; }
     internal int CommittedTransactions { get; private set; }
     internal int RolledBackTransactions { get; private set; }
     internal Exception? CommitFailure { get; init; }
@@ -269,7 +274,7 @@ internal sealed class ScriptedConnection : DbConnection
     internal ScriptEntry DequeueEntry()
         => _entries.Count > 0
             ? _entries.Dequeue()
-            : throw new InvalidOperationException(
+            : FallbackEntry ?? throw new InvalidOperationException(
                 "ScriptedConnection: очередь скриптов пуста — DB-вызовов больше, чем script entries.");
 }
 
