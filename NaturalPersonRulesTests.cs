@@ -115,6 +115,33 @@ public sealed class NaturalPersonRulesTests
         Assert.True(result.Card.Проверено);
     }
 
+    /// <summary>K10: текущая ОПФ не подменяет выбранную/будущую версию, отсутствие ОПФ и точное До сохраняются.</summary>
+    [Fact]
+    public async Task K10SelectedVersionKeepsOwnFormAndExactEnd()
+    {
+        var person = Script.Row(("PersonId", 7), ("Nickname", "Иванова"), ("Verified", false), ("AccessLevel", 2));
+        var selected = Script.Row(("CardId", 11), ("PersonId", 7),
+            ("StorageFrom", new DateTime(2024, 4, 3)), ("StorageTo", new DateTime(2024, 4, 5)),
+            ("IncorporationFormId", 93), ("LastNameRus", "Выбранная"));
+        var absent = Script.Row(("CardId", 12), ("PersonId", 7),
+            ("StorageFrom", new DateTime(2026, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
+            ("IncorporationFormId", null), ("LastNameRus", "Будущая"));
+        var connection = new ScriptedConnection(new([
+            Script.Rows(selected), Script.Rows(person), Script.Rows(Script.Row(("Value", 91))), Script.Rows(), Script.Rows(),
+            Script.Rows(absent), Script.Rows(person), Script.Rows(Script.Row(("Value", 91))), Script.Rows(), Script.Rows()
+        ]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var current = await NaturalPersonData.ReadAsync(db, 11, 7, true);
+        Assert.Equal(93, current!.Card.КодОргПравФормы);
+        Assert.Equal(new DateTime(2024, 4, 3), current.Card.От);
+        Assert.Equal(new DateTime(2024, 4, 4), current.Card.До);
+        Assert.Equal("Выбранная", current.Card.ФамилияРус);
+        var future = await NaturalPersonData.ReadAsync(db, 12, 7, true);
+        Assert.Null(future!.Card.КодОргПравФормы);
+        Assert.Null(future.Card.До);
+        Assert.Equal("Будущая", future.Card.ФамилияРус);
+    }
+
     /// <summary>Card передаёт типизированный период только новой версии; неверные даты отклонены.</summary>
     [Fact]
     public void CardPeriodUsesStrictDatesAndOnlyNewVersion()

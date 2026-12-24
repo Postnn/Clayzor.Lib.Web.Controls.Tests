@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
@@ -287,6 +288,82 @@ public sealed class NaturalPersonFormTests
         Assert.Equal(12, item.GetProperty("sectionId").GetInt32());
     }
 
+    /// <summary>R2.6: одновременные ОК во время доставки не создают вторую активную отправку.</summary>
+    [Fact]
+    public async Task R26ConcurrentAcceptSharesOneDeliveryAndRetriesSnapshot()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        var delivery = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12",
+            delivery);
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Первый снимок";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
+        var accept = page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК");
+        var first = accept.ClickAsync();
+        page.WaitForAssertion(() => Assert.True(Field<bool>(page, "_deliveryPending")));
+        var second = page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        delivery.SetResult(false);
+        await first;
+        await second;
+        Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        card.Кличка = "Другой снимок";
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(
+            ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"][^1].Arguments[^1]));
+        Assert.Equal(42, json.RootElement[0].GetProperty("value").GetInt32());
+        Assert.Equal("Первый снимок", json.RootElement[0].GetProperty("label").GetString());
+    }
+
+    /// <summary>R2.6: ResetAndStay очищает сохранённый ID; новая пустая карточка не возвращает прежний результат.</summary>
+    [Fact]
+    public async Task R26ResetAndStayClearsSavedResult()
+    {
+        var users = new ScriptedConnection(new([
+            Employee(), Script.Rows(), Employee(), Script.Rows(), Employee(), Script.Rows()
+        ]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write(), Forms()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Сохранённый ID";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        var cancelling = page.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync();
+        dialogs.WaitForAssertion(() => Assert.Contains("Несохранённые изменения", dialogs.Markup));
+        await dialogs.FindAll("button").Single(button => button.TextContent.Contains("Отменить мои изменения")).ClickAsync();
+        await cancelling;
+        WaitReady(ctx, page, users, persons);
+        Assert.Null(Field<object?>(page, "_savedResult"));
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+    }
+
     /// <summary>K7: сбой commit показывает неизвестный исход и запрещает повторную бизнес-команду.</summary>
     [Fact]
     public async Task K7UnknownCommitBlocksRetry()
@@ -335,6 +412,18 @@ public sealed class NaturalPersonFormTests
         var value = JsonDocument.Parse("[{\"value\":9,\"label\":\"Поздний ответ\"}]").RootElement.Clone();
         Assert.Equal("Stale", await service.ApplyAsync(requestId, 1, value));
         Assert.Equal([4], Field<int[]>(page, "_responsibleIds"));
+
+        var nextOpening = page.Find("button[aria-label='Выбрать ответственных']").ClickAsync();
+        page.WaitForAssertion(() => Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"].Count));
+        var nextId = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1].Arguments[1]!.ToString()!;
+        Assert.NotEqual(requestId, nextId);
+        var corrupt = JsonDocument.Parse("[{\"value\":\"broken\"}]").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(nextId, 1, corrupt));
+        Assert.Equal([4], Field<int[]>(page, "_responsibleIds"));
+        var clear = JsonDocument.Parse("[]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(nextId, 2, clear));
+        Assert.Empty(Field<int[]>(page, "_responsibleIds"));
+        await nextOpening;
         await service.CancelAsync(requestId);
         await opening;
     }
@@ -440,8 +529,109 @@ public sealed class NaturalPersonFormTests
         Assert.Equal(0, persons.CommittedTransactions);
     }
 
+    /// <summary>R2.1: заведомо непригодный callback не даёт InsUpd и назначений.</summary>
+    [Fact]
+    public async Task R21WrongCallbackStopsBeforeSave()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&control=p&callbackUrl=/wrong");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Ivanova";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        var reads = persons.CommandLog.Count;
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Equal(reads, persons.CommandLog.Count);
+        Assert.Equal(0, persons.CommittedTransactions);
+        Assert.Contains("callback", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>R2.4: ошибочный ручной ввод в любую дату не сохраняет принятое ранее или NULL значение.</summary>
+    [Theory]
+    [InlineData("С")]
+    [InlineData("По")]
+    [InlineData("Дата рождения")]
+    public async Task R24InvalidNaturalDateStopsSave(string label)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Ivanova";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        var input = page.FindComponents<ClayConfirmedDateInput>().Single(component => component.Instance.Label == label);
+        await input.Find("input").ChangeAsync("31.02.2024");
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
+    /// <summary>R2.5: снятие ОПФ исключает прежние скрытые регистрационные параметры из InsUpd.</summary>
+    [Fact]
+    public async Task R25RemovingFormClearsHiddenRegistrationParameters()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.КодОргПравФормы = 91;
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "ИП Ivanova";
+        card.Пол = 'М';
+        card.ОКОНХ = "old-okonh";
+        card.ОКВЭД = "old-okved";
+        card.КПП = "old-kpp";
+        card.КодЖД = "old-rw";
+        Types(page).Initialize([5]);
+        await page.InvokeAsync(() => page.Instance.GetType().GetMethod("ChangeForm",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, [null]));
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        var call = persons.CommandLog.IndexOf(SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Equal("", persons.ParameterLog[call]["ОКОНХ"]);
+        Assert.Equal("", persons.ParameterLog[call]["ОКВЭД"]);
+        Assert.Equal("", persons.ParameterLog[call]["КПП"]);
+        Assert.Equal("", persons.ParameterLog[call]["КодЖД"]);
+    }
+
+    /// <summary>K4/K5: уровень только для чтения делает форму и команду сохранения неактивными.</summary>
+    [Fact]
+    public async Task K4ReadOnlyLevelDisablesInputAndAccept()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Person(1), Script.Rows(Script.Row(("Value", 91))), Script.Rows(Script.Row(("Id", 4))),
+            Script.Rows(Script.Row(("Id", 5))), Forms()
+        ]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx?personID=7&act=0");
+        WaitReady(ctx, page, users, persons);
+        var accept = page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК");
+        Assert.True(accept.HasAttribute("disabled"));
+        Assert.Contains(page.FindAll("div[data-clay-edit-scope]"), scope => scope.HasAttribute("inert"));
+    }
+
     private static BunitContext Render(out IRenderedComponent<Natural> page, ScriptedConnection users,
-        ScriptedConnection persons, string address)
+        ScriptedConnection persons, string address, TaskCompletionSource<bool>? pendingDelivery = null)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -474,6 +664,8 @@ public sealed class NaturalPersonFormTests
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<PersonTypeSelectionSession>();
         ctx.Services.AddScoped<PersonSaveOperationSession>();
+        if (pendingDelivery is not null)
+            ctx.Services.AddSingleton<IJSRuntime>(new PendingDeliveryJsRuntime(ctx.JSInterop.JSRuntime, pendingDelivery));
         ctx.Render<MudPopoverProvider>();
         page = ctx.Render<Natural>();
         return ctx;
@@ -520,8 +712,23 @@ public sealed class NaturalPersonFormTests
     private static ScriptEntry LinkSides() => Script.Rows(Employer().Rows[0],
         Script.Row(("PersonId", 42), ("Name", "Работник"), ("PersonType", 2)));
     private static ScriptEntry Write() => new() { AffectedRows = 1 };
-    private static ScriptEntry Person() => Script.Rows(Script.Row(("PersonId", 7), ("Nickname", "Иванова"),
+    private static ScriptEntry Person(int accessLevel = 4) => Script.Rows(Script.Row(("PersonId", 7), ("Nickname", "Иванова"),
         ("BusinessProjectId", 3), ("TerritoryId", 188), ("Inn", "001"), ("Ogrn", "002"), ("Okpo", "003"),
-        ("Birthday", new DateTime(2000, 1, 2)), ("Comment", "Прежнее"), ("Verified", true), ("AccessLevel", 4),
+        ("Birthday", new DateTime(2000, 1, 2)), ("Comment", "Прежнее"), ("Verified", true), ("AccessLevel", accessLevel),
         ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1))));
+
+    private sealed class PendingDeliveryJsRuntime(IJSRuntime inner, TaskCompletionSource<bool> pending) : IJSRuntime
+    {
+        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            if (identifier == "claySelectAdvancedSearch.returnValue") await pending.Task;
+            return await inner.InvokeAsync<TValue>(identifier, args);
+        }
+
+        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        {
+            if (identifier == "claySelectAdvancedSearch.returnValue") await pending.Task.WaitAsync(cancellationToken);
+            return await inner.InvokeAsync<TValue>(identifier, cancellationToken, args);
+        }
+    }
 }

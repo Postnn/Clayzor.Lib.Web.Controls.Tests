@@ -53,7 +53,9 @@ public sealed class PersonTypeSelectionTests
     public async Task SessionSeparatesChoiceCancelAndClear()
     {
         var connection = new ScriptedConnection(new([
-            TypedRows(AvailableRow(201, 2, 20), AvailableRow(202, 2, 21))]), false);
+            TypedRows(AvailableRow(99, 9, 90)),
+            TypedRows(AvailableRow(201, 2, 20), AvailableRow(202, 2, 21)),
+            TypedRows(AvailableRow(99, 9, 90))]), false);
         using var db = new DbManager("Server=fixture", null, () => connection);
         using var session = new PersonTypeSelectionSession(db);
         session.Initialize([99]);
@@ -65,7 +67,21 @@ public sealed class PersonTypeSelectionTests
         Assert.Equal([99], session.SelectedIds);
         Assert.True(await session.ReplaceFromExtendedAsync([]));
         Assert.Empty(session.SelectedIds);
-        Assert.Single(connection.CommandLog);
+        Assert.Equal(3, connection.CommandLog.Count);
+    }
+
+    /// <summary>K9: расширенный выбор сохраняет назначения, скрытые правами текущего чтения.</summary>
+    [Fact]
+    public async Task K9ExtendedChoicePreservesHiddenTypeIds()
+    {
+        var connection = new ScriptedConnection(new([
+            TypedRows(AvailableRow(99, 9, 90)), TypedRows(AvailableRow(201, 2, 20))]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        using var session = new PersonTypeSelectionSession(db);
+        session.Initialize([99, 1000]);
+        Assert.True(await session.ReplaceFromExtendedAsync([2]));
+        Assert.Equal([201, 1000], session.SelectedIds);
+        Assert.Equal(2, connection.CommandLog.Count);
     }
 
     /// <summary>Поздний список А после успешного Б не возвращает удалённый ID или старую подпись.</summary>

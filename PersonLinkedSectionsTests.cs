@@ -137,6 +137,89 @@ public sealed class PersonLinkedSectionsTests
         Assert.Equal(reads, connection.CommandLog.Count);
     }
 
+    /// <summary>R2.2: асинхронная отмена сохраняет период для явного повтора без второго одновременного окна.</summary>
+    [Fact]
+    public async Task R22AsyncCancelKeepsPeriodForExplicitRetry()
+    {
+        await using var ctx = RenderForNatural(out var page, out _, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows(), Employee(), Script.Rows(),
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Новая")),
+            Employee(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancel = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ctx.JSInterop.SetupVoid("claySelectAdvancedSearch.open", invocation =>
+        {
+            if (invocation.Arguments[0]?.ToString()?.Contains("Natural.aspx") != true || !started.TrySetResult()) return true;
+            _ = Task.Run(async () =>
+            {
+                await cancel.Task;
+                await service.CancelAsync(invocation.Arguments[1]!.ToString()!);
+            });
+            return true;
+        }).SetVoidResult();
+        var item = new PersonMenuItem { Id = 12, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var first = await Start(page, "OpenChangeAsync", item, link);
+        var card = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+        var period = JsonDocument.Parse("{\"personID\":7,\"from\":\"2024-04-03\",\"to\":\"2024-04-04\"}").RootElement.Clone();
+        var applying = service.ApplyAsync(card.Arguments[1]!.ToString()!, 1, period);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Accepted", await applying);
+        await first;
+        cancel.TrySetResult();
+        var pending = page.Instance.GetType().GetField("_naturalOpen",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(page.Instance);
+        Assert.NotNull(pending);
+        var completion = (Task<bool>)pending!.GetType().GetProperty("Completion")!.GetValue(pending)!;
+        Assert.False(await completion);
+        page.WaitForAssertion(() => Assert.True((bool)pending.GetType().GetProperty("Failed")!.GetValue(pending)!));
+        Assert.Equal(1, ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]
+            .Count(call => call.Arguments[0]?.ToString()?.Contains("Natural.aspx") == true));
+
+        var second = await Start(page, "OpenChangeAsync", item, link);
+        var secondCard = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        Assert.Equal("Accepted", await service.ApplyAsync(secondCard.Arguments[1]!.ToString()!, 1, period));
+        await second;
+        Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]
+            .Count(call => call.Arguments[0]?.ToString()?.Contains("Natural.aspx") == true));
+        var natural = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        Assert.Contains("from=2024-04-03", natural.Arguments[0]?.ToString());
+        Assert.Contains("to=2024-04-04", natural.Arguments[0]?.ToString());
+        var saved = JsonDocument.Parse("[{\"value\":7,\"label\":\"Обновлено\",\"sectionId\":12}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(natural.Arguments[1]!.ToString()!, 1, saved));
+        page.WaitForAssertion(() => Assert.Contains("Новая", page.Markup));
+    }
+
+    /// <summary>R2.3: обычная правка Natural принимает только одного владельца, чужой и составной ответ отклоняются.</summary>
+    [Fact]
+    public async Task R23NaturalChangeRequiresOwnerAndSingleResult()
+    {
+        await using var ctx = RenderForNatural(out var page, out var connection, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        var item = new PersonMenuItem { Id = 9, FormUrl = "/Natural.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var pending = await Start(page, "OpenChangeAsync", item, link);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var opened = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var requestId = opened.Arguments[1]!.ToString()!;
+        var reads = connection.CommandLog.Count;
+        var wrong = JsonDocument.Parse("[{\"value\":8,\"label\":\"Чужое\"}]").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(requestId, 1, wrong));
+        var multiple = JsonDocument.Parse("[{\"value\":7,\"label\":\"А\"},{\"value\":7,\"label\":\"Б\"}]").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(requestId, 2, multiple));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        await service.CancelAsync(requestId);
+        await pending;
+    }
+
     /// <summary>K2: новый requestId не открывает второе Natural, чужой ID и прежняя цепочка отклонены без чтения БД.</summary>
     [Fact]
     public async Task K2CardChainRejectsSecondWindowAndWrongOwner()
@@ -215,6 +298,40 @@ public sealed class PersonLinkedSectionsTests
         Assert.DoesNotContain("Связь А", page.Markup);
         Assert.DoesNotContain("Связь Б", page.Markup);
         Assert.Empty(page.FindAll("a[href$='Dossier.aspx?id=7'],a[href$='Dossier.aspx?id=8']"));
+    }
+
+    /// <summary>P31: определения 11 и 12 работают одновременно; прежнее окно после нового открытия недействительно.</summary>
+    [Fact]
+    public async Task P31BothDefinitionsUseOwnKeysAndRejectStaleWindow()
+    {
+        await using var ctx = Render(out var page, out var connection, true,
+            Access(7, 2), Script.Rows(Section(11, "LinksEmpls"), Section(12, "LinksEmpls")),
+            Script.Rows(Row(7, 11, 8, "Одинаковое", "Прежняя А"), Row(8, 12, 7, "Одинаковое", "Прежняя Б")),
+            Access(7, 2), Script.Rows(Section(11, "LinksEmpls"), Section(12, "LinksEmpls")),
+            Script.Rows(Row(7, 11, 8, "Одинаковое", "Новая А"), Row(8, 12, 7, "Одинаковое", "Новая Б")));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("button[aria-label='Изменить связь']").Count));
+        var firstOpening = page.FindAll("button[aria-label='Изменить связь']")[0].ClickAsync();
+        page.WaitForAssertion(() => Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]));
+        var first = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+        Assert.Contains("id=7", first.Arguments[0]?.ToString());
+        Assert.Contains("sectionId=11", first.Arguments[0]?.ToString());
+        var secondOpening = page.FindAll("button[aria-label='Изменить связь']")[1].ClickAsync();
+        page.WaitForAssertion(() => Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"].Count));
+        var second = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        Assert.Contains("id=8", second.Arguments[0]?.ToString());
+        Assert.Contains("sectionId=12", second.Arguments[0]?.ToString());
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var oldValue = JsonDocument.Parse("[{\"value\":7,\"label\":\"Старое\"}]").RootElement.Clone();
+        var reads = connection.CommandLog.Count;
+        Assert.Equal("Stale", await service.ApplyAsync(first.Arguments[1]!.ToString()!, 1, oldValue));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        var current = JsonDocument.Parse("[{\"value\":8,\"label\":\"Новое\"}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(second.Arguments[1]!.ToString()!, 1, current));
+        await secondOpening;
+        page.WaitForAssertion(() => Assert.Contains("Новая Б", page.Markup));
+        Assert.DoesNotContain("GetContactsForPersonLinks", string.Join(';', connection.CommandLog));
+        await service.CancelAsync(first.Arguments[1]!.ToString()!);
+        await firstOpening;
     }
 
     /// <summary>Отказ связанного лица не раскрывает подробности в подсказке.</summary>
