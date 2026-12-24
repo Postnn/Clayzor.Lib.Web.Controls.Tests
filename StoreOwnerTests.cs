@@ -86,7 +86,7 @@ public sealed class StoreOwnerTests
         Assert.DoesNotContain("старый ответ",cut.Markup);
     }
 
-    /// <summary>Максимум 500 плюс контрольная строка. Неполный массив не выдаётся за весь результат.</summary>
+    /// <summary>Максимум 500 плюс контрольная строка. Признак неполноты доступен через ExpandPageAsync.</summary>
     [Theory, InlineData(499), InlineData(500), InlineData(501)]
     public async Task Limit(int count)
     {
@@ -100,7 +100,7 @@ public sealed class StoreOwnerTests
         }
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(()=>source.SearchAsync(new(){Limit=501}));
         Assert.Equal(count>500,(await source.ExpandPageAsync("")).HasMore);
-        if (count>500) await Assert.ThrowsAsync<InvalidOperationException>(()=>source.ExpandAsync(""));
-        else Assert.Equal(count,(await source.ExpandAsync("")).Length);
+        // Решение владельца #153 сохраняет прежний массив без ошибки переполнения.
+        Assert.Equal(Math.Min(count,500),(await source.ExpandAsync("")).Length);
     }
 }
