@@ -25,11 +25,14 @@ internal sealed class StoreStageScreen : BunitContext
     internal bool Allowed=true, Offline, Foreign, DelayCatalog, LateFailure;
     internal readonly TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal readonly TaskCompletionSource Release=new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal string? FailKey;
+    internal bool AppliedBeforeFailure;
+    internal readonly List<string> Writes=[];
     internal string Language="ru";
     internal int Actor=54;
     internal readonly Dictionary<string,string> Profile;
 
-    internal StoreStageScreen(string query, ScriptedConnection persons, bool mapped=true, Dictionary<string,string>? profile=null)
+    internal StoreStageScreen(string query, ScriptedConnection persons, bool mapped=true, Dictionary<string,string>? profile=null, TimeProvider? clock=null)
     {
         DapperColumnMapper.Initialize();
         Profile=profile??[];
@@ -41,7 +44,11 @@ internal sealed class StoreStageScreen : BunitContext
                 return Script.Rows(Script.Row(("КодСотрудника",Actor),("Язык",Language)));
             if(args.Contains("Name"))
             {
-                Profile[(string)args["Name"].Value!]=(string)args["Value"].Value!;
+                var key=(string)args["Name"].Value!;
+                Writes.Add(key);
+                if(key!=FailKey || AppliedBeforeFailure) Profile[key]=(string)args["Value"].Value!;
+                if(key==FailKey) return new ScriptEntry { Started=Started, Release=Release,
+                    Exception=SqlExceptionFactory.Create(547,"profile") };
                 return Script.NonQuery();
             }
             if(args.Contains("Clid"))
@@ -58,6 +65,7 @@ internal sealed class StoreStageScreen : BunitContext
                 Exception=LateFailure?SqlExceptionFactory.Create(547,"late"):null };
         }};
         JSInterop.Mode=JSRuntimeMode.Loose;
+        if(clock!=null) Services.AddSingleton(clock);
         Services.AddMudServices();
         Services.AddMudExtensions();
         Services.AddSingleton(Errors);
