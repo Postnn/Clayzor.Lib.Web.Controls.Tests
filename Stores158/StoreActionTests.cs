@@ -18,7 +18,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Применение новой карточки и подтверждение через диалог.</summary>
 public sealed class StoreActionTests
 {
-    internal static void Setup(BunitContext b,FakeNavigationManager nav,ScriptedConnection remote,ScriptedConnection? documents=null,bool? drafts=null)
+    internal static void Setup(BunitContext b,FakeNavigationManager nav,ScriptedConnection remote,ScriptedConnection? documents=null,bool? drafts=null,IStoreWriteAccess? access=null)
     {
         Clayzor.Lib.Entities.MedicalTests.DapperColumnMapper.Initialize();
         b.JSInterop.Mode=JSRuntimeMode.Loose;
@@ -39,7 +39,7 @@ public sealed class StoreActionTests
         b.Services.AddSingleton(new DbManager("Server=synthetic",new FakeSqlErrorHandler(),()=>remote));
         b.Services.AddKeyedSingleton("DS_user",new DbManager("Server=user",new FakeSqlErrorHandler(),()=>users));
         b.Services.AddScoped<StoreUserContext>();
-        b.Services.AddSingleton<IStoreWriteAccess>(new FixtureAccess());
+        b.Services.AddSingleton<IStoreWriteAccess>(access??new FixtureAccess());
         b.Services.AddScoped<ClaySelectAdvancedSearchService>();
         b.Services.AddTransient<StoreDelivery>();
         b.Services.AddSingleton(new ClayFormWindowService(b.JSInterop.JSRuntime));
