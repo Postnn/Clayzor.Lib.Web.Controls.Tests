@@ -1,0 +1,340 @@
+{
+  "issue": "#158 R2",
+  "base": "6031e7cbb63435fe2f5bd12b73883f3bbd435c5e",
+  "scope": "Synthetic bUnit, scripted ADO.NET and JS receiver. No live SQL Server or browser.",
+  "files": [
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "f50f306069e7913d7cf498c179c3cb95a00c7b04",
+      "Path": "Stores/StoreCard.cs",
+      "SHA256": "84C967F91D7BFFCEEE3ACF38C62453702E029AD93DED449048D31C86CCE4B838",
+      "Blob": "30914ae807c63836dc208e8c3221b50670aa7548"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "f50f306069e7913d7cf498c179c3cb95a00c7b04",
+      "Path": "Stores/StoreWrite.cs",
+      "SHA256": "BF37D32C78F29E6F528DA755A83E672217E6831D7653F3B01CD6794C0A85A510",
+      "Blob": "dc7042a5bf284530de0145ebf8afbad8b3a57374"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "8fa6cee5183773b0dd2ce383dd646fd978f5bb3e",
+      "Path": "Components/Pages/StoreEditor.Actions.cs",
+      "SHA256": "40F654AC47C19E510474018638B9B2C899889C680F2000049CB7B19B20842A8D",
+      "Blob": "a73933df20c9799ea6ffca80829aeb02fcbb4f53"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "8fa6cee5183773b0dd2ce383dd646fd978f5bb3e",
+      "Path": "Components/Pages/StoreEditor.razor",
+      "SHA256": "AF368BA7384FF1A66A366C5D9188114413A3FD83F6D0368B99E4BC8220A97714",
+      "Blob": "78d1f0faa9262ba553ef25497820b9262fede34b"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "8fa6cee5183773b0dd2ce383dd646fd978f5bb3e",
+      "Path": "wwwroot/stores-search.css",
+      "SHA256": "AE38C63429D5947BD548DC55E6655D2397BA3FC322E4AB98AB2774D8B4570321",
+      "Blob": "2f7e8d08d2154a6cee4c049ab62c944ccededb44"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "66008c59a31b1e81ba9d78640f943d37424584d5",
+      "Path": "Stores158/StoreActionTests.cs",
+      "SHA256": "62A7BA90AB48ACAA1B05E73858DB4B893D15ED0CC1B18D5E370B2FF26CE6CE69",
+      "Blob": "4e9d65e826081bef4bafbf880d78946a82c4b4b3"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "66008c59a31b1e81ba9d78640f943d37424584d5",
+      "Path": "Stores158/StoreGoalRepairTests.cs",
+      "SHA256": "785CEF39A5CF12BE4FA009D90CF1281B48A29A5FF3866D197804C0578B5FB8EC",
+      "Blob": "064681fb7767e8444ce634b144653dc3562a11f9"
+    }
+  ],
+  "runs": {
+    "ack": {
+      "sha256": "5a3bdfd93bf8e3d6f031fe665a446abfbe708cc1b76b39b2219234249bf2b7ae",
+      "counts": {
+        "Passed": 4
+      },
+      "failed": []
+    },
+    "after": {
+      "sha256": "6da29f6c1126ba785d937d036d1f545c04079424d89151fb78d2d53a08571c69",
+      "counts": {
+        "Passed": 55,
+        "Failed": 2
+      },
+      "failed": [
+        "Acknowledgement(accepted: True)",
+        "Acknowledgement(accepted: False)"
+      ]
+    },
+    "before": {
+      "sha256": "ad20fd6160bffdb3b97a50caf47c77aca2b600be6df59f6aae587195c4932b6b",
+      "counts": {
+        "Failed": 16,
+        "Passed": 6
+      },
+      "failed": [
+        "Hidden(mode: \"forged\")",
+        "Reports(included: True, edit: False, concurrent: True)",
+        "Reports(included: True, edit: True, concurrent: True)",
+        "Unknown(type: 8, create: True)",
+        "Hidden(mode: \"iban\")",
+        "Draft(scenario: \"card\")",
+        "Draft(scenario: \"membership\")",
+        "Hidden(mode: \"branch\")",
+        "Acknowledgement(accepted: True)",
+        "Unknown(type: 1, create: False)",
+        "Reports(included: False, edit: True, concurrent: True)",
+        "Unknown(type: 8, create: False)",
+        "Unknown(type: 1, create: True)",
+        "Acknowledgement(accepted: False)",
+        "Draft(scenario: \"both\")",
+        "Reports(included: False, edit: False, concurrent: True)"
+      ]
+    },
+    "release": {
+      "sha256": "d8c6cd84078c0d33aec62a544c9d03c8320782336b6e92bbe5b4648295b23889",
+      "counts": {
+        "Passed": 72
+      },
+      "failed": []
+    }
+  },
+  "cases": {
+    "ST-010": {
+      "Acknowledgement(accepted: False)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "locked=False dirty=True"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "locked=True dirty=False"
+        }
+      },
+      "Acknowledgement(accepted: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "locked=False dirty=True"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "locked=True dirty=False"
+        }
+      }
+    },
+    "ST-008": {
+      "Draft(scenario: \"both\")": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML=1 name=Dock"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=0 DML=0 name=New name"
+        }
+      },
+      "Draft(scenario: \"card\")": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML=0 name=Dock"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=0 DML=0 name=New name"
+        }
+      },
+      "Draft(scenario: \"intent\")": {
+        "before": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=1 name=Dock"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=1 name=Dock"
+        }
+      },
+      "Draft(scenario: \"membership\")": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML=1 name=Dock"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=0 DML=0 name=Dock"
+        }
+      },
+      "Draft(scenario: \"same\")": {
+        "before": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=0 name=Dock"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=0 name=Dock"
+        }
+      }
+    },
+    "ST-009": {
+      "Hidden(mode: \"branch\")": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Branch= IBAN="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Branch=West IBAN="
+        }
+      },
+      "Hidden(mode: \"forged\")": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Branch= IBAN="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Branch=West IBAN="
+        }
+      },
+      "Hidden(mode: \"iban\")": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Branch= IBAN="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Branch= IBAN=OLD"
+        }
+      },
+      "Hidden(mode: \"new\")": {
+        "before": {
+          "outcome": "Passed",
+          "trace": "Branch= IBAN="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Branch= IBAN="
+        }
+      },
+      "Hidden(mode: \"transition\")": {
+        "before": {
+          "outcome": "Passed",
+          "trace": "Branch= IBAN="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Branch= IBAN="
+        }
+      }
+    },
+    "ST-007": {
+      "Reports(included: False, edit: False, concurrent: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML=(1, False)"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML="
+        }
+      },
+      "Reports(included: False, edit: True, concurrent: False)": {
+        "before": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=(1, True)"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=(1, True)"
+        }
+      },
+      "Reports(included: False, edit: True, concurrent: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=0 DML="
+        }
+      },
+      "Reports(included: True, edit: False, concurrent: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML=(1, True)"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML="
+        }
+      },
+      "Reports(included: True, edit: True, concurrent: False)": {
+        "before": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=(1, False)"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=1 DML=(1, False)"
+        }
+      },
+      "Reports(included: True, edit: True, concurrent: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "SP=1 DML="
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "SP=0 DML="
+        }
+      }
+    },
+    "ST-006": {
+      "Unknown(type: 1, create: False)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Rejected [{\"value\":42,\"label\":\"\"}]"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Accepted [{\"value\":42,\"label\":\"\\u0421\\u0447\\u0451\\u0442 #42 (\\u043D\\u043E\\u043C\\u0435\\u0440 \\u043D\\u0435\\u0438\\u0437\\u0432\\u0435\\u0441\\u0442\\u0435\\u043D)\"}]"
+        }
+      },
+      "Unknown(type: 1, create: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Rejected [{\"value\":42,\"label\":\"\"}]"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Accepted [{\"value\":42,\"label\":\"\\u0421\\u0447\\u0451\\u0442 #42 (\\u043D\\u043E\\u043C\\u0435\\u0440 \\u043D\\u0435\\u0438\\u0437\\u0432\\u0435\\u0441\\u0442\\u0435\\u043D)\"}]"
+        }
+      },
+      "Unknown(type: 8, create: False)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Rejected [{\"value\":42,\"label\":\"\"}]"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Accepted [{\"value\":42,\"label\":\"\\u0421\\u0447\\u0451\\u0442 #42 (\\u043D\\u043E\\u043C\\u0435\\u0440 \\u043D\\u0435\\u0438\\u0437\\u0432\\u0435\\u0441\\u0442\\u0435\\u043D)\"}]"
+        }
+      },
+      "Unknown(type: 8, create: True)": {
+        "before": {
+          "outcome": "Failed",
+          "trace": "Rejected [{\"value\":42,\"label\":\"\"}]"
+        },
+        "release": {
+          "outcome": "Passed",
+          "trace": "Accepted [{\"value\":42,\"label\":\"\\u0421\\u0447\\u0451\\u0442 #42 (\\u043D\\u043E\\u043C\\u0435\\u0440 \\u043D\\u0435\\u0438\\u0437\\u0432\\u0435\\u0441\\u0442\\u0435\\u043D)\"}]"
+        }
+      }
+    }
+  }
+}
