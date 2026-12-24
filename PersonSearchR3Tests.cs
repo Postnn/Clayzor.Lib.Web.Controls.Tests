@@ -228,7 +228,7 @@ public sealed class PersonSearchR3Tests
         var check = new ScriptEntry { Scalar = 1, Started = started, Release = release, IgnoreCancellation = true };
         var oldQuery = oldMode == "mvc"
             ? "mvc=1&control=oldControl&callbackKey=oldKey&callbackUrl=DialogResult.ashx"
-            : "callbackKey=oldKey&callbackUrl=DialogResult.ashx";
+            : "callbackKey=oldKey&callbackUrl=DialogResult.ashx%3Fcontrol%3DoldControl";
         var newId = oldMode == "mvc" && newMode == "mvc" ? 7 : 8;
         await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
             $"http://localhost/Persons/Search.aspx?return=1&{oldQuery}&Search=А&clid=20",
@@ -242,7 +242,7 @@ public sealed class PersonSearchR3Tests
         await started.Task.WaitAsync(Wait);
         var newQuery = newMode == "mvc"
             ? $"mvc=1&control=newControl&callbackKey=newKey&callbackUrl={callback}"
-            : $"callbackKey=newKey&callbackUrl={callback}";
+            : $"callbackKey=newKey&callbackUrl={callback}%3Fcontrol%3DnewControl";
         var navigation = ctx.Services.GetRequiredService<NavigationManager>();
         await page.InvokeAsync(() => navigation.NavigateTo(
             $"http://localhost/Persons/Search.aspx?return=1&{newQuery}&Search=Б&clid=21"));
@@ -256,8 +256,9 @@ public sealed class PersonSearchR3Tests
         button = page.FindComponents<ClayButton>().Single(item => item.Instance.Text == "Выбрать");
         await button.InvokeAsync(() => button.Instance.OnClick.InvokeAsync());
         var call = Assert.Single(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
-        Assert.Equal(new Uri(new Uri("http://localhost/"), callback).AbsoluteUri, call.Arguments[0]);
-        Assert.Equal(newMode == "mvc" ? "newControl" : "", call.Arguments[1]);
+        var expectedCallback = newMode == "legacy" ? $"{callback}?control=newControl" : callback;
+        Assert.Equal(new Uri(new Uri("http://localhost/"), expectedCallback).AbsoluteUri, call.Arguments[0]);
+        Assert.Equal("newControl", call.Arguments[1]);
         Assert.Equal("newKey", call.Arguments[2]);
         Assert.Equal(false, call.Arguments[3]);
         var json = JsonSerializer.Serialize(call.Arguments[4]);

@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 
@@ -49,9 +51,11 @@ public sealed class PersonLinkFormTests
         }
     }
 
-    /// <summary>Свободные стороны используют ParentType/ChildType; повтор Save возвращает существующий ID без второй вставки.</summary>
-    [Fact]
-    public async Task FormFiltersSidesAndDoesNotInsertTwice()
+    /// <summary>Свободные стороны используют ParentType/ChildType; потеря ACK или JSException повторяет только доставку.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FormFiltersSidesAndDoesNotInsertTwice(bool jsException)
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Employee()]), false);
         var persons = new ScriptedConnection(new([
@@ -71,7 +75,12 @@ public sealed class PersonLinkFormTests
 
         Set(page, "_childId", 8);
         Set(page, "_childItem", new PersonLookup { Id = 8, Name = "Работник" });
+        if (jsException)
+            ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetException(new JSException("lost ACK"));
+        else
+            ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
         await Invoke(page, "SaveAsync");
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(true);
         await Invoke(page, "SaveAsync");
         Assert.Single(persons.CommandLog.Where(sql => sql == SQLQueries.SP_PersonLinkWrite));
         Assert.Equal(2, ctx.JSInterop.Invocations["clayDialogResult.finish"].Count());
@@ -79,7 +88,130 @@ public sealed class PersonLinkFormTests
         Assert.Equal("55\u001FЛицо 7 / Работник", result);
     }
 
-    private static BunitContext Render(out IRenderedComponent<Link> page, ScriptedConnection users, ScriptedConnection persons)
+    /// <summary>R2.8: после подтверждённого изменения повторяется только доставка; чужая версия даёт конфликт без записи.</summary>
+    [Fact]
+    public async Task R28EditRetriesOnlyDeliveryAndRealConflictDoesNotWrite()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([
+            Types(), LinkRow(55), LinkRow(55), Type(1, 1, 2), Sides(7, 1, 8, 2), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        Set(page, "_description", "Изменено");
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
+        await Invoke(page, "SaveAsync");
+        Assert.Equal(1, persons.CommittedTransactions);
+        await Invoke(page, "SaveAsync");
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Equal(2, ctx.JSInterop.Invocations["clayDialogResult.finish"].Count);
+
+        var conflictUsers = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var conflictPersons = new ScriptedConnection(new([
+            Types(), LinkRow(56), LinkRow(56, "Чужая правка")
+        ]), false) { AllowTransactions = true };
+        await using var conflictCtx = Render(out var conflict, conflictUsers, conflictPersons,
+            "http://localhost/Link.aspx?id=56&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
+        conflict.WaitForAssertion(() => Assert.Contains("Место работы", conflict.Markup));
+        Set(conflict, "_description", "Моя правка");
+        await Invoke(conflict, "SaveAsync");
+        Assert.Contains("изменил", Field<string>(conflict, "_error"), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(conflictPersons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Equal(0, conflictPersons.CommittedTransactions);
+    }
+
+    /// <summary>R2.8: после удаления повтор не читает и не удаляет запись повторно, а только возвращает результат.</summary>
+    [Fact]
+    public async Task R28DeleteRetriesOnlyDelivery()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([
+            Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
+        var deleting = Start(page, "DeleteAsync");
+        dialogs.WaitForAssertion(() => Assert.Contains("Удаление связи", dialogs.Markup));
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        await deleting;
+        Assert.Equal(1, persons.CommittedTransactions);
+        await Invoke(page, "DeleteAsync");
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.COUNT_PersonLinkContacts);
+        Assert.Equal(2, ctx.JSInterop.Invocations["clayDialogResult.finish"].Count);
+    }
+
+    /// <summary>R2.1: Save и Delete отклоняют неверный callback до транзакции связи.</summary>
+    [Theory]
+    [InlineData(false, "/wrong")]
+    [InlineData(true, "/wrong")]
+    [InlineData(false, "DialogResult.ashx%3FcallbackKey%3D")]
+    [InlineData(true, "DialogResult.ashx%3FcallbackKey%3D")]
+    public async Task R21InvalidCallbackStopsLinkBeforeWrite(bool delete, string callback)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new(delete
+            ? [Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()]
+            : [Types(), Side(7, 1), Type(1, 1, 2), Sides(7, 1, 8, 2), Script.Rows(), Write(),
+                Script.Rows(Script.Row(("Id", 55)))]), false) { AllowTransactions = true };
+        var address = delete
+            ? $"http://localhost/Link.aspx?id=55&return=1&control=p&callbackUrl={callback}"
+            : $"http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&control=p&callbackUrl={callback}";
+        await using var ctx = Render(out var page, users, persons, address);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        if (!delete) Set(page, "_childId", 8);
+        Set(page, "_childItem", new PersonLookup { Id = 8, Name = "Работник" });
+        await Invoke(page, delete ? "DeleteAsync" : "SaveAsync");
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Equal(0, persons.CommittedTransactions);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        Assert.Contains("callback", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>R2.8: отказ Commit и Rollback даёт неизвестный исход без повторной транзакции.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R28CommitRollbackFailureBlocksLinkRetry(bool delete)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new(delete
+            ? [Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()]
+            : [Types(), Side(7, 1), Type(1, 1, 2), Sides(7, 1, 8, 2), Script.Rows(), Write(),
+                Script.Rows(Script.Row(("Id", 55)))]), false)
+        {
+            AllowTransactions = true,
+            CommitFailure = new ApplicationException("commit failed"),
+            RollbackFailure = new ApplicationException("rollback failed")
+        };
+        await using var ctx = Render(out var page, users, persons,
+            delete ? "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp"
+                : "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        if (!delete) Set(page, "_childId", 8);
+        Set(page, "_childItem", new PersonLookup { Id = 8, Name = "Работник" });
+        if (delete)
+        {
+            var deleting = Start(page, "DeleteAsync");
+            dialogs.WaitForAssertion(() => Assert.Contains("Удаление связи", dialogs.Markup));
+            await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+            await deleting;
+        }
+        else await Invoke(page, "SaveAsync");
+        Assert.Contains("неизвест", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        Assert.Equal(0, persons.CommittedTransactions);
+        await Invoke(page, delete ? "DeleteAsync" : "SaveAsync");
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
+    private static BunitContext Render(out IRenderedComponent<Link> page, ScriptedConnection users, ScriptedConnection persons,
+        string address = "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp")
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -93,7 +225,7 @@ public sealed class PersonLinkFormTests
         ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var navigation = new FakeNavigationManager();
-        navigation.NavigateTo("http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1");
+        navigation.NavigateTo(address);
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => persons));
         ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => users));
@@ -107,6 +239,15 @@ public sealed class PersonLinkFormTests
         var method = page.Instance.GetType().GetMethod(name,
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         await page.InvokeAsync(() => (Task)method.Invoke(page.Instance, null)!);
+    }
+
+    private static async Task<Task> Start(IRenderedComponent<Link> page, string name)
+    {
+        var method = page.Instance.GetType().GetMethod(name,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task? operation = null;
+        await page.InvokeAsync(() => { operation = (Task)method.Invoke(page.Instance, null)!; });
+        return operation!;
     }
 
     private static T Field<T>(IRenderedComponent<Link> page, string name) =>
@@ -132,4 +273,9 @@ public sealed class PersonLinkFormTests
     private static ScriptEntry Types() => Script.Rows(Type(1, 1, 2).Rows[0], Type(2, 1, 1).Rows[0],
         Type(3, 2, 2).Rows[0], Type(4, 2, 1).Rows[0]);
     private static ScriptEntry Write() => new() { AffectedRows = 1 };
+    private static ScriptEntry LinkRow(int id, string description = "Исходное") => Script.Rows(Script.Row(
+        ("Id", id), ("TypeId", 1), ("ParentId", 7), ("ChildId", 8),
+        ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
+        ("Description", description), ("Parameter", 0), ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)),
+        ("ParentName", "Лицо 7"), ("ChildName", "Работник"), ("ParentType", 1), ("ChildType", 2)));
 }

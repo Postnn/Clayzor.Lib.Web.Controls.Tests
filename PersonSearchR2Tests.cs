@@ -328,7 +328,7 @@ public sealed class PersonSearchR2Tests
     /// <summary>Задержанный MVC/Legacy выбор не использует новый callback после смены адреса.</summary>
     [Theory]
     [InlineData("mvc=1&control=old&callbackKey=oldKey&callbackUrl=DialogResult.ashx")]
-    [InlineData("callbackKey=oldKey&callbackUrl=DialogResult.ashx")]
+    [InlineData("callbackKey=oldKey&callbackUrl=DialogResult.ashx%3Fcontrol%3Dold")]
     public async Task DelayedMvcOrLegacySelectionCannotUseReplacementCallback(string mode)
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -351,6 +351,20 @@ public sealed class PersonSearchR2Tests
         release.SetResult();
         await returning!.WaitAsync(Wait);
 
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+    }
+
+    /// <summary>R2.1: присутствующий пустой callbackKey в callbackUrl запрещает возврат из Search.</summary>
+    [Fact]
+    public async Task R21EmptyCallbackKeyStopsSearchSelection()
+    {
+        await using var ctx = PersonSearchFormTests.RenderPageWithPageSize(
+            "http://localhost/Persons/Search.aspx?return=1&control=p&callbackUrl=DialogResult.ashx%3FcallbackKey%3D&Search=А",
+            out var page, out _, out _, 30, false, 1, SearchPage(1, (7, "Строка", null)));
+        page.WaitForAssertion(() => Assert.Contains("Строка", page.Markup));
+        var button = page.FindComponents<ClayButton>().Single(item => item.Instance.Text == "Выбрать");
+        await button.InvokeAsync(() => button.Instance.OnClick.InvokeAsync());
         Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
     }

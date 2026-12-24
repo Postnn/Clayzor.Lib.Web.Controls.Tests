@@ -72,11 +72,13 @@ public sealed class PersonSearchR4ReturnTests
         out string callback, out string control, out string key, out int clid)
     {
         callback = change == "callbackUrl" && replacement ? "/Persons/DialogResult.ashx" : "DialogResult.ashx";
-        control = mode == "mvc" ? change == "control" ? replacement ? "newControl" : "oldControl" : "sameControl" : "";
+        control = mode == "mvc" ? change == "control" ? replacement ? "newControl" : "oldControl" : "sameControl" : "sameControl";
         key = change == "callbackKey" ? replacement ? "newKey" : "oldKey" : "sameKey";
         clid = change == "clid" ? replacement ? 21 : 20 : 20;
         var modeQuery = mode == "mvc" ? $"mvc=1&control={control}&" : "";
-        return $"http://localhost/Persons/Search.aspx?return=1&{modeQuery}callbackKey={key}&callbackUrl={callback}&Search=А&clid={clid}";
+        var callbackQuery = mode == "legacy" ? $"{callback}%3Fcontrol%3D{control}" : callback;
+        if (mode == "legacy") callback = $"{callback}?control={control}";
+        return $"http://localhost/Persons/Search.aspx?return=1&{modeQuery}callbackKey={key}&callbackUrl={callbackQuery}&Search=А&clid={clid}";
     }
 
     private sealed class ReleaseGuard(TaskCompletionSource release) : IDisposable

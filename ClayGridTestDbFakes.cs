@@ -251,6 +251,7 @@ internal sealed class ScriptedConnection : DbConnection
     internal int CommittedTransactions { get; private set; }
     internal int RolledBackTransactions { get; private set; }
     internal Exception? CommitFailure { get; init; }
+    internal Exception? RollbackFailure { get; init; }
 
     protected override DbTransaction BeginDbTransaction(IsolationLevel il) =>
         AllowTransactions ? new ScriptedTransaction(this, il) : throw new NotSupportedException();
@@ -265,7 +266,11 @@ internal sealed class ScriptedConnection : DbConnection
                 throw failure;
             owner.CommittedTransactions++;
         }
-        public override void Rollback() { owner.RolledBackTransactions++; }
+        public override void Rollback()
+        {
+            owner.RolledBackTransactions++;
+            if (owner.RollbackFailure is { } failure) throw failure;
+        }
     }
     public override void ChangeDatabase(string name) => throw new NotSupportedException();
     protected override void Dispose(bool disposing) { _state = ConnectionState.Closed; }

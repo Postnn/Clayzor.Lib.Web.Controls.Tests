@@ -1053,6 +1053,61 @@ public class PersonSearchFormTests
         Assert.Equal(8, page.FindComponent<ClayGrid<PersonSearchRow>>().Instance.TotalCount);
     }
 
+    /// <summary>Создание из просмотра передаёт text в Natural и не запускает новый поиск.</summary>
+    [Fact]
+    public async Task CreateNaturalBrowsePreservesSearchWithoutRead()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?Search=Иванова", out var page, out var persons);
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("button")));
+        var reads = persons.CommandLog.Count;
+        await page.FindAll("button").Single(button => button.TextContent.Contains("Создание физического лица")).ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["clayFormWindow.open"]);
+        var address = call.Arguments[0]?.ToString();
+        Assert.Contains("Natural.aspx", address);
+        Assert.Contains("text=%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0", address);
+        Assert.Equal(reads, persons.CommandLog.Count);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+    }
+
+    /// <summary>Clay-создание возвращает новый ID исходному окну; отмена не меняет поиск и не читает БД.</summary>
+    [Fact]
+    public async Task CreateNaturalClayReturnsOnceAndCancelKeepsSearch()
+    {
+        const string requestId = "0123456789abcdef0123456789abcdef";
+        await using var ctx = RenderPageAtBase(
+            $"http://localhost/Persons/Search.aspx?return=1&returnFormat=items&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost&sectionId=12&Search=Тест",
+            "http://localhost/Persons/", out var page, out var persons);
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("button")));
+        var reads = persons.CommandLog.Count;
+        var opening = page.FindAll("button").Single(button => button.TextContent.Contains("Создание физического лица")).ClickAsync();
+        var open = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        Assert.StartsWith("http://localhost/Persons/Natural.aspx", open.Arguments[0]?.ToString());
+        Assert.Contains("text=%D0%A2%D0%B5%D1%81%D1%82", open.Arguments[0]?.ToString());
+        Assert.Contains("returnFormat=items", open.Arguments[0]?.ToString());
+        Assert.Contains("sectionId=12", open.Arguments[0]?.ToString());
+        var childId = open.Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var created = JsonDocument.Parse("[{\"value\":42,\"label\":\"Новое лицо\",\"sectionId\":12}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(childId, 1, created));
+        await opening;
+        var returned = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(requestId, returned.Arguments[0]);
+        Assert.Contains("42", JsonSerializer.Serialize(returned.Arguments[^1]));
+        Assert.Contains("sectionId", JsonSerializer.Serialize(returned.Arguments[^1]));
+        Assert.Equal(reads, persons.CommandLog.Count);
+
+        opening = page.FindAll("button").Single(button => button.TextContent.Contains("Создание физического лица")).ClickAsync();
+        open = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        await service.CancelAsync(open.Arguments[1]!.ToString()!);
+        await opening;
+        Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(reads, persons.CommandLog.Count);
+    }
+
+    internal static BunitContext RenderPageAtBase(string url, string baseUri, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection) =>
+        RenderPageCore(url, out page, out personConnection, out _, [30], false, [], baseUri: baseUri);
+
     internal static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection) =>
         RenderPageWithPageSize(url, out page, out personConnection, out _, 30);
@@ -1086,7 +1141,7 @@ public class PersonSearchFormTests
         bool failPageSizeSave, ScriptEntry[] personPages, PersonPageSizeFixtureStore? store = null,
         TaskCompletionSource? saveStarted = null, TaskCompletionSource? saveRelease = null,
         Func<DbCommand, ScriptEntry>? personRespond = null, Func<DbCommand, ScriptEntry>? userRespond = null,
-        bool repeatLookups = false)
+        bool repeatLookups = false, string? baseUri = null)
     {
         DapperColumnMapper.Initialize();
         var userScripts = new List<ScriptEntry>();
@@ -1158,7 +1213,7 @@ public class PersonSearchFormTests
             Script.Row(("Id", 2), ("Name", "ИП"), ("PersonKind", 2))), PersonFilterLookupKind.IncorporationForm));
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
-        var navigation = new FakeNavigationManager();
+        var navigation = new FakeNavigationManager(baseUri);
         navigation.NavigateTo(url);
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);

@@ -368,6 +368,8 @@ await runAcceptedReceiptReplayFixture();
     assert.equal(deliveries, 1);
 }
 
+await runItemReturnFixture();
+
 export async function runItemReturnFixture() {
     const calls = [];
     const fixture = transport(async (method, id, revision, value) => {
@@ -375,7 +377,7 @@ export async function runItemReturnFixture() {
         return 'Accepted';
     });
     const child = fixture.open(requestId, false, null, '?returnFormat=items');
-    const item = { value: 27, label: 'Тема' };
+    const item = { value: 27, label: 'Тема', sectionId: 12 };
     for (const bad of [27, [], [item, item]])
         assert.equal(await fixture.choose(child, requestId, bad), false);
     assert.equal(await fixture.choose(child, requestId, [item]), true);
@@ -385,3 +387,44 @@ export async function runItemReturnFixture() {
     assert.equal(await fixture.choose(legacy, secondId, 27), true);
     assert.equal(calls[1], 27);
 }
+
+
+export async function runNaturalSearchParentFixture() {
+    for (const items of [true, false]) {
+        const item = { value: 27, label: 'Иванова', sectionId: 12 };
+        const naturalCalls = [];
+        const natural = transport(async (method, id, revision, value) => {
+            if (method === 'ApplyAsync') naturalCalls.push({ id, revision, value });
+            return 'Accepted';
+        });
+        const search = natural.open(requestId, false, null, items ? '?returnFormat=items' : '');
+        search.dropAck = true;
+        const first = natural.choose(search, requestId, items ? [item] : item.value);
+        await Promise.resolve();
+        search.timeOut();
+        assert.equal(await first, false);
+        assert.equal(search.closed, false);
+        search.dropAck = false;
+        assert.equal(await natural.choose(search, requestId, items ? [item] : item.value), true);
+        assert.equal(naturalCalls.length, 1);
+
+        const parentCalls = [];
+        const parent = transport(async (method, id, revision, value) => {
+            if (method === 'ApplyAsync') parentCalls.push({ id, revision, value });
+            return 'Accepted';
+        });
+        const dossier = parent.open(secondId, false, null, items ? '?returnFormat=items' : '');
+        assert.equal(await parent.choose(dossier, secondId, items ? [item] : item.value), true);
+        assert.equal(parentCalls.length, 1);
+        assert.equal(parentCalls[0].value, items ? parentCalls[0].value : item.value);
+        if (items) {
+            assert.equal(parentCalls[0].value[0].value, item.value);
+            assert.equal(parentCalls[0].value[0].sectionId, 12);
+        }
+        assert.equal(naturalCalls[0].value, items ? naturalCalls[0].value : item.value);
+        if (items) assert.equal(naturalCalls[0].value[0].sectionId, 12);
+    }
+    return 'Natural → Search → parent: ID/items, sectionId, delayed retry after lost ACK';
+}
+
+await runNaturalSearchParentFixture();
