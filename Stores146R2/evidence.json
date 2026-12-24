@@ -1,0 +1,2097 @@
+{
+  "base": "e4d85089b14ad84d66e5097bae9b989ee9dc212e",
+  "tests_base": "67edc3c0a27dee995d330fe53ae51287e7c9591c",
+  "issue145": {
+    "StoreIssue145Tests.cs": {
+      "sha256": "e84e3a2d473a5ffa137347a32fa411aacf9c38787f717d16efcef204f8e0c336",
+      "bytes": 5311,
+      "blob": "11cf9e95219ab9e3a339752a9f2e31e0a18d8a7e"
+    },
+    "StoreSearchFormTests.cs": {
+      "sha256": "071549d3d10ed3d789bd43f6e97cd2716dc1d37698f3d1191efc25ccf14cd3a9",
+      "bytes": 27848,
+      "blob": "47b125a8e3ad252b92bc2a2ff0a5d2f83a9ea220"
+    },
+    "archive": {
+      "file": "StoreIssue145Tests.cs",
+      "encoding": "UTF-8 without BOM",
+      "LF": 104,
+      "CRLF": [
+        105
+      ],
+      "sha256": "7965aa0115f497948d57bf4fec974e516d1441a80435bb25760e037bb98a47ed",
+      "bytes": 5312,
+      "all_crlf_sha256": "589b051c1715be18a81f20a5c29d510fc8305f4e00e1fa184f360dc5993b90f7"
+    },
+    "verified transitions": {
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.CachedActor": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.DormantQuery": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.EmptyModern": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.FiveHundred": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.MissingDay": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RelatedSort": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RequiredManager(mode: \"2\")": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RequiredManager(mode: \"3\")": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.TextOff": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.TypeTwenty": [
+        "Failed",
+        "Passed"
+      ],
+      "Clayzor.Lib.Web.Controls.Tests.StoreSearchFormTests.ProfileOff145": [
+        "Failed",
+        "Passed"
+      ]
+    },
+    "archive proof sha256": "088561d836f510faa9e20f35566ee4b8ca07f94889bfce8785bb417b82a1a885"
+  },
+  "sources": {
+    "src/Kesco.App.Web.Stores/Components/Pages/Search.razor": {
+      "sha256": "4f21b50bc1856f818f5fe8ca6855ac7016d33d1e0c1986ce6433bb2d7549190e",
+      "bytes": 17685,
+      "blob": "4607d5aac6ced1fc43df58022f950e60ed1ac706"
+    },
+    "src/Kesco.App.Web.Stores/Services/StoreConditions.cs": {
+      "sha256": "730c58969ad07a432a54ae5db1733cd5174bfa111bbb31f8c8a77834b9972ef2",
+      "bytes": 8466,
+      "blob": "2795472518ab5bc23718f33840d4e365d79824b2"
+    },
+    "src/Kesco.App.Web.Stores/Services/StoreSearchEntry.cs": {
+      "sha256": "8024114046f58b9516826b27fecdb7a0fc86fa64fbc84d35a31341dc691ca6a4",
+      "bytes": 5509,
+      "blob": "551a4ee3b52187b4726e2aa7df0e998ec4664af1"
+    },
+    "src/Kesco.App.Web.Stores/Services/StoreUserContext.cs": {
+      "sha256": "b138ca26349047004d1a912c02245cb809da8d8ce4007c29889095ff0a5df151",
+      "bytes": 2598,
+      "blob": "bc29395bef69d866667fe8f515e50a79fe14961f"
+    },
+    "src/Clayzor.Lib.Entities/SQLQueries.cs": {
+      "sha256": "db64cf7cb2a251505783c675cee6321f0561199ae98d0a3f6c07d96776be80eb",
+      "bytes": 521174,
+      "blob": "aa63bb264c6bfe57cd077aef14682f17facb20b7"
+    },
+    "src/Clayzor.Lib.Entities/Stores/StoreLookup.cs": {
+      "sha256": "5f1349fb79d8e3904ab5266e40c3e490cbbcb7d27b6f8052ee1bbd552e92e7b0",
+      "bytes": 8357,
+      "blob": "3499030989cef3ebc56335ef9f47af7a77b46b75"
+    },
+    "src/Clayzor.Lib.Entities/Stores/StorePreferences.cs": {
+      "sha256": "ef2a3b704cfa48ef0261cdcb545d9e9b15002e0335dfdc557d687e3768ca3a1d",
+      "bytes": 8791,
+      "blob": "1aabc6e975583973564db3e17c14acbd15dd28c4"
+    },
+    "src/Clayzor.Lib.Entities/Stores/StoreDirectoryRow.cs": {
+      "sha256": "a0d1106f4d13981fb6b629c495296d251a86cc68310704b993f6c506c2fb71a6",
+      "bytes": 3827,
+      "blob": "cbf5637b5e235decdf4a34b10a972dd61dd3fdc7"
+    },
+    "src/Clayzor.Lib.Web.DBSelect/Stores/StoreSelectDataSource.cs": {
+      "sha256": "4273d4c57b5cf5cc621d7af344d3a42c091049c217a5dd8e696847ec22e14c6b",
+      "bytes": 3949,
+      "blob": "dbfd8bb69d9fda3d5bc9e21d3f0d790ff0223911"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Store150BankTests.cs": {
+      "sha256": "ed91cd1809c54037adc4da154ab8216eef11c436084bbe5f14cdad8a1997a1cf",
+      "bytes": 4301,
+      "blob": "7c4a33cd1c515dfe5a0bac978a269c3b12c7e954"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Store150Modes.py": {
+      "sha256": "84fdc561cf5c47f37f63571834f9ff2f13c656791e918f3edbee92912100d4d1",
+      "bytes": 1385,
+      "blob": "4ce87aba52f522ecc8305541d8090f5db5f7e3fa"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Store150RecoveryTests.cs": {
+      "sha256": "3438998513093eb68c78c0a6b5e07eeb1666ac784329692598277dfefbdc8f18",
+      "bytes": 5193,
+      "blob": "fd073b135dc7631ea58e44be8adc481eb2b4d0ea"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Store150Tests.cs": {
+      "sha256": "75e798844b1d0f9c9bcab59e0e96510d4275e9073bf73e3d8bbce9d156a5152a",
+      "bytes": 11059,
+      "blob": "3ba8caea75fc64d1fdc30fc4631a66bd95b2cfe4"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreConditionsTests.cs": {
+      "sha256": "be893767700afec66a5ff87ec5eb01b412528ca8fe812c5f0ac3f341df9cb3ee",
+      "bytes": 7216,
+      "blob": "5086af2e5a254c16b3353cd34357a1fea82b297d"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreEntryTests.cs": {
+      "sha256": "2f25371282e957257159d75c0e4dc74ef8490afb0766cece94e601c3c787560e",
+      "bytes": 9652,
+      "blob": "3156699d0a89122903c033c3aa39405afa2e501b"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreG1PaginationTests.cs": {
+      "sha256": "de45d1da3920e5d836b99f326fd5ac7d01b92c9693684a8f1e232fc65302bad4",
+      "bytes": 6999,
+      "blob": "7457d451130d7f78ca735fab6ad6b09e66d77671"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreIssue145Tests.cs": {
+      "sha256": "e84e3a2d473a5ffa137347a32fa411aacf9c38787f717d16efcef204f8e0c336",
+      "bytes": 5311,
+      "blob": "11cf9e95219ab9e3a339752a9f2e31e0a18d8a7e"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreLimitsTests.cs": {
+      "sha256": "0b4854c9b1a89cc516ccc8cb41aae6b22b46f2a4f5242d695c4925084fceded0",
+      "bytes": 700,
+      "blob": "70f333c0d3d2d4d974f70e2cceded0e2bc33d77f"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreLookupTests.cs": {
+      "sha256": "4bc6b7e47bceb67607181b09d752fb5e1289d45ab624ea926491a454b59c1a9c",
+      "bytes": 8049,
+      "blob": "d846e60460ecb68a6f18c37cffcb0c43d8694ef7"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreOwnerTests.cs": {
+      "sha256": "d27d9baff37a411dcc49b6552bd61fc180b695a4c77e242fe5be2d6ecd33adaa",
+      "bytes": 5631,
+      "blob": "809f1cf5e1ec9ab49c3e7d9293cc2b0138c48c6e"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StorePreferencesTests.cs": {
+      "sha256": "5e8f40133d748011e7bc71bbb3491aaa6cef47d6055a102d5ad50c492d27e877",
+      "bytes": 6099,
+      "blob": "b43eb2c62a07183e9c04284d2d0683f5c0c5ccc6"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores145/lookups.py": {
+      "sha256": "8721ce8c954098a01341e1f019e9fe84913c70602df6921e92d4da906d7c19df",
+      "bytes": 3760,
+      "blob": "91dc66518d64ef1430d63b79350e66ada3820715"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores145/replay.py": {
+      "sha256": "c3bdccdd2ebc1c1cca670782f20e8c32a0511219234e1e3092600345f01c98cf",
+      "bytes": 5372,
+      "blob": "c2be2b0a924fc7c1d44f4451a654be38cca97793"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146/Store146ProfileTests.cs": {
+      "sha256": "16da28a93899aa7ce57771e344a237b2fc8a72d44c3bd88a20d54e83044dfeaf",
+      "bytes": 10072,
+      "blob": "e0977fbbd5831bef87d31ea875e0a8f140d027d4"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146/Store146QueryTests.cs": {
+      "sha256": "46da1ba6a73d228d211862b59a7f00f51ea392fbcd6b8abca4539f21b7ef3883",
+      "bytes": 11504,
+      "blob": "176733bc4127a150c0b79ebfe5c43396db1d7783"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146/Store146Screen.cs": {
+      "sha256": "20c02519acfb61dfab203ec687057eb553f249a23e51f4c1ddd4a1f7e51cca80",
+      "bytes": 2822,
+      "blob": "ff15e120fec17179896b7c38de4e9a60a7277a00"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146/verify146.py": {
+      "sha256": "9381beec2f12d0a1c0ba7ffb7a0668344fbeff997ef3fd89cc265e2d6b1d29f8",
+      "bytes": 11103,
+      "blob": "24c081ec8493a341354a45628dc85b760e7cbaa6"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146R2/StoreR2Commands.cs": {
+      "sha256": "5458aac741fbe2d0036b5e5f8a68ab3001d7c7738a8a4de87780f1435bddf557",
+      "bytes": 9602,
+      "blob": "2d95e4ce2640eb54fe6067a8e9bd47f4f3dff89e"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146R2/StoreR2LookupTests.cs": {
+      "sha256": "5dba74d338687a38d8c41c6c9ca61b167b0b9599c2846820415787340d36b757",
+      "bytes": 8968,
+      "blob": "30758be5099de6e59f5acfa9002db5c355fd7c0b"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores146R2/verify_r2.py": {
+      "sha256": "8330ddb9d4a0f1393b792b4b4fe3d21d0b56efc461a35538fdf9a5214a5c7f07",
+      "bytes": 8659,
+      "blob": "481b1d1d66514e702ed37aa028d0c4e106692007"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/StoreSearchFormTests.cs": {
+      "sha256": "071549d3d10ed3d789bd43f6e97cd2716dc1d37698f3d1191efc25ccf14cd3a9",
+      "bytes": 27848,
+      "blob": "47b125a8e3ad252b92bc2a2ff0a5d2f83a9ea220"
+    }
+  },
+  "runs": {
+    "before.trx": {
+      "sha256": "36d6eac952a4e29b1a4d7eb44e7b463a8544af7e0c3f87c805d5bf35fbf45745",
+      "counts": {
+        "Failed": 11
+      },
+      "failed": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.DormantQuery",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RequiredManager",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.TypeTwenty",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RequiredManager",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.TextOff",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.CachedActor",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RelatedSort",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.FiveHundred",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.EmptyModern",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSearchFormTests.ProfileOff145",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.MissingDay"
+      ]
+    },
+    "after.trx": {
+      "sha256": "2646b3588bd83990faa3a2d24e2db24c03233d86a7f140813cdfb060e9ed121d",
+      "counts": {
+        "Passed": 118
+      },
+      "failed": []
+    },
+    "alone.trx": {
+      "sha256": "ff9835d07622f8f270ce78952112af2b8505ea51bd02e6bb912025aa4eafb209",
+      "counts": {
+        "Passed": 1
+      },
+      "failed": []
+    },
+    "common.trx": {
+      "sha256": "822b204b01b652e9c39c63d199a94585a1c90661a209078e0728c0c8378602f2",
+      "counts": {
+        "Passed": 3741
+      },
+      "failed": [],
+      "stores_methods_without_arguments": {
+        "Store146ProfileTests.ClearAndReopen": 2,
+        "Store146ProfileTests.DuplicateClose": 3,
+        "Store146ProfileTests.SecondKey": 4,
+        "Store146QueryTests.GroupsAndLimit": 1,
+        "Store146QueryTests.LegacyDatePath": 1,
+        "Store146QueryTests.PredicatesAndPages": 1,
+        "Store146QueryTests.Priorities": 1,
+        "Store146QueryTests.Valid": 1,
+        "Store150BankTests.ExcludeBeforeTake": 1,
+        "Store150BankTests.Requisites": 2,
+        "Store150RecoveryTests.Pending": 4,
+        "Store150RecoveryTests.Predicates": 2,
+        "Store150Tests.AppliedDay": 1,
+        "Store150Tests.EmptyMode": 4,
+        "Store150Tests.LocalSize": 1,
+        "Store150Tests.Owner": 4,
+        "Store150Tests.Shrink": 4,
+        "StoreConditionsTests.Commands": 1,
+        "StoreConditionsTests.Origins": 1,
+        "StoreConditionsTests.Reject": 10,
+        "StoreEntryTests.BadCard": 7,
+        "StoreEntryTests.BadSearch": 9,
+        "StoreEntryTests.DirectoryPage": 1,
+        "StoreEntryTests.DossierReturn": 1,
+        "StoreEntryTests.EmptySearchKey": 1,
+        "StoreEntryTests.InvalidOrderSelection": 3,
+        "StoreEntryTests.MixedSearchCommand": 1,
+        "StoreEntryTests.MvcReceiver": 2,
+        "StoreEntryTests.OrderSelection": 1,
+        "StoreEntryTests.ParameterPriority": 1,
+        "StoreEntryTests.RepeatedStoreTypes": 1,
+        "StoreEntryTests.SearchScope": 1,
+        "StoreEntryTests.SeparateRoutes": 1,
+        "StoreG1PaginationTests.NineSingleRowsWithReorder": 1,
+        "StoreG1PaginationTests.SingleTotalAcrossPages": 1,
+        "StoreIssue145Tests.CachedActor": 1,
+        "StoreIssue145Tests.DormantQuery": 1,
+        "StoreIssue145Tests.EmptyModern": 1,
+        "StoreIssue145Tests.FiveHundred": 1,
+        "StoreIssue145Tests.MissingDay": 1,
+        "StoreIssue145Tests.RelatedSort": 1,
+        "StoreIssue145Tests.RequiredManager": 2,
+        "StoreIssue145Tests.TextOff": 1,
+        "StoreIssue145Tests.TypeTwenty": 1,
+        "StoreLimitsTests.CombinedLimit": 1,
+        "StoreLookupTests.Department": 3,
+        "StoreLookupTests.Filters": 1,
+        "StoreLookupTests.Scope145": 1,
+        "StoreLookupTests.Store": 4,
+        "StoreOwnerTests.CompanyRoundTrip": 2,
+        "StoreOwnerTests.Limit": 3,
+        "StoreOwnerTests.Recheck": 4,
+        "StorePreferencesTests.Isolation": 1,
+        "StorePreferencesTests.Late": 2,
+        "StorePreferencesTests.Modes": 1,
+        "StorePreferencesTests.UnknownOutcome": 1,
+        "StoreR2Commands.MissingCaption": 1,
+        "StoreR2Commands.Order": 2,
+        "StoreR2Commands.ProfileOrder": 3,
+        "StoreR2Commands.Receiver": 1,
+        "StoreR2Commands.Unknown": 4,
+        "StoreR2LookupTests.Agreements": 1,
+        "StoreR2LookupTests.Boundary": 4,
+        "StoreR2LookupTests.Captions": 1,
+        "StoreR2LookupTests.TimestampLikeText": 1,
+        "StoreSearchFormTests.CompactLimits": 1,
+        "StoreSearchFormTests.CountOnce": 9,
+        "StoreSearchFormTests.FilledHint": 1,
+        "StoreSearchFormTests.InheritedLastFlag": 1,
+        "StoreSearchFormTests.LatestSizeWins": 1,
+        "StoreSearchFormTests.ModernConditions": 1,
+        "StoreSearchFormTests.ObsoleteReaderIgnoresCancellation": 2,
+        "StoreSearchFormTests.PendingWrite145": 3,
+        "StoreSearchFormTests.PersonalChanges": 1,
+        "StoreSearchFormTests.ProfileOff145": 1,
+        "StoreSearchFormTests.RejectedOrder145": 1,
+        "StoreSearchFormTests.ReopenAfterDelete": 1,
+        "StoreSearchFormTests.ReorderedHeadersSurviveResize": 1,
+        "StoreSearchFormTests.RetryWithScope": 1,
+        "StoreSearchFormTests.SizeBoundary": 9,
+        "StoreSearchFormTests.SmallPages": 1,
+        "StoreSearchFormTests.TextRoundTrip": 2,
+        "StoreSearchFormTests.VanishedPage": 1
+      },
+      "all_methods_sorted_sha256": "a8dc1298d32a0322c38969cddd90ca65014793fa8cefb56754f49632d4559ff1"
+    },
+    "focus.trx": {
+      "sha256": "5f66b632aad1f28f64a070d2561bf84c21b6e9a9cb615ee9f714c99afdbca5ca",
+      "counts": {
+        "Passed": 172,
+        "Failed": 1
+      },
+      "failed": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreG1PaginationTests.SingleTotalAcrossPages"
+      ]
+    },
+    "g1.trx": {
+      "sha256": "8f08bbd2999976f763a2cf9b74a8699762269a04e41497af0b79393a64dd30d3",
+      "counts": {
+        "Passed": 285
+      },
+      "failed": [],
+      "stores_methods_without_arguments": {
+        "StoreG1PaginationTests.NineSingleRowsWithReorder": 1,
+        "StoreG1PaginationTests.SingleTotalAcrossPages": 1,
+        "StoreSearchFormTests.CompactLimits": 1,
+        "StoreSearchFormTests.CountOnce": 9,
+        "StoreSearchFormTests.FilledHint": 1,
+        "StoreSearchFormTests.InheritedLastFlag": 1,
+        "StoreSearchFormTests.LatestSizeWins": 1,
+        "StoreSearchFormTests.ModernConditions": 1,
+        "StoreSearchFormTests.ObsoleteReaderIgnoresCancellation": 2,
+        "StoreSearchFormTests.PendingWrite145": 3,
+        "StoreSearchFormTests.PersonalChanges": 1,
+        "StoreSearchFormTests.ProfileOff145": 1,
+        "StoreSearchFormTests.RejectedOrder145": 1,
+        "StoreSearchFormTests.ReopenAfterDelete": 1,
+        "StoreSearchFormTests.ReorderedHeadersSurviveResize": 1,
+        "StoreSearchFormTests.RetryWithScope": 1,
+        "StoreSearchFormTests.SizeBoundary": 9,
+        "StoreSearchFormTests.SmallPages": 1,
+        "StoreSearchFormTests.TextRoundTrip": 2,
+        "StoreSearchFormTests.VanishedPage": 1
+      },
+      "all_methods_sorted_sha256": "dd1974b371da559f9c459d646424bcd957aa4b6d170de08653894fc866630657"
+    },
+    "post.trx": {
+      "sha256": "1ea94f4d67f49d08f87579d6befcff73dca76ce2435fa5cf99188e737ae7473d",
+      "counts": {
+        "Passed": 11
+      },
+      "failed": []
+    },
+    "pre.trx": {
+      "sha256": "3cae8bf3181aa38309477e8ca1642ed9590b9cf7e11717207db79b0b45975ae1",
+      "counts": {
+        "Failed": 11
+      },
+      "failed": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreSearchFormTests.ProfileOff145",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RelatedSort",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.TypeTwenty",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.FiveHundred",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.DormantQuery",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.MissingDay",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.CachedActor",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.TextOff",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RequiredManager",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.RequiredManager",
+        "Clayzor.Lib.Web.Controls.Tests.StoreIssue145Tests.EmptyModern"
+      ]
+    },
+    "retry.trx": {
+      "sha256": "c38fa768560a272e7da3180c635a61a8b0e667fc0ba789bae771c8945cca8964",
+      "counts": {
+        "Passed": 18
+      },
+      "failed": [],
+      "R2": {
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.MissingCaption": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order(explicitId: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order(explicitId: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 0, expected: \"COMMON\", inherited: \"DEFAULT\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 11, expected: \"LOCAL\", inherited: \"COMMON\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 12, expected: \"COMMON\", inherited: \"COMMON\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Receiver": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: False, code: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: False, code: 777)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: True, code: 10)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: True, code: 777)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Agreements": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 499)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 500)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 501)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 503)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Captions": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.TimestampLikeText": "Passed"
+      }
+    },
+    "stores.trx": {
+      "sha256": "ebaf39e27490148769491f068723c9c37f502239aa792c8e8b673d096b3963cb",
+      "counts": {
+        "Passed": 173
+      },
+      "failed": [],
+      "stores_methods_without_arguments": {
+        "Store146ProfileTests.ClearAndReopen": 2,
+        "Store146ProfileTests.DuplicateClose": 3,
+        "Store146ProfileTests.SecondKey": 4,
+        "Store146QueryTests.GroupsAndLimit": 1,
+        "Store146QueryTests.LegacyDatePath": 1,
+        "Store146QueryTests.PredicatesAndPages": 1,
+        "Store146QueryTests.Priorities": 1,
+        "Store146QueryTests.Valid": 1,
+        "Store150BankTests.ExcludeBeforeTake": 1,
+        "Store150BankTests.Requisites": 2,
+        "Store150RecoveryTests.Pending": 4,
+        "Store150RecoveryTests.Predicates": 2,
+        "Store150Tests.AppliedDay": 1,
+        "Store150Tests.EmptyMode": 4,
+        "Store150Tests.LocalSize": 1,
+        "Store150Tests.Owner": 4,
+        "Store150Tests.Shrink": 4,
+        "StoreConditionsTests.Commands": 1,
+        "StoreConditionsTests.Origins": 1,
+        "StoreConditionsTests.Reject": 10,
+        "StoreEntryTests.BadCard": 7,
+        "StoreEntryTests.BadSearch": 9,
+        "StoreEntryTests.DirectoryPage": 1,
+        "StoreEntryTests.DossierReturn": 1,
+        "StoreEntryTests.EmptySearchKey": 1,
+        "StoreEntryTests.InvalidOrderSelection": 3,
+        "StoreEntryTests.MixedSearchCommand": 1,
+        "StoreEntryTests.MvcReceiver": 2,
+        "StoreEntryTests.OrderSelection": 1,
+        "StoreEntryTests.ParameterPriority": 1,
+        "StoreEntryTests.RepeatedStoreTypes": 1,
+        "StoreEntryTests.SearchScope": 1,
+        "StoreEntryTests.SeparateRoutes": 1,
+        "StoreG1PaginationTests.NineSingleRowsWithReorder": 1,
+        "StoreG1PaginationTests.SingleTotalAcrossPages": 1,
+        "StoreIssue145Tests.CachedActor": 1,
+        "StoreIssue145Tests.DormantQuery": 1,
+        "StoreIssue145Tests.EmptyModern": 1,
+        "StoreIssue145Tests.FiveHundred": 1,
+        "StoreIssue145Tests.MissingDay": 1,
+        "StoreIssue145Tests.RelatedSort": 1,
+        "StoreIssue145Tests.RequiredManager": 2,
+        "StoreIssue145Tests.TextOff": 1,
+        "StoreIssue145Tests.TypeTwenty": 1,
+        "StoreLimitsTests.CombinedLimit": 1,
+        "StoreLookupTests.Department": 3,
+        "StoreLookupTests.Filters": 1,
+        "StoreLookupTests.Scope145": 1,
+        "StoreLookupTests.Store": 4,
+        "StoreOwnerTests.CompanyRoundTrip": 2,
+        "StoreOwnerTests.Limit": 3,
+        "StoreOwnerTests.Recheck": 4,
+        "StorePreferencesTests.Isolation": 1,
+        "StorePreferencesTests.Late": 2,
+        "StorePreferencesTests.Modes": 1,
+        "StorePreferencesTests.UnknownOutcome": 1,
+        "StoreR2Commands.MissingCaption": 1,
+        "StoreR2Commands.Order": 2,
+        "StoreR2Commands.ProfileOrder": 3,
+        "StoreR2Commands.Receiver": 1,
+        "StoreR2Commands.Unknown": 4,
+        "StoreR2LookupTests.Agreements": 1,
+        "StoreR2LookupTests.Boundary": 4,
+        "StoreR2LookupTests.Captions": 1,
+        "StoreR2LookupTests.TimestampLikeText": 1,
+        "StoreSearchFormTests.CompactLimits": 1,
+        "StoreSearchFormTests.CountOnce": 9,
+        "StoreSearchFormTests.FilledHint": 1,
+        "StoreSearchFormTests.InheritedLastFlag": 1,
+        "StoreSearchFormTests.LatestSizeWins": 1,
+        "StoreSearchFormTests.ModernConditions": 1,
+        "StoreSearchFormTests.ObsoleteReaderIgnoresCancellation": 2,
+        "StoreSearchFormTests.PendingWrite145": 3,
+        "StoreSearchFormTests.PersonalChanges": 1,
+        "StoreSearchFormTests.ProfileOff145": 1,
+        "StoreSearchFormTests.RejectedOrder145": 1,
+        "StoreSearchFormTests.ReopenAfterDelete": 1,
+        "StoreSearchFormTests.ReorderedHeadersSurviveResize": 1,
+        "StoreSearchFormTests.RetryWithScope": 1,
+        "StoreSearchFormTests.SizeBoundary": 9,
+        "StoreSearchFormTests.SmallPages": 1,
+        "StoreSearchFormTests.TextRoundTrip": 2,
+        "StoreSearchFormTests.VanishedPage": 1
+      },
+      "all_methods_sorted_sha256": "654206fb1e3e6d549ac562463899528db242a644f330cbfcee853cf42d82ac52",
+      "R2": {
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.MissingCaption": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order(explicitId: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order(explicitId: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 0, expected: \"COMMON\", inherited: \"DEFAULT\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 11, expected: \"LOCAL\", inherited: \"COMMON\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 12, expected: \"COMMON\", inherited: \"COMMON\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Receiver": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: False, code: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: False, code: 777)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: True, code: 10)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: True, code: 777)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Agreements": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 499)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 500)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 501)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 503)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Captions": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.TimestampLikeText": "Passed"
+      }
+    },
+    "trial.trx": {
+      "sha256": "47d38eaca9b9e737063220afa716f27a91823122a1875a0c3e1ee26dd05570c8",
+      "counts": {
+        "Failed": 6,
+        "Passed": 12
+      },
+      "failed": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown"
+      ],
+      "R2": {
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.MissingCaption": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order(explicitId: False)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Order(explicitId: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 0, expected: \"COMMON\", inherited: \"DEFAULT\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 11, expected: \"LOCAL\", inherited: \"COMMON\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.ProfileOrder(clid: 12, expected: \"COMMON\", inherited: \"COMMON\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Receiver": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: False, code: 0)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: False, code: 777)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: True, code: 10)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2Commands.Unknown(text: True, code: 777)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Agreements": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 499)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 500)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 501)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Boundary(count: 503)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.Captions": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreR2LookupTests.TimestampLikeText": "Passed"
+      }
+    }
+  },
+  "commands": [
+    {
+      "tag": "caption",
+      "index": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY (SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected1": 97,
+        "Take": 4,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 1,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected1": 97,
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 2,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 92,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 3,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 93,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 4,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 94,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 5,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 95,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "captions",
+      "index": 6,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 96,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 21,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 1,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 2,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 41,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 3,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 42,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 4,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 43,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 5,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 44,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 6,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 45,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 7,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 46,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 8,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 21,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 9,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 10,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 41,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 11,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 42,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 12,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 43,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 13,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 44,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 14,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 45,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 15,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1,@Ids2))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 46,
+        "Ids1": 7,
+        "Ids2": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 2,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 16,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 21,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 17,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 18,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 41,
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 19,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 42,
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 20,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 43,
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 21,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 44,
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 22,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 45,
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 23,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 46,
+        "Ids1": 7,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2308,
+        "Kinds2": 2310,
+        "Kinds3": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 24,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 21,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 25,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 26,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 41,
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 27,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 42,
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 28,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 43,
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 29,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 44,
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 30,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 45,
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "docs",
+      "index": 31,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT d.КодДокумента Id,d.НазваниеДокумента Name FROM dbo.vwДокументы d\r\nWHERE EXISTS (SELECT 1 FROM dbo.ТипыДокументов c\r\n    LEFT JOIN dbo.ТипыДокументов p ON p.КодТипаДокумента=c.Parent\r\n    JOIN dbo.ТипыДокументов t ON t.L>=ISNULL(p.L,c.L) AND t.R<=ISNULL(p.R,c.R)\r\n    WHERE c.КодТипаДокумента IN (@Kinds1,@Kinds2,@Kinds3,@Kinds4) AND t.КодТипаДокумента=d.КодТипаДокумента)\r\n  AND (@NoDependency=1 OR (SELECT COUNT(DISTINCT x.КодЛица) FROM dbo.vwЛицаДокументов x\r\n    WHERE x.КодДокумента=d.КодДокумента AND x.КодЛица IN (@Ids1))>=@Required)) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": 46,
+        "Ids1": 8,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "NoDependency": false,
+        "Required": 1,
+        "Kinds1": 2304,
+        "Kinds2": 2308,
+        "Kinds3": 2310,
+        "Kinds4": 2311
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 5
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 10
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 2,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 11,
+        "Finish": 15
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 3,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 16,
+        "Finish": 20
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 21,
+        "Finish": 25
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 5,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 26,
+        "Finish": 30
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-auto",
+      "index": 6,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, Примечание DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 31,
+        "Finish": 35
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 5
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 10
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 2,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 11,
+        "Finish": 15
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 3,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 16,
+        "Finish": 20
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 21,
+        "Finish": 25
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 5,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 26,
+        "Finish": 30
+      },
+      "dates": []
+    },
+    {
+      "tag": "id-desc",
+      "index": 6,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад ASC, IBAN DESC, Филиал ASC, КодСклада DESC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 31,
+        "Finish": 35
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit499",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit499",
+      "index": 1,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit499",
+      "index": 2,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6499,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit499",
+      "index": 3,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6501,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit500",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit500",
+      "index": 1,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit500",
+      "index": 2,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6500,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit500",
+      "index": 3,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6501,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit501",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit501",
+      "index": 1,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit501",
+      "index": 2,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6500,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit501",
+      "index": 3,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6501,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit503",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit503",
+      "index": 1,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit503",
+      "index": 2,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6500,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit503",
+      "index": 3,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6501,
+        "Selected": {},
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": false,
+        "Types": {}
+      },
+      "dates": []
+    },
+    {
+      "tag": "limit503",
+      "index": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY КодСклада ASC) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 501,
+        "Finish": 1000
+      },
+      "dates": []
+    },
+    {
+      "tag": "profile0",
+      "index": 0,
+      "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+      "args": {
+        "Clid": 0,
+        "Keys1": "StoreSrchText",
+        "Keys2": "StoreSrchTextMode",
+        "Keys3": "StoreSrchStores",
+        "Keys4": "StoreSrchStoresMode",
+        "Keys5": "StoreSrchValid",
+        "Keys6": "StoreSrchValidMode",
+        "Keys7": "StoreSrchType",
+        "Keys8": "StoreSrchTypeMode",
+        "Keys9": "StoreSrchStorage",
+        "Keys10": "StoreSrchStorageMode",
+        "Keys11": "StoreSrchName",
+        "Keys12": "StoreSrchNameMode",
+        "Keys13": "StoreSrchIban",
+        "Keys14": "StoreSrchIbanMode",
+        "Keys15": "StoreSrchKeeper",
+        "Keys16": "StoreSrchKeeperMode",
+        "Keys17": "StoreSrchManager",
+        "Keys18": "StoreSrchManagerMode",
+        "Keys19": "StoreSrchMngrDpt",
+        "Keys20": "StoreSrchMngrDptMode",
+        "Keys21": "StoreSrchRsrc",
+        "Keys22": "StoreSrchRsrcMode",
+        "Keys23": "StoreSrchAgrmnt",
+        "Keys24": "StoreSrchAgrmntMode",
+        "Keys25": "StoreSrchDprt",
+        "Keys26": "StoreSrchDprtMode",
+        "Keys27": "StoreSrchDescr",
+        "Keys28": "StoreSrchDescrMode",
+        "Keys29": "StoreSrchFields",
+        "Keys30": "StoreSrchChecked",
+        "Keys31": "StoreSrchResults",
+        "Keys32": "StoreSrchSort",
+        "Keys33": "StoreSrchQuery",
+        "Keys34": "StoreRprtType"
+      },
+      "dates": []
+    },
+    {
+      "tag": "profile11",
+      "index": 0,
+      "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+      "args": {
+        "Clid": 11,
+        "Keys1": "StoreSrchText",
+        "Keys2": "StoreSrchTextMode",
+        "Keys3": "StoreSrchStores",
+        "Keys4": "StoreSrchStoresMode",
+        "Keys5": "StoreSrchValid",
+        "Keys6": "StoreSrchValidMode",
+        "Keys7": "StoreSrchType",
+        "Keys8": "StoreSrchTypeMode",
+        "Keys9": "StoreSrchStorage",
+        "Keys10": "StoreSrchStorageMode",
+        "Keys11": "StoreSrchName",
+        "Keys12": "StoreSrchNameMode",
+        "Keys13": "StoreSrchIban",
+        "Keys14": "StoreSrchIbanMode",
+        "Keys15": "StoreSrchKeeper",
+        "Keys16": "StoreSrchKeeperMode",
+        "Keys17": "StoreSrchManager",
+        "Keys18": "StoreSrchManagerMode",
+        "Keys19": "StoreSrchMngrDpt",
+        "Keys20": "StoreSrchMngrDptMode",
+        "Keys21": "StoreSrchRsrc",
+        "Keys22": "StoreSrchRsrcMode",
+        "Keys23": "StoreSrchAgrmnt",
+        "Keys24": "StoreSrchAgrmntMode",
+        "Keys25": "StoreSrchDprt",
+        "Keys26": "StoreSrchDprtMode",
+        "Keys27": "StoreSrchDescr",
+        "Keys28": "StoreSrchDescrMode",
+        "Keys29": "StoreSrchFields",
+        "Keys30": "StoreSrchChecked",
+        "Keys31": "StoreSrchResults",
+        "Keys32": "StoreSrchSort",
+        "Keys33": "StoreSrchQuery",
+        "Keys34": "StoreRprtType"
+      },
+      "dates": []
+    },
+    {
+      "tag": "profile12",
+      "index": 0,
+      "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+      "args": {
+        "Clid": 12,
+        "Keys1": "StoreSrchText",
+        "Keys2": "StoreSrchTextMode",
+        "Keys3": "StoreSrchStores",
+        "Keys4": "StoreSrchStoresMode",
+        "Keys5": "StoreSrchValid",
+        "Keys6": "StoreSrchValidMode",
+        "Keys7": "StoreSrchType",
+        "Keys8": "StoreSrchTypeMode",
+        "Keys9": "StoreSrchStorage",
+        "Keys10": "StoreSrchStorageMode",
+        "Keys11": "StoreSrchName",
+        "Keys12": "StoreSrchNameMode",
+        "Keys13": "StoreSrchIban",
+        "Keys14": "StoreSrchIbanMode",
+        "Keys15": "StoreSrchKeeper",
+        "Keys16": "StoreSrchKeeperMode",
+        "Keys17": "StoreSrchManager",
+        "Keys18": "StoreSrchManagerMode",
+        "Keys19": "StoreSrchMngrDpt",
+        "Keys20": "StoreSrchMngrDptMode",
+        "Keys21": "StoreSrchRsrc",
+        "Keys22": "StoreSrchRsrcMode",
+        "Keys23": "StoreSrchAgrmnt",
+        "Keys24": "StoreSrchAgrmntMode",
+        "Keys25": "StoreSrchDprt",
+        "Keys26": "StoreSrchDprtMode",
+        "Keys27": "StoreSrchDescr",
+        "Keys28": "StoreSrchDescrMode",
+        "Keys29": "StoreSrchFields",
+        "Keys30": "StoreSrchChecked",
+        "Keys31": "StoreSrchResults",
+        "Keys32": "StoreSrchSort",
+        "Keys33": "StoreSrchQuery",
+        "Keys34": "StoreRprtType"
+      },
+      "dates": []
+    },
+    {
+      "tag": "string",
+      "index": 0,
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT КодМестаХранения Id,МестоХранения Name FROM dbo.МестаХранения) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (SELECT @Selected WHERE 1 = 0) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~') ORDER BY q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected": {},
+        "Take": 501,
+        "Search": "%ABCT00:19%"
+      },
+      "dates": []
+    }
+  ]
+}
