@@ -20,7 +20,7 @@ using Search = Kesco.App.Web.Stores.Components.Pages.Search;
 namespace Clayzor.Lib.Web.Controls.Tests;
 
 /// <summary>Переходы Router без ручного рендера страницы и без обращения к рабочим данным.</summary>
-public sealed class Store150RouteTests(ITestOutputHelper trace)
+public sealed partial class Store150RouteTests(ITestOutputHelper trace)
 {
     private sealed class Identity : AuthenticationStateProvider
     {
@@ -44,20 +44,24 @@ public sealed class Store150RouteTests(ITestOutputHelper trace)
         internal int Actor=54, Checks;
         internal readonly TaskCompletionSource Block=new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource Release=new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal bool DelaySecond, DelayRead;
+        internal bool DelaySecond, DelayRead, DelayFailure;
+        internal string? FailOnce;
+        internal int Events;
+        internal ClayErrorService Errors { get; } = new();
         internal readonly IRenderedComponent<Router> Host;
         internal readonly Search Original;
         private const string InputSelector=".clay-search-input input";
         private const string Button=".clay-search-entry button";
 
-        internal Circuit(string address="clid=11",bool delaySecond=false)
+        internal Circuit(string address="clid=11",bool delaySecond=false,string? failOnce=null,bool wait=true)
         {
             DelaySecond=delaySecond;
+            FailOnce=failOnce;
             DapperColumnMapper.Initialize();
             JSInterop.Mode=JSRuntimeMode.Loose;
             Services.AddMudServices();
             Services.AddMudExtensions();
-            var errors=new ClayErrorService();
+            var errors=Errors;
             Services.AddSingleton(errors);
             Services.AddSingleton<ISqlErrorHandler>(errors);
             Services.AddSingleton(new ClayAppSettings());
@@ -74,6 +78,7 @@ public sealed class Store150RouteTests(ITestOutputHelper trace)
             Session=Services.GetRequiredService<StoreUserContext>();
             Renderer.SetRendererInfo(new RendererInfo("Server",true));
             Nav.NavigateTo("/Search?"+address);
+            Nav.LocationChanged+=(_,_)=>Events++;
             Host=Render<Router>(p=>p.Add(x=>x.AppAssembly,typeof(Search).Assembly)
                 .Add(x=>x.Found,(RouteData route)=>builder=>
                 {
@@ -82,7 +87,7 @@ public sealed class Store150RouteTests(ITestOutputHelper trace)
                     builder.CloseComponent();
                 }));
             Original=Host.FindComponent<Search>().Instance;
-            Host.WaitForElement(InputSelector);
+            if(wait) Host.WaitForElement(InputSelector);
         }
 
         private ScriptEntry Profile(DbCommand command)
@@ -91,6 +96,11 @@ public sealed class Store150RouteTests(ITestOutputHelper trace)
             if(p.Contains("WindowsPrincipal"))
             {
                 Checks++;
+                if(FailOnce=="employee")
+                {
+                    FailOnce=null;
+                    return Script.Error(SqlExceptionFactory.Create(547,"employee"));
+                }
                 if(DelaySecond && Checks==3)
                     return new ScriptEntry{Started=Block,Release=Release,ReaderFactory=()=>
                         new ScriptedDataReader(Actor==0?[]:[Script.Row(("КодСотрудника",Actor))])};
@@ -104,6 +114,13 @@ public sealed class Store150RouteTests(ITestOutputHelper trace)
                 return Script.NonQuery();
             }
             Reads.Add($"{Actor}/{clid}");
+            if(FailOnce=="settings")
+            {
+                FailOnce=null;
+                return Script.Error(SqlExceptionFactory.Create(547,"settings"));
+            }
+            if(DelayFailure && clid==11)
+                return new ScriptEntry{Started=Block,Release=Release,Exception=SqlExceptionFactory.Create(547,"late")};
             var initial=DelaySecond && clid==11;
             return Script.Rows(Script.Row(("Name","StoreSrchText"),("Value",Actor==87?"FOREIGN":clid==11?"ELEVEN":"TWELVE")),
                 Script.Row(("Name","StoreSrchChecked"),("Value",initial?"Manager":"Text")),
