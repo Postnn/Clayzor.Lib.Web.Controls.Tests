@@ -1,0 +1,2153 @@
+{
+  "base": "11575a1000200588f0ca5dc8fb862fc93a7e4c9a",
+  "tests_base": "007384f09aca85109def2c3e9698521a8a71f4a5",
+  "runs": {
+    "after.trx": {
+      "sha256": "738f2b5b67c7094ec9180b0aa5c6887e0600646133f7dade00316daa201a90e9",
+      "counts": {
+        "Passed": 33
+      },
+      "cases": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_Search=plum&_StoreSrchText=plum\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"Search=pear&StoreSrchTextMode=%32%34\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Distinct": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_StoreSrchTextMode=23\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchText=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=&StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=211\", value: \"211\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=21\", value: \"pear\", mode: 21)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=0\", value: \"pear\", mode: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"sEaRcH=pear&storesrchtextmode=023\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=11\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=pear&_Search=plum&_StoreSrchText=plu\"···, value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 23, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=1&StoreSrchTextMode=15\", expected: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=1\", value: \"pear\", mode: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"_StoreHowSearch=0&StoreSrchTextMode=21\", expected: 21)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&_Search=pear\", value: \"\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 24, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=15\", expected: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&_StoreSrchTextMode=23\", expected: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=17\", expected: 17)": "Passed"
+      }
+    },
+    "baseline.trx": {
+      "sha256": "c031c5aa36410c03e2565d1dc90fed810aee461099b503d6bcff0d823fa06bcb",
+      "counts": {
+        "Passed": 13,
+        "Failed": 20
+      },
+      "cases": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=211\", value: \"211\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_StoreSrchTextMode=23\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=0\", value: \"pear\", mode: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=1\", value: \"pear\", mode: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=17\", expected: 17)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchText=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&StoreSrchTextMode=23\", value: \"\", mode: 23)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 24, same: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: False)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 23, same: False)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_Search=plum&_StoreSrchText=plum\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 24)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: False)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=21\", value: \"pear\", mode: 21)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Distinct": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"_StoreHowSearch=0&StoreSrchTextMode=21\", expected: 21)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"Search=pear&StoreSrchTextMode=%32%34\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=11\", value: \"pear\", mode: 11)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=pear&_Search=plum&_StoreSrchText=plu\"···, value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"sEaRcH=pear&storesrchtextmode=023\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 23)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=1&StoreSrchTextMode=15\", expected: 15)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 23)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&_StoreSrchTextMode=23\", expected: 17)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=15\", expected: 0)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=&StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 24)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&_Search=pear\", value: \"\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear\", value: \"pear\", mode: 11)": "Passed"
+      }
+    },
+    "before.trx": {
+      "sha256": "d2fd1468e2a8241f0584ff93f85a547c19c7de79fd6de89d425848407fe66e07",
+      "counts": {
+        "Passed": 13,
+        "Failed": 13
+      },
+      "cases": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=11\", value: \"pear\", mode: 11)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 23)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=1\", value: \"pear\", mode: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: False)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=0\", value: \"pear\", mode: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 24)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchText=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=&StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&StoreSrchTextMode=23\", value: \"\", mode: 23)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"Search=pear&StoreSrchTextMode=%32%34\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 24, same: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Distinct": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=211\", value: \"211\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_StoreSrchTextMode=23\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 23, same: False)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=21\", value: \"pear\", mode: 21)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=pear&_Search=plum&_StoreSrchText=plu\"···, value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"sEaRcH=pear&storesrchtextmode=023\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_Search=plum&_StoreSrchText=plum\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&_Search=pear\", value: \"\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: False)": "Failed"
+      }
+    },
+    "common.trx": {
+      "sha256": "81957de0ac8c8c6b22a3111893caa45e2df8ffb2066073ab6bb03d6bee0adf74",
+      "counts": {
+        "Passed": 3826
+      },
+      "cases": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Distinct": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=1&StoreSrchTextMode=15\", expected: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchText=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 24, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=211\", value: \"211\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&_Search=pear\", value: \"\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=&StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=11\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=17\", expected: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=0\", value: \"pear\", mode: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=1\", value: \"pear\", mode: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_StoreSrchTextMode=23\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 23, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"sEaRcH=pear&storesrchtextmode=023\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=pear&_Search=plum&_StoreSrchText=plu\"···, value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_Search=plum&_StoreSrchText=plum\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&_StoreSrchTextMode=23\", expected: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"Search=pear&StoreSrchTextMode=%32%34\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"_StoreHowSearch=0&StoreSrchTextMode=21\", expected: 21)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=15\", expected: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=21\", value: \"pear\", mode: 21)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: True)": "Passed"
+      }
+    },
+    "focus.trx": {
+      "sha256": "d2c7d36c5ac3076285934657da84e28f08d656386af0086a22df00dfe8573839",
+      "counts": {
+        "Passed": 258
+      },
+      "cases": {
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 24, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_StoreSrchTextMode=23\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=17\", expected: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=pear&_Search=plum&_StoreSrchText=plu\"···, value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 24, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Distinct": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=0\", value: \"pear\", mode: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"_StoreHowSearch=0&StoreSrchTextMode=21\", expected: 21)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreHowSearch=1\", value: \"pear\", mode: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"sEaRcH=pear&storesrchtextmode=023\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&_Search=plum&_StoreSrchText=plum\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&_Search=pear\", value: \"\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Normalized(query: \"Search=pear&StoreSrchTextMode=%32%34\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=11\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&StoreSrchTextMode=15\", expected: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchTextMode=21\", value: \"pear\", mode: 21)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=1&StoreSrchTextMode=15\", expected: 15)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.NumericHint(mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedModes.Resolve(modes: \"StoreHowSearch=0&_StoreSrchTextMode=23\", expected: 17)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152MixedNavigation(mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"pear\", mode: 23, same: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=&StoreSrchTextMode=23\", value: \"\", mode: 23)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=211\", value: \"211\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchText=&StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"StoreSrchTextMode=24\", value: \"\", mode: 24)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.Compatible(query: \"Search=pear&StoreSrchText=pear\", value: \"pear\", mode: 11)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152MixedTests.ColdConflict(text: \"211\", mode: 23, same: False)": "Passed"
+      }
+    },
+    "g1.trx": {
+      "sha256": "319605a1fc214afff9cbff9d557eac5c2dc252d0478510138954c1873f938746",
+      "counts": {
+        "Passed": 285
+      },
+      "cases": {}
+    }
+  },
+  "sources": {
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores152R2/Store152MixedModes.cs": {
+      "disk": "97c91bf003044cab96d6a7ae6108ee895f03931f1428704397840bf5cd508c0f",
+      "sha256": "62e62cf6d595d4891e0999075e585dcd9063b1211b81849fd606889ceb1fee2c",
+      "blob": "4769347ba0dd00ba29b78b6c6e414829b2eb164e"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores152R2/Store152MixedTests.cs": {
+      "disk": "9573b63b8175cd4e574b620db6c363b428d8a8612bd7515fd4bef6a677d204d1",
+      "sha256": "665c471a065aa76d9f7bad6587e4fbda44555e4b336c54944ba185b594ee3a71",
+      "blob": "71959d18fdedd1895ffe12589bca31e4c396876f"
+    },
+    "tests/Clayzor.Lib.Web.Controls.Tests/Stores152R2/verify_mixed.py": {
+      "disk": "dba52e374650325050aff7c9801d36d8e2df9861415d1a9d1259c1ea4553a7fd",
+      "sha256": "dba52e374650325050aff7c9801d36d8e2df9861415d1a9d1259c1ea4553a7fd",
+      "blob": "2645dfff94409f293d18d1e51b60a9d9c27520f3"
+    },
+    "src/Kesco.App.Web.Stores/Services/StoreConditions.cs": {
+      "disk": "beda8bb9ba6c9a306c6c9bb82fd53dcff3ba18b1bbe37653cce24e67a25241ea",
+      "sha256": "ac4f1c8036a4a4c1b2a548753ec086d793ff182ece5c660060db4c02ef2f47bc",
+      "blob": "f1ee1f255a3c9cc5052dad7ebcb193140720528c"
+    },
+    "src/Kesco.App.Web.Stores/Services/StoreSearchEntry.cs": {
+      "disk": "ee426a22699645ff45fbb8d2f98ed31b8a8a4ea2818433631c19d2d120f53dc0",
+      "sha256": "823454e3a4e0b64a8746baf1619919d4745d3509e5baf8093fa647d5c83b4c27",
+      "blob": "b0ab5ee493c26a64b46597b38387b85ee51e255b"
+    }
+  },
+  "after": [
+    {
+      "query": "Search=pear&_Search=plum&_StoreSrchText=plum",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchText=plum",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchText.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=pear&_StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchText=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchText=&StoreSrchTextMode=24",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": ""
+      },
+      "keys": [
+        "StoreSrchText",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        },
+        {
+          "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+          "args": {
+            "Clid": 0,
+            "Keys1": "StoreSrchText",
+            "Keys2": "StoreSrchTextMode",
+            "Keys3": "StoreSrchStores",
+            "Keys4": "StoreSrchStoresMode",
+            "Keys5": "StoreSrchValid",
+            "Keys6": "StoreSrchValidMode",
+            "Keys7": "StoreSrchType",
+            "Keys8": "StoreSrchTypeMode",
+            "Keys9": "StoreSrchStorage",
+            "Keys10": "StoreSrchStorageMode",
+            "Keys11": "StoreSrchName",
+            "Keys12": "StoreSrchNameMode",
+            "Keys13": "StoreSrchIban",
+            "Keys14": "StoreSrchIbanMode",
+            "Keys15": "StoreSrchKeeper",
+            "Keys16": "StoreSrchKeeperMode",
+            "Keys17": "StoreSrchManager",
+            "Keys18": "StoreSrchManagerMode",
+            "Keys19": "StoreSrchMngrDpt",
+            "Keys20": "StoreSrchMngrDptMode",
+            "Keys21": "StoreSrchRsrc",
+            "Keys22": "StoreSrchRsrcMode",
+            "Keys23": "StoreSrchAgrmnt",
+            "Keys24": "StoreSrchAgrmntMode",
+            "Keys25": "StoreSrchDprt",
+            "Keys26": "StoreSrchDprtMode",
+            "Keys27": "StoreSrchDescr",
+            "Keys28": "StoreSrchDescrMode",
+            "Keys29": "StoreSrchFields",
+            "Keys30": "StoreSrchChecked",
+            "Keys31": "StoreSrchResults",
+            "Keys32": "StoreSrchSort",
+            "Keys33": "StoreSrchQuery",
+            "Keys34": "StoreRprtType"
+          }
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": ""
+      },
+      "keys": [
+        "StoreSrchText",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        },
+        {
+          "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+          "args": {
+            "Clid": 0,
+            "Keys1": "StoreSrchText",
+            "Keys2": "StoreSrchTextMode",
+            "Keys3": "StoreSrchStores",
+            "Keys4": "StoreSrchStoresMode",
+            "Keys5": "StoreSrchValid",
+            "Keys6": "StoreSrchValidMode",
+            "Keys7": "StoreSrchType",
+            "Keys8": "StoreSrchTypeMode",
+            "Keys9": "StoreSrchStorage",
+            "Keys10": "StoreSrchStorageMode",
+            "Keys11": "StoreSrchName",
+            "Keys12": "StoreSrchNameMode",
+            "Keys13": "StoreSrchIban",
+            "Keys14": "StoreSrchIbanMode",
+            "Keys15": "StoreSrchKeeper",
+            "Keys16": "StoreSrchKeeperMode",
+            "Keys17": "StoreSrchManager",
+            "Keys18": "StoreSrchManagerMode",
+            "Keys19": "StoreSrchMngrDpt",
+            "Keys20": "StoreSrchMngrDptMode",
+            "Keys21": "StoreSrchRsrc",
+            "Keys22": "StoreSrchRsrcMode",
+            "Keys23": "StoreSrchAgrmnt",
+            "Keys24": "StoreSrchAgrmntMode",
+            "Keys25": "StoreSrchDprt",
+            "Keys26": "StoreSrchDprtMode",
+            "Keys27": "StoreSrchDescr",
+            "Keys28": "StoreSrchDescrMode",
+            "Keys29": "StoreSrchFields",
+            "Keys30": "StoreSrchChecked",
+            "Keys31": "StoreSrchResults",
+            "Keys32": "StoreSrchSort",
+            "Keys33": "StoreSrchQuery",
+            "Keys34": "StoreRprtType"
+          }
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=211",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "211"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "211",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')) OR КодСклада=@Code))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Code": 211,
+            "Pattern": "%211%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=23",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchTextMode.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=21",
+      "rejection": null,
+      "parsed": {
+        "Mode": 21,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "StoreSrchTextMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        21"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": "pear"
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreHowSearch=0",
+      "rejection": null,
+      "parsed": {
+        "Mode": 17,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "StoreHowSearch"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        17"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((((' ' + Склад) LIKE @Pattern ESCAPE '~') OR ((' ' + IBAN) LIKE @Pattern ESCAPE '~') OR ((' ' + Филиал) LIKE @Pattern ESCAPE '~') OR ((' ' + Примечание) LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "% pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchTextMode=24",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": ""
+      },
+      "keys": [
+        "StoreSrchText",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        },
+        {
+          "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+          "args": {
+            "Clid": 0,
+            "Keys1": "StoreSrchText",
+            "Keys2": "StoreSrchTextMode",
+            "Keys3": "StoreSrchStores",
+            "Keys4": "StoreSrchStoresMode",
+            "Keys5": "StoreSrchValid",
+            "Keys6": "StoreSrchValidMode",
+            "Keys7": "StoreSrchType",
+            "Keys8": "StoreSrchTypeMode",
+            "Keys9": "StoreSrchStorage",
+            "Keys10": "StoreSrchStorageMode",
+            "Keys11": "StoreSrchName",
+            "Keys12": "StoreSrchNameMode",
+            "Keys13": "StoreSrchIban",
+            "Keys14": "StoreSrchIbanMode",
+            "Keys15": "StoreSrchKeeper",
+            "Keys16": "StoreSrchKeeperMode",
+            "Keys17": "StoreSrchManager",
+            "Keys18": "StoreSrchManagerMode",
+            "Keys19": "StoreSrchMngrDpt",
+            "Keys20": "StoreSrchMngrDptMode",
+            "Keys21": "StoreSrchRsrc",
+            "Keys22": "StoreSrchRsrcMode",
+            "Keys23": "StoreSrchAgrmnt",
+            "Keys24": "StoreSrchAgrmntMode",
+            "Keys25": "StoreSrchDprt",
+            "Keys26": "StoreSrchDprtMode",
+            "Keys27": "StoreSrchDescr",
+            "Keys28": "StoreSrchDescrMode",
+            "Keys29": "StoreSrchFields",
+            "Keys30": "StoreSrchChecked",
+            "Keys31": "StoreSrchResults",
+            "Keys32": "StoreSrchSort",
+            "Keys33": "StoreSrchQuery",
+            "Keys34": "StoreRprtType"
+          }
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=11",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "StoreSrchTextMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchText=pear&_Search=plum&_StoreSrchText=plum",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "StoreSrchText"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=211&StoreSrchTextMode=23",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchTextMode.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=pear&StoreHowSearch=1",
+      "rejection": null,
+      "parsed": {
+        "Mode": 15,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "StoreHowSearch"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        15"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=24",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchTextMode.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=&StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": ""
+      },
+      "keys": [
+        "Search",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=24&StoreSrchText=pear",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchTextMode.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=&_Search=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": ""
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=211&StoreSrchTextMode=24&StoreSrchText=211",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchTextMode.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=23&StoreSrchText=pear",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchTextMode.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    }
+  ],
+  "before": [
+    {
+      "query": "Search=211",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "211"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "211",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')) OR КодСклада=@Code))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Code": 211,
+            "Pattern": "%211%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&_StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchTextMode=24",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": ""
+      },
+      "keys": [
+        "StoreSrchText",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        },
+        {
+          "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+          "args": {
+            "Clid": 0,
+            "Keys1": "StoreSrchText",
+            "Keys2": "StoreSrchTextMode",
+            "Keys3": "StoreSrchStores",
+            "Keys4": "StoreSrchStoresMode",
+            "Keys5": "StoreSrchValid",
+            "Keys6": "StoreSrchValidMode",
+            "Keys7": "StoreSrchType",
+            "Keys8": "StoreSrchTypeMode",
+            "Keys9": "StoreSrchStorage",
+            "Keys10": "StoreSrchStorageMode",
+            "Keys11": "StoreSrchName",
+            "Keys12": "StoreSrchNameMode",
+            "Keys13": "StoreSrchIban",
+            "Keys14": "StoreSrchIbanMode",
+            "Keys15": "StoreSrchKeeper",
+            "Keys16": "StoreSrchKeeperMode",
+            "Keys17": "StoreSrchManager",
+            "Keys18": "StoreSrchManagerMode",
+            "Keys19": "StoreSrchMngrDpt",
+            "Keys20": "StoreSrchMngrDptMode",
+            "Keys21": "StoreSrchRsrc",
+            "Keys22": "StoreSrchRsrcMode",
+            "Keys23": "StoreSrchAgrmnt",
+            "Keys24": "StoreSrchAgrmntMode",
+            "Keys25": "StoreSrchDprt",
+            "Keys26": "StoreSrchDprtMode",
+            "Keys27": "StoreSrchDescr",
+            "Keys28": "StoreSrchDescrMode",
+            "Keys29": "StoreSrchFields",
+            "Keys30": "StoreSrchChecked",
+            "Keys31": "StoreSrchResults",
+            "Keys32": "StoreSrchSort",
+            "Keys33": "StoreSrchQuery",
+            "Keys34": "StoreRprtType"
+          }
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreHowSearch=0",
+      "rejection": null,
+      "parsed": {
+        "Mode": 17,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "StoreHowSearch"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        17"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((((' ' + Склад) LIKE @Pattern ESCAPE '~') OR ((' ' + IBAN) LIKE @Pattern ESCAPE '~') OR ((' ' + Филиал) LIKE @Pattern ESCAPE '~') OR ((' ' + Примечание) LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "% pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreHowSearch=1",
+      "rejection": null,
+      "parsed": {
+        "Mode": 15,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "StoreHowSearch"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        15"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchText=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=&StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": ""
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        23",
+        "Режим — Размер страницы (из адреса)\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=211&StoreSrchTextMode=24&StoreSrchText=211",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": "211"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "211",
+      "mode": [
+        "Режим — Общий поиск\n                        24",
+        "Режим — Размер страницы (из адреса)\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)) OR КодСклада=@Code))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Code": 211,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=24",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        24",
+        "Режим — Размер страницы (из адреса)\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=23&StoreSrchText=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        23",
+        "Режим — Размер страницы (из адреса)\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=211&StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": "211"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "211",
+      "mode": [
+        "Режим — Общий поиск\n                        23",
+        "Режим — Размер страницы (из адреса)\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)) OR КодСклада=@Code))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Code": 211,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&_Search=plum&_StoreSrchText=plum",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        23",
+        "Режим — Размер страницы (из адреса)\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=21",
+      "rejection": null,
+      "parsed": {
+        "Mode": 21,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        21",
+        "Режим — Размер страницы (из адреса)\n                        21"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": "pear"
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchText=plum",
+      "rejection": "Смешаны несовместимые параметры Search и StoreSrchText.",
+      "parsed": null,
+      "keys": null,
+      "input": null,
+      "mode": [],
+      "button": 0,
+      "users": [],
+      "persons": []
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=11",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11",
+        "Режим — Размер страницы (из адреса)\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear&StoreSrchTextMode=24&StoreSrchText=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search",
+        "SearchMode"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        24",
+        "Режим — Размер страницы (из адреса)\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchText=pear&_Search=plum&_StoreSrchText=plum",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "StoreSrchText"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchTextMode=23",
+      "rejection": null,
+      "parsed": {
+        "Mode": 23,
+        "Value": ""
+      },
+      "keys": [
+        "StoreSrchText",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        23"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        },
+        {
+          "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+          "args": {
+            "Clid": 0,
+            "Keys1": "StoreSrchText",
+            "Keys2": "StoreSrchTextMode",
+            "Keys3": "StoreSrchStores",
+            "Keys4": "StoreSrchStoresMode",
+            "Keys5": "StoreSrchValid",
+            "Keys6": "StoreSrchValidMode",
+            "Keys7": "StoreSrchType",
+            "Keys8": "StoreSrchTypeMode",
+            "Keys9": "StoreSrchStorage",
+            "Keys10": "StoreSrchStorageMode",
+            "Keys11": "StoreSrchName",
+            "Keys12": "StoreSrchNameMode",
+            "Keys13": "StoreSrchIban",
+            "Keys14": "StoreSrchIbanMode",
+            "Keys15": "StoreSrchKeeper",
+            "Keys16": "StoreSrchKeeperMode",
+            "Keys17": "StoreSrchManager",
+            "Keys18": "StoreSrchManagerMode",
+            "Keys19": "StoreSrchMngrDpt",
+            "Keys20": "StoreSrchMngrDptMode",
+            "Keys21": "StoreSrchRsrc",
+            "Keys22": "StoreSrchRsrcMode",
+            "Keys23": "StoreSrchAgrmnt",
+            "Keys24": "StoreSrchAgrmntMode",
+            "Keys25": "StoreSrchDprt",
+            "Keys26": "StoreSrchDprtMode",
+            "Keys27": "StoreSrchDescr",
+            "Keys28": "StoreSrchDescrMode",
+            "Keys29": "StoreSrchFields",
+            "Keys30": "StoreSrchChecked",
+            "Keys31": "StoreSrchResults",
+            "Keys32": "StoreSrchSort",
+            "Keys33": "StoreSrchQuery",
+            "Keys34": "StoreRprtType"
+          }
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад = @p0) OR (IBAN = @p0) OR (Филиал = @p0) OR (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "StoreSrchText=&StoreSrchTextMode=24",
+      "rejection": null,
+      "parsed": {
+        "Mode": 24,
+        "Value": ""
+      },
+      "keys": [
+        "StoreSrchText",
+        "StoreSrchTextMode"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        24"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        },
+        {
+          "sql": "SELECT p.Параметр AS Name, ISNULL(s.Значение,p.ЗначениеПоУмолчанию) AS Value,\r\n       ISNULL(common.Значение,p.ЗначениеПоУмолчанию) AS Inherited\r\nFROM dbo.НастройкиПараметры p\r\nLEFT JOIN dbo.vwНастройки s ON s.Параметр=p.Параметр\r\n  AND s.КодНастройкиКлиента IN (0,@Clid) AND s.КодНастройкиОбщей=0\r\nLEFT JOIN dbo.vwНастройки common ON common.Параметр=p.Параметр AND @Clid<>0\r\n  AND common.КодНастройкиКлиента=0 AND common.КодНастройкиОбщей=0\r\nWHERE p.Параметр IN (@Keys1,@Keys2,@Keys3,@Keys4,@Keys5,@Keys6,@Keys7,@Keys8,@Keys9,@Keys10,@Keys11,@Keys12,@Keys13,@Keys14,@Keys15,@Keys16,@Keys17,@Keys18,@Keys19,@Keys20,@Keys21,@Keys22,@Keys23,@Keys24,@Keys25,@Keys26,@Keys27,@Keys28,@Keys29,@Keys30,@Keys31,@Keys32,@Keys33,@Keys34)\r\nORDER BY p.Параметр, s.КодНастройкиКлиента",
+          "args": {
+            "Clid": 0,
+            "Keys1": "StoreSrchText",
+            "Keys2": "StoreSrchTextMode",
+            "Keys3": "StoreSrchStores",
+            "Keys4": "StoreSrchStoresMode",
+            "Keys5": "StoreSrchValid",
+            "Keys6": "StoreSrchValidMode",
+            "Keys7": "StoreSrchType",
+            "Keys8": "StoreSrchTypeMode",
+            "Keys9": "StoreSrchStorage",
+            "Keys10": "StoreSrchStorageMode",
+            "Keys11": "StoreSrchName",
+            "Keys12": "StoreSrchNameMode",
+            "Keys13": "StoreSrchIban",
+            "Keys14": "StoreSrchIbanMode",
+            "Keys15": "StoreSrchKeeper",
+            "Keys16": "StoreSrchKeeperMode",
+            "Keys17": "StoreSrchManager",
+            "Keys18": "StoreSrchManagerMode",
+            "Keys19": "StoreSrchMngrDpt",
+            "Keys20": "StoreSrchMngrDptMode",
+            "Keys21": "StoreSrchRsrc",
+            "Keys22": "StoreSrchRsrcMode",
+            "Keys23": "StoreSrchAgrmnt",
+            "Keys24": "StoreSrchAgrmntMode",
+            "Keys25": "StoreSrchDprt",
+            "Keys26": "StoreSrchDprtMode",
+            "Keys27": "StoreSrchDescr",
+            "Keys28": "StoreSrchDescrMode",
+            "Keys29": "StoreSrchFields",
+            "Keys30": "StoreSrchChecked",
+            "Keys31": "StoreSrchResults",
+            "Keys32": "StoreSrchSort",
+            "Keys33": "StoreSrchQuery",
+            "Keys34": "StoreRprtType"
+          }
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((NOT (Склад = @p0) OR NOT (IBAN = @p0) OR NOT (Филиал = @p0) OR NOT (Примечание = @p0)))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": ""
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=&_Search=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": ""
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    {
+      "query": "Search=pear",
+      "rejection": null,
+      "parsed": {
+        "Mode": 11,
+        "Value": "pear"
+      },
+      "keys": [
+        "Search"
+      ],
+      "input": "pear",
+      "mode": [
+        "Режим — Общий поиск\n                        11"
+      ],
+      "button": 1,
+      "users": [
+        {
+          "sql": "\r\nSELECT КодСотрудника, -- идентификатор сотрудника\r\n       Сотрудник, -- отображаемое имя\r\n       Employee, -- английское имя\r\n       Язык, -- сохранённый язык сотрудника\r\n       КодЛицаЗаказчика -- организация\r\nFROM Сотрудники\r\nWHERE SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()",
+          "args": {
+            "WindowsPrincipal": "synthetic"
+          }
+        },
+        {
+          "sql": "\r\nSELECT КодРоли AS RoleId, -- идентификатор роли\r\n       КодЛица AS PersonId -- область лица; 0 означает глобальную роль\r\nFROM fn_ТекущиеРоли()",
+          "args": {}
+        }
+      ],
+      "persons": [
+        {
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Pattern": "%pear%",
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    }
+  ]
+}
