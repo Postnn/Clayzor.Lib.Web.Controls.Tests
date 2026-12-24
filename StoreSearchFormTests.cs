@@ -28,7 +28,7 @@ public sealed class StoreSearchFormTests
     private sealed class Screen : BunitContext
     {
         internal readonly IRenderedComponent<Search> Page;
-        internal readonly ScriptedConnection Db;
+        internal readonly ScriptedConnection Db, Users;
         internal readonly ClayErrorService Errors = new();
         internal Screen(params ScriptEntry[] entries) : this("StoreExcept=91&StoreType=2", entries) { }
 
@@ -44,8 +44,8 @@ public sealed class StoreSearchFormTests
             Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
             Db = new ScriptedConnection(new(entries), false);
-            var users = new ScriptedConnection(new([Script.Rows(Script.Row(("КодСотрудника", 3),
-                ("Сотрудник", "Тестов Оператор"))), Script.Rows()]), false);
+            var users = Users = new ScriptedConnection(new([Script.Rows(Script.Row(("КодСотрудника", 3),
+                ("Сотрудник", "Тестов Оператор"))), Script.Rows(), Script.Rows(), Script.NonQuery(), Script.NonQuery()]), false);
             Services.AddSingleton(new DbManager("Server=fixture", Errors, () => Db));
             Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", Errors, () => users));
             Services.AddScoped<StoreUserContext>();
@@ -324,5 +324,73 @@ public sealed class StoreSearchFormTests
             Assert.Equal(91, args["Excluded1"]);
             Assert.Equal(2, args["Types1"]);
         });
+    }
+
+    /// <summary>Ограничения из адреса проходят через кнопку поиска до DS_person и таблицы.</summary>
+    [Fact]
+    public async Task ModernConditions()
+    {
+        await using var view = new Screen("StoreSrchManager=7&StoreSrchResults=5&StoreSrchIban=ABC",Rows(8,1,5),Rows(8,6,5));
+        view.FindStores();
+        view.Check(1,5,8);
+        view.Next();
+        view.Check(2,5,8);
+        Assert.All(view.Db.ParameterLog,args =>
+        {
+            Assert.Contains(7,args.Values);
+            Assert.Contains("%ABC%",args.Values);
+        });
+        Assert.All(view.Db.CommandLog,sql => Assert.Contains("КодРаспорядителя IN",sql));
+    }
+
+    /// <summary>Обычный каталог сохраняет принятый текст один раз и отличает очистку от пропуска.</summary>
+    [Fact]
+    public async Task PersonalChanges()
+    {
+        await using var view = new Screen("clid=11",Rows(1),Rows(1),Rows(1));
+        Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
+        view.Page.Find(".clay-search-input input").Input("тест");
+        view.FindStores();
+        view.FindStores();
+        view.Page.Find(".clay-search-input input").Input("");
+        view.FindStores();
+        Assert.Equal(2,view.Users.CommandLog.Count(x=>x.Contains("INSERT")));
+        var changes = view.Users.ParameterLog.TakeLast(2).ToArray();
+        Assert.Equal("тест",changes[0]["Value"]);
+        Assert.Equal("",changes[1]["Value"]);
+        Assert.All(changes,x=>Assert.Equal(11,x["Clid"]));
+    }
+
+    /// <summary>Совпадение текста после А → Б → А не делает предыдущую страницу актуальной.</summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task TextRoundTrip(bool fail)
+    {
+        var old = new DelayedReader(fail);
+        await using var view = new Screen("Search=A&StoreManager=7",Rows(51),
+            new ScriptEntry { ReaderFactory = () => old },Rows(3),Rows(4));
+        view.FindStores();
+        var pending = view.Resize(20);
+        try
+        {
+            await old.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            view.Page.Find(".clay-search-input input").Input("B");
+            await old.Cancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Empty(view.Page.FindAll("#stores-search"));
+            view.Page.Find(".clay-search-input input").Input("A");
+        }
+        finally
+        {
+            old.Release.TrySetResult();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        Assert.Empty(view.Page.FindAll("#stores-search"));
+        view.FindStores();
+        view.Check(1,50,3);
+        view.Page.Find(".clay-search-input input").Input("C");
+        view.FindStores();
+        view.Check(1,50,4);
+        Assert.Equal("%C%",view.Db.ParameterLog.Last()["Pattern"]);
+        Assert.All(view.Db.ParameterLog, args => Assert.Contains(7,args.Values));
+        Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
     }
 }
