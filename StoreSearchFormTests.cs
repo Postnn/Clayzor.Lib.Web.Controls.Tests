@@ -201,10 +201,10 @@ public sealed class StoreSearchFormTests
         view.FindStores();
         string[] Headers() => view.Page.FindAll("#stores-search thead [data-col-sql][draggable=true]")
             .Select(h => h.TextContent.Trim()).ToArray();
-        Assert.Equal(["Код", "Склад", "IBAN", "Филиал", "С", "По", "Примечание"], Headers());
+        Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "Название", "IBAN", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"], Headers());
         var grid = view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>();
         await grid.InvokeAsync(() => grid.Instance.OnColumnDrop("Iban", "Name", true));
-        string[] reordered = ["Код", "IBAN", "Склад", "Филиал", "С", "По", "Примечание"];
+        string[] reordered = ["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"];
         Assert.Equal(reordered, Headers());
         await view.Resize(20);
         view.Check(1,20,51);

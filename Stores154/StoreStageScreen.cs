@@ -22,7 +22,9 @@ internal sealed class StoreStageScreen : BunitContext
     internal readonly ScriptedConnection Persons, Users;
     internal readonly IRenderedComponent<Search> Page;
     internal readonly ClayErrorService Errors=new();
-    internal bool Allowed=true, Offline, Foreign;
+    internal bool Allowed=true, Offline, Foreign, DelayCatalog, LateFailure;
+    internal readonly TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
+    internal readonly TaskCompletionSource Release=new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal string Language="ru";
     internal int Actor=54;
     internal readonly Dictionary<string,string> Profile;
@@ -48,8 +50,12 @@ internal sealed class StoreStageScreen : BunitContext
             Assert.Equal("Склады",args["Kind"].Value);
             if(Offline) return Script.Error(SqlExceptionFactory.Create(547,"catalog offline"));
             var ru=(bool)args["Russian"].Value!;
-            return Script.Rows(Script.Row(("Id",801),("Kind","Склады"),("Caption",ru?"С IBAN":"With IBAN")),
+            var items=Script.Rows(Script.Row(("Id",801),("Kind","Склады"),("Caption",ru?"С IBAN":"With IBAN")),
                 Script.Row(("Id",802),("Kind",Foreign?"Лица":"Склады"),("Caption",ru?"С местом":"With storage")));
+            if(!DelayCatalog) return items;
+            DelayCatalog=false;
+            return new ScriptEntry { Rows=items.Rows, Started=Started, Release=Release, IgnoreCancellation=true,
+                Exception=LateFailure?SqlExceptionFactory.Create(547,"late"):null };
         }};
         JSInterop.Mode=JSRuntimeMode.Loose;
         Services.AddMudServices();
@@ -58,7 +64,8 @@ internal sealed class StoreStageScreen : BunitContext
         Services.AddSingleton<ISqlErrorHandler>(Errors);
         Services.AddSingleton(new ClayAppSettings());
         Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
-        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string,string?> { ["URI_person_form"]="https://fixture.invalid/Dossier" }).Build());
         Services.AddSingleton(new DbManager("Server=synthetic",Errors,()=>Persons));
         Services.AddKeyedSingleton("DS_user",new DbManager("Server=user",Errors,()=>Users));
         if(mapped)
@@ -73,6 +80,7 @@ internal sealed class StoreStageScreen : BunitContext
         nav.NavigateTo("http://localhost/Search?"+query);
         Services.AddSingleton<NavigationManager>(nav);
         Renderer.SetRendererInfo(new RendererInfo("Server",true));
+        Render<MudBlazor.MudPopoverProvider>();
         Page=Render<Search>();
     }
 

@@ -33,8 +33,14 @@ if __name__ == "__main__":
         data=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     db=sqlite3.connect(":memory:")
     db.executescript("""
-    CREATE TABLE vwСклады(КодСклада INTEGER,Склад,IBAN,Филиал,Примечание,От,До,КодТипаСклада,КодРесурса);
-    INSERT INTO vwСклады VALUES(211,'pear','A','B','C',NULL,NULL,1,1),(223,'plum','','B','C',NULL,NULL,1,1);
+    CREATE TABLE vwСклады(КодСклада INTEGER,Склад,IBAN,Филиал,Примечание,От,До,КодТипаСклада,КодРесурса,КодХранителя,КодРаспорядителя,КодМестаХранения,КодПодразделенияРаспорядителя);
+CREATE TABLE ТипыСкладов(КодТипаСклада,ТипСклада);
+CREATE TABLE Ресурсы(КодРесурса,РесурсРус);
+CREATE TABLE vwЛица(КодЛица,Кличка);
+CREATE TABLE МестаХранения(КодМестаХранения,МестоХранения);
+CREATE TABLE vwПодразделенияЛиц(КодПодразделенияЛица,Подразделение);
+
+    INSERT INTO vwСклады(КодСклада,Склад,IBAN,Филиал,Примечание,От,До,КодТипаСклада,КодРесурса) VALUES(211,'pear','A','B','C',NULL,NULL,1,1),(223,'plum','','B','C',NULL,NULL,1,1);
     PRAGMA query_only=ON;
     """)
     before={x["query"]:x for x in data["before"]}

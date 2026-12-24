@@ -218,7 +218,7 @@ public sealed class Store150Tests(ITestOutputHelper output)
         Assert.Equal(Enumerable.Range((last-1)*50+1,remaining-(last-1)*50),grid.Instance.Items.Select(x=>x.Id));
         Assert.InRange(view.Persons.CommandLog.Count,3,4);
         Assert.All(view.Persons.ParameterLog,x=>Assert.Equal(202,x["Excluded1"]));
-        Assert.Equal(["Код","IBAN","Склад"],view.Page.FindAll("#stores-search thead [data-col-sql]").Take(3).Select(x=>x.TextContent.Trim()));
+        Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"],view.Page.FindAll("#stores-search thead [data-col-sql]").Select(x=>x.TextContent.Trim()));
         Assert.True(view.Page.Markup.Split("Всего:").Length<=2);
     }
 }

@@ -21,9 +21,20 @@ db=sqlite3.connect(":memory:")
 db.executescript("""
 CREATE TABLE vwСклады(КодСклада INT,Склад,IBAN,Филиал,Примечание,От,До,
  КодТипаСклада,КодРесурса,КодХранителя,КодРаспорядителя,КодМестаХранения,КодПодразделенияРаспорядителя);
+CREATE TABLE ТипыСкладов(КодТипаСклада,ТипСклада);
+CREATE TABLE Ресурсы(КодРесурса,РесурсРус);
+CREATE TABLE vwЛица(КодЛица,Кличка);
+CREATE TABLE МестаХранения(КодМестаХранения,МестоХранения);
+CREATE TABLE vwПодразделенияЛиц(КодПодразделенияЛица,Подразделение);
+INSERT INTO ТипыСкладов VALUES(21,'Type');
+INSERT INTO Ресурсы VALUES(2,'Goods');
+INSERT INTO vwЛица VALUES(7,'Keeper'),(8,'Owner');
+INSERT INTO МестаХранения VALUES(4,'Depot');
+INSERT INTO vwПодразделенияЛиц VALUES(9,'Shipping');
 INSERT INTO vwСклады(КодСклада,Склад,IBAN,КодМестаХранения) VALUES
  (29,'E','X',1),(20,'C','Y',3),(12,'A','Z',4),(22,'D','D',5),(15,'B','B',7),
  (51,'A1','',2),(52,'C1',NULL,2),(53,'D1','F',NULL),(54,'B1',NULL,NULL);
+UPDATE vwСклады SET КодТипаСклада=21,КодРесурса=2,КодХранителя=7,КодРаспорядителя=8,КодПодразделенияРаспорядителя=9 WHERE КодСклада=12;
 PRAGMA query_only=ON;
 """)
 expected=[12,15,20,22,29]
@@ -33,7 +44,11 @@ seen=[]
 for command in commands:
     sql=command["sql"].replace("dbo.","").replace("DATEADD(day,-1,До)","date(До,'-1 day')")
     args={k:None if v=={} else v for k,v in command["args"].items()}
-    rows=db.execute(sql,args).fetchall()
+    cursor=db.execute(sql,args)
+    rows=cursor.fetchall()
+    if command["page"]==1:
+        row=dict(zip([col[0] for col in cursor.description],rows[0]))
+        assert [row[k] for k in ("TypeName","Storage","Resource","Keeper","Manager","ManagerDepartment")]==["Type","Depot","Goods","Keeper","Owner","Shipping"]
     ids=[row[0] for row in rows]
     assert all(row[-1]==5 for row in rows)
     assert ids==expected[2*command["page"]-2:2*command["page"]]

@@ -65,9 +65,10 @@ def execute(tag, index=0, replace=None):
 # Physical order is independent of Store ID. Adjacent pairs tie on all four fields.
 db.executescript("""
 CREATE TABLE vwСклады(seq INTEGER PRIMARY KEY,КодСклада INT,Склад,IBAN,Филиал,Примечание,От,До,
- КодТипаСклада,КодРесурса,КодРаспорядителя,КодХранителя);
+ КодТипаСклада,КодРесурса,КодРаспорядителя,КодХранителя,КодМестаХранения,КодПодразделенияРаспорядителя);
+CREATE TABLE vwПодразделенияЛиц(КодПодразделенияЛица,Подразделение);
 CREATE TABLE vwЛица(КодЛица,Кличка);
-CREATE TABLE ТипыСкладов(КодТипаСклада,Псевдоним);
+CREATE TABLE ТипыСкладов(КодТипаСклада,Псевдоним,ТипСклада);
 CREATE TABLE Ресурсы(КодРесурса,РесурсРус);
 CREATE TABLE МестаХранения(КодМестаХранения,МестоХранения);
 CREATE TABLE active(КодЛица);
@@ -139,7 +140,7 @@ db.executescript("""
 DELETE FROM vwСклады;
 DELETE FROM vwЛица;
 INSERT INTO vwЛица VALUES(10,'Keeper'),(11,'Owner');
-INSERT INTO ТипыСкладов VALUES(21,'Depot'),(19,'Other');
+INSERT INTO ТипыСкладов(КодТипаСклада,Псевдоним) VALUES(21,'Depot'),(19,'Other');
 INSERT INTO Ресурсы VALUES(2,'Goods');
 INSERT INTO МестаХранения VALUES(80,'ABCT00:19'),(81,'ABCT00:18');
 """)

@@ -84,14 +84,14 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
         var rows = _page.FindAll("#stores-search tbody tr");
         Assert.Equal(Math.Min(size, total - start + 1), rows.Count);
         if (reordered)
-            Assert.Equal(["Код","IBAN","Склад"], _page.FindAll("#stores-search thead [data-col-sql]")
-                .Take(3).Select(h => h.TextContent.Trim()));
+            Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"], _page.FindAll("#stores-search thead [data-col-sql]")
+                .Select(h => h.TextContent.Trim()));
         for (var i = 0; i < rows.Count; i++)
         {
             var cells = rows[i].QuerySelectorAll("td").Select(c => c.TextContent.Trim()).ToArray();
-            Assert.Equal((start+i).ToString(), cells[0]);
-            Assert.Equal($"IBAN-{start+i}!", cells[reordered ? 1 : 2]);
-            Assert.Equal($"Склад-{start+i}!", cells[reordered ? 2 : 1]);
+            Assert.Equal((start+i).ToString(), rows[i].QuerySelector("[data-store-id]")!.GetAttribute("data-store-id"));
+            Assert.Equal($"IBAN-{start+i}!", cells[reordered ? 3 : 4]);
+            Assert.Equal($"Склад-{start+i}!", cells[reordered ? 4 : 3]);
         }
         var pages = (total + size - 1) / size;
         var pager = _page.FindAll(".clay-grid-paginator");
