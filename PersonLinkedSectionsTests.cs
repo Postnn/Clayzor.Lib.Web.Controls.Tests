@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
@@ -76,7 +77,7 @@ public sealed class PersonLinkedSectionsTests
         Assert.Contains("sectionId=12", address);
         var requestId = call.Arguments[1]!.ToString()!;
         var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
-        var value = JsonDocument.Parse("[{\"value\":8,\"label\":\"Изменено\"}]").RootElement.Clone();
+        var value = JsonDocument.Parse("[{\"value\":7,\"label\":\"Изменено\"}]").RootElement.Clone();
         Assert.Equal("Accepted", await service.ApplyAsync(requestId, 1, value));
         await opening;
         page.WaitForAssertion(() => Assert.Contains("Обновлено А", page.Markup));
@@ -101,7 +102,7 @@ public sealed class PersonLinkedSectionsTests
     [Fact]
     public async Task CardPeriodOpensNaturalAndAppliesSavedResult()
     {
-        await using var ctx = Render(out var page, out _, true,
+        await using var ctx = RenderForNatural(out var page, out var connection, true,
             Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
             Employee(), Script.Rows(),
             Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Новая")));
@@ -114,7 +115,7 @@ public sealed class PersonLinkedSectionsTests
         var cardOpen = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
         Assert.Contains("/Card.aspx", cardOpen.Arguments[0]?.ToString());
         Assert.DoesNotContain("returnFormat=items", cardOpen.Arguments[0]?.ToString());
-        var period = JsonDocument.Parse("{\"PersonID\":7,\"From\":\"2024-04-03\",\"To\":\"2024-04-04\"}").RootElement.Clone();
+        var period = JsonDocument.Parse("{\"personID\":7,\"from\":\"2024-04-03\",\"to\":\"2024-04-04\"}").RootElement.Clone();
         var applying = service.ApplyAsync(cardOpen.Arguments[1]!.ToString()!, 1, period);
         var naturalOpen = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
         var naturalAddress = naturalOpen.Arguments[0]?.ToString();
@@ -124,12 +125,96 @@ public sealed class PersonLinkedSectionsTests
         Assert.Contains("from=2024-04-03", naturalAddress);
         Assert.Contains("to=2024-04-04", naturalAddress);
         Assert.Contains("sectionId=12", naturalAddress);
-        var saved = JsonDocument.Parse("[{\"value\":42,\"label\":\"Новое лицо\"}]").RootElement.Clone();
-        Assert.Equal("Accepted", await service.ApplyAsync(naturalOpen.Arguments[1]!.ToString()!, 1, saved));
+        Assert.Contains("returnFormat=items", naturalAddress);
         Assert.Equal("Accepted", await applying);
         await pending;
+        var saved = JsonDocument.Parse("[{\"value\":7,\"label\":\"Обновлённое лицо\",\"sectionId\":12}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(naturalOpen.Arguments[1]!.ToString()!, 1, saved));
         page.WaitForAssertion(() => Assert.Contains("Новая", page.Markup));
         Assert.DoesNotContain("Прежняя", page.Markup);
+        var reads = connection.CommandLog.Count;
+        Assert.Equal("Accepted", await service.ApplyAsync(naturalOpen.Arguments[1]!.ToString()!, 1, saved));
+        Assert.Equal(reads, connection.CommandLog.Count);
+    }
+
+    /// <summary>K2: новый requestId не открывает второе Natural, чужой ID и прежняя цепочка отклонены без чтения БД.</summary>
+    [Fact]
+    public async Task K2CardChainRejectsSecondWindowAndWrongOwner()
+    {
+        await using var ctx = RenderForNatural(out var page, out var connection, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows(), Employee(), Script.Rows(),
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Новая")),
+            Employee(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        var item = new PersonMenuItem { Id = 12, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var first = await Start(page, "OpenChangeAsync", item, link);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var card = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+        var period = JsonDocument.Parse("{\"personID\":7,\"from\":null,\"to\":null}").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(card.Arguments[1]!.ToString()!, 1, period));
+        await first;
+        var natural = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][1];
+        var naturalId = natural.Arguments[1]!.ToString()!;
+        var wrong = JsonDocument.Parse("[{\"value\":8,\"label\":\"Чужое\",\"sectionId\":12}]").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(naturalId, 1, wrong));
+        Assert.DoesNotContain("Новая", page.Markup);
+
+        var second = await Start(page, "OpenChangeAsync", item, link);
+        var secondCard = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        Assert.Equal("Stale", await service.ApplyAsync(secondCard.Arguments[1]!.ToString()!, 1, period));
+        Assert.Equal(1, ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]
+            .Count(call => call.Arguments[0]?.ToString()?.Contains("Natural.aspx") == true));
+        await service.CancelAsync(secondCard.Arguments[1]!.ToString()!);
+        await second;
+
+        var saved = JsonDocument.Parse("[{\"value\":7,\"label\":\"Обновлено\",\"sectionId\":12}]").RootElement.Clone();
+        var reads = connection.CommandLog.Count;
+        Assert.Equal("Stale", await service.ApplyAsync(naturalId, 2, saved));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        Assert.DoesNotContain("Новая", page.Markup);
+        await service.CancelAsync(naturalId);
+    }
+
+    /// <summary>K2: синхронный отказ открытия Natural возвращает Rejected и не создаёт цепочку вторых окон.</summary>
+    [Fact]
+    public async Task K2NaturalOpenFailureRejectsCardWithoutRetry()
+    {
+        await using var ctx = RenderForNatural(out var page, out _, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        ctx.JSInterop.SetupVoid("claySelectAdvancedSearch.open", invocation =>
+            invocation.Arguments[0]?.ToString()?.Contains("Natural.aspx") == true).SetException(new JSException("blocked"));
+        var item = new PersonMenuItem { Id = 12, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var pending = await Start(page, "OpenChangeAsync", item, link);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var card = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var period = JsonDocument.Parse("{\"personID\":7,\"from\":null,\"to\":null}").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(card.Arguments[1]!.ToString()!, 1, period));
+        Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"].Count);
+        await service.CancelAsync(card.Arguments[1]!.ToString()!);
+        await pending;
+    }
+
+    /// <summary>P31: отзыв доступа при обновлении очищает обе вкладки и не оставляет прежние ссылки.</summary>
+    [Fact]
+    public async Task P31AccessRevocationClearsLinkedRows()
+    {
+        await using var ctx = Render(out var page, out _, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")),
+            Script.Rows(Row(7, 11, 8, "Одинаковое", "Связь А"), Row(8, 12, 7, "Одинаковое", "Связь Б")),
+            Access(7, 0));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("a[href$='Dossier.aspx?id=7'],a[href$='Dossier.aspx?id=8']").Count));
+        await Invoke(page, "RefreshAsync", 12);
+        page.WaitForAssertion(() => Assert.Contains("Лицо недоступно.", page.Markup));
+        Assert.DoesNotContain("Связь А", page.Markup);
+        Assert.DoesNotContain("Связь Б", page.Markup);
+        Assert.Empty(page.FindAll("a[href$='Dossier.aspx?id=7'],a[href$='Dossier.aspx?id=8']"));
     }
 
     /// <summary>Отказ связанного лица не раскрывает подробности в подсказке.</summary>
@@ -146,7 +231,15 @@ public sealed class PersonLinkedSectionsTests
     }
 
     private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
-        out ScriptedConnection connection, bool edit, params ScriptEntry[] scripts)
+        out ScriptedConnection connection, bool edit, params ScriptEntry[] scripts) =>
+        RenderCore(out page, out connection, edit, 1, scripts);
+
+    private static BunitContext RenderForNatural(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, bool edit, params ScriptEntry[] scripts) =>
+        RenderCore(out page, out connection, edit, 2, scripts);
+
+    private static BunitContext RenderCore(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, bool edit, int personType, params ScriptEntry[] scripts)
     {
         connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), false);
         var scripted = connection;
@@ -170,7 +263,7 @@ public sealed class PersonLinkedSectionsTests
         ctx.Render<MudPopoverProvider>();
         page = ctx.Render<PersonDossierSections>(parameters => parameters
             .Add(component => component.PersonId, 7)
-            .Add(component => component.PersonType, 1)
+            .Add(component => component.PersonType, personType)
             .Add(component => component.CurrentUser, new Employee { Id = 4, Language = "ru" })
             .Add(component => component.ShowMainMenu, false));
         return ctx;

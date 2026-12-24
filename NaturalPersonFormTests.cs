@@ -6,6 +6,7 @@ using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.DBSelect.Persons;
 using Clayzor.Lib.Web.Settings;
@@ -40,7 +41,7 @@ public sealed class NaturalPersonFormTests
             LinkType(), LinkSides(), Script.Rows(), Write(), Script.Rows(Script.Row(("Id", 99)))
         ]), false) { AllowTransactions = true };
         await using var ctx = Render(out var page, users, persons,
-            "http://localhost/Natural.aspx?return=1&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
         WaitReady(ctx, page, users, persons);
         var card = Field<IndividualCardForSave>(page, "_card");
         card.ФамилияЛат = "Ivanova";
@@ -83,7 +84,7 @@ public sealed class NaturalPersonFormTests
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Person(), Script.Rows(Script.Row(("Value", 91))), Script.Rows(), Script.Rows(Script.Row(("Id", 5))), Forms(),
-            Script.Rows(), Access(7, 2), Saved(7)
+            Script.Rows(), Access(7, 2, true, 3), Saved(7)
         ]), false) { AllowTransactions = true };
         await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx?personID=7&act=0");
         WaitReady(ctx, page, users, persons);
@@ -177,6 +178,268 @@ public sealed class NaturalPersonFormTests
         Assert.True(Modified(page));
     }
 
+    /// <summary>K1: внешний Clay-вызов без items получает скалярный ID, внутренний items получает запись.</summary>
+    [Fact]
+    public async Task K1ExternalClayCreateReturnsScalarId()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Ivanova";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        var returned = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(42, returned.Arguments[^1]);
+        Assert.Equal(1, persons.CommittedTransactions);
+    }
+
+    /// <summary>K1: MVC и legacy без подтверждённого канала не выполняют запись.</summary>
+    [Theory]
+    [InlineData("http://localhost/Natural.aspx?return=1")]
+    [InlineData("http://localhost/Natural.aspx?return=1&control=person")]
+    public async Task K1MissingDeliveryChannelStopsBeforeSql(string address)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, address);
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Ivanova";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        var reads = persons.CommandLog.Count;
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Equal(reads, persons.CommandLog.Count);
+        Assert.Contains("канал", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
+    /// <summary>K6: реальный ввод изменяет карточку и сохраняется при повторном рендере, включая ИНН с нулями.</summary>
+    [Fact]
+    public async Task K6TextInputsBindCardInsteadOfLiterals()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country()]), false);
+        var persons = new ScriptedConnection(new([Forms()]), false);
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?text=Иванова%20Анна%20Петровна%20Хвост");
+        WaitReady(ctx, page, users, persons);
+        var lastName = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Фамилия");
+        Assert.Equal("Иванова", lastName.Instance.Value);
+        await lastName.Find("input").InputAsync("Петрова");
+        Assert.Equal("Петрова", Field<IndividualCardForSave>(page, "_card").ФамилияРус);
+        Assert.Equal("Петрова", lastName.Instance.Value);
+
+        var inn = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "ИНН");
+        await inn.Find("input").InputAsync("001");
+        Assert.Equal("001", Field<IndividualCardForSave>(page, "_card").ИНН);
+        var comment = page.FindComponent<ClayTextArea>();
+        await comment.Find("textarea").InputAsync("Новое примечание");
+        Assert.Equal("Новое примечание", Field<IndividualCardForSave>(page, "_card").Примечание);
+        var middle = Field<IndividualCardForSave>(page, "_card").ОтчествоРус;
+        Assert.Equal("Петровна Хвост", middle);
+    }
+
+    /// <summary>K7: потеря ACK оставляет только возврат; повтор использует ID и label первой отправки.</summary>
+    [Fact]
+    public async Task K7RetryDeliveryKeepsOriginalSnapshot()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Первоначальная подпись";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        card.Кличка = "Изменено после отправки";
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        var calls = ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"];
+        Assert.Equal(2, calls.Count);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(calls[^1].Arguments[^1]));
+        var item = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(42, item.GetProperty("value").GetInt32());
+        Assert.Equal("Первоначальная подпись", item.GetProperty("label").GetString());
+        Assert.Equal(12, item.GetProperty("sectionId").GetInt32());
+    }
+
+    /// <summary>K7: сбой commit показывает неизвестный исход и запрещает повторную бизнес-команду.</summary>
+    [Fact]
+    public async Task K7UnknownCommitBlocksRetry()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false)
+        {
+            AllowTransactions = true,
+            CommitFailure = new InvalidOperationException("commit failed")
+        };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Ivanova";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Contains("неизвест", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
+    /// <summary>K9: перечитывание делает старый ответ ответственных недействительным и сохраняет загруженный набор.</summary>
+    [Fact]
+    public async Task K9ReloadRejectsPendingResponsibleChoice()
+    {
+        var users = new ScriptedConnection(new([
+            Employee(), Script.Rows(), Employee(), Script.Rows()
+        ]), false);
+        var persons = new ScriptedConnection(new([Forms(), Forms()]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx");
+        WaitReady(ctx, page, users, persons);
+        var opening = page.Find("button[aria-label='Выбрать ответственных']").ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var requestId = call.Arguments[1]!.ToString()!;
+        await page.InvokeAsync(() => (Task)page.Instance.GetType().GetMethod("LoadAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, null)!);
+        WaitReady(ctx, page, users, persons);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":9,\"label\":\"Поздний ответ\"}]").RootElement.Clone();
+        Assert.Equal("Stale", await service.ApplyAsync(requestId, 1, value));
+        Assert.Equal([4], Field<int[]>(page, "_responsibleIds"));
+        await service.CancelAsync(requestId);
+        await opening;
+    }
+
+    /// <summary>K7: отложенная проверка псевдонима не позволяет подменить поля и назначения первой отправки.</summary>
+    [Fact]
+    public async Task K7SaveUsesFirstSubmissionSnapshot()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var nickname = new ScriptEntry { Rows = [], Started = started, Release = release, IgnoreCancellation = true };
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), nickname, Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Первая отправка";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        var saving = page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        card.ФамилияЛат = "Changed";
+        card.Кличка = "Изменено позднее";
+        Set(page, "_employerId", 99);
+        release.TrySetResult();
+        await saving;
+        var call = persons.CommandLog.IndexOf(SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Equal("Первая отправка", persons.ParameterLog[call]["Кличка"]);
+        Assert.Equal("Ivanova", persons.ParameterLog[call]["ФамилияЛат"]);
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        var link = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(link.Arguments[^1]));
+        Assert.Equal("Первая отправка", json.RootElement[0].GetProperty("label").GetString());
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+    }
+
+    /// <summary>K9: reload заменяет поколение TransLit; старый запрос отклонён даже при совпадающем исходном тексте.</summary>
+    [Fact]
+    public async Task K9ReloadRejectsLateTranslitWithSameSource()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var translated = new ScriptEntry
+        {
+            Rows = [Script.Row(("Value", "Ivanova"))], Started = started, Release = release, IgnoreCancellation = true
+        };
+        var users = new ScriptedConnection(new([
+            Employee(), Script.Rows(), translated, Employee(), Script.Rows()
+        ]), false);
+        var persons = new ScriptedConnection(new([Forms(), Forms()]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx?text=Иванова");
+        WaitReady(ctx, page, users, persons);
+        var translating = page.Find("button[aria-label='Перевести: Фамилия']").ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var oldSession = Field<NaturalTranslitSession>(page, "_translit");
+        var oldRequest = oldSession.Begin(NaturalNameField.LastName, "Иванова");
+        release.TrySetResult();
+        await translating;
+        await page.InvokeAsync(() => (Task)page.Instance.GetType().GetMethod("LoadAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, null)!);
+        WaitReady(ctx, page, users, persons);
+        var currentSession = Field<NaturalTranslitSession>(page, "_translit");
+        Assert.NotSame(oldSession, currentSession);
+        Assert.Null(currentSession.Apply(oldRequest, "Иванова", "Ivanova"));
+        Assert.Null(Field<IndividualCardForSave>(page, "_card").ФамилияЛат);
+    }
+
+    /// <summary>K7: выбор существующего дубля возвращает его ID и подпись один раз без подтверждения новой записи.</summary>
+    [Fact]
+    public async Task K7ExistingDuplicateReturnsStableIdLabelAndSection()
+    {
+        var issue = Script.Row(("R", 0), ("КодЛица", 9), ("Кличка", "Существующее лицо"),
+            ("Поле", "ИНН"), ("Значение", "001"), ("Доступ", true));
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), new ScriptEntry { Rows = [issue], SetReaderOutputs = ReturnId(0) }
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
+        WaitReady(ctx, page, users, persons);
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var card = Field<IndividualCardForSave>(page, "_card");
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Новый редактор";
+        card.Пол = 'М';
+        var saving = page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        dialogs.WaitForAssertion(() => Assert.Contains("Найдены совпадения лиц", dialogs.Markup));
+        await dialogs.FindAll("button").Single(button => button.TextContent.Contains("Это существующее лицо")).ClickAsync();
+        await saving;
+        var returned = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(returned.Arguments[^1]));
+        var item = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(9, item.GetProperty("value").GetInt32());
+        Assert.Equal("Существующее лицо", item.GetProperty("label").GetString());
+        Assert.Equal(12, item.GetProperty("sectionId").GetInt32());
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
     private static BunitContext Render(out IRenderedComponent<Natural> page, ScriptedConnection users,
         ScriptedConnection persons, string address)
     {
@@ -189,7 +452,12 @@ public sealed class NaturalPersonFormTests
         var errors = new ClayErrorService();
         ctx.Services.AddSingleton(errors);
         ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
-        ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["URI_user_search"] = "http://localhost/Users/search",
+                ["URI_theme_search"] = "http://localhost/Themes/search"
+            }).Build());
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var navigation = new FakeNavigationManager();
         navigation.NavigateTo(address);
@@ -203,6 +471,7 @@ public sealed class NaturalPersonFormTests
         ctx.Services.AddKeyedSingleton("country", new PersonFilterLookupDataSource(userDb, PersonFilterLookupKind.Country));
         ctx.Services.AddKeyedSingleton("incorporationForm", new PersonFilterLookupDataSource(personDb, PersonFilterLookupKind.IncorporationForm));
         ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
+        ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<PersonTypeSelectionSession>();
         ctx.Services.AddScoped<PersonSaveOperationSession>();
         ctx.Render<MudPopoverProvider>();
@@ -238,8 +507,9 @@ public sealed class NaturalPersonFormTests
     private static ScriptEntry Forms() => Script.Rows(Script.Row(("Id", 91), ("Name", "ИП"), ("PersonKind", 2)));
     private static ScriptEntry Country() => Script.Rows(Script.Row(("Id", 188), ("Name", "Россия")));
     private static ScriptEntry Employer() => Script.Rows(Script.Row(("PersonId", 7), ("Name", "Работа"), ("PersonType", 1)));
-    private static ScriptEntry Access(int id, int level) => Script.Rows(Script.Row(("PersonId", id),
-        ("AccessLevel", level), ("Verified", true)));
+    private static ScriptEntry Access(int id, int level, bool verified = false, int? businessProjectId = null) =>
+        Script.Rows(Script.Row(("PersonId", id), ("AccessLevel", level), ("Verified", verified),
+            ("PersonType", 2), ("BusinessProjectId", businessProjectId)));
     private static ScriptEntry Saved(int id) => new() { Rows = [], SetReaderOutputs = ReturnId(id) };
     private static Action<DbParameterCollection> ReturnId(int id) => parameters =>
         parameters.Cast<DbParameter>().Single(parameter => parameter.Direction == ParameterDirection.ReturnValue).Value = id;

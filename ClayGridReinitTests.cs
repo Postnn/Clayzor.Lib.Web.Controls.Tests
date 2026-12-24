@@ -614,7 +614,11 @@ public class ClayGridReinitTests : IDisposable
 
 internal sealed class FakeNavigationManager : NavigationManager
 {
-    public FakeNavigationManager() => Initialize("http://localhost/", "http://localhost/");
+    public FakeNavigationManager(string? baseUri = null)
+    {
+        var root = baseUri ?? "http://localhost/";
+        Initialize(root, root);
+    }
     public void NavigateTo(string uri) { Uri = uri; NotifyLocationChanged(false); }
     protected override void NavigateToCore(string uri, bool forceLoad) => Uri = uri;
     protected override void NavigateToCore(string uri, NavigationOptions options)

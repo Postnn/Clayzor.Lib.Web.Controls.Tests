@@ -129,8 +129,8 @@ public sealed class PersonCardSaveTests
 
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
         ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
-    private static ScriptEntry Access(int id, int level) => Script.Rows(Script.Row(("PersonId", id),
-        ("AccessLevel", level), ("Verified", true)));
+    private static ScriptEntry Access(int id, int level, bool verified = false) => Script.Rows(Script.Row(("PersonId", id),
+        ("AccessLevel", level), ("Verified", verified), ("PersonType", 2), ("BusinessProjectId", null)));
     private static ScriptEntry Saved(int id) => new() { Rows = [], SetReaderOutputs = ReturnId(id) };
     private static Action<DbParameterCollection> ReturnId(int id) => parameters =>
         parameters.Cast<DbParameter>().Single(parameter => parameter.Direction == ParameterDirection.ReturnValue).Value = id;

@@ -1074,22 +1074,26 @@ public class PersonSearchFormTests
     public async Task CreateNaturalClayReturnsOnceAndCancelKeepsSearch()
     {
         const string requestId = "0123456789abcdef0123456789abcdef";
-        await using var ctx = RenderPage(
-            $"http://localhost/Persons/Search.aspx?return=1&returnFormat=items&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost&Search=Тест",
-            out var page, out var persons);
+        await using var ctx = RenderPageAtBase(
+            $"http://localhost/Persons/Search.aspx?return=1&returnFormat=items&requestId={requestId}&returnOrigin=http%3A%2F%2Flocalhost&sectionId=12&Search=Тест",
+            "http://localhost/Persons/", out var page, out var persons);
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("button")));
         var reads = persons.CommandLog.Count;
         var opening = page.FindAll("button").Single(button => button.TextContent.Contains("Создание физического лица")).ClickAsync();
         var open = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        Assert.StartsWith("http://localhost/Persons/Natural.aspx", open.Arguments[0]?.ToString());
         Assert.Contains("text=%D0%A2%D0%B5%D1%81%D1%82", open.Arguments[0]?.ToString());
+        Assert.Contains("returnFormat=items", open.Arguments[0]?.ToString());
+        Assert.Contains("sectionId=12", open.Arguments[0]?.ToString());
         var childId = open.Arguments[1]!.ToString()!;
         var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
-        var created = JsonDocument.Parse("[{\"value\":42,\"label\":\"Новое лицо\"}]").RootElement.Clone();
+        var created = JsonDocument.Parse("[{\"value\":42,\"label\":\"Новое лицо\",\"sectionId\":12}]").RootElement.Clone();
         Assert.Equal("Accepted", await service.ApplyAsync(childId, 1, created));
         await opening;
         var returned = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Equal(requestId, returned.Arguments[0]);
         Assert.Contains("42", JsonSerializer.Serialize(returned.Arguments[^1]));
+        Assert.Contains("sectionId", JsonSerializer.Serialize(returned.Arguments[^1]));
         Assert.Equal(reads, persons.CommandLog.Count);
 
         opening = page.FindAll("button").Single(button => button.TextContent.Contains("Создание физического лица")).ClickAsync();
@@ -1099,6 +1103,10 @@ public class PersonSearchFormTests
         Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Equal(reads, persons.CommandLog.Count);
     }
+
+    internal static BunitContext RenderPageAtBase(string url, string baseUri, out IRenderedComponent<PersonHome> page,
+        out ScriptedConnection personConnection) =>
+        RenderPageCore(url, out page, out personConnection, out _, [30], false, [], baseUri: baseUri);
 
     internal static BunitContext RenderPage(string url, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection) =>
@@ -1133,7 +1141,7 @@ public class PersonSearchFormTests
         bool failPageSizeSave, ScriptEntry[] personPages, PersonPageSizeFixtureStore? store = null,
         TaskCompletionSource? saveStarted = null, TaskCompletionSource? saveRelease = null,
         Func<DbCommand, ScriptEntry>? personRespond = null, Func<DbCommand, ScriptEntry>? userRespond = null,
-        bool repeatLookups = false)
+        bool repeatLookups = false, string? baseUri = null)
     {
         DapperColumnMapper.Initialize();
         var userScripts = new List<ScriptEntry>();
@@ -1205,7 +1213,7 @@ public class PersonSearchFormTests
             Script.Row(("Id", 2), ("Name", "ИП"), ("PersonKind", 2))), PersonFilterLookupKind.IncorporationForm));
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
-        var navigation = new FakeNavigationManager();
+        var navigation = new FakeNavigationManager(baseUri);
         navigation.NavigateTo(url);
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         ctx.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);

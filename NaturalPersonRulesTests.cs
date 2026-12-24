@@ -132,10 +132,11 @@ public sealed class NaturalPersonRulesTests
             "http://localhost/Natural.aspx?from=2024-04-05&to=2024-04-04")));
         var existing = Card();
         existing.КодКарточки = 11;
+        existing.До = new DateTime(2049, 12, 31);
         var existingRequest = NaturalPersonRequest.Parse(new Uri(
             "http://localhost/Natural.aspx?id=11&from=2024-04-03&to=2024-04-04"));
         existingRequest.ApplyPeriod(existing);
-        Assert.Equal(new DateTime(2050, 1, 1), existing.До);
+        Assert.Equal(new DateTime(2049, 12, 31), existing.До);
     }
 
     /// <summary>P28 получает исключительную До на копии; один день и открытые границы сохранены.</summary>
@@ -161,7 +162,6 @@ public sealed class NaturalPersonRulesTests
 
     private static IndividualCardForSave Card() => new()
     {
-        WhatDo = SaveAction.СоздатьЛицо, Кличка = "Новое", От = new DateTime(1980, 1, 1),
-        До = new DateTime(2050, 1, 1), Пол = 'М'
+        WhatDo = SaveAction.СоздатьЛицо, Кличка = "Новое", Пол = 'М'
     };
 }

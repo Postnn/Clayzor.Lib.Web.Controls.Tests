@@ -375,7 +375,7 @@ export async function runItemReturnFixture() {
         return 'Accepted';
     });
     const child = fixture.open(requestId, false, null, '?returnFormat=items');
-    const item = { value: 27, label: 'Тема' };
+    const item = { value: 27, label: 'Тема', sectionId: 12 };
     for (const bad of [27, [], [item, item]])
         assert.equal(await fixture.choose(child, requestId, bad), false);
     assert.equal(await fixture.choose(child, requestId, [item]), true);
