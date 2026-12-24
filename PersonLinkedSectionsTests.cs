@@ -195,6 +195,73 @@ public sealed class PersonLinkedSectionsTests
         page.WaitForAssertion(() => Assert.Contains("Новая", page.Markup));
     }
 
+    /// <summary>R2.2: после отмены A новый Card B имеет приоритет; поздний ответ A недействителен.</summary>
+    [Fact]
+    public async Task R22NewCardPeriodOverridesCancelledChoice()
+    {
+        await using var ctx = RenderForNatural(out var page, out var connection, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows(), Employee(), Script.Rows(), Employee(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancel = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ctx.JSInterop.SetupVoid("claySelectAdvancedSearch.open", invocation =>
+        {
+            if (invocation.Arguments[0]?.ToString()?.Contains("Natural.aspx") != true || !started.TrySetResult()) return true;
+            _ = Task.Run(async () =>
+            {
+                await cancel.Task;
+                await service.CancelAsync(invocation.Arguments[1]!.ToString()!);
+            });
+            return true;
+        }).SetVoidResult();
+        var item = new PersonMenuItem { Id = 12, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var first = await Start(page, "OpenChangeAsync", item, link);
+        var cardA = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+        var periodA = JsonDocument.Parse("{\"personID\":7,\"from\":\"2024-04-03\",\"to\":\"2024-04-04\"}").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(cardA.Arguments[1]!.ToString()!, 1, periodA));
+        await first;
+        cancel.TrySetResult();
+        var pending = page.Instance.GetType().GetField("_naturalOpen",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(page.Instance);
+        Assert.NotNull(pending);
+        Assert.False(await (Task<bool>)pending!.GetType().GetProperty("Completion")!.GetValue(pending)!);
+
+        var second = await Start(page, "OpenChangeAsync", item, link);
+        var cardB = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        var periodB = JsonDocument.Parse("{\"personID\":7,\"from\":\"2024-05-10\",\"to\":\"2024-05-11\"}").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(cardB.Arguments[1]!.ToString()!, 1, periodB));
+        await second;
+        var naturalB = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        Assert.Contains("from=2024-05-10", naturalB.Arguments[0]?.ToString());
+        Assert.Contains("to=2024-05-11", naturalB.Arguments[0]?.ToString());
+        Assert.DoesNotContain("2024-04-03", naturalB.Arguments[0]?.ToString());
+        var oldNaturalA = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][1];
+        var savedA = JsonDocument.Parse("[{\"value\":7,\"label\":\"Старый\",\"sectionId\":12}]").RootElement.Clone();
+        var reads = connection.CommandLog.Count;
+        Assert.Equal("Stale", await service.ApplyAsync(oldNaturalA.Arguments[1]!.ToString()!, 1, savedA));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        await service.CancelAsync(naturalB.Arguments[1]!.ToString()!);
+
+        page.Instance.GetType().GetProperty(nameof(PersonDossierSections.PersonId))!.SetValue(page.Instance, 8);
+        var ownerLink = PersonDossierLinks.Resolve(item, 8, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var third = await Start(page, "OpenChangeAsync", item, ownerLink);
+        var cardC = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        var openPeriod = JsonDocument.Parse("{\"personID\":8,\"from\":null,\"to\":null}").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(cardC.Arguments[1]!.ToString()!, 1, openPeriod));
+        await third;
+        var naturalC = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        Assert.Contains("personID=8", naturalC.Arguments[0]?.ToString());
+        Assert.DoesNotContain("from=", naturalC.Arguments[0]?.ToString());
+        Assert.DoesNotContain("to=", naturalC.Arguments[0]?.ToString());
+        await service.CancelAsync(naturalC.Arguments[1]!.ToString()!);
+    }
+
     /// <summary>R2.3: обычная правка Natural принимает только одного владельца, чужой и составной ответ отклоняются.</summary>
     [Fact]
     public async Task R23NaturalChangeRequiresOwnerAndSingleResult()

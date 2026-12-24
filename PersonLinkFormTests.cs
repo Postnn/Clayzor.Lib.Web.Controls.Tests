@@ -96,7 +96,7 @@ public sealed class PersonLinkFormTests
         var persons = new ScriptedConnection(new([
             Types(), LinkRow(55), LinkRow(55), Type(1, 1, 2), Sides(7, 1, 8, 2), Write()
         ]), false) { AllowTransactions = true };
-        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1");
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
         page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
         Set(page, "_description", "Изменено");
         ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
@@ -111,7 +111,7 @@ public sealed class PersonLinkFormTests
             Types(), LinkRow(56), LinkRow(56, "Чужая правка")
         ]), false) { AllowTransactions = true };
         await using var conflictCtx = Render(out var conflict, conflictUsers, conflictPersons,
-            "http://localhost/Link.aspx?id=56&return=1");
+            "http://localhost/Link.aspx?id=56&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
         conflict.WaitForAssertion(() => Assert.Contains("Место работы", conflict.Markup));
         Set(conflict, "_description", "Моя правка");
         await Invoke(conflict, "SaveAsync");
@@ -128,7 +128,7 @@ public sealed class PersonLinkFormTests
         var persons = new ScriptedConnection(new([
             Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()
         ]), false) { AllowTransactions = true };
-        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1");
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
         var dialogs = ctx.Render<MudDialogProvider>();
         page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
         ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
@@ -143,8 +143,73 @@ public sealed class PersonLinkFormTests
         Assert.Equal(2, ctx.JSInterop.Invocations["clayDialogResult.finish"].Count);
     }
 
+    /// <summary>R2.1: Save и Delete отклоняют неверный callback до транзакции связи.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R21InvalidCallbackStopsLinkBeforeWrite(bool delete)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new(delete
+            ? [Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()]
+            : [Types(), Side(7, 1), Type(1, 1, 2), Sides(7, 1, 8, 2), Script.Rows(), Write(),
+                Script.Rows(Script.Row(("Id", 55)))]), false) { AllowTransactions = true };
+        var address = delete
+            ? "http://localhost/Link.aspx?id=55&return=1&control=p&callbackUrl=/wrong"
+            : "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&control=p&callbackUrl=/wrong";
+        await using var ctx = Render(out var page, users, persons, address);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        if (!delete) Set(page, "_childId", 8);
+        Set(page, "_childItem", new PersonLookup { Id = 8, Name = "Работник" });
+        await Invoke(page, delete ? "DeleteAsync" : "SaveAsync");
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Equal(0, persons.CommittedTransactions);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        Assert.Contains("callback", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>R2.8: отказ Commit и Rollback даёт неизвестный исход без повторной транзакции.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R28CommitRollbackFailureBlocksLinkRetry(bool delete)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new(delete
+            ? [Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()]
+            : [Types(), Side(7, 1), Type(1, 1, 2), Sides(7, 1, 8, 2), Script.Rows(), Write(),
+                Script.Rows(Script.Row(("Id", 55)))]), false)
+        {
+            AllowTransactions = true,
+            CommitFailure = new ApplicationException("commit failed"),
+            RollbackFailure = new ApplicationException("rollback failed")
+        };
+        await using var ctx = Render(out var page, users, persons,
+            delete ? "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp"
+                : "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        if (!delete) Set(page, "_childId", 8);
+        Set(page, "_childItem", new PersonLookup { Id = 8, Name = "Работник" });
+        if (delete)
+        {
+            var deleting = Start(page, "DeleteAsync");
+            dialogs.WaitForAssertion(() => Assert.Contains("Удаление связи", dialogs.Markup));
+            await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+            await deleting;
+        }
+        else await Invoke(page, "SaveAsync");
+        Assert.Contains("неизвест", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        Assert.Equal(0, persons.CommittedTransactions);
+        await Invoke(page, delete ? "DeleteAsync" : "SaveAsync");
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
     private static BunitContext Render(out IRenderedComponent<Link> page, ScriptedConnection users, ScriptedConnection persons,
-        string address = "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1")
+        string address = "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp")
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;

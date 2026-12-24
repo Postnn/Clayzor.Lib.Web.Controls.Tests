@@ -26,11 +26,24 @@ public sealed class Issue147R2EntityTests
         Assert.False(entry.CanDeliver);
     }
 
+    /// <summary>R2.1: ключ без эффективного control отклоняется до записи.</summary>
+    [Theory]
+    [InlineData("http://localhost/Persons/Natural.aspx?return=1&callbackKey=k")]
+    [InlineData("http://localhost/Persons/Natural.aspx?return=1&callbackUrl=DialogResult.ashx%3FcallbackKey%3Dk")]
+    public void R21CallbackKeyRequiresEffectiveControl(string address)
+    {
+        var entry = PersonDialogEntry.Parse(new Uri(address), new ConfigurationBuilder().Build());
+        Assert.NotNull(entry.DeliveryError);
+        Assert.False(entry.CanDeliver);
+    }
+
     /// <summary>R2.1: относительный callback, ключ из URL и Browse сохраняют допустимые режимы.</summary>
     [Theory]
     [InlineData("http://localhost/Persons/Natural.aspx?return=1&control=p&callbackUrl=DialogResult.ashx")]
     [InlineData("http://localhost/Persons/Natural.aspx?return=1&control=p&callbackUrl=/Persons/DialogResult.ashx&callbackKey=key")]
     [InlineData("http://localhost/Persons/Natural.aspx?return=1&control=p&callbackUrl=%2FPersons%2FDialogResult.ashx%3FcallbackKey%3DfromUrl")]
+    [InlineData("http://localhost/Persons/Natural.aspx?return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp")]
+    [InlineData("http://localhost/Persons/Natural.aspx?return=1&control=p&callbackUrl=DialogResult.ashx%3FcallbackKey%3Dk")]
     [InlineData("http://localhost/Persons/Natural.aspx")]
     public void R21AllowedChannelsRemain(string address)
     {

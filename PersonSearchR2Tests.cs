@@ -328,7 +328,7 @@ public sealed class PersonSearchR2Tests
     /// <summary>Задержанный MVC/Legacy выбор не использует новый callback после смены адреса.</summary>
     [Theory]
     [InlineData("mvc=1&control=old&callbackKey=oldKey&callbackUrl=DialogResult.ashx")]
-    [InlineData("callbackKey=oldKey&callbackUrl=DialogResult.ashx")]
+    [InlineData("callbackKey=oldKey&callbackUrl=DialogResult.ashx%3Fcontrol%3Dold")]
     public async Task DelayedMvcOrLegacySelectionCannotUseReplacementCallback(string mode)
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

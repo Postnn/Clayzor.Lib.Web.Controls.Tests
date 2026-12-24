@@ -529,9 +529,11 @@ public sealed class NaturalPersonFormTests
         Assert.Equal(0, persons.CommittedTransactions);
     }
 
-    /// <summary>R2.1: заведомо непригодный callback не даёт InsUpd и назначений.</summary>
-    [Fact]
-    public async Task R21WrongCallbackStopsBeforeSave()
+    /// <summary>R2.1: заведомо непригодный callback и ключ без control не дают InsUpd и назначений.</summary>
+    [Theory]
+    [InlineData("http://localhost/Natural.aspx?return=1&control=p&callbackUrl=/wrong")]
+    [InlineData("http://localhost/Natural.aspx?return=1&callbackKey=k")]
+    public async Task R21WrongCallbackStopsBeforeSave(string address)
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
@@ -539,8 +541,7 @@ public sealed class NaturalPersonFormTests
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
             Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
         ]), false) { AllowTransactions = true };
-        await using var ctx = Render(out var page, users, persons,
-            "http://localhost/Natural.aspx?return=1&control=p&callbackUrl=/wrong");
+        await using var ctx = Render(out var page, users, persons, address);
         WaitReady(ctx, page, users, persons);
         var card = Field<IndividualCardForSave>(page, "_card");
         card.ФамилияЛат = "Ivanova";
