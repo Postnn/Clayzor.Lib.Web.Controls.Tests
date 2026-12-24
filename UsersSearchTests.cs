@@ -260,7 +260,7 @@ public sealed class UsersSearchTests
         page.Find("#users-selected-grid button[aria-label='Исключить']").Click();
         page.Find("#users-search-grid button[aria-label='Выбрать']").Click();
         page.Find("#users-search-grid button[aria-label='Выбрать']").Click();
-        page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").Click();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").ClickAsync();
 
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Equal("12345678123456781234567812345678", call.Arguments[0]);

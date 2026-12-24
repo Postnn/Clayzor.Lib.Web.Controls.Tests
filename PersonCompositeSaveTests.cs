@@ -42,6 +42,28 @@ public sealed class PersonCompositeSaveTests
         Assert.Equal(2, persons.CommittedTransactions);
     }
 
+    /// <summary>P25: отказ действия 3 откатывает уже выполненное действие 2 без commit и повторной записи.</summary>
+    [Fact]
+    public async Task VersionFailureRollsBackPersonUpdate()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), Saved(0)]), false)
+            { AllowTransactions = true };
+        var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
+        { UpdatePersonFirst = true, RequisitesOperation = true };
+        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", request);
+        Assert.Equal(PersonSaveStatus.InvalidResult, result.Status);
+        Assert.Equal(0, result.NewId);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        Assert.Equal(0, persons.CommittedTransactions);
+        var calls = persons.CommandLog.Select((sql, index) => (sql, index))
+            .Where(item => item.sql == SQLQueries.SP_PersonIndividualCardSave).ToArray();
+        Assert.Equal(2, calls.Length);
+        Assert.Equal((byte)2, persons.ParameterLog[calls[0].index]["WhatDo"]);
+        Assert.Equal((byte)3, persons.ParameterLog[calls[1].index]["WhatDo"]);
+        Assert.Equal(2, persons.CommandLog.Count(sql => sql == SQLQueries.SP_PersonIndividualCardSave));
+    }
+
     /// <summary>Создание, типы, ответственные и работодатель выполняются в указанном порядке с одним commit.</summary>
     [Fact]
     public async Task CreateWithDependenciesUsesOneTransaction()

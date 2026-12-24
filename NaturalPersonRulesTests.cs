@@ -88,7 +88,7 @@ public sealed class NaturalPersonRulesTests
     {
         var card = Script.Row(("CardId", 11), ("PersonId", 7),
             ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
-            ("IncorporationFormId", 91), ("LastNameRus", "Иванова"), ("FirstNameRus", "Анна"),
+            ("IncorporationFormId", 91), ("CardCount", 2), ("LastNameRus", "Иванова"), ("FirstNameRus", "Анна"),
             ("MiddleNameRus", "Петровна"), ("LastNameLat", "Ivanova"), ("FirstNameLat", "Anna"),
             ("MiddleNameLat", "Petrovna"), ("Sex", "Ж"), ("Okonh", "1"), ("Okved", "2"),
             ("Kpp", "3"), ("RwId", "4"), ("AddressLegal", "Адрес"), ("AddressLegalLat", "Address"));
@@ -103,6 +103,7 @@ public sealed class NaturalPersonRulesTests
         var result = await NaturalPersonData.ReadAsync(db, 11, 7, true);
         Assert.NotNull(result);
         Assert.True(result.EditCard);
+        Assert.Equal(2, result.CardCount);
         Assert.Equal(SaveAction.РедактироватьКарточку, result.Card.WhatDo);
         Assert.Null(result.Card.От);
         Assert.Null(result.Card.До);
@@ -186,6 +187,74 @@ public sealed class NaturalPersonRulesTests
         card.До = card.От;
         Assert.Equal(new DateTime(2050, 1, 1), NaturalPersonRules.ForSave(card).До);
     }
+
+    /// <summary>P25: явный выбор специальной ОПФ очищает несовместимые коды без сравнения локализованных подписей.</summary>
+    [Theory]
+    [InlineData(92)]
+    [InlineData(93)]
+    [InlineData(94)]
+    public void SpecialFormChangeClearsOnlyConfirmedFields(int form)
+    {
+        var card = Card();
+        card.КодОргПравФормы = 91;
+        card.ОКОНХ = card.ОГРН = card.ОКПО = card.ОКВЭД = card.КПП = card.КодЖД = "old";
+        NaturalPersonRules.ChangeIncorporationForm(card, form);
+        Assert.Equal("", card.ОКОНХ);
+        Assert.Equal("", card.КодЖД);
+        if (form == 92)
+        {
+            Assert.Equal("old", card.ОГРН);
+            Assert.Equal("old", card.ОКПО);
+            Assert.Equal("old", card.ОКВЭД);
+            Assert.Equal("old", card.КПП);
+        }
+        else
+        {
+            Assert.Equal("", card.ОГРН);
+            Assert.Equal("", card.ОКПО);
+            Assert.Equal("", card.ОКВЭД);
+            Assert.Equal("", card.КПП);
+        }
+    }
+
+    /// <summary>P25: повторное событие той же ОПФ и инициализация не запускают очистку полей.</summary>
+    [Fact]
+    public void SameFormDoesNotClearLoadedValues()
+    {
+        var card = Card();
+        card.КодОргПравФормы = 94;
+        card.ОКОНХ = card.ОГРН = card.ОКПО = card.ОКВЭД = card.КПП = card.КодЖД = "loaded";
+        NaturalPersonRules.ChangeIncorporationForm(card, 94);
+        Assert.Equal("loaded", card.ОКОНХ);
+        Assert.Equal("loaded", card.ОГРН);
+        Assert.Equal("loaded", card.ОКПО);
+        Assert.Equal("loaded", card.ОКВЭД);
+        Assert.Equal("loaded", card.КПП);
+        Assert.Equal("loaded", card.КодЖД);
+    }
+
+    /// <summary>P25: вторая вкладка после удаления предпоследней версии получает отказ атомарного SQL.</summary>
+    [Fact]
+    public async Task DeleteRejectsMissingForeignAndLastVersion()
+    {
+        var users = new ScriptedConnection(new([EmployeeRow(), Script.Rows(), EmployeeRow(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([new ScriptEntry { AffectedRows = 1 }, new ScriptEntry { AffectedRows = 0 }]), false);
+        using var userDb = new DbManager("Server=users", null, () => users);
+        using var personDb = new DbManager("Server=persons", null, () => persons);
+        var deleted = await NaturalPersonData.DeleteAsync(personDb, userDb, "DOMAIN\\operator", 11, 7);
+        var conflict = await NaturalPersonData.DeleteAsync(personDb, userDb, "DOMAIN\\operator", 12, 7);
+        Assert.Equal(PersonSaveStatus.Saved, deleted.Status);
+        Assert.Equal(PersonSaveStatus.Conflict, conflict.Status);
+        Assert.Equal(0, conflict.NewId);
+        Assert.Equal(2, persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_NaturalCard));
+        Assert.Equal(7, persons.ParameterLog[0]["PersonId"]);
+        Assert.Equal(12, persons.ParameterLog[1]["CardId"]);
+        Assert.Contains("HOLDLOCK", SQLQueries.DELETE_NaturalCard);
+        Assert.Contains("КодЛица=@PersonId", SQLQueries.DELETE_NaturalCard);
+    }
+
+    private static ScriptEntry EmployeeRow() => Script.Rows(Script.Row(("КодСотрудника", 4),
+        ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
 
     private static IndividualCardForSave Card() => new()
     {

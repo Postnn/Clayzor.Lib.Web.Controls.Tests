@@ -1,0 +1,75 @@
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Components.Select;
+using Clayzor.Lib.Web.DBSelect.Persons;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверки P33: направления связей, Limit+1, фильтры GetById и владелец контакта.</summary>
+public sealed class PersonLookupSelectDataSourceTests
+{
+    /// <summary>Одна связь из ЮЛ и ФЛ имеет тот же ID, но противоположную видимую сторону и фильтр.</summary>
+    [Fact]
+    public async Task SameLinkUsesOppositeSidesWithoutChangingId()
+    {
+        var connection = new ScriptedConnection(new([Link(), Link()]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var juridical = new PersonLinkSelectDataSource(db, new() { ParentId = 7, TypeIds = [1] });
+        var natural = new PersonLinkSelectDataSource(db, new() { ChildId = 42, TypeIds = [1] });
+        var fromJuridical = await juridical.GetByIdAsync(5);
+        var fromNatural = await natural.GetByIdAsync(5);
+        Assert.Equal(5, fromJuridical!.Id);
+        Assert.Equal(fromJuridical.Id, fromNatural!.Id);
+        Assert.Equal("Работник", fromJuridical.Name);
+        Assert.Equal("Работа", fromNatural.Name);
+        Assert.Equal(7, connection.ParameterLog[0]["ParentId"]);
+        Assert.Equal(42, connection.ParameterLog[1]["ChildId"]);
+        Assert.Contains("id=\"1\"", connection.ParameterLog[0]["TypeIdsXml"]!.ToString());
+    }
+
+    /// <summary>Связь другого типа отклонена при GetById, а StartFrom и десятая строка образуют HasMore.</summary>
+    [Fact]
+    public async Task LinkTypeAndPaginationAreApplied()
+    {
+        var rows = Enumerable.Range(1, 10).Select(id => Script.Row(("Id", id), ("TypeId", 1),
+            ("ParentId", 7), ("ChildId", 42), ("ParentName", "Работа"), ("ChildName", "Работник"))).ToArray();
+        var connection = new ScriptedConnection(new([Script.Rows(), Script.Rows(rows)]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var source = new PersonLinkSelectDataSource(db, new() { TypeIds = [2] });
+        Assert.Null(await source.GetByIdAsync(5));
+        var page = await source.SearchPageAsync(new() { Limit = 9 }, 2);
+        Assert.Equal(9, page.Items.Count);
+        Assert.True(page.HasMore);
+        Assert.Equal(10, connection.ParameterLog[1]["LimitPlusOne"]);
+        Assert.Equal(2, connection.ParameterLog[1]["StartFrom"]);
+    }
+
+    /// <summary>Пустой ответ и десятый контакт различаются; GetById сохраняет владельца и типы в SQL.</summary>
+    [Fact]
+    public async Task ContactEmptyLimitAndOwnerValidation()
+    {
+        var contacts = Enumerable.Range(1, 10).Select(id => Script.Row(("КодКонтакта", id),
+            ("КодТипаКонтакта", 20), ("Контакт", "+7 495 000-00-0" + (id % 10)))).ToArray();
+        var connection = new ScriptedConnection(new([
+            Script.Rows(), Script.Rows(), Script.Rows(contacts), Contact(11), Script.Rows()
+        ]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var source = new PersonContactSelectDataSource(db, new(7) { TypeIds = [20, 21] });
+        Assert.Empty((await source.SearchAsync(new() { Limit = 9 })).Items);
+        Assert.Null(await source.GetByIdAsync(99));
+        var page = await source.SearchAsync(new() { Limit = 9 });
+        Assert.Equal(9, page.Items.Count);
+        Assert.True(page.HasMore);
+        Assert.NotNull(await source.GetByIdAsync(11));
+        Assert.Null(await source.GetByIdAsync(12));
+        Assert.Equal(7, connection.ParameterLog[^2]["PersonId"]);
+        Assert.Equal(7, connection.ParameterLog[^1]["PersonId"]);
+        Assert.Equal(2, connection.CommandLog.Count(sql => sql == SQLQueries.SP_PersonContactLookup));
+    }
+
+    private static ScriptEntry Link() => Script.Rows(Script.Row(("Id", 5), ("TypeId", 1),
+        ("ParentId", 7), ("ChildId", 42), ("ParentName", "Работа"), ("ChildName", "Работник")));
+    private static ScriptEntry Contact(int id) => Script.Rows(Script.Row(("Id", id), ("PersonId", 7),
+        ("TypeId", 20), ("LinkId", 5), ("Name", "contact@example.test")));
+}
