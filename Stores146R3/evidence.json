@@ -1,0 +1,1950 @@
+{
+  "base": "2fa2703dbf9c4f5a9df165e00440c8896ad32721",
+  "tests_base": "c9e473cc2def8a730388cb78230465ba87536f0e",
+  "before_G1": {
+    "blob": "7457d451130d7f78ca735fab6ad6b09e66d77671",
+    "sha256": "de45d1da3920e5d836b99f326fd5ac7d01b92c9693684a8f1e232fc65302bad4",
+    "bytes": 6999
+  },
+  "after_G1": {
+    "blob": "a2d06deac6a3e6532f5ec54ffee1b8a6fdf0b77f",
+    "sha256": "3516eb19df0b3e07636d3db2cfcc7e3bd47106d1b5484ab29d66814afa11b5f4",
+    "bytes": 7309
+  },
+  "assertion_lines": 23,
+  "R2": {
+    "profile": {
+      "sha256": "ebaf39e27490148769491f068723c9c37f502239aa792c8e8b673d096b3963cb",
+      "counts": {
+        "Passed": 173
+      },
+      "failures": []
+    },
+    "common": {
+      "sha256": "822b204b01b652e9c39c63d199a94585a1c90661a209078e0728c0c8378602f2",
+      "counts": {
+        "Passed": 3741
+      },
+      "failures": []
+    },
+    "methods": [
+      [
+        "ClayGridG1ConsumerTests.LocalPagesAndSelection",
+        1,
+        1
+      ],
+      [
+        "PersonDossierP15Tests.StoresKeepGroupsAndRecordIds",
+        1,
+        1
+      ],
+      [
+        "Store146ProfileTests.ClearAndReopen",
+        2,
+        2
+      ],
+      [
+        "Store146ProfileTests.DuplicateClose",
+        3,
+        3
+      ],
+      [
+        "Store146ProfileTests.SecondKey",
+        4,
+        4
+      ],
+      [
+        "Store146QueryTests.GroupsAndLimit",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.LegacyDatePath",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.PredicatesAndPages",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.Priorities",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.Valid",
+        1,
+        1
+      ],
+      [
+        "Store150BankTests.ExcludeBeforeTake",
+        1,
+        1
+      ],
+      [
+        "Store150BankTests.Requisites",
+        2,
+        2
+      ],
+      [
+        "Store150RecoveryTests.Pending",
+        4,
+        4
+      ],
+      [
+        "Store150RecoveryTests.Predicates",
+        2,
+        2
+      ],
+      [
+        "Store150Tests.AppliedDay",
+        1,
+        1
+      ],
+      [
+        "Store150Tests.EmptyMode",
+        4,
+        4
+      ],
+      [
+        "Store150Tests.LocalSize",
+        1,
+        1
+      ],
+      [
+        "Store150Tests.Owner",
+        4,
+        4
+      ],
+      [
+        "Store150Tests.Shrink",
+        4,
+        4
+      ],
+      [
+        "StoreConditionsTests.Commands",
+        1,
+        1
+      ],
+      [
+        "StoreConditionsTests.Origins",
+        1,
+        1
+      ],
+      [
+        "StoreConditionsTests.Reject",
+        10,
+        10
+      ],
+      [
+        "StoreEntryTests.BadCard",
+        7,
+        7
+      ],
+      [
+        "StoreEntryTests.BadSearch",
+        9,
+        9
+      ],
+      [
+        "StoreEntryTests.DirectoryPage",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.DossierReturn",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.EmptySearchKey",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.InvalidOrderSelection",
+        3,
+        3
+      ],
+      [
+        "StoreEntryTests.MixedSearchCommand",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.MvcReceiver",
+        2,
+        2
+      ],
+      [
+        "StoreEntryTests.OrderSelection",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.ParameterPriority",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.RepeatedStoreTypes",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.SearchScope",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.SeparateRoutes",
+        1,
+        1
+      ],
+      [
+        "StoreG1PaginationTests.NineSingleRowsWithReorder",
+        1,
+        1
+      ],
+      [
+        "StoreG1PaginationTests.SingleTotalAcrossPages",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.CachedActor",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.DormantQuery",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.EmptyModern",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.FiveHundred",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.MissingDay",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.RelatedSort",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.RequiredManager",
+        2,
+        2
+      ],
+      [
+        "StoreIssue145Tests.TextOff",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.TypeTwenty",
+        1,
+        1
+      ],
+      [
+        "StoreLimitsTests.CombinedLimit",
+        1,
+        1
+      ],
+      [
+        "StoreLookupTests.Department",
+        3,
+        3
+      ],
+      [
+        "StoreLookupTests.Filters",
+        1,
+        1
+      ],
+      [
+        "StoreLookupTests.Scope145",
+        1,
+        1
+      ],
+      [
+        "StoreLookupTests.Store",
+        4,
+        4
+      ],
+      [
+        "StoreOwnerTests.CompanyRoundTrip",
+        2,
+        2
+      ],
+      [
+        "StoreOwnerTests.Limit",
+        3,
+        3
+      ],
+      [
+        "StoreOwnerTests.Recheck",
+        4,
+        4
+      ],
+      [
+        "StorePreferencesTests.Isolation",
+        1,
+        1
+      ],
+      [
+        "StorePreferencesTests.Late",
+        2,
+        2
+      ],
+      [
+        "StorePreferencesTests.Modes",
+        1,
+        1
+      ],
+      [
+        "StorePreferencesTests.UnknownOutcome",
+        1,
+        1
+      ],
+      [
+        "StoreR2Commands.MissingCaption",
+        1,
+        1
+      ],
+      [
+        "StoreR2Commands.Order",
+        2,
+        2
+      ],
+      [
+        "StoreR2Commands.ProfileOrder",
+        3,
+        3
+      ],
+      [
+        "StoreR2Commands.Receiver",
+        1,
+        1
+      ],
+      [
+        "StoreR2Commands.Unknown",
+        4,
+        4
+      ],
+      [
+        "StoreR2LookupTests.Agreements",
+        1,
+        1
+      ],
+      [
+        "StoreR2LookupTests.Boundary",
+        4,
+        4
+      ],
+      [
+        "StoreR2LookupTests.Captions",
+        1,
+        1
+      ],
+      [
+        "StoreR2LookupTests.TimestampLikeText",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.CompactLimits",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.CountOnce",
+        9,
+        9
+      ],
+      [
+        "StoreSearchFormTests.FilledHint",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.InheritedLastFlag",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.LatestSizeWins",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ModernConditions",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ObsoleteReaderIgnoresCancellation",
+        2,
+        2
+      ],
+      [
+        "StoreSearchFormTests.PendingWrite145",
+        3,
+        3
+      ],
+      [
+        "StoreSearchFormTests.PersonalChanges",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ProfileOff145",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.RejectedOrder145",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ReopenAfterDelete",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ReorderedHeadersSurviveResize",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.RetryWithScope",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.SizeBoundary",
+        9,
+        9
+      ],
+      [
+        "StoreSearchFormTests.SmallPages",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.TextRoundTrip",
+        2,
+        2
+      ],
+      [
+        "StoreSearchFormTests.VanishedPage",
+        1,
+        1
+      ]
+    ],
+    "columns": [
+      "method",
+      "profile",
+      "common"
+    ],
+    "outside_Store": {
+      "ClayGridG1ConsumerTests.LocalPagesAndSelection": 1,
+      "PersonDossierP15Tests.StoresKeepGroupsAndRecordIds": 1
+    }
+  },
+  "R3": {
+    "profile": {
+      "sha256": "d7e25b1afaa60efc51e9ad31da75ff16ef1e66306ffd5362907ccc1a49c2ecde",
+      "counts": {
+        "Passed": 196
+      },
+      "failures": []
+    },
+    "common": {
+      "sha256": "2d8150db4129972f996de9bba38354a4235537647a6e330c3f4fd739a33185bf",
+      "counts": {
+        "Passed": 3764
+      },
+      "failures": []
+    },
+    "methods": [
+      [
+        "ClayGridG1ConsumerTests.LocalPagesAndSelection",
+        1,
+        1
+      ],
+      [
+        "PersonDossierP15Tests.StoresKeepGroupsAndRecordIds",
+        1,
+        1
+      ],
+      [
+        "Store146ProfileTests.ClearAndReopen",
+        2,
+        2
+      ],
+      [
+        "Store146ProfileTests.DuplicateClose",
+        3,
+        3
+      ],
+      [
+        "Store146ProfileTests.SecondKey",
+        4,
+        4
+      ],
+      [
+        "Store146QueryTests.GroupsAndLimit",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.LegacyDatePath",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.PredicatesAndPages",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.Priorities",
+        1,
+        1
+      ],
+      [
+        "Store146QueryTests.Valid",
+        1,
+        1
+      ],
+      [
+        "Store150AuthenticationTests.Denied",
+        2,
+        2
+      ],
+      [
+        "Store150BankTests.ExcludeBeforeTake",
+        1,
+        1
+      ],
+      [
+        "Store150BankTests.Requisites",
+        2,
+        2
+      ],
+      [
+        "Store150FaceTests.EmptyNickname",
+        6,
+        6
+      ],
+      [
+        "Store150FaceTests.Mask",
+        2,
+        2
+      ],
+      [
+        "Store150RecoveryTests.Pending",
+        4,
+        4
+      ],
+      [
+        "Store150RecoveryTests.Predicates",
+        2,
+        2
+      ],
+      [
+        "Store150RouteTests.IdentityLoss",
+        2,
+        2
+      ],
+      [
+        "Store150RouteTests.NavigatingWrite",
+        2,
+        2
+      ],
+      [
+        "Store150RouteTests.PendingSubmit",
+        2,
+        2
+      ],
+      [
+        "Store150RouteTests.Reading",
+        1,
+        1
+      ],
+      [
+        "Store150RouteTests.RoundTrip",
+        1,
+        1
+      ],
+      [
+        "Store150RouteTests.ScopeAndReturn",
+        1,
+        1
+      ],
+      [
+        "Store150Tests.AppliedDay",
+        1,
+        1
+      ],
+      [
+        "Store150Tests.EmptyMode",
+        4,
+        4
+      ],
+      [
+        "Store150Tests.LocalSize",
+        1,
+        1
+      ],
+      [
+        "Store150Tests.Owner",
+        4,
+        4
+      ],
+      [
+        "Store150Tests.Shrink",
+        4,
+        4
+      ],
+      [
+        "StoreConditionsTests.Commands",
+        1,
+        1
+      ],
+      [
+        "StoreConditionsTests.Origins",
+        1,
+        1
+      ],
+      [
+        "StoreConditionsTests.Reject",
+        10,
+        10
+      ],
+      [
+        "StoreEntryTests.BadCard",
+        7,
+        7
+      ],
+      [
+        "StoreEntryTests.BadSearch",
+        9,
+        9
+      ],
+      [
+        "StoreEntryTests.DirectoryPage",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.DossierReturn",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.EmptySearchKey",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.InvalidOrderSelection",
+        3,
+        3
+      ],
+      [
+        "StoreEntryTests.MixedSearchCommand",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.MvcReceiver",
+        2,
+        2
+      ],
+      [
+        "StoreEntryTests.OrderSelection",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.ParameterPriority",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.RepeatedStoreTypes",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.SearchScope",
+        1,
+        1
+      ],
+      [
+        "StoreEntryTests.SeparateRoutes",
+        1,
+        1
+      ],
+      [
+        "StoreG1PaginationTests.NineSingleRowsWithReorder",
+        1,
+        1
+      ],
+      [
+        "StoreG1PaginationTests.SingleTotalAcrossPages",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.CachedActor",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.DormantQuery",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.EmptyModern",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.FiveHundred",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.MissingDay",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.RelatedSort",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.RequiredManager",
+        2,
+        2
+      ],
+      [
+        "StoreIssue145Tests.TextOff",
+        1,
+        1
+      ],
+      [
+        "StoreIssue145Tests.TypeTwenty",
+        1,
+        1
+      ],
+      [
+        "StoreLimitsTests.CombinedLimit",
+        1,
+        1
+      ],
+      [
+        "StoreLookupTests.Department",
+        3,
+        3
+      ],
+      [
+        "StoreLookupTests.Filters",
+        1,
+        1
+      ],
+      [
+        "StoreLookupTests.Scope145",
+        1,
+        1
+      ],
+      [
+        "StoreLookupTests.Store",
+        4,
+        4
+      ],
+      [
+        "StoreOwnerTests.CompanyRoundTrip",
+        2,
+        2
+      ],
+      [
+        "StoreOwnerTests.Limit",
+        3,
+        3
+      ],
+      [
+        "StoreOwnerTests.Recheck",
+        4,
+        4
+      ],
+      [
+        "StorePreferencesTests.Isolation",
+        1,
+        1
+      ],
+      [
+        "StorePreferencesTests.Late",
+        2,
+        2
+      ],
+      [
+        "StorePreferencesTests.Modes",
+        1,
+        1
+      ],
+      [
+        "StorePreferencesTests.UnknownOutcome",
+        1,
+        1
+      ],
+      [
+        "StoreR2Commands.MissingCaption",
+        1,
+        1
+      ],
+      [
+        "StoreR2Commands.Order",
+        2,
+        2
+      ],
+      [
+        "StoreR2Commands.ProfileOrder",
+        3,
+        3
+      ],
+      [
+        "StoreR2Commands.Receiver",
+        1,
+        1
+      ],
+      [
+        "StoreR2Commands.Unknown",
+        4,
+        4
+      ],
+      [
+        "StoreR2LookupTests.Agreements",
+        1,
+        1
+      ],
+      [
+        "StoreR2LookupTests.Boundary",
+        4,
+        4
+      ],
+      [
+        "StoreR2LookupTests.Captions",
+        1,
+        1
+      ],
+      [
+        "StoreR2LookupTests.TimestampLikeText",
+        1,
+        1
+      ],
+      [
+        "StoreR3PagingTests.HeldFirstRead",
+        1,
+        1
+      ],
+      [
+        "StoreR3PagingTests.Recalculate",
+        2,
+        2
+      ],
+      [
+        "StoreR3ProjectionTests.Projection",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.CompactLimits",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.CountOnce",
+        9,
+        9
+      ],
+      [
+        "StoreSearchFormTests.FilledHint",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.InheritedLastFlag",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.LatestSizeWins",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ModernConditions",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ObsoleteReaderIgnoresCancellation",
+        2,
+        2
+      ],
+      [
+        "StoreSearchFormTests.PendingWrite145",
+        3,
+        3
+      ],
+      [
+        "StoreSearchFormTests.PersonalChanges",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ProfileOff145",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.RejectedOrder145",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ReopenAfterDelete",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.ReorderedHeadersSurviveResize",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.RetryWithScope",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.SizeBoundary",
+        9,
+        9
+      ],
+      [
+        "StoreSearchFormTests.SmallPages",
+        1,
+        1
+      ],
+      [
+        "StoreSearchFormTests.TextRoundTrip",
+        2,
+        2
+      ],
+      [
+        "StoreSearchFormTests.VanishedPage",
+        1,
+        1
+      ]
+    ],
+    "columns": [
+      "method",
+      "profile",
+      "common"
+    ],
+    "outside_Store": {
+      "PersonDossierP15Tests.StoresKeepGroupsAndRecordIds": 1,
+      "ClayGridG1ConsumerTests.LocalPagesAndSelection": 1
+    }
+  },
+  "runs": {
+    "after.trx": {
+      "sha256": "6ac67800e3b3bf2cce37f42671e9e49bb51cccc633b383f0e93968123a9a74f9",
+      "counts": {
+        "Passed": 5
+      },
+      "failures": []
+    },
+    "before.trx": {
+      "sha256": "40f2beca34351273297edf9942663b1d21dfb89234ac45a37908cd17b7a008f9",
+      "counts": {
+        "Failed": 1,
+        "Passed": 2
+      },
+      "failures": [
+        "StoreR3PagingTests.HeldFirstRead"
+      ]
+    },
+    "common.trx": {
+      "sha256": "2d8150db4129972f996de9bba38354a4235537647a6e330c3f4fd739a33185bf",
+      "counts": {
+        "Passed": 3764
+      },
+      "failures": []
+    },
+    "focus.trx": {
+      "sha256": "d7e25b1afaa60efc51e9ad31da75ff16ef1e66306ffd5362907ccc1a49c2ecde",
+      "counts": {
+        "Passed": 196
+      },
+      "failures": []
+    },
+    "g1.trx": {
+      "sha256": "53c5e0b4d8ebdf2ef75a6c125bc575d0bff7527dfb7636391037a95bab543645",
+      "counts": {
+        "Passed": 285
+      },
+      "failures": []
+    },
+    "original-case.trx": {
+      "sha256": "a97575e27f9475d310bb68908bb8123cf1b95e461a70e03f57ac182dc05226a0",
+      "counts": {
+        "Passed": 1
+      },
+      "failures": []
+    },
+    "original-profile.trx": {
+      "sha256": "bf8f9c6701e196e1ba51ff6c63e4093fcc14a7ccbee7f2817193153237edc250",
+      "counts": {
+        "Passed": 192
+      },
+      "failures": []
+    }
+  },
+  "pairs": {
+    "150": {
+      "before_base": "290aa3ee1a1af1e0cdc14e7036ccd8052044552a",
+      "after": "e4d85089b14ad84d66e5097bae9b989ee9dc212e",
+      "tests_commit": "67edc3c0a27dee995d330fe53ae51287e7c9591c",
+      "before": {
+        "sha256": "cf221614937469353e1f7c93f25ceed7f4e42e523aa39833812a06ff019ccadb",
+        "counts": {
+          "Passed": 2,
+          "Failed": 15
+        },
+        "failures": [
+          "Store150Tests.EmptyMode(mode: 24, keepX: False)",
+          "Store150BankTests.Requisites(bank: True)",
+          "Store150Tests.AppliedDay",
+          "Store150Tests.Shrink(initial: 101, remaining: 100)",
+          "Store150Tests.EmptyMode(mode: 23, keepX: True)",
+          "Store150BankTests.ExcludeBeforeTake",
+          "Store150Tests.LocalSize",
+          "Store150BankTests.Requisites(bank: False)",
+          "Store150Tests.Owner(actor: 0, navigate: False)",
+          "Store150Tests.Shrink(initial: 151, remaining: 57)",
+          "Store150Tests.Owner(actor: 0, navigate: True)",
+          "Store150Tests.EmptyMode(mode: 24, keepX: True)",
+          "Store150Tests.Owner(actor: 87, navigate: False)",
+          "Store150Tests.Owner(actor: 87, navigate: True)",
+          "Store150Tests.EmptyMode(mode: 23, keepX: False)"
+        ]
+      },
+      "after_trx": {
+        "sha256": "e81a8929fc6a5d7d721bcb951b0023faabc57d2324a18c55809f063357f13455",
+        "counts": {
+          "Passed": 155
+        },
+        "failures": []
+      },
+      "unchanged_tests": {
+        "Store150BankTests.cs": {
+          "disk_sha256": "330f4616ef6de5c0b15fd2f2f23cc2a0e1687775561cd2c5c08562bfa267a2a8",
+          "git": {
+            "blob": "7c4a33cd1c515dfe5a0bac978a269c3b12c7e954",
+            "sha256": "ed91cd1809c54037adc4da154ab8216eef11c436084bbe5f14cdad8a1997a1cf",
+            "bytes": 4301
+          }
+        },
+        "Store150Tests.cs": {
+          "disk_sha256": "4d6a56eb0b9df6b4ab841211904efffc71027b00e05fb18bdc96e5f41024850d",
+          "git": {
+            "blob": "3ba8caea75fc64d1fdc30fc4631a66bd95b2cfe4",
+            "sha256": "75e798844b1d0f9c9bcab59e0e96510d4275e9073bf73e3d8bbce9d156a5152a",
+            "bytes": 11059
+          }
+        }
+      },
+      "transitions": {
+        "Store150Tests.EmptyMode(mode: 24, keepX: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150BankTests.Requisites(bank: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.AppliedDay": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.Shrink(initial: 101, remaining: 100)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.EmptyMode(mode: 23, keepX: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150BankTests.ExcludeBeforeTake": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.LocalSize": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150BankTests.Requisites(bank: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.Owner(actor: 0, navigate: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.Shrink(initial: 151, remaining: 57)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.Owner(actor: 0, navigate: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.EmptyMode(mode: 24, keepX: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.Owner(actor: 87, navigate: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.Owner(actor: 87, navigate: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150Tests.EmptyMode(mode: 23, keepX: False)": [
+          "Failed",
+          "Passed"
+        ]
+      }
+    },
+    "150-R2": {
+      "before_base": "e5440f49716e1fd99921cab0769b3b6e3cc596ee",
+      "after": "2fa2703dbf9c4f5a9df165e00440c8896ad32721",
+      "tests_commit": "c9e473cc2def8a730388cb78230465ba87536f0e",
+      "before": {
+        "sha256": "f94b873e49e2f0fc0887dcc1ded324b001d3efd77925a875e37a21bfc5b04a43",
+        "counts": {
+          "Failed": 17,
+          "Passed": 2
+        },
+        "failures": [
+          "Store150RouteTests.ScopeAndReturn",
+          "Store150RouteTests.RoundTrip",
+          "Store150RouteTests.PendingSubmit(rejected: True)",
+          "Store150RouteTests.IdentityLoss(empty: False)",
+          "Store150FaceTests.EmptyNickname(bank: False, path: 0)",
+          "Store150AuthenticationTests.Denied(during: False)",
+          "Store150RouteTests.IdentityLoss(empty: True)",
+          "Store150FaceTests.EmptyNickname(bank: True, path: 1)",
+          "Store150RouteTests.NavigatingWrite(rejected: True)",
+          "Store150RouteTests.Reading",
+          "Store150AuthenticationTests.Denied(during: True)",
+          "Store150RouteTests.PendingSubmit(rejected: False)",
+          "Store150FaceTests.EmptyNickname(bank: False, path: 1)",
+          "Store150FaceTests.EmptyNickname(bank: True, path: 2)",
+          "Store150RouteTests.NavigatingWrite(rejected: False)",
+          "Store150FaceTests.EmptyNickname(bank: False, path: 2)",
+          "Store150FaceTests.EmptyNickname(bank: True, path: 0)"
+        ]
+      },
+      "after_trx": {
+        "sha256": "9c6f0bd26427dd4a31bc9d9d6d037336dc70a995c1f00266ff325f725270d42f",
+        "counts": {
+          "Passed": 19
+        },
+        "failures": []
+      },
+      "unchanged_tests": {
+        "Store150RouteTests.cs": {
+          "disk_sha256": "d9856f63636686b5d5b164837e15cba5394396b3867f6d9970fff57e34a794e9",
+          "git": {
+            "blob": "6acab4f5de5133d995d3f57dc012c5ae14e11859",
+            "sha256": "180ab1c0d32e149c29f719facafab5f2705a12ac112a49dc00ea613c7411d2d4",
+            "bytes": 13430
+          }
+        },
+        "Store150AuthenticationTests.cs": {
+          "disk_sha256": "81ac1bf004c75d40477dfcd500972f5ec17f683774ed49c2e89b2a9842da077d",
+          "git": {
+            "blob": "7ea2af58b441f1f13d56ab1c96f386bb72b2c438",
+            "sha256": "db6af19c300337fec804feb9b4301e9ba57f30b0c0d7c65c0f719bf878d994a4",
+            "bytes": 2432
+          }
+        },
+        "Store150FaceTests.cs": {
+          "disk_sha256": "a93ae0f6f5a8f31872e6d46e0074fa934c63a34848fd2b9676ff299b8feffd0b",
+          "git": {
+            "blob": "6771457840ac91df87f096eee0edb6c36dafff4a",
+            "sha256": "e47b85814e194703ff379bcf7b159b6a521c7e3b14873159dd6bbc1b8d68da51",
+            "bytes": 4551
+          }
+        }
+      },
+      "transitions": {
+        "Store150RouteTests.ScopeAndReturn": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.RoundTrip": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.PendingSubmit(rejected: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.IdentityLoss(empty: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150FaceTests.EmptyNickname(bank: False, path: 0)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150AuthenticationTests.Denied(during: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.IdentityLoss(empty: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150FaceTests.EmptyNickname(bank: True, path: 1)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.NavigatingWrite(rejected: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.Reading": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150AuthenticationTests.Denied(during: True)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.PendingSubmit(rejected: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150FaceTests.EmptyNickname(bank: False, path: 1)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150FaceTests.EmptyNickname(bank: True, path: 2)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150RouteTests.NavigatingWrite(rejected: False)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150FaceTests.EmptyNickname(bank: False, path: 2)": [
+          "Failed",
+          "Passed"
+        ],
+        "Store150FaceTests.EmptyNickname(bank: True, path: 0)": [
+          "Failed",
+          "Passed"
+        ]
+      }
+    },
+    "146-R3-fixture": {
+      "before_base": "2fa2703dbf9c4f5a9df165e00440c8896ad32721",
+      "after": "G1 fixture only",
+      "tests_commit": "see sources",
+      "before": {
+        "sha256": "40f2beca34351273297edf9942663b1d21dfb89234ac45a37908cd17b7a008f9",
+        "counts": {
+          "Failed": 1,
+          "Passed": 2
+        },
+        "failures": [
+          "StoreR3PagingTests.HeldFirstRead"
+        ]
+      },
+      "after_trx": {
+        "sha256": "6ac67800e3b3bf2cce37f42671e9e49bb51cccc633b383f0e93968123a9a74f9",
+        "counts": {
+          "Passed": 5
+        },
+        "failures": []
+      },
+      "unchanged_tests": {
+        "StoreR3PagingTests.cs": {
+          "disk_sha256": "e817c33d47bcdaf0d70189457329e7732a43c2639516ace3dc10ab984869809b",
+          "git": {
+            "blob": "8948a58382bf0537ca94e29d14baf0473c6c6fc2",
+            "sha256": "553aa2813926b39dabf98aa74a48c0494bcbce65df9bd0b753593be2329f3790",
+            "bytes": 5657
+          }
+        }
+      },
+      "transitions": {
+        "StoreR3PagingTests.HeldFirstRead": [
+          "Failed",
+          "Passed"
+        ]
+      }
+    }
+  },
+  "sources": {
+    "Stores146R3/StoreR3PagingTests.cs": {
+      "blob": "8948a58382bf0537ca94e29d14baf0473c6c6fc2",
+      "sha256": "553aa2813926b39dabf98aa74a48c0494bcbce65df9bd0b753593be2329f3790",
+      "bytes": 5657
+    },
+    "Stores146R3/StoreR3ProjectionTests.cs": {
+      "blob": "8316522c43c4e3ad7cb4eebdd8780471f490d3ab",
+      "sha256": "552991b6cb5a8c5665bcfa7a9004e5a9f31ba9dcb979b21720e8166b57b93f70",
+      "bytes": 4777
+    },
+    "Stores146R3/verify_projection.py": {
+      "blob": "ab06d323027640af4bc5eb529250923b04e4d952",
+      "sha256": "1ab391ea83aa7b83d685046ae21ebf16bbdb3c22a60a17683f80523427af6837",
+      "bytes": 4660
+    },
+    "StoreG1PaginationTests.cs": {
+      "blob": "a2d06deac6a3e6532f5ec54ffee1b8a6fdf0b77f",
+      "sha256": "3516eb19df0b3e07636d3db2cfcc7e3bd47106d1b5484ab29d66814afa11b5f4",
+      "bytes": 7309
+    }
+  },
+  "commands": [
+    {
+      "tag": "cut",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected1": 97,
+        "Take": 2,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": true,
+      "items": [
+        {
+          "Id": 98,
+          "Name": "Zulu",
+          "Iban": "Z8",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M1",
+          "DisplayName": "Zulu/Z8",
+          "FullName": "Zulu/Z8",
+          "Caption": "Z8/Zulu"
+        }
+      ]
+    },
+    {
+      "tag": "quick",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected1": 97,
+        "Take": 7,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": true,
+      "items": [
+        {
+          "Id": 98,
+          "Name": "Zulu",
+          "Iban": "Z8",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M1",
+          "DisplayName": "Zulu/Z8",
+          "FullName": "Zulu/Z8",
+          "Caption": "Z8/Zulu"
+        },
+        {
+          "Id": 99,
+          "Name": "Zulu",
+          "Iban": "Z9",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M2",
+          "DisplayName": "Zulu/Z9",
+          "FullName": "Zulu/Z9",
+          "Caption": "Z9/Zulu"
+        },
+        {
+          "Id": 93,
+          "Name": "",
+          "Iban": "RY",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "RY",
+          "FullName": "RY",
+          "Caption": "RY"
+        },
+        {
+          "Id": 94,
+          "Name": "",
+          "Iban": "",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M2",
+          "DisplayName": "",
+          "FullName": "_____________________",
+          "Caption": ""
+        },
+        {
+          "Id": 6501,
+          "Name": "Alpha",
+          "Iban": "A1",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M2",
+          "DisplayName": "Alpha/A1",
+          "FullName": "Alpha/A1",
+          "Caption": "A1/Alpha"
+        },
+        {
+          "Id": 92,
+          "Name": "Dock",
+          "Iban": "RX",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "Dock/RX",
+          "FullName": "Dock/RX",
+          "Caption": "RX/Dock"
+        }
+      ]
+    },
+    {
+      "tag": "expanded",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": {},
+        "Selected1": 97,
+        "Take": 501,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": false,
+      "items": [
+        {
+          "Id": 98,
+          "Name": "Zulu",
+          "Iban": "Z8",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M1",
+          "DisplayName": "Zulu/Z8",
+          "FullName": "Zulu/Z8",
+          "Caption": "Z8/Zulu"
+        },
+        {
+          "Id": 99,
+          "Name": "Zulu",
+          "Iban": "Z9",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M2",
+          "DisplayName": "Zulu/Z9",
+          "FullName": "Zulu/Z9",
+          "Caption": "Z9/Zulu"
+        },
+        {
+          "Id": 93,
+          "Name": "",
+          "Iban": "RY",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "RY",
+          "FullName": "RY",
+          "Caption": "RY"
+        },
+        {
+          "Id": 94,
+          "Name": "",
+          "Iban": "",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M2",
+          "DisplayName": "",
+          "FullName": "_____________________",
+          "Caption": ""
+        },
+        {
+          "Id": 6501,
+          "Name": "Alpha",
+          "Iban": "A1",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M2",
+          "DisplayName": "Alpha/A1",
+          "FullName": "Alpha/A1",
+          "Caption": "A1/Alpha"
+        },
+        {
+          "Id": 92,
+          "Name": "Dock",
+          "Iban": "RX",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "Dock/RX",
+          "FullName": "Dock/RX",
+          "Caption": "RX/Dock"
+        },
+        {
+          "Id": 95,
+          "Name": "Rail",
+          "Iban": "",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "Rail",
+          "FullName": "Rail",
+          "Caption": "Rail"
+        }
+      ]
+    },
+    {
+      "tag": "resolve92",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 92,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 92,
+          "Name": "Dock",
+          "Iban": "RX",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "Dock/RX",
+          "FullName": "Dock/RX",
+          "Caption": "RX/Dock"
+        }
+      ]
+    },
+    {
+      "tag": "resolve93",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 93,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 93,
+          "Name": "",
+          "Iban": "RY",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "RY",
+          "FullName": "RY",
+          "Caption": "RY"
+        }
+      ]
+    },
+    {
+      "tag": "resolve94",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 94,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 94,
+          "Name": "",
+          "Iban": "",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M2",
+          "DisplayName": "",
+          "FullName": "_____________________",
+          "Caption": ""
+        }
+      ]
+    },
+    {
+      "tag": "resolve95",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 95,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 95,
+          "Name": "Rail",
+          "Iban": "",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M1",
+          "DisplayName": "Rail",
+          "FullName": "Rail",
+          "Caption": "Rail"
+        }
+      ]
+    },
+    {
+      "tag": "resolve98",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 98,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 98,
+          "Name": "Zulu",
+          "Iban": "Z8",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M1",
+          "DisplayName": "Zulu/Z8",
+          "FullName": "Zulu/Z8",
+          "Caption": "Z8/Zulu"
+        }
+      ]
+    },
+    {
+      "tag": "resolve99",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 99,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 99,
+          "Name": "Zulu",
+          "Iban": "Z9",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "A",
+          "Manager": "M2",
+          "DisplayName": "Zulu/Z9",
+          "FullName": "Zulu/Z9",
+          "Caption": "Z9/Zulu"
+        }
+      ]
+    },
+    {
+      "tag": "resolve6501",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 6501,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": [
+        {
+          "Id": 6501,
+          "Name": "Alpha",
+          "Iban": "A1",
+          "TypeName": "Depot",
+          "Resource": "Goods",
+          "Keeper": "B",
+          "Manager": "M2",
+          "DisplayName": "Alpha/A1",
+          "FullName": "Alpha/A1",
+          "Caption": "A1/Alpha"
+        }
+      ]
+    },
+    {
+      "tag": "forbidden",
+      "columns": [
+        "Id",
+        "Name",
+        "Iban",
+        "TypeName",
+        "Resource",
+        "Keeper",
+        "Manager"
+      ],
+      "sql": "SELECT TOP (@Take) q.* FROM (SELECT s.КодСклада Id,s.Склад Name,s.IBAN Iban,t.Псевдоним TypeName,\r\n    r.РесурсРус Resource,k.Кличка Keeper,m.Кличка Manager\r\nFROM dbo.vwСклады s\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nLEFT JOIN dbo.vwЛица m ON m.КодЛица=s.КодРаспорядителя\r\nWHERE ((@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n    AND (@HasManagers=0 OR s.КодРаспорядителя IN (SELECT @Managers WHERE 1 = 0))\r\n    OR (@AddVirtual=1 AND s.КодРаспорядителя IS NULL))\r\n  AND (@HasTypes=0 OR s.КодТипаСклада IN (@Types1))\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@GroupId IS NULL OR (ABS(@GroupId)=2 AND s.КодТипаСклада>=20)\r\n    OR (ABS(@GroupId)=1 AND s.КодТипаСклада BETWEEN 1 AND 9)\r\n    OR (@GroupId<0 AND s.КодТипаСклада=-1 AND s.КодСклада<0 AND s.КодРесурса=@VirtualResource))\r\n  AND (@Day IS NULL OR ((s.От IS NULL OR s.От<=@Day) AND (s.До IS NULL OR s.До>@Day)\r\n    AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодХранителя))\r\n    AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) WHERE КодЛица=s.КодРаспорядителя))))) q WHERE (@Id IS NULL OR q.Id=@Id) AND q.Id NOT IN (@Selected1) AND (@Search='' OR q.Name LIKE @Search ESCAPE '~' OR q.Iban LIKE @Search ESCAPE '~') ORDER BY q.Keeper,q.Name,q.Id",
+      "args": {
+        "Id": 96,
+        "Selected1": 97,
+        "Take": 1,
+        "Search": "",
+        "GroupId": {},
+        "Manager": {},
+        "Resource": {},
+        "Day": {},
+        "AddVirtual": false,
+        "VirtualResource": 1,
+        "HasManagers": false,
+        "Managers": {},
+        "HasTypes": true,
+        "Types1": 21
+      },
+      "more": null,
+      "items": []
+    }
+  ]
+}

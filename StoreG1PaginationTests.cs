@@ -63,10 +63,10 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
         _responses.Enqueue(Script.Rows(Enumerable.Range(start, Math.Min(size, total - start + 1))
             .Select(i => Script.Row(("Id", i), ("Name", $"Склад-{i}!"), ("Iban", $"IBAN-{i}!"), ("Total", total))).ToArray()));
 
-    private void SearchAgain(int total, int size)
+    private async Task SearchAgain(int total, int size)
     {
         Supply(total, 1, size);
-        _page.Find(".clay-search-entry button").Click();
+        await _page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
     }
 
     private async Task Resize(int size)
@@ -111,21 +111,21 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
     [Fact]
     public async Task SingleTotalAcrossPages()
     {
-        SearchAgain(51,50);
+        await SearchAgain(51,50);
         Check(51,50,1);
         await Resize(5);
         Check(51,5,1);
-        SearchAgain(8,5);
+        await SearchAgain(8,5);
         Check(8,5,1);
         Supply(8,6,5);
-        _page.FindAll(".clay-grid-paginator button")[^2].Click();
+        await _page.FindAll(".clay-grid-paginator button")[^2].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Check(8,5,2);
         Supply(8,1,5);
-        _page.FindAll(".clay-grid-paginator button")[^3].Click();
+        await _page.FindAll(".clay-grid-paginator button")[^3].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Check(8,5,1);
-        SearchAgain(5,5);
+        await SearchAgain(5,5);
         Check(5,5,1);
-        SearchAgain(8,5);
+        await SearchAgain(8,5);
         Check(8,5,1);
     }
 
@@ -133,17 +133,17 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
     [Fact]
     public async Task NineSingleRowsWithReorder()
     {
-        SearchAgain(51,50);
+        await SearchAgain(51,50);
         var grid = _page.FindComponent<ClayGrid<StoreDirectoryRow>>();
         await grid.InvokeAsync(() => grid.Instance.OnColumnDrop("Iban","Name",true));
         await Resize(1);
         Check(51,1,1,true);
-        SearchAgain(9,1);
+        await SearchAgain(9,1);
         Check(9,1,1,true);
         foreach (var (index, number) in new[] { (1,9), (3,8), (2,9), (4,1) })
         {
             Supply(9,number,1);
-            _page.FindAll(".clay-grid-paginator button")[^index].Click();
+            await _page.FindAll(".clay-grid-paginator button")[^index].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
             Check(9,1,number,true);
         }
     }
