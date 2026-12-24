@@ -82,6 +82,7 @@ internal sealed class StoreStageScreen : BunitContext
             Services.AddSingleton(new StoreQueryRule(802,StoreQueryPredicate.HasStorage,x=>x.Id==54 && Allowed));
         }
         Services.AddScoped<StoreUserContext>();
+        Services.AddTransient<StoreDelivery>();
         Services.AddSingleton(new ClayFormWindowService(JSInterop.JSRuntime));
         Services.AddScoped<ClaySelectAdvancedSearchService>();
         var nav=new FakeNavigationManager();
