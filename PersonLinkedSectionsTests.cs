@@ -262,6 +262,48 @@ public sealed class PersonLinkedSectionsTests
         await service.CancelAsync(naturalC.Arguments[1]!.ToString()!);
     }
 
+    /// <summary>R2.2: revision 2 в той же Card после Rejected использует новый выбор, повтор A и открытые границы.</summary>
+    [Theory]
+    [InlineData("2024-05-10", "2024-05-11")]
+    [InlineData("2024-04-03", "2024-04-04")]
+    [InlineData(null, null)]
+    public async Task R22RejectedCardRevisionUsesSubmittedChoice(string? from, string? to)
+    {
+        await using var ctx = RenderForNatural(out var page, out _, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        ctx.JSInterop.SetupVoid("claySelectAdvancedSearch.open", invocation =>
+            invocation.Arguments[0]?.ToString()?.Contains("Natural.aspx") == true).SetException(new JSException("blocked"));
+        var item = new PersonMenuItem { Id = 12, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var pending = await Start(page, "OpenChangeAsync", item, link);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var card = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var requestId = card.Arguments[1]!.ToString()!;
+        var periodA = JsonDocument.Parse("{\"personID\":7,\"from\":\"2024-04-03\",\"to\":\"2024-04-04\"}").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(requestId, 1, periodA).WaitAsync(TimeSpan.FromSeconds(5)));
+        var valueB = JsonDocument.Parse(from is null
+            ? "{\"personID\":7,\"from\":null,\"to\":null}"
+            : $"{{\"personID\":7,\"from\":\"{from}\",\"to\":\"{to}\"}}").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(requestId, 2, valueB).WaitAsync(TimeSpan.FromSeconds(5)));
+        var natural = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        var address = natural.Arguments[0]?.ToString();
+        if (from is null)
+        {
+            Assert.DoesNotContain("from=", address);
+            Assert.DoesNotContain("to=", address);
+        }
+        else
+        {
+            Assert.Contains($"from={from}", address);
+            Assert.Contains($"to={to}", address);
+        }
+        await service.CancelAsync(requestId);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     /// <summary>R2.3: обычная правка Natural принимает только одного владельца, чужой и составной ответ отклоняются.</summary>
     [Fact]
     public async Task R23NaturalChangeRequiresOwnerAndSingleResult()

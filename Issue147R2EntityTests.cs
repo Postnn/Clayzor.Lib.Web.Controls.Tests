@@ -30,6 +30,7 @@ public sealed class Issue147R2EntityTests
     [Theory]
     [InlineData("http://localhost/Persons/Natural.aspx?return=1&callbackKey=k")]
     [InlineData("http://localhost/Persons/Natural.aspx?return=1&callbackUrl=DialogResult.ashx%3FcallbackKey%3Dk")]
+    [InlineData("http://localhost/Persons/Natural.aspx?return=1&control=p&callbackUrl=DialogResult.ashx%3FcallbackKey%3D")]
     public void R21CallbackKeyRequiresEffectiveControl(string address)
     {
         var entry = PersonDialogEntry.Parse(new Uri(address), new ConfigurationBuilder().Build());

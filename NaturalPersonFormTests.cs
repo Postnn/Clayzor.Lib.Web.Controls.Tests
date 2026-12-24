@@ -533,6 +533,7 @@ public sealed class NaturalPersonFormTests
     [Theory]
     [InlineData("http://localhost/Natural.aspx?return=1&control=p&callbackUrl=/wrong")]
     [InlineData("http://localhost/Natural.aspx?return=1&callbackKey=k")]
+    [InlineData("http://localhost/Natural.aspx?return=1&control=p&callbackUrl=DialogResult.ashx%3FcallbackKey%3D")]
     public async Task R21WrongCallbackStopsBeforeSave(string address)
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);

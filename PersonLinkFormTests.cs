@@ -145,9 +145,11 @@ public sealed class PersonLinkFormTests
 
     /// <summary>R2.1: Save и Delete отклоняют неверный callback до транзакции связи.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task R21InvalidCallbackStopsLinkBeforeWrite(bool delete)
+    [InlineData(false, "/wrong")]
+    [InlineData(true, "/wrong")]
+    [InlineData(false, "DialogResult.ashx%3FcallbackKey%3D")]
+    [InlineData(true, "DialogResult.ashx%3FcallbackKey%3D")]
+    public async Task R21InvalidCallbackStopsLinkBeforeWrite(bool delete, string callback)
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
         var persons = new ScriptedConnection(new(delete
@@ -155,8 +157,8 @@ public sealed class PersonLinkFormTests
             : [Types(), Side(7, 1), Type(1, 1, 2), Sides(7, 1, 8, 2), Script.Rows(), Write(),
                 Script.Rows(Script.Row(("Id", 55)))]), false) { AllowTransactions = true };
         var address = delete
-            ? "http://localhost/Link.aspx?id=55&return=1&control=p&callbackUrl=/wrong"
-            : "http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&control=p&callbackUrl=/wrong";
+            ? $"http://localhost/Link.aspx?id=55&return=1&control=p&callbackUrl={callback}"
+            : $"http://localhost/Link.aspx?PersonLinkParent=7&PersonLinkType=1&return=1&control=p&callbackUrl={callback}";
         await using var ctx = Render(out var page, users, persons, address);
         page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
         if (!delete) Set(page, "_childId", 8);
