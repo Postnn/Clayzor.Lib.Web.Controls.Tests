@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
@@ -6,6 +7,7 @@ using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Persons.Components;
+using Kesco.App.Web.Persons.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -55,6 +57,81 @@ public sealed class PersonLinkedSectionsTests
         Assert.Equal([102, 103], StateData(page).Rows.Select(row => row.Id).Order().ToArray());
     }
 
+    /// <summary>Возврат из редактора перезагружает и показывает нужную секцию с перекрёстными Id/Link.</summary>
+    [Fact]
+    public async Task EditCallbackReloadsVisibleCrossIdsAndHandlesRepeatCancelAndStale()
+    {
+        await using var ctx = Render(out var page, out var connection, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")),
+            Script.Rows(Row(7, 12, 8, "Одинаковое", "Связь А"), Row(8, 12, 7, "Одинаковое", "Связь Б")),
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")),
+            Script.Rows(Row(7, 12, 8, "Одинаковое", "Обновлено А"), Row(8, 12, 7, "Одинаковое", "Обновлено Б")));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("a[href$='Dossier.aspx?id=7'],a[href$='Dossier.aspx?id=8']").Count));
+        var edit = page.FindAll("button").First(button => button.GetAttribute("aria-label") == "Изменить связь");
+        var opening = edit.ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var address = call.Arguments[0]?.ToString();
+        Assert.Contains("id=7", address);
+        Assert.DoesNotContain("id=8", address);
+        Assert.Contains("sectionId=12", address);
+        var requestId = call.Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":8,\"label\":\"Изменено\"}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(requestId, 1, value));
+        await opening;
+        page.WaitForAssertion(() => Assert.Contains("Обновлено А", page.Markup));
+        Assert.Contains("Обновлено Б", page.Markup);
+        Assert.Equal(2, StateData(page).Rows.Count);
+        Assert.Equal([7, 8], StateData(page).Rows.Select(row => row.Id).Order().ToArray());
+        var reads = connection.CommandLog.Count;
+        Assert.Equal("Accepted", await service.ApplyAsync(requestId, 1, value));
+        Assert.Equal(reads, connection.CommandLog.Count);
+
+        opening = page.FindAll("button").First(button => button.GetAttribute("aria-label") == "Изменить связь").ClickAsync();
+        call = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        requestId = call.Arguments[1]!.ToString()!;
+        await service.CancelAsync(requestId);
+        await opening;
+        Assert.Equal("Stale", await service.ApplyAsync(requestId, 1, value));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        Assert.Equal(2, StateData(page).Rows.Count);
+    }
+
+    /// <summary>Card передаёт период в Natural, и только принятый результат обновляет досье.</summary>
+    [Fact]
+    public async Task CardPeriodOpensNaturalAndAppliesSavedResult()
+    {
+        await using var ctx = Render(out var page, out _, true,
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Прежняя")),
+            Employee(), Script.Rows(),
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(7, 12, 8, "Связь", "Новая")));
+        page.WaitForAssertion(() => Assert.Contains("Прежняя", page.Markup));
+        var item = new PersonMenuItem { Id = 12, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var pending = await Start(page, "OpenChangeAsync", item, link);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var cardOpen = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        Assert.Contains("/Card.aspx", cardOpen.Arguments[0]?.ToString());
+        Assert.DoesNotContain("returnFormat=items", cardOpen.Arguments[0]?.ToString());
+        var period = JsonDocument.Parse("{\"PersonID\":7,\"From\":\"2024-04-03\",\"To\":\"2024-04-04\"}").RootElement.Clone();
+        var applying = service.ApplyAsync(cardOpen.Arguments[1]!.ToString()!, 1, period);
+        var naturalOpen = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1];
+        var naturalAddress = naturalOpen.Arguments[0]?.ToString();
+        Assert.Contains("Natural.aspx", naturalAddress);
+        Assert.Contains("personID=7", naturalAddress);
+        Assert.Contains("act=1", naturalAddress);
+        Assert.Contains("from=2024-04-03", naturalAddress);
+        Assert.Contains("to=2024-04-04", naturalAddress);
+        Assert.Contains("sectionId=12", naturalAddress);
+        var saved = JsonDocument.Parse("[{\"value\":42,\"label\":\"Новое лицо\"}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(naturalOpen.Arguments[1]!.ToString()!, 1, saved));
+        Assert.Equal("Accepted", await applying);
+        await pending;
+        page.WaitForAssertion(() => Assert.Contains("Новая", page.Markup));
+        Assert.DoesNotContain("Прежняя", page.Markup);
+    }
+
     /// <summary>Отказ связанного лица не раскрывает подробности в подсказке.</summary>
     [Fact]
     public async Task HiddenLinkedPersonDoesNotRevealHint()
@@ -99,6 +176,15 @@ public sealed class PersonLinkedSectionsTests
         return ctx;
     }
 
+    private static async Task<Task> Start(IRenderedComponent<PersonDossierSections> page, string name, params object[] args)
+    {
+        var method = page.Instance.GetType().GetMethod(name,
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task? operation = null;
+        await page.InvokeAsync(() => { operation = (Task)method.Invoke(page.Instance, args)!; });
+        return operation!;
+    }
+
     private static async Task StartEdit(IRenderedComponent<PersonDossierSections> page, int id)
     {
         var data = StateData(page);
@@ -127,6 +213,8 @@ public sealed class PersonLinkedSectionsTests
         return (PersonDossierSectionData)state.GetType().GetProperty("Data")!.GetValue(state)!;
     }
 
+    private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
+        ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
     private static ScriptEntry Access(int id, int level) => Script.Rows(Script.Row(("PersonId", id), ("AccessLevel", level), ("Verified", true)));
     private static Dictionary<string, object?> Section(int id, string view) => Script.Row(("Id", id), ("PersonType", 1),
         ("ViewName", view), ("Caption", $"Раздел {id}"), ("MinLevelChecked", 0), ("MinLevelNotChecked", 0),

@@ -83,6 +83,9 @@ public sealed class PersonDossierP13Tests
         Assert.Equal("http://localhost/Persons/Dossier.aspx?idclient=7", local.Address);
         Assert.Equal("http://localhost/Persons/Dossier.aspx?tab=1",
             PersonDossierLinks.Resolve("/Dossier.aspx?tab=1", null, 1, 7, 1, config, baseUri).Address);
+        foreach (var route in new[] { "Card", "Card.aspx", "Card/Index", "Natural", "Natural.aspx", "Natural/Index" })
+            Assert.Equal($"http://localhost/Persons/{route}?idclient=7",
+                PersonDossierLinks.Resolve("/" + route, null, 1, 7, 1, config, baseUri).Address);
         Assert.False(PersonDossierLinks.Resolve("/Form.aspx", null, 1, 7, 1, config, baseUri).Available);
         Assert.False(PersonDossierLinks.Resolve("@missing", null, 1, 7, 1, config, baseUri).Available);
         Assert.False(PersonDossierLinks.Resolve(null, null, 9, 7, 1, new ConfigurationBuilder().Build(), baseUri).Available);
