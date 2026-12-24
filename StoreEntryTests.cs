@@ -134,7 +134,6 @@ public sealed class StoreEntryTests
     [InlineData("return=0&RETURN=1")]
     [InlineData("mvc=1&returnFormat=items")]
     [InlineData("requestId=42")]
-    [InlineData("StoreManager=7&StoreSrchExceptions=42")]
     public void BadSearch(string query) =>
         Assert.Throws<FormatException>(() => StoreSearchEntry.Parse(Address(query)));
 

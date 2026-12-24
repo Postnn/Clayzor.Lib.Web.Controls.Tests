@@ -1,0 +1,118 @@
+using System.Data.Common;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities.Inventory;
+using Clayzor.Lib.Entities.Stores;
+using Clayzor.Lib.Web.Controls.Tests;
+#if !DIRECTORY
+using Clayzor.Lib.Web.DBSelect.Stores;
+#endif
+
+static void Require(bool condition,string message)
+{
+    if(!condition) throw new Exception(message);
+}
+static void Version(Type type)
+{
+    var a=type.Assembly;
+    Console.WriteLine($"{a.GetName().Name} {a.GetName().Version} {a.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion} {Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(a.Location)))}");
+}
+// Отражение только для внутреннего конструктора подменного подключения DALC.
+static DbManager Fixture(ScriptedConnection connection)
+{
+    var ctor=typeof(DbManager).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic)
+        .Single(x=>x.GetParameters()[2].ParameterType==typeof(Func<DbConnection>));
+    var parameters=new object?[ctor.GetParameters().Length];
+    parameters[0]="Server=synthetic";
+    parameters[1]=new FakeSqlErrorHandler();
+    parameters[2]=(Func<DbConnection>)(()=>connection);
+    return (DbManager)ctor.Invoke(parameters);
+}
+Version(typeof(Program));
+Version(typeof(StoreDirectoryRow));
+var actor=new Employee{Id=54};
+using(var remote=new ScriptedConnection(new([Script.Rows(Script.Row(("Id",821),("Total",1)))]),false))
+using(var db=Fixture(remote))
+{
+    var rows=await StoreDirectoryRow.ReadAsync(db,actor,"",1,50,[],-2,[],default);
+    Require(rows.Single().Id==821,"read");
+    Console.WriteLine("DIRECTORY "+JsonSerializer.Serialize(new{sql=remote.CommandLog.Single(),args=remote.ParameterLog.Single()}));
+}
+#if !DIRECTORY
+Version(typeof(StoreSelectDataSource));
+var modern=args.Single()=="modern";
+var scope=new StoreScope(StoreCatalog.Storage,[],[],null,null,null,null,null);
+var (catalog,ids,selected,group,manager,resource,day,card)=scope;
+Require(catalog==StoreCatalog.Storage && ids.Length+selected.Length==0 && group==null &&
+        manager==null && resource==null && day==null && card==null,"deconstruct8");
+Console.WriteLine("ctor8/deconstruct8 OK");
+using(var remote=new ScriptedConnection(new([Script.Rows(Script.Row(("Name","StoreSrchText"),("Value","LOCAL")))]),false))
+using(var db=Fixture(remote))
+{
+    var preferences=new StorePreferences(db,actor);
+    var values=await preferences.LoadAsync(new(54,11,false),default);
+    Require(values["StoreSrchText"]=="LOCAL" && values["storesrchtext"]=="LOCAL","lookup");
+    if(modern)
+    {
+        try { await preferences.SaveAsync(new(54,11,false),"StoreSrchText","B",default); throw new Exception("write"); }
+        catch(UnauthorizedAccessException) { Require(remote.CommandLog.Count==1,"unexpected DML"); }
+    }
+    Console.WriteLine($"ctor2 LOCAL/lowercase OK commands={remote.CommandLog.Count}");
+}
+foreach(var count in new[]{499,500,501})
+foreach(var useDb in new[]{false,true})
+{
+    var excluded=scope with {Selected=[3]};
+    var take=0;
+    int[] Supply(int max)
+    {
+        take=max;
+        return Enumerable.Range(1,count+1).Where(i=>i!=3).Take(max).ToArray();
+    }
+    using var remote=new ScriptedConnection(new(),false)
+    {
+        Respond=cmd=>
+        {
+            Require((int)cmd.Parameters["Selected1"].Value! ==3,"selected");
+            return Script.Rows(Supply((int)cmd.Parameters["Take"].Value!).Select(id=>Script.Row(("Id",id),("Name","M"+id))).ToArray());
+        }
+    };
+    using var db=Fixture(remote);
+    using var source=useDb?new StoreSelectDataSource(excluded,db,null,actor):
+        new StoreSelectDataSource(excluded,(s,text,id,max,token)=>
+        {
+            Require(s.Selected.SequenceEqual(new[]{3}),"selected delegate");
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult(Supply(max).Select(i=>new StoreOption{Id=i,Name="M"+i}).ToArray());
+        });
+    try
+    {
+        var expanded=await source.ExpandAsync("");
+        Require(!modern || count<=500,"silent truncation");
+        Require(expanded.Select(x=>x.Id).SequenceEqual(Enumerable.Range(1,count+1).Where(x=>x!=3).Take(500)),"ids");
+        Console.WriteLine($"db={useDb} count={count} requested={take} rows={expanded.Length} last={expanded.Last().Id}");
+    }
+    catch(InvalidOperationException ex) when(modern && count==501 && ex.Message.Contains("500"))
+    {
+        Console.WriteLine($"db={useDb} count={count} requested={take} overflow");
+    }
+    Require(take==(modern?501:500),"transport limit");
+    Require(await source.GetByIdAsync(null)==null,"null ID");
+    using var cts=new CancellationTokenSource();
+    cts.Cancel();
+    try { await source.ExpandAsync("",cts.Token); throw new Exception("cancel"); }
+    catch(OperationCanceledException) { Console.WriteLine("cancel OK"); }
+}
+foreach(var useDb in new[]{false,true})
+{
+    var failure=new FormatException("fixture");
+    using var remote=new ScriptedConnection(new([Script.Error(failure)]),false);
+    using var db=Fixture(remote);
+    using var source=useDb?new StoreSelectDataSource(scope,db,null,actor):
+        new StoreSelectDataSource(scope,(_,_,_,_,_)=>Task.FromException<StoreOption[]>(failure));
+    try { await source.ExpandAsync(""); throw new Exception("missing failure"); }
+    catch(FormatException ex) when(ex.Message=="fixture"){Console.WriteLine($"db={useDb} failure OK");}
+}
+#endif

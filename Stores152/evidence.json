@@ -1,0 +1,1418 @@
+{
+  "base": "f642e0be85cdf760a656057013f984411cd58ccd",
+  "client_runs": {
+    "earlyclient": [
+      "LegacyClient 1.0.0.0 1.0.0 F6D018BC4F3C5B01B6F6909C2916AEF020C4F740E17EBE3876AB922FA94D8D49",
+      "Clayzor.Lib.Entities 1.0.0.0 1.0.0 4D1118F9FED772CA9C6BE7E663B5CFB1748B04C6BF485280AE2BBCD2B90F8E75"
+    ],
+    "samepublic": [
+      "LegacyClient 1.0.0.0 1.0.0 F6D018BC4F3C5B01B6F6909C2916AEF020C4F740E17EBE3876AB922FA94D8D49",
+      "Clayzor.Lib.Entities 1.0.0.0 1.0.0+f30c396f25120a50d495bdecc38c554db0bbaf51 35A58141BCA2359ECF4F51E79D5EC45F6F71CFF28222369F2084AA7B979B711B"
+    ],
+    "legacy": [
+      "LegacyClient 1.0.0.0 1.0.0 E961106C9B8249CB8E42F0D3C1667E7BDF51F785E4F01F216CD7966CD1C4198D",
+      "Clayzor.Lib.Entities 1.0.0.0 1.0.0 5AC02F6127980E1531DB42F5D1DD6D3D7B2AD0557738309107A14D663414E35F",
+      "Clayzor.Lib.Web.DBSelect 1.0.0.0 1.0.0 21276E35D5CEF410339612561F2A52EE5350AA0AEF348DE1C0D517EB448AB3A9",
+      "ctor8/deconstruct8 OK",
+      "ctor2 LOCAL/lowercase OK commands=1",
+      "db=False count=499 requested=500 rows=499 last=500",
+      "cancel OK",
+      "db=True count=499 requested=500 rows=499 last=500",
+      "cancel OK",
+      "db=False count=500 requested=500 rows=500 last=501",
+      "cancel OK",
+      "db=True count=500 requested=500 rows=500 last=501",
+      "cancel OK",
+      "db=False count=501 requested=500 rows=500 last=501",
+      "cancel OK",
+      "db=True count=501 requested=500 rows=500 last=501",
+      "cancel OK",
+      "db=False failure OK",
+      "db=True failure OK"
+    ],
+    "sameclient": [
+      "LegacyClient 1.0.0.0 1.0.0 E961106C9B8249CB8E42F0D3C1667E7BDF51F785E4F01F216CD7966CD1C4198D",
+      "Clayzor.Lib.Entities 1.0.0.0 1.0.0+f30c396f25120a50d495bdecc38c554db0bbaf51 35A58141BCA2359ECF4F51E79D5EC45F6F71CFF28222369F2084AA7B979B711B",
+      "Clayzor.Lib.Web.DBSelect 1.0.0.0 1.0.0+231a8379187c6e1393675e3d1ff5f59f4d022a33 DF5B15D82F55FFC01631C8C36A1436949D04698185E5099E24448BB5A0F4A419",
+      "ctor8/deconstruct8 OK",
+      "ctor2 LOCAL/lowercase OK commands=1",
+      "db=False count=499 requested=501 rows=499 last=500",
+      "cancel OK",
+      "db=True count=499 requested=501 rows=499 last=500",
+      "cancel OK",
+      "db=False count=500 requested=501 rows=500 last=501",
+      "cancel OK",
+      "db=True count=500 requested=501 rows=500 last=501",
+      "cancel OK",
+      "db=False count=501 requested=501 overflow",
+      "cancel OK",
+      "db=True count=501 requested=501 overflow",
+      "cancel OK",
+      "db=False failure OK",
+      "db=True failure OK"
+    ],
+    "recompiled": [
+      "LegacyClient 1.0.0.0 1.0.0 19ED9F3FF4AD02FF880D5C4D51D29FE877AEC62AC68B7F15A8D274BADF44919A",
+      "Clayzor.Lib.Entities 1.0.0.0 1.0.0+f30c396f25120a50d495bdecc38c554db0bbaf51 35A58141BCA2359ECF4F51E79D5EC45F6F71CFF28222369F2084AA7B979B711B",
+      "Clayzor.Lib.Web.DBSelect 1.0.0.0 1.0.0+231a8379187c6e1393675e3d1ff5f59f4d022a33 DF5B15D82F55FFC01631C8C36A1436949D04698185E5099E24448BB5A0F4A419",
+      "ctor8/deconstruct8 OK",
+      "ctor2 LOCAL/lowercase OK commands=1",
+      "db=False count=499 requested=501 rows=499 last=500",
+      "cancel OK",
+      "db=True count=499 requested=501 rows=499 last=500",
+      "cancel OK",
+      "db=False count=500 requested=501 rows=500 last=501",
+      "cancel OK",
+      "db=True count=500 requested=501 rows=500 last=501",
+      "cancel OK",
+      "db=False count=501 requested=501 overflow",
+      "cancel OK",
+      "db=True count=501 requested=501 overflow",
+      "cancel OK",
+      "db=False failure OK",
+      "db=True failure OK"
+    ]
+  },
+  "binary": {
+    "earlyclient": {
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      AND (@Pattern IS NULL OR КодСклада=@Code\r\n       OR Склад LIKE @Pattern ESCAPE '~' OR IBAN LIKE @Pattern ESCAPE '~'\r\n       OR Филиал LIKE @Pattern ESCAPE '~' OR Примечание LIKE @Pattern ESCAPE '~')\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": -2,
+        "Types": {},
+        "FilterTypes": false,
+        "Code": {},
+        "Pattern": {},
+        "Start": 1,
+        "Finish": 50
+      }
+    },
+    "samepublic": {
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((@Pattern IS NULL OR КодСклада=@Code\r\n   OR Склад LIKE @Pattern ESCAPE '~' OR IBAN LIKE @Pattern ESCAPE '~'\r\n   OR Филиал LIKE @Pattern ESCAPE '~' OR Примечание LIKE @Pattern ESCAPE '~'))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": -2,
+        "VirtualResource": 2,
+        "Types": {},
+        "FilterTypes": false,
+        "Code": {},
+        "Pattern": {},
+        "Start": 1,
+        "Finish": 50
+      }
+    },
+    "legacy": {
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=CASE WHEN @Kind=-2 THEN 2 ELSE 1 END)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((@Pattern IS NULL OR КодСклада=@Code\r\n   OR Склад LIKE @Pattern ESCAPE '~' OR IBAN LIKE @Pattern ESCAPE '~'\r\n   OR Филиал LIKE @Pattern ESCAPE '~' OR Примечание LIKE @Pattern ESCAPE '~'))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": -2,
+        "Types": {},
+        "FilterTypes": false,
+        "Code": {},
+        "Pattern": {},
+        "Start": 1,
+        "Finish": 50
+      }
+    },
+    "sameclient": {
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((@Pattern IS NULL OR КодСклада=@Code\r\n   OR Склад LIKE @Pattern ESCAPE '~' OR IBAN LIKE @Pattern ESCAPE '~'\r\n   OR Филиал LIKE @Pattern ESCAPE '~' OR Примечание LIKE @Pattern ESCAPE '~'))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": -2,
+        "VirtualResource": 2,
+        "Types": {},
+        "FilterTypes": false,
+        "Code": {},
+        "Pattern": {},
+        "Start": 1,
+        "Finish": 50
+      }
+    },
+    "recompiled": {
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND ((@Pattern IS NULL OR КодСклада=@Code\r\n   OR Склад LIKE @Pattern ESCAPE '~' OR IBAN LIKE @Pattern ESCAPE '~'\r\n   OR Филиал LIKE @Pattern ESCAPE '~' OR Примечание LIKE @Pattern ESCAPE '~'))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": -2,
+        "VirtualResource": 2,
+        "Types": {},
+        "FilterTypes": false,
+        "Code": {},
+        "Pattern": {},
+        "Start": 1,
+        "Finish": 50
+      }
+    }
+  },
+  "runs": {
+    "after.trx": {
+      "sha256": "1c51e0966a9a474ef2d03f95e16540aeccba08ef2d9eacc8eced18ac452346de",
+      "outcomes": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Warning": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Распорядитель\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=3\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreExcept=42,42&_StoreSrchExcepti\"···, total: 1)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"МестоХранения\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152Navigation": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreSrchExceptions=x\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=0&StoreSrchExceptions=42\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Хранитель\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.IntersectionPages": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"ПодразделениеРаспорядителя\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CaseInsensitiveRead": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=41,42\", total: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=2\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.ColdConflict": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreExcept=0&StoreSrchExceptions=4\"···)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=42\", total: 1)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.PublicMetadata": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CurrentCalls": "Passed"
+      }
+    },
+    "before.trx": {
+      "sha256": "6a09441817551770b20f35e93dc294d1f0cf4a4a75d698e165177442906e6ebf",
+      "outcomes": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=2\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.IntersectionPages": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152Navigation": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=3\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.ColdConflict": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Warning": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=42\", total: 1)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Распорядитель\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"ПодразделениеРаспорядителя\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=0\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=0&StoreSrchExceptions=42\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreExcept=42,42&_StoreSrchExcepti\"···, total: 1)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=41,42\", total: 0)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CaseInsensitiveRead": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.PublicMetadata": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"МестоХранения\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreExcept=0&StoreSrchExceptions=4\"···)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CurrentCalls": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Хранитель\")": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreSrchExceptions=x\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=1\")": "Failed"
+      }
+    },
+    "common.trx": {
+      "sha256": "019672bda4dfc2680a6ffee8f3706959a81c1d9067d6014753bc25f19cda5744",
+      "outcomes": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CurrentCalls": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.ColdConflict": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreExcept=42,42&_StoreSrchExcepti\"···, total: 1)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=41,42\", total: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=3\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"ПодразделениеРаспорядителя\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Warning": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreSrchExceptions=x\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"МестоХранения\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.PublicMetadata": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Распорядитель\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=2\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Хранитель\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CaseInsensitiveRead": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.IntersectionPages": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152Navigation": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=42\", total: 1)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreExcept=0&StoreSrchExceptions=4\"···)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=0&StoreSrchExceptions=42\")": "Passed"
+      }
+    },
+    "focus.trx": {
+      "sha256": "3f0c2a485f2ec6d822fa85c42ba5df2b1cf53182c5fe4e7215de24999f1b762e",
+      "outcomes": {
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=3\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=2\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=42\", total: 1)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreSrchExceptions=x\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Хранитель\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreActual=1\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.PublicMetadata": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Warning": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store150RouteTests.Store152Navigation": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreExcept=42,42&_StoreSrchExcepti\"···, total: 1)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=7&StoreExcept=0&StoreSrchExceptions=4\"···)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CurrentCalls": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"Распорядитель\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"МестоХранения\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Intersection(url: \"StoreManager=7&StoreSrchExceptions=41,42\", total: 0)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.ColdConflict": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Invalid(query: \"StoreManager=0&StoreSrchExceptions=42\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.Missing(field: \"ПодразделениеРаспорядителя\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.IntersectionPages": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.AppliedDate(query: \"StoreSrchValidMode=0\")": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.Store152Tests.CaseInsensitiveRead": "Passed"
+      }
+    },
+    "g1.trx": {
+      "sha256": "e2566c95eca738aff0488211cc2881577a7bf7c31f77264d68570899ed6c32b2",
+      "outcomes": {}
+    }
+  },
+  "sources": {
+    "client.ps1": {
+      "sha256": "7802b711a30c2def43b5b4f6c87bac67dadadd0f5d22258dfa10c21f531a133d",
+      "blob": "05401dd501cb3ce5b983884153524c378a24f698"
+    },
+    "Legacy.cs.txt": {
+      "sha256": "1edcfb99ec207befe24bf193dd27e691da31af1ccd3f95173dda1561f26b6681",
+      "blob": "ab703cdaa7648e24b05a5a018bc4f8d78b41ad44"
+    },
+    "Store152Routes.cs": {
+      "sha256": "a7c4c53a0ce997afacdb69ebf24898c95b3ea74253c43d351ff858c986234d2f",
+      "blob": "b5088d3bf112a24af8b090851f2e78f60e327f8c"
+    },
+    "Store152Tests.cs": {
+      "sha256": "491ed29a11a94000bcfadfe8bb61d8ce3068ac5713a0a6e52f8c184b244c306c",
+      "blob": "eb2f5f93e720d720c90a3e4ea0939dd68fafea55"
+    },
+    "verify152.py": {
+      "sha256": "ed3745dd2c3a5fd8fa824a8abc83602ada45ebf371335bb5bb034fefc892411b",
+      "blob": "deed1fb980cce2b200608bd16714829827573cdc"
+    }
+  },
+  "commands": [
+    {
+      "tag": "intersection1",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "intersection1",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 2,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 3,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 5,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 6,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 7,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 8,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 9,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 10,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 11,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 12,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 13,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 14,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 15,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 16,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Хранитель",
+      "i": 17,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=s.КодХранителя)),CASE WHEN s.КодХранителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодХранителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "intersectionboth",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "intersectionboth",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 2,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 3,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 5,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 6,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 7,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 8,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 9,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 10,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 11,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 12,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 13,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 14,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 15,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 16,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-Распорядитель",
+      "i": 17,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=s.КодРаспорядителя)),CASE WHEN s.КодРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 2,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 3,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 5,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 6,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 7,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 8,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 9,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 10,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 11,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 12,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 13,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 14,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 15,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 16,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-МестоХранения",
+      "i": 17,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=s.КодМестаХранения)),CASE WHEN s.КодМестаХранения IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодМестаХранения) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "intersection0",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1,@Excluded2)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 41,
+        "Excluded2": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "intersection0",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1,@Excluded2)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 41,
+        "Excluded2": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 50,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 2,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 3,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 4,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 5,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 6,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 7,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 8,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) ASC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 9,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 10,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 11,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 3
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 12,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 4,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 13,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 5
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 14,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 6,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 15,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 2
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 16,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 3,
+        "Finish": 4
+      }
+    },
+    {
+      "tag": "missing-ПодразделениеРаспорядителя",
+      "i": 17,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY ISNULL(CONVERT(nvarchar(max),(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=s.КодПодразделенияРаспорядителя)),CASE WHEN s.КодПодразделенияРаспорядителя IS NOT NULL THEN N'#'+CONVERT(nvarchar(11),s.КодПодразделенияРаспорядителя) END) DESC, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 5,
+        "Finish": 6
+      }
+    },
+    {
+      "tag": "intersectionPages",
+      "i": 0,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 1,
+        "Finish": 1,
+        "p01": 7
+      }
+    },
+    {
+      "tag": "intersectionPages",
+      "i": 1,
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (@Excluded1)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (КодРаспорядителя IN (@p01))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, Total\r\nFROM Stores WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded1": 42,
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Start": 2,
+        "Finish": 2,
+        "p01": 7
+      }
+    }
+  ]
+}

@@ -20,6 +20,10 @@ passed=set()
 def check(name,ids,total=None,ordered=False):
     c=commands[name]
     sql=c["sql"].replace("dbo.","").replace("DATEADD(day,-1,До)","date(До,'-1 day')").replace(" + "," || ")
+    if "--151" in sys.argv and "N'#'" in sql:
+        # SQL Server CONVERT в двух строковых выражениях §7. NULL остаётся NULL.
+        sql = sql.replace("ISNULL(", "ifnull(").replace("CONVERT(nvarchar(max),", "(")
+        sql = sql.replace("N'#'+CONVERT(nvarchar(11),", "'#'||(")
     args={k:None if v=={} else v[:10] if isinstance(v,str) and "T00:" in v else v for k,v in c["args"].items()}
     rows=db.execute(sql,args).fetchall()
     got=[x[0] for x in rows]

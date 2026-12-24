@@ -38,6 +38,10 @@ def execute(tag, index=0, replace=None):
     used.add((tag,index))
     sql = item["sql"].replace("dbo.", "").replace("ISNULL(", "ifnull(")
     sql = sql.replace("DATEADD(day,-1,До)", "date(До,'-1 day')")
+    if "--151" in sys.argv and "N'#'" in sql:
+        # SQL Server CONVERT в двух строковых выражениях §7. NULL остаётся NULL.
+        sql = sql.replace("ISNULL(", "ifnull(").replace("CONVERT(nvarchar(max),", "(")
+        sql = sql.replace("N'#'+CONVERT(nvarchar(11),", "'#'||(")
     if "fn_ДействующиеЛица" in sql:
         assert item["args"]["Day"] == {}
         sql = sql.replace("fn_ДействующиеЛица(@Day)", "active")
@@ -108,7 +112,10 @@ current = [r[0] for r in execute("caption")]
 # SQLite BINARY order is a local example. The differing null buckets do not require a collation assumption.
 legacy = [r[0] for r in db.execute("""SELECT s.КодСклада FROM vwСклады s LEFT JOIN vwЛица k
  ON k.КодЛица=s.КодХранителя ORDER BY ifnull(k.Кличка,'#'||s.КодХранителя),s.КодСклада""")]
-assert current==[1,2,3] and legacy==[2,1,3]
+if "--151" in sys.argv:
+    assert current==[2,1,3] and legacy==[2,1,3]
+else:
+    assert current==[1,2,3] and legacy==[2,1,3]
 print("caption by ID 1=>#999, 2=>NULL, 3=>Alpha; current",current,"V4 model",legacy)
 
 db.executescript("""

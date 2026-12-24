@@ -44,6 +44,10 @@ def run(tag, index=0, invert=False):
     item = log[tag][index]
     seen.add((tag, index))
     sql = item["sql"].replace("dbo.", "").replace("DATEADD(day,-1,До)", "date(До,'-1 day')")
+    if "--151" in sys.argv and "N'#'" in sql:
+        # SQL Server CONVERT в двух строковых выражениях §7. NULL остаётся NULL.
+        sql = sql.replace("ISNULL(", "ifnull(").replace("CONVERT(nvarchar(max),", "(")
+        sql = sql.replace("N'#'+CONVERT(nvarchar(11),", "'#'||(")
     # These lookups all have Day=NULL. Never emulate fn_ДействующиеЛица on a nonempty date.
     if "fn_ДействующиеЛица" in sql:
         assert item["args"]["Day"] == {}
@@ -172,6 +176,9 @@ for i, key in enumerate(labels):
     def rank(j):
         # NULL first, then A then M. Reverse one-character IBAN, break ties by ID.
         code = codes[(j+i)%8]
+        if "--151" in sys.argv and i < 4:
+            # При отсутствующей подписи #999 следует за NULL, но перед A на BINARY.
+            return {None:0,999:1,33:2,31:3,32:3}[code], -ord(iban[j]), base[j]
         return {None:0,999:0,33:1,31:2,32:2}[code], -ord(iban[j]), base[j]
     pages("sort-"+key,[base[j] for j in sorted(range(8),key=rank)],3)
 pages("limit-page",base,3)
