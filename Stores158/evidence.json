@@ -1,0 +1,667 @@
+{
+  "issue": 158,
+  "base": "b116f93697112774308dedf919256c2f7cfcaf37",
+  "initialApp": "4fe0ed7177293bc29e6005b727d7c19c534dacab",
+  "removed": "Components/Pages/StoreRoutes.razor",
+  "scope": "Synthetic bUnit, .NET isolated transaction transport, SQLite and Node. No live writes or external delivery.",
+  "files": [
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "SQLQueries.cs",
+      "SHA256": "93CAB8FF91F921E1D995190F961AA0F6546067F25E7745A97750DF8288CCACB8",
+      "Blob": "89f570e455132172f387d0bcc009a55a61d5e8e5"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StoreAgreement.cs",
+      "SHA256": "7862F63766B821A8747297EF41DCC29868B84EB220E591EB2B64324503232506",
+      "Blob": "c9218bf3a9edde69366eaf0b2c8dfba51843a1aa"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StoreCard.cs",
+      "SHA256": "659C81063CB9F45CD9F8108509676A73291063A26F1ECB18926DAA093AFE9BAF",
+      "Blob": "243c1da1986b55e9338ef47f6cac1e001334cd69"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StorePlan.cs",
+      "SHA256": "17401D06ED904DA50DD471BD5E4A6C93EEAAB9FF551CF1E98A9BCA27FC234D3B",
+      "Blob": "8607d898717775e7ab3aac61b2d55ccef175df80"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StorePlanData.cs",
+      "SHA256": "938994CAD6321ECF26CB6FD7E71C924C8D9B34721B027B8B28EDA694B9236D40",
+      "Blob": "e9173651603c6fcbe058fb01c0c013041cdacd53"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StoreRequisites.cs",
+      "SHA256": "C10A680C4184F5FE6FFA3A34D63014569D6CA260D952C04812F0C1E3811166BC",
+      "Blob": "e6bb9bb4550c8a0883254d34416b5efd345fdd8a"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StoreRules.cs",
+      "SHA256": "8593E7980FACFA8E43E091B87E7B2F45D28B91D0A013302A991CBF12CBBC8C04",
+      "Blob": "074e20214bf1759b2f75c00d122a278d10ccae64"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "58884cc3fa19b3ebaa464d80a61c38e513ac61c2",
+      "Path": "Stores/StoreWrite.cs",
+      "SHA256": "5DF354F51CE9D509AC687DF6552EAD4727ED1743A5782457D0027ED79DB68A39",
+      "Blob": "f194c4ebc8dac1f227be1e5a71f38d3ed431a12d"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/App.razor",
+      "SHA256": "0967ECB4C8DD929D070352FAC6785392621047936AD9280E07EFD781A0AF0934",
+      "Blob": "1fcaf92c2be0e4ccc46920222de15a1745b5dd9d"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/Search.Selection.cs",
+      "SHA256": "FB327413EDDAC4CD3469D3729ECFCAF6322981EFD20854FF447348D2C7D47B02",
+      "Blob": "933c84add5f8c2b554640b7f366083c3666b2b61"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/Search.razor",
+      "SHA256": "EF50FCFB64040E913DCC37597557A17EABA22CD9B34CF66C73447448C9997919",
+      "Blob": "36dfc69c7b10dfe930082cb26841334423dcfa89"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/StoreEditor.Actions.cs",
+      "SHA256": "EAD27DD2E62AB225E16A9C2A6B0479489D80B77F8F5E6C2399C2B8C85D86CB6A",
+      "Blob": "b2e8291f19aa7cc24123a09eeae098983e3c5fad"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/StoreEditor.razor",
+      "SHA256": "ECC31E16AF2329B0DBEE5A513E283F0B34BA9A5969BA08BFACDC4EF5F1B20A8E",
+      "Blob": "f3137e58fc5b5eddea1c9f7a1e0f9f99d6a2bc85"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/StoreField.razor",
+      "SHA256": "C7721AAB5E51AB199788CB7CE8328CAF4AD86196E54F419A3508D5AB5AE596F5",
+      "Blob": "af1ac919c2fa09e6ebf68d3bb7e11ccf58a299ea"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/StoreOrder.razor",
+      "SHA256": "A7058C26C31B6CDD58821206863D0E58A441086B603C526D3E6B3F64CECB1429",
+      "Blob": "6fd590a87ce67b49131e30d75fa6c0a47d404ea5"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Components/Pages/StorePerson.razor",
+      "SHA256": "FC38DF51D64B7F72E3066C9DFE927F19038165C282E421405B5087FDB2E6616A",
+      "Blob": "e8cc6f95d0843f053661d7c648f79b5f96356035"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Program.cs",
+      "SHA256": "6AE7C6AD9982CAD8AF229490EAE93AAF662A176CEAA6FA2E6EB9AF5B53EFE23C",
+      "Blob": "60eda10c318e0b1cb2ca754b9f9484ab70990b8b"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Services/StoreCardInput.cs",
+      "SHA256": "DA0610DB1DD2891607747FD73F592A9470F1C24AE5936C5E9084A6DA5AD904E2",
+      "Blob": "7d6d6d28720539f808e278bae0d39dea4eb0e1db"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Services/StoreDelivery.cs",
+      "SHA256": "0AEC96172F8999149692759B97A02C5BCD10A22824CFAFC8306808542E4122C0",
+      "Blob": "76072eef25ffbb7fd20a9db793e3003b70083910"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Services/StorePrint.cs",
+      "SHA256": "6332BCFFB96186A672765805D514DDA3BCF6C05A4CC7C84594B745FB0D81D4FE",
+      "Blob": "0f6a4f89797b150d417617c4940909f4323c411c"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "Services/StoreSearchEntry.cs",
+      "SHA256": "D09A405F5F7E1A8A50776EBA780A1B1EDD2182EAF49F74B6D7EFDA93E41AB833",
+      "Blob": "426c6451fcbdbe268b20460dc24b5dde55b249d4"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "a14837719589dc67b63dab63470e0b6ca473ce95",
+      "Path": "wwwroot/stores-window.js",
+      "SHA256": "6C2A26575232299C1806A423AC56A69022B1FEDA14590149E62BE6C305A3BDA8",
+      "Blob": "03c7fa742b5e8c6b76419442331ae073049bafee"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores154/StoreStageScreen.cs",
+      "SHA256": "69531FB150A54585CFEF656E267E3EDBC5657FDDDA40A7F9B3902CC5EFF3FC68",
+      "Blob": "ed06f2931d047a9e6940fe99913975c7629ec20a"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreActionTests.cs",
+      "SHA256": "881BC48C2ADB605535DF94175E69EE12901421A9D2BB644FE9B4A5B28F7A2E47",
+      "Blob": "2ea6f64f94d1c4cbef3f70c030a7c40b0931511a"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreAtomicTests.cs",
+      "SHA256": "62AF17F9923775E147425F135F6C8D6F5E0FEEAA5866B34454987660B2413667",
+      "Blob": "7db49a2d603acb01244b813092ec12f7a453a7a8"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreCardTests.cs",
+      "SHA256": "F800932D8A4AC704E60CC167F5B5EA0F56D1B89DCEB54750940A28CEC981EB3E",
+      "Blob": "e3d29af5c57242f5c99267b7525b489c6ac9a90e"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreEditorTests.cs",
+      "SHA256": "D06011CACF440E7DE86FD0D332AED88EEA0F0E0C2F35A5B03D27B3282B95BC81",
+      "Blob": "b690e53b6247ff68107a059c57d146af22fb3806"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreOrder.json",
+      "SHA256": "AD3A48A4DCEB54262911E0F284097C31CE105472ADFF2A336667BA726B4E4755",
+      "Blob": "173adaeccd98eefb24f82ba94e9d00f4adc1f606"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StorePlanSaveTests.cs",
+      "SHA256": "B467FE529C4F462842263521A8275480E5DDFF629CEE7A4FD4D6738B5FAE5A3E",
+      "Blob": "967a98839a97a743b682a2fc61c027aeb35693a6"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StorePlanTests.cs",
+      "SHA256": "71CEDD9E8C5007DA30ED9CDAB98D03E4634D3553E337B36594CC485641F3B392",
+      "Blob": "1e05c09ccc62460d937c726acb7946c03075d176"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreRequisiteTests.cs",
+      "SHA256": "179BE9053F66597BA454F14BF144AAC0A2D5E16535E5DB0FA7DDD4993FA09E95",
+      "Blob": "c3209ab638399285b7cf60f9596a99eea2749b57"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreScopeCommands.cs",
+      "SHA256": "02DDC824497AC46D85502E5A59F7F550FB5BE2B4C722F1FFCC6145B0058439A1",
+      "Blob": "3b8a115b446bc13c330197fd37706e1c8c94e979"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreSelectionTests.cs",
+      "SHA256": "0C3E9F4B18293372EADEA72A43234012BB8FB0CA0372C563FDF66FC01A6472E1",
+      "Blob": "7e07ab57dd0f45677dc1a3b7f90bc4aa19e5b176"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreSurfaceTests.cs",
+      "SHA256": "973E2B373760703F6E83364E2B26BE775DDC11B29786DF622202D96E1B2D1506",
+      "Blob": "7c40600ce48d968a54d80aa7c68528b9e5e727cd"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/StoreWriteTests.cs",
+      "SHA256": "20542076BC5848141681AE21C0C112D17BFBE8D8D403C2C859337E9FEF7F2AD1",
+      "Blob": "a47c5f5ccf7e426102805dba8e23bf716ff28bc6"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/selection.cjs",
+      "SHA256": "433231C6CE87C54D943D3F30E892078D7EEA9AA0A63F1011AF81329FC38B6F9E",
+      "Blob": "44a90f751b6fa8f7a814a9e7451dc8d7d9cebbac"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "a4b0e0e2b57b6a1a3808ffdca467c9cd11f0da52",
+      "Path": "Stores158/verify_scope.py",
+      "SHA256": "C02A6FF9134DBDFE7EAEE4B4EA3BA02B56F0CE4ECB75C507E8B3A024883E2F37",
+      "Blob": "519558b8c756e9adec72b53d7a0cfe0c1db3aa6f"
+    }
+  ],
+  "runs": {
+    "all158": {
+      "sha256": "6bd1aa754fbabd84f002ba65796c6c2f0e620d0c1305854c3cc7ae5b5534c92d",
+      "counts": {
+        "Passed": 53
+      },
+      "failed": []
+    },
+    "atomic2": {
+      "sha256": "da70f6eedf1345fa1dec29d0ad98d47e806dbc61a3445a40d09d78fa3d82d960",
+      "counts": {
+        "Passed": 9
+      },
+      "failed": []
+    },
+    "boundary": {
+      "sha256": "102cc487482441b97258f541c774ccd4cb9ae7f7b5dfecc0f68d7b4609cb236b",
+      "counts": {
+        "Passed": 27
+      },
+      "failed": []
+    },
+    "common": {
+      "sha256": "9ad893bd6b62fb21749709e4a1e8ffeff1a31278a080731a3650ef2625a4537d",
+      "counts": {
+        "Passed": 4038,
+        "Failed": 20
+      },
+      "failed": [
+        "StoreSearchStageTests.Results",
+        "Store150RouteTests.SameAddressRetry",
+        "Store150RouteTests.ScopeAndReturn",
+        "Store150RouteTests.LateOpeningError",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.SameAddressRetry",
+        "Store150RouteTests.Reading",
+        "Store150RouteTests.Store152Navigation",
+        "Store150RouteTests.PendingSubmit",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.NavigatingWrite",
+        "Store150RouteTests.NavigatingWrite",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.IdentityLoss",
+        "Store150RouteTests.Store152MixedNavigation",
+        "Store150RouteTests.PendingSubmit",
+        "Store150RouteTests.RoundTrip",
+        "Store150RouteTests.Store152MixedNavigation",
+        "Store150RouteTests.IdentityLoss",
+        "Store150RouteTests.PrincipalAfterSelect"
+      ]
+    },
+    "edit": {
+      "sha256": "2ffe72d89ebdb74671f52d5594f365494bb668299892f97001140713dfa9dcf0",
+      "counts": {
+        "Failed": 4
+      },
+      "failed": [
+        "StoreEditorTests.Navigation",
+        "StoreEditorTests.Draft",
+        "StoreEditorTests.Draft",
+        "StoreEditorTests.LateInput"
+      ]
+    },
+    "edit2": {
+      "sha256": "a1d0f301819fe2db9802140a529f51315a2164cd2f1a02b2de57d6c041969388",
+      "counts": {
+        "Passed": 3,
+        "Failed": 1
+      },
+      "failed": [
+        "StoreEditorTests.Draft"
+      ]
+    },
+    "focus": {
+      "sha256": "38f705c717c52804caf9dd07f674f2138da31f1bee1833f476255223aa03cda6",
+      "counts": {
+        "Passed": 354,
+        "Failed": 20
+      },
+      "failed": [
+        "Store150RouteTests.NavigatingWrite",
+        "Store150RouteTests.LateOpeningError",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.Store152Navigation",
+        "Store150RouteTests.Reading",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.Store152MixedNavigation",
+        "Store150RouteTests.ScopeAndReturn",
+        "Store150RouteTests.SameAddressRetry",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.IdentityLoss",
+        "Store150RouteTests.RoundTrip",
+        "Store150RouteTests.PendingSubmit",
+        "Store150RouteTests.SameAddressRetry",
+        "Store150RouteTests.PendingSubmit",
+        "Store150RouteTests.PrincipalAfterSelect",
+        "Store150RouteTests.NavigatingWrite",
+        "Store150RouteTests.Store152MixedNavigation",
+        "Store150RouteTests.IdentityLoss",
+        "StoreSearchStageTests.Results"
+      ]
+    },
+    "g1": {
+      "sha256": "61a879db3a0e1a2c5aff35b669ca3cb9a29cbe86ace367ec00d42ead8cdfb0da",
+      "counts": {
+        "Passed": 287
+      },
+      "failed": []
+    },
+    "integration": {
+      "sha256": "c2b091deef6a64cf6fa6e3f920319c8f93b1d1b8339eb8435dc65955c51b137e",
+      "counts": {
+        "Passed": 4,
+        "Failed": 1
+      },
+      "failed": [
+        "StoreSurfaceTests.Plan"
+      ]
+    },
+    "recheck": {
+      "sha256": "3f6e87a3000d9aac50902e6034e3c919d9fad491e119c4880fe9f1afc63c4d7e",
+      "counts": {
+        "Passed": 15
+      },
+      "failed": []
+    },
+    "s09": {
+      "sha256": "d025f544a0c0686849a8ad81c7101bf0674d7d17304ee8cb19c52ce75d6ef5a6",
+      "counts": {
+        "Passed": 4
+      },
+      "failed": []
+    },
+    "s12": {
+      "sha256": "a322133ac2e7dd65583f254b9acba393a6e5a4d6b4fc8d60004aa5255b946a11",
+      "counts": {
+        "Passed": 5
+      },
+      "failed": []
+    },
+    "s13": {
+      "sha256": "ecd4171cb842f9c5721b0aae5695b211709a11e8861c1bd4ec818aa9acfe3c3a",
+      "counts": {
+        "Passed": 7,
+        "Failed": 2
+      },
+      "failed": [
+        "StoreWriteTests.Transaction",
+        "StoreWriteTests.Transaction"
+      ]
+    },
+    "s14b": {
+      "sha256": "c314f81a96af1bf7af274f864cf397992ee914c7dcec6f4400813ad9bcb335ef",
+      "counts": {
+        "Passed": 10,
+        "Failed": 1
+      },
+      "failed": [
+        "StoreActionTests.Create"
+      ]
+    },
+    "s14c": {
+      "sha256": "d552fe64819df82b6045fea602f838d230adb903320f576e641b66b3fae0d0a4",
+      "counts": {
+        "Failed": 1
+      },
+      "failed": [
+        "StoreActionTests.Create"
+      ]
+    },
+    "s15": {
+      "sha256": "a95d146666d467d239b56df33c67bcdb29ede4d994fd6d7031eb8c4058516d5f",
+      "counts": {
+        "Passed": 2,
+        "Failed": 1
+      },
+      "failed": [
+        "StoreActionTests.Create"
+      ]
+    },
+    "s16": {
+      "sha256": "6494957dd7bf6d03e7524c05949850e36c158c27fdc6b7f20ac4d5fe2b986f90",
+      "counts": {
+        "Passed": 10
+      },
+      "failed": []
+    },
+    "s18": {
+      "sha256": "e0d651c3cda0b77aeb540653b2c81cf97fc2d03708e7082ee1e0de2533cc334c",
+      "counts": {
+        "Passed": 5
+      },
+      "failed": []
+    },
+    "surface": {
+      "sha256": "cda571beb797eaea258b9eb33e98fe78b8e8642faacd3d0c5ebe260f1860aaf4",
+      "counts": {
+        "Passed": 5
+      },
+      "failed": []
+    },
+    "verified": {
+      "sha256": "f05ca3d4a9b150afd69f9d1b2a966d9e3aaff64f6065e05595e632f7e8adad50",
+      "counts": {
+        "Passed": 374
+      },
+      "failed": []
+    }
+  },
+  "stages": [
+    [
+      "S09",
+      "Выбор и создание",
+      "StoreSelectionTests, StoreActionTests.RoundTrip, selection.cjs",
+      "Окна V4 другого домена, браузер, боевой callback, потеря ACK.",
+      [
+        "Nested передал clid 75, хранителя 7 и имя Dock&A. Множественное исключение и общий текст не переданы.",
+        "Item получил один числовой ID 71 и подписи А/IB, IB либо А. Повторный клик не отправил второй результат.",
+        "Node разобрал escape JSON с кириллицей и апострофом, control, multiReturn и escaped=1 один раз.",
+        "После отмены ответ первого диалога Stale, второй Accepted. Недоверенный origin отклонён. Создание вернуло ID 42 и одно обновление.",
+        "В модели V4 записаны DlgRez=1, RetVal=71, ParentAction=0 и window.returnValue. Закрытое окно не принимает данные."
+      ]
+    ],
+    [
+      "S10",
+      "Карточка и предзаполнение",
+      "StoreCardTests.Read, StoreEditorTests.Navigation",
+      "Реальные права, присутствие и геометрия формы.",
+      [
+        "Отсутствующий id и 0 создают. Положительный id без строки отклонён. Отказ чтения не приводит к созданию.",
+        "29.02.2028 восстановлено в обе границы. При чтении По повторно не сдвигается.",
+        "Строка 42 содержит Department 7, Branch West и включительное окончание 29. Исходный снимок проверен отдельно на форме.",
+        "При удержанном чтении 42 открыли 43. В финальном DOM данные new. Проверка реальных прав и автора на стенде открыта."
+      ]
+    ],
+    [
+      "S11",
+      "Правила типов и сроков",
+      "StoreCardTests.Rules, StoreEditorTests.Changed",
+      "D2 по 9, 20, виртуальным типам и пустой паре типа 2. Сырой ввод в браузере.",
+      [
+        "Для 1–8 неизвестность кодируется 21 подчёркиванием в обоих строковых параметрах. На форме типа 8 поле блокируется.",
+        "Тип 2 принимает IBAN без номера или номер. Пустая пара без флага отклонена консервативно.",
+        "Типы 2 и 11 убирают старые место и IBAN. 22 без места отклонён.",
+        "Обратный интервал отклонён. Равный принят. Прошлое и будущее показываются как информация в разметке.",
+        "Флаг типа 8 и место типа 21 меняли звёздочку и возвращали чистое состояние."
+      ]
+    ],
+    [
+      "S12",
+      "Договор и стороны",
+      "StoreCardTests.Roles, StoreSurfaceTests.Agreement",
+      "D2 по 11/12, реальные виды документов, права DS_doc и синонимы.",
+      [
+        "Пара 4 и 7 заполняет только согласованные роли, включая заданного хранителя.",
+        "Третье лицо, равенство и ручной конфликт не перезаписывают выбор.",
+        "Список 4,7 без направления заполняет хранителя при известном распорядителе. Две пустые роли не угаданы.",
+        "Для 11,12,21 одинаковые лица исключают договор. Порядок вычисления единый, трактовка 11/12 требует подтверждения.",
+        "Договор 20 выбран при удержанном 10. У формы остались стороны 20 и 21, подразделение пустое."
+      ]
+    ],
+    [
+      "S13",
+      "Транзакция карточки",
+      "StoreWriteTests.Transaction, StoreAtomicTests.Card, verify_scope.py",
+      "D3. Реальные параметры и длины SP, полномочия, блокировки SQL Server и триггеры не подтверждены. Рабочая запись закрыта.",
+      [
+        "Договор 30 снят явным NULL. У открытых границ нет сдвига. Сохранённый ID подтверждён чтением внутри транзакции.",
+        "Снята видимая связь A, скрытая B сохранила позицию 9, C добавлена на позицию 18.",
+        "Снятие всех видимых связей отличается от отсутствующей панели. В последнем случае A сохранена.",
+        "SQLite проверил роли 0,7,8 и отказ по чужому лицу либо ветви ресурса. Права записи заданы тестовым поставщиком.",
+        "Отказ SP, удаления, добавления и чтения проверен по стадиям. Незавершённые данные не видны из снимка модели. Неизвестный commit не повторяется.",
+        "Устаревший редактор и изменённая связь отклонены. Конкурентный SQL Server остаётся внешней проверкой."
+      ]
+    ],
+    [
+      "S14",
+      "Команды карточки",
+      "StoreActionTests, StoreEditorTests",
+      "Реальная 1С, восстановление после потери связи и браузерные FORM/DR.",
+      [
+        "Apply закрепляет 42, последующее OK не повторяет INSERT. RoundTrip возвращает один результат в поиск.",
+        "Продолжение оставило edit. Сбой сброса сохранил ввод. Успешный сброс вернул Dock. Закрытие вызвано один раз.",
+        "Поздний ввод next во время Apply сохранился. Вторая команда использовала id 42.",
+        "Включённый handle восстановил draft, выключенный оставил Dock. При закрытии регистрация удаляется.",
+        "URL для 21 и 8 содержит DirOU=2 и Dir1S=14,66 или 3. Отсутствующий адрес отклонён. Внешних вызовов не было."
+      ]
+    ],
+    [
+      "S15",
+      "Редактор порядка",
+      "StorePlanTests, StoreSurfaceTests.Plan",
+      "Физическая прокрутка, мышь, отмена drag и клавиатура в браузере.",
+      [
+        "7 differences и 24 insertions из StoreOrder.json совпали с результатом методов StorePlan.",
+        "Шаг вверх дал 2,1,4,3,5. Шаг вниз дал 1,3,2,5,4.",
+        "Drop на собственную группу и неизвестная цель отклонены. Имя в кавычках и позиция 0 переместили группу без изменения её порядка.",
+        "При selected=2,4,999 применились 2 и 4. Пустой B не унаследовал строки A."
+      ]
+    ],
+    [
+      "S16",
+      "Атомарная запись плана",
+      "StorePlanSaveTests, StoreAtomicTests.Plan, StoreSurfaceTests.Plan",
+      "D3. Рабочая проверка полноты прав и триггеры DML.",
+      [
+        "Последняя связь удалена командой по обоим ID. Во второй модели независимый отчёт сохранил позицию 9.",
+        "Отказ UPDATE после DELETE сохранил обе исходные позиции в модели, второй отчёт не изменился.",
+        "Дубли, чужая и пропущенная строка, другой отчёт отклонены до DML.",
+        "Отказ записи A оставил его порядок. Явное отбрасывание открыло пустой B.",
+        "Дополнительная запись в контрольном чтении отклонила сохранение.",
+        "701 строка с разрывами. После исключения 700 последовательных позиций. Не более 4 параметров в DML."
+      ]
+    ],
+    [
+      "S17",
+      "Область реквизитов",
+      "StoreRequisiteTests, verify_scope.py",
+      "Реальные уровни доступа и сравнение функции действующих лиц с рабочим набором.",
+      [
+        "После пустого результата лица нет чтений банка. Недоступные лица и закрытые карточки исключены.",
+        "По командам DS_person остались только 1,2,3,4. Неверный ресурс рублёвого, четвёртый тип и закрытый банк отсеяны.",
+        "Два валютных счёта дали одну валюту. Чужой распорядитель и скрытый банк исключены.",
+        "Единственная должность Director прочитана. При двух должностях NULL, обратная и просроченная связи исключены."
+      ]
+    ],
+    [
+      "S18",
+      "Печать RU/EN",
+      "StoreSurfaceTests.Print, StoreRequisiteTests.Print",
+      "Рабочий SSRS, системные окна, геометрия, сквозной вызов из Persons в S21.",
+      [
+        "Пустая печать, отсутствие счёта, валюты или доступной подписи запрещены.",
+        "Из девяти флагов активен не более одного вида счёта. Очистка убрала ID, валюту и подпись.",
+        "Смена языка оставила ID. На спецсчёте превью Банк сменилось на Bank. SWIFT не содержит БИК.",
+        "Локальный приёмник получил storeVal=9 и lang=en. Варианты без счёта, 1,8,2/3 и sign1 проверены отдельно.",
+        "Очистка при удержанном чтении запретила открытие. Следующая печать успешна. Без URI_Report адрес не строится."
+      ]
+    ]
+  ],
+  "commands": [
+    {
+      "sql": "SELECT t.КодТипаОтчётаПоСкладам Id,t.ТипОтчётаПоСкладам Name,\r\n  CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.vwОтчётыПоСкладам m\r\n    WHERE m.КодСклада=@Id AND m.КодТипаОтчётаПоСкладам=t.КодТипаОтчётаПоСкладам) THEN 1 ELSE 0 END) Included\r\nFROM dbo.ТипыОтчётовПоСкладам t\r\nWHERE EXISTS(SELECT 1 FROM Инвентаризация.dbo.fn_ТекущиеРоли() x\r\n    WHERE x.КодРоли IN(t.КодРоли1,t.КодРоли2) AND x.КодЛица IN(0,@Keeper,@Manager))\r\n  AND EXISTS(SELECT 1 FROM dbo.Ресурсы a JOIN dbo.Ресурсы b ON a.L<=b.L AND a.R>=b.R\r\n    WHERE a.КодРесурса=t.КодРесурса AND b.КодРесурса=@Resource)\r\nORDER BY t.КодТипаОтчётаПоСкладам",
+      "args": {
+        "Id": 42,
+        "Keeper": 8,
+        "Manager": 7,
+        "Resource": 4
+      }
+    },
+    {
+      "sql": "WITH cards AS (\r\n  SELECT КодЛица,КраткоеНазваниеРус Ru,КраткоеНазваниеЛат En,АдресЮридический Addr,АдресЮридическийЛат AddrEn,КПП\r\n  FROM dbo.vwКарточкиЮрЛиц WHERE ISNULL(От,'19800101')<=@Day AND ISNULL(До,'20500101')>@Day\r\n  UNION ALL\r\n  SELECT КодЛица,LTRIM(RTRIM(ISNULL(ФамилияРус,'')+' '+ISNULL(ИмяРус,'')+' '+ISNULL(ОтчествоРус,''))),\r\n    LTRIM(RTRIM(ISNULL(ФамилияЛат,'')+' '+ISNULL(ИмяЛат,'')+' '+ISNULL(ОтчествоЛат,''))),\r\n    АдресЮридический,АдресЮридическийЛат,КПП\r\n  FROM dbo.vwКарточкиФизЛиц WHERE ISNULL(От,'19800101')<=@Day AND ISNULL(До,'20500101')>@Day\r\n), visible AS (\r\n  SELECT p.КодЛица Id,c.Ru,c.En,c.Addr,c.AddrEn,p.ИНН Inn,p.ОГРН Ogrn,c.КПП Kpp,p.БИК Bic,p.КорСчет Corr,p.SWIFT Swift\r\n  FROM dbo.vwЛица p JOIN cards c ON c.КодЛица=p.КодЛица\r\n  WHERE dbo.fn_Лица_УровеньДоступа(p.КодЛица)>0\r\n    AND EXISTS(SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) a WHERE a.КодЛица=p.КодЛица)\r\n) SELECT * FROM visible WHERE Id=@Person",
+      "args": {
+        "Person": 7,
+        "Day": "2028-02-29T00:00:00"
+      }
+    },
+    {
+      "sql": "WITH cards AS (\r\n  SELECT КодЛица,КраткоеНазваниеРус Ru,КраткоеНазваниеЛат En,АдресЮридический Addr,АдресЮридическийЛат AddrEn,КПП\r\n  FROM dbo.vwКарточкиЮрЛиц WHERE ISNULL(От,'19800101')<=@Day AND ISNULL(До,'20500101')>@Day\r\n  UNION ALL\r\n  SELECT КодЛица,LTRIM(RTRIM(ISNULL(ФамилияРус,'')+' '+ISNULL(ИмяРус,'')+' '+ISNULL(ОтчествоРус,''))),\r\n    LTRIM(RTRIM(ISNULL(ФамилияЛат,'')+' '+ISNULL(ИмяЛат,'')+' '+ISNULL(ОтчествоЛат,''))),\r\n    АдресЮридический,АдресЮридическийЛат,КПП\r\n  FROM dbo.vwКарточкиФизЛиц WHERE ISNULL(От,'19800101')<=@Day AND ISNULL(До,'20500101')>@Day\r\n), visible AS (\r\n  SELECT p.КодЛица Id,c.Ru,c.En,c.Addr,c.AddrEn,p.ИНН Inn,p.ОГРН Ogrn,c.КПП Kpp,p.БИК Bic,p.КорСчет Corr,p.SWIFT Swift\r\n  FROM dbo.vwЛица p JOIN cards c ON c.КодЛица=p.КодЛица\r\n  WHERE dbo.fn_Лица_УровеньДоступа(p.КодЛица)>0\r\n    AND EXISTS(SELECT 1 FROM dbo.fn_ДействующиеЛица(@Day) a WHERE a.КодЛица=p.КодЛица)\r\n)SELECT s.КодСклада Id,s.КодРаспорядителя Manager,s.КодТипаСклада Kind,s.КодРесурса Currency,\r\n  r.РесурсРус CurrencyName,s.Склад Name,s.IBAN Iban,b.Id Bank,b.Ru,b.En,b.Addr,b.AddrEn,b.Bic,b.Corr,b.Swift\r\nFROM dbo.vwСклады s JOIN visible b ON b.Id=s.КодХранителя\r\nJOIN dbo.Ресурсы r ON r.КодРесурса=s.КодРесурса\r\nWHERE s.КодРаспорядителя=@Person AND EXISTS(SELECT 1 FROM visible WHERE Id=@Person)\r\n  AND ISNULL(s.От,'19800101')<=@Day AND ISNULL(s.До,'20500101')>@Day\r\n  AND ((s.КодТипаСклада IN(1,8) AND s.КодРесурса=183) OR s.КодТипаСклада IN(2,3))\r\nORDER BY s.КодСклада",
+      "args": {
+        "Person": 7,
+        "Day": "2028-02-29T00:00:00"
+      }
+    },
+    {
+      "sql": "SELECT p.КодЛица Id,p.Кличка Name,CASE WHEN COUNT(*)=1 THEN MAX(l.Описание) ELSE NULL END Post\r\nFROM dbo.vwСвязиЛиц l JOIN dbo.vwЛица p ON p.КодЛица=l.КодЛицаПотомка\r\nWHERE l.КодЛицаРодителя=@Person AND l.КодТипаСвязиЛиц=1 AND l.Параметр=1\r\n  AND l.От<=@Day AND l.До>@Day AND dbo.fn_Лица_УровеньДоступа(p.КодЛица)>0\r\n  AND dbo.fn_Лица_УровеньДоступа(@Person)>0\r\nGROUP BY p.КодЛица,p.Кличка ORDER BY p.КодЛица",
+      "args": {
+        "Person": 7,
+        "Day": "2028-02-29T00:00:00"
+      }
+    }
+  ],
+  "newTests": {
+    "StoreAtomicTests.Card": 6,
+    "StoreWriteTests.Transaction": 10,
+    "StoreSelectionTests.Item": 3,
+    "StoreCardTests.Roles": 3,
+    "StoreRequisiteTests.Print": 4,
+    "StoreAtomicTests.Plan": 2,
+    "StoreCardTests.Read": 1,
+    "StorePlanSaveTests.Changes": 9,
+    "StoreRequisiteTests.Denied": 1,
+    "StoreEditorTests.LateInput": 1,
+    "StoreEditorTests.Changed": 2,
+    "StoreSelectionTests.Origin": 1,
+    "StoreSurfaceTests.Print": 1,
+    "StoreSelectionTests.Nested": 1,
+    "StoreActionTests.Export": 1,
+    "StoreEditorTests.Draft": 2,
+    "StoreCardTests.Rules": 1,
+    "StoreEditorTests.Navigation": 1,
+    "StoreSurfaceTests.Agreement": 1,
+    "StoreScopeCommands.Capture": 1,
+    "StoreSurfaceTests.Plan": 1,
+    "StorePlanTests.Step": 1,
+    "StoreActionTests.RoundTrip": 1,
+    "StoreActionTests.Create": 1,
+    "StorePlanTests.Vectors": 1
+  }
+}
