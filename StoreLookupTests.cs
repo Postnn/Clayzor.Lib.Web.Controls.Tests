@@ -23,8 +23,9 @@ public sealed class StoreLookupTests(Xunit.Abstractions.ITestOutputHelper output
         Trace(remote,"store"+group);
         Assert.Equal(3,remote.CommandLog.Count);
         Assert.Single(remote.CommandLog.Distinct());
-        Assert.Contains("s.КодРесурса=ABS(@GroupId)",remote.CommandLog[0]);
+        Assert.Contains("s.КодРесурса=@VirtualResource",remote.CommandLog[0]);
         Assert.Contains("s.КодСклада<0",remote.CommandLog[0]);
+        Assert.All(remote.ParameterLog,p=>Assert.Equal(Math.Abs(group),p["VirtualResource"]));
         Assert.All(remote.ParameterLog,p => {
             Assert.Equal(4,p["Manager"]);
             Assert.Equal(5,p["Resource"]);
@@ -93,6 +94,45 @@ public sealed class StoreLookupTests(Xunit.Abstractions.ITestOutputHelper output
         await Read(new(StoreCatalog.Type,[],[],-2));
         Assert.Contains("КорневойРесурс",remote.CommandLog.Last());
         Trace(remote,"scope");
+    }
+
+    /// <summary>Отдельные соединения, явное отсутствие отбора и отказ при ошибке ограничения.</summary>
+    [Fact]
+    public async Task Scope145()
+    {
+        using var people=new ScriptedConnection(new(Enumerable.Range(0,12).Select(_=>Script.Rows())),false);
+        using var docs=new ScriptedConnection(new([Script.Rows(),Script.Rows(),Script.Rows()]),false);
+        using var personDb=new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>people);
+        using var docDb=new DbManager("Server=documents",new FakeSqlErrorHandler(),()=>docs);
+        var actor=new Employee{Id=1};
+        var agreement=new StoreScope(StoreCatalog.Agreement,[1,2],[]);
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>StoreLookup.ReadAsync(personDb,null,actor,agreement,"",null,5,default));
+        foreach (var catalog in new[]{StoreCatalog.Department,StoreCatalog.Resource,StoreCatalog.Agreement})
+        {
+            var empty=new StoreScope(catalog,[],[]);
+            await Assert.ThrowsAsync<FormatException>(()=>StoreLookup.ReadAsync(personDb,docDb,actor,empty,"",null,5,default));
+            await StoreLookup.ReadAsync(personDb,docDb,actor,empty with {NoDependency=true},"",null,5,default);
+        }
+        await StoreLookup.ReadAsync(personDb,docDb,actor,agreement,"",null,5,default);
+        await StoreLookup.ReadAsync(personDb,docDb,actor,agreement with {CardType=1},"",null,5,default);
+        Assert.Equal(3,docs.CommandLog.Count);
+        Assert.All(docs.CommandLog,sql=>Assert.Contains("vwДокументы",sql));
+        Assert.Equal(2,people.CommandLog.Count);
+        var managers=new[]{4,8};
+        var types=new[]{20,21};
+        var scope=new StoreScope(StoreCatalog.Store,[],[],Types:types,Managers:managers);
+        using var source=new StoreSelectDataSource(scope,personDb,docDb,actor);
+        managers[0]=99;
+        types[0]=99;
+        await source.SearchAsync(new(){Limit=20});
+        await source.ExpandAsync("");
+        await source.GetByIdAsync(8);
+        await source.GetByIdAsync(10);
+        source.Change(scope with { Managers=[4,8], Types=[20,21], AddVirtual=true });
+        await source.ExpandAsync("");
+        Assert.All(people.ParameterLog.Skip(2),args=>Assert.Equal(4,args["Managers1"]));
+        Trace(people,"people");
+        Trace(docs,"docs");
     }
 
     private void Trace(ScriptedConnection db,string name)

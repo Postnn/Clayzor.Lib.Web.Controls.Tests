@@ -32,7 +32,9 @@ public sealed class StoreSearchFormTests
         internal readonly ClayErrorService Errors = new();
         internal Screen(params ScriptEntry[] entries) : this("StoreExcept=91&StoreType=2", entries) { }
 
-        internal Screen(string query, params ScriptEntry[] entries)
+        internal Screen(string query, params ScriptEntry[] entries) : this(query,null,entries) { }
+
+        internal Screen(string query, Queue<ScriptEntry>? userScript, ScriptEntry[] entries)
         {
             DapperColumnMapper.Initialize();
             JSInterop.Mode = JSRuntimeMode.Loose;
@@ -44,8 +46,9 @@ public sealed class StoreSearchFormTests
             Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
             Db = new ScriptedConnection(new(entries), false);
-            var users = Users = new ScriptedConnection(new([Script.Rows(Script.Row(("КодСотрудника", 3),
-                ("Сотрудник", "Тестов Оператор"))), Script.Rows(), Script.Rows(), Script.NonQuery(), Script.NonQuery()]), false);
+            var users = Users = new ScriptedConnection(userScript ?? new([Script.Rows(Script.Row(("КодСотрудника", 3),
+                ("Сотрудник", "Тестов Оператор"))), Script.Rows(), Script.Rows(), Actor(), Script.NonQuery(), Actor(), Script.NonQuery(),
+                Actor(), Script.NonQuery(), Actor(), Script.NonQuery()]), false);
             Services.AddSingleton(new DbManager("Server=fixture", Errors, () => Db));
             Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", Errors, () => users));
             Services.AddScoped<StoreUserContext>();
@@ -354,8 +357,10 @@ public sealed class StoreSearchFormTests
         view.FindStores();
         view.Page.Find(".clay-search-input input").Input("");
         view.FindStores();
-        Assert.Equal(2,view.Users.CommandLog.Count(x=>x.Contains("INSERT")));
-        var changes = view.Users.ParameterLog.TakeLast(2).ToArray();
+        Assert.Equal(4,view.Users.CommandLog.Count(x=>x.Contains("INSERT")));
+        var changes = view.Users.ParameterLog.Where(x=>Equals(x.GetValueOrDefault("Name"),"StoreSrchText")).ToArray();
+        Assert.Equal(2,changes.Length);
+        Assert.Equal(new[]{"Text",""},view.Users.ParameterLog.Where(x=>Equals(x.GetValueOrDefault("Name"),"StoreSrchChecked")).Select(x=>x["Value"]));
         Assert.Equal("тест",changes[0]["Value"]);
         Assert.Equal("",changes[1]["Value"]);
         Assert.All(changes,x=>Assert.Equal(11,x["Clid"]));
@@ -392,5 +397,163 @@ public sealed class StoreSearchFormTests
         Assert.Equal("%C%",view.Db.ParameterLog.Last()["Pattern"]);
         Assert.All(view.Db.ParameterLog, args => Assert.Contains(7,args.Values));
         Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
+    }
+
+    /// <summary>Унаследованная последняя галочка не удаляется молча.</summary>
+    [Fact]
+    public async Task InheritedLastFlag()
+    {
+        Queue<ScriptEntry> users=new([Actor(),Script.Rows(),Script.Rows(
+            Script.Row(("Name","StoreSrchText"),("Value","PERSONAL"),("Inherited","COMMON")),
+            Script.Row(("Name","StoreSrchChecked"),("Value","Text"),("Inherited","Text")))]);
+        await using var view=new Screen("clid=11",users,[Rows(2)]);
+        view.Page.Find(".clay-search-input input").Input("");
+        view.FindStores();
+        Assert.Contains("только в этом окне",view.Page.Markup);
+        Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
+        Assert.DoesNotContain(" LIKE ",view.Db.CommandLog.Single());
+    }
+
+    /// <summary>Повреждённая сортировка не заявлена как применённая, настройка не перезаписывается.</summary>
+    [Fact]
+    public async Task RejectedOrder145()
+    {
+        Queue<ScriptEntry> users=new([Actor(),Script.Rows(),Script.Rows(Script.Row(("Name","StoreSrchSort"),("Value","invalid DESC")))]);
+        await using var view=new Screen("clid=11",users,[Rows(2)]);
+        view.FindStores();
+        Assert.DoesNotContain("invalid DESC",view.Page.Markup);
+        Assert.Contains("ORDER BY Склад, КодСклада",view.Db.CommandLog.Single());
+        Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
+    }
+
+    private static ScriptEntry Actor(int id=3) => Script.Rows(Script.Row(("КодСотрудника",id),("Сотрудник","Тест")));
+
+    /// <summary>Остаток общего текста после удаления личного ключа не должен сужать выдачу.</summary>
+    [Fact]
+    public async Task ProfileOff145()
+    {
+        Queue<ScriptEntry> users=new([Actor(),Script.Rows(),Script.Rows(
+            Script.Row(("Name","StoreSrchText"),("Value","COMMON")),
+            Script.Row(("Name","StoreSrchChecked"),("Value","Manager")),
+            Script.Row(("Name","StoreSrchManager"),("Value","7")))]);
+        await using var view=new Screen("clid=11",users,[Rows(2)]);
+        view.FindStores();
+        Assert.DoesNotContain(" LIKE ",Assert.Single(view.Db.CommandLog));
+        Assert.Contains("КодРаспорядителя IN",view.Db.CommandLog[0]);
+        Assert.Equal("",view.Page.Find("input").GetAttribute("value"));
+        view.Check(1,50,2);
+    }
+
+    /// <summary>Триггер удаляет пустое значение. Новая форма видит унаследованное значение без флага Text.</summary>
+    [Fact]
+    public async Task ReopenAfterDelete()
+    {
+        var table = new Dictionary<(int User,int Client,string Name),string>();
+        foreach (var u in new[]{3,4})
+        {
+            table[(u,0,"StoreSrchText")]=u==3 ? "COMMON" : "OTHER";
+            table[(u,0,"StoreSrchChecked")]="Manager,Text";
+            table[(u,0,"StoreSrchManager")]="7";
+        }
+        table[(3,11,"StoreSrchText")]="PERSONAL";
+        table.Remove((4,0,"StoreSrchText"));
+        Screen Open(int user,int client)
+        {
+            var defaults = new Dictionary<string,string> { ["StoreSrchText"]="DEFAULT", ["StoreSrchChecked"]="Text" };
+            var effective = new Dictionary<string,string>(defaults);
+            foreach (var pair in table.Where(x=>x.Key.User==user && x.Key.Client==0))
+                effective[pair.Key.Name]=pair.Value;
+            var inherited = new Dictionary<string,string>(effective);
+            foreach (var pair in table.Where(x=>x.Key.User==user && x.Key.Client==client))
+                effective[pair.Key.Name]=pair.Value;
+            var rows=effective.Select(x=>Script.Row(("Name",x.Key),("Value",x.Value),
+                ("Inherited",inherited.GetValueOrDefault(x.Key)))).ToArray();
+            Queue<ScriptEntry> users=new([Actor(user),Script.Rows(),Script.Rows(rows)]);
+            for (var i=0;i<6;i++)
+            {
+                users.Enqueue(Actor(user));
+                users.Enqueue(new ScriptEntry { SetNonQueryOutputs = args =>
+                {
+                    var key=(user,(int)args["Clid"].Value!,(string)args["Name"].Value!);
+                    var value=(string)args["Value"].Value!;
+                    if (value=="") table.Remove(key);
+                    else table[key]=value;
+                }});
+            }
+            return new Screen($"clid={client}",users,[Rows(2),Rows(1)]);
+        }
+        await using (var view=Open(3,11))
+        {
+            var field=view.Page.Find(".clay-search-input input");
+            Assert.Equal("PERSONAL",field.GetAttribute("value"));
+            field.Input("");
+            view.FindStores();
+            Assert.DoesNotContain(" LIKE ",view.Db.CommandLog.Single());
+            Assert.False(table.ContainsKey((3,11,"StoreSrchText")));
+            Assert.Equal("Manager",table[(3,11,"StoreSrchChecked")]);
+        }
+        foreach(var (user,client,expected) in new[]{(3,11,""),(3,12,"COMMON"),(4,11,"DEFAULT"),(3,11,"")})
+        {
+            await using var view=Open(user,client);
+            Assert.Equal(expected,view.Page.Find(".clay-search-input input").GetAttribute("value"));
+            view.FindStores();
+            Assert.Equal(expected!="",view.Db.CommandLog.Single().Contains(" LIKE "));
+            Assert.Contains("КодРаспорядителя IN",view.Db.CommandLog.Single());
+            Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
+        }
+        await using (var view=Open(3,11))
+        {
+            view.Page.Find(".clay-search-input input").Input("B");
+            view.FindStores();
+        }
+        await using var restored=Open(3,11);
+        Assert.Equal("B",restored.Page.Find(".clay-search-input input").GetAttribute("value"));
+        Assert.Equal("Manager,Text",table[(3,11,"StoreSrchChecked")]);
+    }
+
+    /// <summary>Повторный ввод в том же окне во время первого INSERT не теряет владельца записи.</summary>
+    [Theory, InlineData(false,false), InlineData(true,false), InlineData(false,true)]
+    public async Task PendingWrite145(bool fail,bool navigate)
+    {
+        var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Queue<ScriptEntry> users=new([Actor(),Script.Rows(),Script.Rows(Script.Row(("Name","StoreSrchChecked"),("Value","Text"))),
+            Actor(),new ScriptEntry{ Started=started, Release=release, Exception=fail?SqlExceptionFactory.Create(547,"fixture"):null }]);
+        if (navigate) users.Enqueue(Script.Rows(Script.Row(("Name","StoreSrchChecked"),("Value","Text"))));
+        for (int i=0;i<3;i++){ users.Enqueue(Actor()); users.Enqueue(Script.NonQuery()); }
+        await using var view=new Screen("clid=11",users,[Rows(1),Rows(2),Rows(3)]);
+        void Input(string value) => view.Page.Find(".clay-search-input input").Input(value);
+        Task Click() => view.Page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Input("A");
+        var first=Click();
+        var next=Task.CompletedTask;
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            if (navigate)
+            {
+                ((FakeNavigationManager)view.Services.GetRequiredService<NavigationManager>()).NavigateTo("http://localhost/Search?clid=12");
+                view.Page.Render();
+                Assert.Empty(view.Page.FindAll(".clay-search-entry button"));
+            }
+            else
+            {
+                Input("B");
+                next=Click();
+                view.Page.WaitForAssertion(()=>Assert.Equal(2,view.Db.CommandLog.Count));
+            }
+            Assert.Single(view.Users.CommandLog,x=>x.Contains("INSERT"));
+        }
+        finally { release.TrySetResult(); await Task.WhenAll(first,next).WaitAsync(TimeSpan.FromSeconds(5)); }
+        view.Page.WaitForElement(".clay-search-input input");
+        if (!navigate) view.Check(1,50,2);
+        Input("C");
+        await Click();
+        Assert.Equal("%C%",view.Db.ParameterLog.Last()["Pattern"]);
+        var writes=view.Users.ParameterLog.Where(x=>x.ContainsKey("Name")).ToArray();
+        Assert.Equal(fail ? 1 : navigate ? 2 : 3,writes.Length);
+        Assert.Equal(11,writes[0]["Clid"]);
+        Assert.Equal(navigate ? 12 : 11,writes.Last()["Clid"]);
+        Assert.Equal(fail ? "A" : "C",writes.Last()["Value"]);
     }
 }

@@ -39,12 +39,12 @@ public sealed class StoreConditionsTests(ITestOutputHelper output)
     [Fact]
     public async Task Commands()
     {
-        async Task Command(string name,string query,int page=1,int size=50)
+        async Task Command(string name,string query,int page=1,int size=50,Dictionary<string,string>? saved=null,bool legacy=false)
         {
-            var entry = StoreSearchEntry.Parse(Address(query));
+            var entry = StoreSearchEntry.Parse(Address(query),saved,new DateOnly(2026,12,21));
             using var remote = new ScriptedConnection(new([Script.Rows(Script.Row(("Id",8),("Name","А"),("Total",51)))]),false);
             using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
-            var rows = await StoreDirectoryRow.ReadAsync(db,new Employee{Id=1},entry.Search,page,size,entry.Excluded,entry.Kind,entry.Types,default,entry.Filter);
+            var rows = await StoreDirectoryRow.ReadAsync(db,new Employee{Id=1},entry.Search,page,size,entry.Excluded,entry.Kind,entry.Types,default,legacy ? null : entry.Filter);
             Assert.Equal(8,Assert.Single(rows).Id);
             var sql = Assert.Single(remote.CommandLog);
             var args = Assert.Single(remote.ParameterLog);
@@ -69,6 +69,10 @@ public sealed class StoreConditionsTests(ITestOutputHelper output)
         await Command("neg12","StoreSrchTextMode=12&StoreSrchText=альфа%20бета");
         await Command("neg16","StoreSrchTextMode=16&StoreSrchText=альфа%20бета");
         await Command("apostrophe","StoreSrchName=альфа%27бета");
+        await Command("missingDate","StoreSrchValidMode=0");
+        await Command("disabledDate","",saved:new(){{"StoreSrchValidMode","0"},{"StoreSrchValid","20261221"}});
+        await Command("explicitEmpty","StoreSrchValidMode=0&StoreSrchValid=",saved:new(){{"StoreSrchValid","20261221"}});
+        await Command("open","StoreSrchValidMode=4");
         await Command("empty","StoreSrchValid=&StoreSrchValidMode=0");
         await Command("missing","StoreSrchStorageMode=4&StoreSrchMngrDptMode=4&StoreSrchAgrmntMode=4");
         await Command("all","StoreSrchStores=1,2&StoreSrchManager=7&StoreSrchKeeper=9&StoreSrchStorage=4&StoreSrchType=21&StoreSrchMngrDpt=5&StoreSrchRsrc=6&StoreSrchAgrmnt=8&StoreSrchDprt=A");
@@ -78,6 +82,16 @@ public sealed class StoreConditionsTests(ITestOutputHelper output)
         await Command("group","StoreKindType=-2&StoreType=1");
         await Command("notin","StoreSrchStorageMode=2&StoreSrchStorage=4");
         await Command("present","StoreSrchStorageMode=3");
+        string[] fields=["ТипыСкладов.ТипСклада","МестоХранения","Склады.Филиал","Склады.Склад","Склады.IBAN",
+            "Ресурсы.РесурсРус","Хранитель","Распорядитель","ПодразделениеРаспорядителя","Склады.Примечание","Склады.От","По"];
+        for (var index=0;index<fields.Length;index++)
+        for (var page=1;page<=2;page++)
+            await Command($"sort{index}.{page}","StoreSrchSort="+Uri.EscapeDataString(fields[index]+" ASC"),page,2);
+        await Command("oldgroup","StoreKindType=-2",legacy:true);
+        await Command("disabled","",saved:new(){{"StoreSrchText","ABC"},{"StoreSrchChecked","Manager"},{"StoreSrchManager","7"},{"StoreSrchQuery","17"}});
+        await Command("enabled","",saved:new(){{"StoreSrchText","ZZZ"},{"StoreSrchChecked","Text,Manager"},{"StoreSrchManager","7"}});
+        foreach (var mode in new[]{"2","3"})
+            await Command("direct"+mode,"StoreSrchManager=7",saved:new(){{"StoreSrchManagerMode",mode}});
         await Command("page1","StoreSrchSort=От%20DESC",1,5);
         await Command("page2","StoreSrchSort=От%20DESC",2,5);
     }

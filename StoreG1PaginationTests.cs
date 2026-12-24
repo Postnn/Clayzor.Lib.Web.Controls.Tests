@@ -43,7 +43,7 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
         _ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         _db = new ScriptedConnection(_responses, false);
         var users = new ScriptedConnection(new([Script.Rows(Script.Row(("КодСотрудника", 3),
-            ("Сотрудник", "Тестов Оператор"))), Script.Rows(), Script.Rows(), Script.NonQuery()]), false);
+            ("Сотрудник", "Тестов Оператор"))), Script.Rows(), Script.Rows(), Script.Rows(Script.Row(("КодСотрудника",3))), Script.NonQuery()]), false);
         _ctx.Services.AddSingleton(new DbManager("Server=fixture", errors, () => _db));
         _ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => users));
         _ctx.Services.AddScoped<StoreUserContext>();

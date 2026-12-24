@@ -98,12 +98,12 @@ public sealed class StorePreferencesTests
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var remote = new ScriptedConnection(new([Script.Rows(),new ScriptEntry
+        using var remote = new ScriptedConnection(new([Script.Rows(),Script.Rows(Script.Row(("КодСотрудника",1))),new ScriptEntry
         {
             Started=started, Release=release, Exception=SqlExceptionFactory.Create(547,"fixture")
         }]),false);
         using var db = new Clayzor.Lib.DALC.DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
-        var session = new StorePreferenceSession(new StorePreferences(db,new(){Id=1}));
+        var session = new StorePreferenceSession(new StorePreferences(db,new(){Id=1},()=>Task.FromResult<string?>("fixture")));
         await session.OpenAsync(new(1,7,false));
         session.Edit("StoreSrchSort","Склады.Склад ASC, По DESC");
         var saving = session.PageCloseAsync();
@@ -111,12 +111,14 @@ public sealed class StorePreferencesTests
         {
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await session.PageCloseAsync();
-            Assert.Equal(2,remote.CommandLog.Count);
+            Assert.Equal(3,remote.CommandLog.Count);
+            Assert.Single(remote.CommandLog,x=>x.Contains("INSERT"));
         }
         finally { release.TrySetResult(); }
         await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(()=>saving);
         await session.PageCloseAsync();
-        Assert.Equal(2,remote.CommandLog.Count);
+        Assert.Equal(3,remote.CommandLog.Count);
+        Assert.Single(remote.CommandLog,x=>x.Contains("INSERT"));
         Assert.Equal("Склад ASC, По DESC",remote.ParameterLog.Last()["Value"]);
     }
 }
