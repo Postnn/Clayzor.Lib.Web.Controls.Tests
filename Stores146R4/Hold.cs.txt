@@ -1,0 +1,39 @@
+        var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+/*setup*/
+        void Observe(int total,int commands)
+        {
+            var panel=view.Page.Find(".clay-search-panel").TextContent;
+            var rows=view.Page.FindAll("#stores-search tbody tr").Count;
+            Assert.Equal(1,panel.Split("Всего:").Length-1);
+            Assert.Contains($"Всего: {total} записей",panel);
+            Assert.Equal(Math.Min(size,total),rows);
+            Assert.Equal(commands,view.Db.CommandLog.Count);
+            Assert.Equal(commands,view.Db.ParameterLog.Count);
+            Assert.Equal(1L,view.Db.ParameterLog.Last()["Start"]);
+            Assert.Equal((long)size,view.Db.ParameterLog.Last()["Finish"]);
+            trace.WriteLine($"size={size}, render={view.Page.RenderCount}, rows={rows}, total={total}, commands={commands}, range=1..{size}");
+        }
+        async Task Run()
+        {
+            await Task.CompletedTask;
+/*tail*/
+        }
+        Observe(11,2);
+        var prior=view.Page.RenderCount;
+        var test=Run();
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(6));
+            view.Page.WaitForElement("[aria-label='Загрузка складов']");
+            Assert.True(view.Page.RenderCount>prior);
+            view.Check(1,size,11);
+            Observe(11,3);
+            trace.WriteLine($"pending={test.Status}");
+        }
+        finally { release.TrySetResult(); }
+        await test.WaitAsync(TimeSpan.FromSeconds(6));
+        Assert.Equal(size<9?4:3,view.Db.CommandLog.Count);
+        Assert.Equal(1,view.Page.Find(".clay-search-panel").TextContent.Split("Всего:").Length-1);
+        Assert.Contains("Всего: 9 записей",view.Page.Find(".clay-search-panel").TextContent);
+    }

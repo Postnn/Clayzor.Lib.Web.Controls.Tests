@@ -144,14 +144,16 @@ public sealed class StoreSearchFormTests
     public async Task SizeBoundary(int size)
     {
         await using var view = new Screen(Rows(11), Rows(11,1,size), Rows(9,1,size), Rows(9,size+1,size));
-        view.FindStores();
+        await view.Page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         await view.Resize(size);
         view.Check(1,size,11);
-        view.FindStores();
+        await view.Page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         view.Check(1,size,9);
         if (size < 9)
         {
-            view.Next();
+            var buttons = view.Page.FindAll(".clay-grid-paginator button");
+            Assert.True(buttons.Count >= 4, "Есть следующая страница, но ClayGrid скрыл навигацию.");
+            await buttons[^2].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
             view.Check(2,size,9);
         }
     }
