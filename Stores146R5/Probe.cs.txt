@@ -1,0 +1,49 @@
+        var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var released=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ScriptEntry Gate(int number,ScriptEntry original) => number!=hold ? original :
+            new ScriptEntry { Started=entered,Release=released,Rows=original.Rows };
+        /*setup*/
+        void Observe(int number)
+        {
+            var buttons=view.Page.FindAll(".clay-grid-paginator button");
+            var rows=view.Page.FindAll("#stores-search tbody tr");
+            var p=remote.ParameterLog.Last();
+            output.WriteLine($"after click {number}: render={view.Page.RenderCount} commands={remote.CommandLog.Count} rows={rows.Count} buttons={buttons.Count} range={p["Start"]}..{p["Finish"]}");
+            if(number!=hold || !released.Task.IsCompleted) return;
+            Assert.Equal(number,remote.CommandLog.Count);
+            Assert.Equal(number==1?50:1,rows.Count);
+            var expected=number==1?1:number==5?401:402;
+            Assert.Contains($"row-{expected}!",rows[0].TextContent);
+            if(number==1)
+            {
+                Assert.True(buttons.Count>=4);
+                Assert.Contains("row-50!",rows[49].TextContent);
+                Assert.Contains("Всего: 151",view.Page.Markup);
+            }
+        }
+        async Task Run()
+        {
+            /*actions*/
+        }
+        var task=Run();
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            view.Page.WaitForElement("[aria-label='Загрузка складов']");
+            var buttons=view.Page.FindAll(".clay-grid-paginator button").Count;
+            var rows=view.Page.FindAll("#stores-search tbody tr").Count;
+            var p=remote.ParameterLog.Last();
+            output.WriteLine($"held {hold}: render={view.Page.RenderCount} commands={remote.CommandLog.Count} rows={rows} buttons={buttons} range={p["Start"]}..{p["Finish"]} task={task.Status}");
+            Assert.Equal(0,rows);
+            Assert.Equal(0,buttons);
+            Assert.Equal(hold,remote.CommandLog.Count);
+            Assert.Equal(1L,p["Start"]);
+            Assert.Equal(50L,p["Finish"]);
+            Assert.Equal(403,p["Excluded1"]);
+        }
+        finally { released.TrySetResult(); }
+        await task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(6,remote.ParameterLog.Count);
+        output.WriteLine($"complete {hold}: delivered={late.Delivered} cancelled={late.Cancelled.Task.IsCompleted} commands={remote.CommandLog.Count} text={view.Text}");
+    }
+}

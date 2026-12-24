@@ -66,7 +66,7 @@ public sealed class Store150RecoveryTests(Xunit.Abstractions.ITestOutputHelper o
             Rows(1,401,1),Rows(1,402,1)]),false);
         await using var view=new Store146Screen("StoreExcept=403&Search=A",
             new(new([Store146Screen.Employee(54),Script.Rows()]),false),remote);
-        view.Find();
+        await view.BeginFind();
         var read=view.Page.FindAll(".clay-grid-paginator button").Last().ClickAsync(new MouseEventArgs());
         var timeout=TimeSpan.FromSeconds(6);
         try
@@ -89,11 +89,11 @@ public sealed class Store150RecoveryTests(Xunit.Abstractions.ITestOutputHelper o
         Assert.Equal(outcome=="data"?7:0,late.Delivered);
         Assert.Empty(view.Page.FindAll("#stores-search"));
         Assert.Empty(view.Page.FindAll("[aria-label='Загрузка складов']"));
-        view.Find();
+        await view.BeginFind();
         Assert.Equal(401,Assert.Single(view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Items).Id);
         Assert.Equal(outcome=="current"?"%A%":"%B%",remote.ParameterLog.Last()["Pattern"]);
         view.Input("C");
-        view.Find();
+        await view.BeginFind();
         Assert.Equal(402,Assert.Single(view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Items).Id);
         Assert.All(remote.ParameterLog,x=>Assert.Equal(403,x["Excluded1"]));
         Assert.Equal(6,remote.CommandLog.Count);
