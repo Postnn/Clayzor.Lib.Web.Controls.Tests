@@ -1,0 +1,865 @@
+{
+  "issue": "#154 R2",
+  "base": "7ad2b3ecc594cbc39faff35d77f8eab38711ce14",
+  "scope": "bUnit and synthetic transports. SQLite in memory. No real DB, trigger or browser.",
+  "files": [
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "0edfe0bd1ff7b93264e2d772e619c947b5ed9c83",
+      "Path": "Components/Pages/Search.Filters.cs",
+      "SHA256": "1A4AE45D1923F00D958B63D53D2FF39CD96718CCE9E78807A4D40A24FDE1B080",
+      "Blob": "8e037d259e1d4f863123b8390755e0bfccd8d321"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "0edfe0bd1ff7b93264e2d772e619c947b5ed9c83",
+      "Path": "Components/Pages/Search.razor",
+      "SHA256": "2D47F68ED1D57B06DE78412608D486D1570D76B59F51125D3939451E75BD00DE",
+      "Blob": "aa654d4fc908a2e3805e79ef2962b4b0e3b88393"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "0edfe0bd1ff7b93264e2d772e619c947b5ed9c83",
+      "Path": "Services/StoreConditions.cs",
+      "SHA256": "D3DABE4F631790D45FAEDA325A72F5FCA6E2BEB0A3C7790832EA2691FB813F66",
+      "Blob": "dedb0dc308df781d57f1decf1bb4e69b3f43bf96"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "0edfe0bd1ff7b93264e2d772e619c947b5ed9c83",
+      "Path": "Services/StoreSearchEditor.cs",
+      "SHA256": "1FA1B8401DC334EE37C3B3AD8766E1BFD7407FBDD9F919D1A53F33C9E1146519",
+      "Blob": "8bab6db6daad226bec76a20243024b34839a3397"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "d942a07afa78767c1b837a89961e9bb382d5f5fc",
+      "Path": "Stores154/StoreRepairProfileTests.cs",
+      "SHA256": "77D0C6A5295D84FFA669CBB9610BFED3B9AA70C50FFB29E8B62EE903D40F0877",
+      "Blob": "4849c4903fcd34cf0616fff3ef0963e1393b72c5"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "d942a07afa78767c1b837a89961e9bb382d5f5fc",
+      "Path": "Stores154/StoreRepairTests.cs",
+      "SHA256": "FB1A477951A473CF50EA5D62108035562E69B8C371A51540183151FBA5533419",
+      "Blob": "b1b25deac363a3e900fa40eeefde9270c1d1ea02"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "d942a07afa78767c1b837a89961e9bb382d5f5fc",
+      "Path": "Stores154/StoreStageScreen.cs",
+      "SHA256": "C321B2AC52B8E8617A1EF7469BFAC205EF0F1BE3CDE3D750D8E2C9A3E247A398",
+      "Blob": "8d0aac4872397e07e3bfcbf0517439da7d40aa9c"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "d942a07afa78767c1b837a89961e9bb382d5f5fc",
+      "Path": "Stores154/verify_repair.py",
+      "SHA256": "ADFA1BDAA99CCD1729BA677077F3713A93E5317512661B0CD48A5C487F4030B9",
+      "Blob": "84b84f12c4239c4b718c11e6284e5639b954030a"
+    }
+  ],
+  "pair": [
+    {
+      "file": "StoreRepairTests.cs",
+      "sha256": "FB1A477951A473CF50EA5D62108035562E69B8C371A51540183151FBA5533419"
+    },
+    {
+      "file": "StoreStageScreen.cs",
+      "sha256": "C321B2AC52B8E8617A1EF7469BFAC205EF0F1BE3CDE3D750D8E2C9A3E247A398"
+    },
+    {
+      "file": "Clayzor.Lib.Web.Controls.Tests.dll",
+      "sha256": "0E13ADDC0CDAE21F7FCD1936DF893299D6D6B71DA88A5632D3B18D8094A379D9"
+    },
+    {
+      "file": "Kesco.App.Web.Stores.dll",
+      "sha256": "4DDA8B138FFE30B665950B6218D166BEA03D115923A09EFC68B09A7DB1441402"
+    },
+    {
+      "file": "Kesco.App.Web.Stores.dll",
+      "sha256": "EBB5E7E526B684B74B570B9837D9CF8BDCBA5C30DD9A4C0EAE65DD34D5C37186"
+    }
+  ],
+  "runs": {
+    "after": {
+      "sha256": "48eccaa631eda78c84d6673c5e6eb7a0968b8b8a99c22f956c3eab94d7037e04",
+      "counts": {
+        "Passed": 47,
+        "Failed": 7
+      }
+    },
+    "baseline": {
+      "sha256": "1a0970cf63145ab4807c4423f9cd58ac1ee763641d01c87debc65c9990a85b51",
+      "counts": {
+        "Passed": 11,
+        "Failed": 17
+      }
+    },
+    "before": {
+      "sha256": "4fa2ac6a682aea0f610273006df1068dabbba0e11981a62e9747428aefa2b05e",
+      "counts": {
+        "Failed": 18,
+        "Passed": 8
+      }
+    },
+    "common": {
+      "sha256": "fc6918b3bce824c3daff4e586bd8f5a2959d1b5aa857016b717bf6927d153418",
+      "counts": {
+        "Passed": 3885
+      }
+    },
+    "fixed": {
+      "sha256": "21a1b093986d62b93cb93bf2c20bc8be0e1ecd09778505c2973ffcb2405c52a1",
+      "counts": {
+        "Passed": 28
+      }
+    },
+    "focus": {
+      "sha256": "93bcb5abe7eff51b0c0666f2884756994580324e9391230d9ddd3dcbe7253c1c",
+      "counts": {
+        "Passed": 317
+      }
+    },
+    "g1": {
+      "sha256": "ca9ff80f470f75e1cae079d46dd75630401469800a49e34b0159b646d4a563c3",
+      "counts": {
+        "Passed": 285
+      }
+    },
+    "guards": {
+      "sha256": "0bbd4ec3c04bbb9c2d9870f1e33f8b6071f976cace19a6a2d0845d70aab87b84",
+      "counts": {
+        "Passed": 3
+      }
+    }
+  },
+  "cases": {
+    "ProfileTests.Changed": {
+      "release": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "ProfileTests.Missing(flag: \"Manager\")": {
+      "release": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "ProfileTests.Missing(flag: \"Query\")": {
+      "release": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "Tests.Dependency(mode: 3, selected: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "Tests.Dependency(mode: 3, selected: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ]
+    },
+    "Tests.Dependency(mode: 4, selected: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "Tests.Dependency(mode: 4, selected: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ]
+    },
+    "Tests.EmptyQuery": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "Tests.LateRefresh": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ]
+    },
+    "Tests.Partial(fail: \"Checked\", applied: False, replace: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked"
+        ],
+        [
+          "StoreSrchManager,StoreSrchManagerMode,StoreSrchChecked"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Checked\", applied: True, replace: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked"
+        ],
+        [
+          "StoreSrchManager,StoreSrchManagerMode,StoreSrchChecked"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Manager\", applied: False, replace: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchManager"
+        ],
+        [
+          "StoreSrchManager"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Manager\", applied: True, replace: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchManager"
+        ],
+        [
+          "StoreSrchManager"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"ManagerMode\", applied: False, replace: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchManager,StoreSrchManagerMode"
+        ],
+        [
+          "StoreSrchManager,StoreSrchManagerMode"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Query\", applied: False, replace: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchQuery"
+        ],
+        [
+          "StoreSrchQuery"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Query\", applied: False, replace: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchManager,StoreSrchManagerMode,StoreSrchQuery"
+        ],
+        [
+          "StoreSrchManager,StoreSrchManagerMode,StoreSrchChecked,StoreSrchQuery"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Query\", applied: True, replace: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchQuery"
+        ],
+        [
+          "StoreSrchQuery"
+        ]
+      ]
+    },
+    "Tests.Partial(fail: \"Query\", applied: True, replace: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "held_writes": [
+        [
+          "StoreSrchChecked,StoreSrchManager,StoreSrchManagerMode,StoreSrchQuery"
+        ],
+        [
+          "StoreSrchManager,StoreSrchManagerMode,StoreSrchChecked,StoreSrchQuery"
+        ]
+      ]
+    },
+    "Tests.Priority(query: \"StoreSrchQuery=802\", saved: True, both: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 2
+          }
+        },
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 3,
+            "Finish": 4
+          }
+        },
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 5,
+            "Finish": 6
+          }
+        },
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 7,
+            "Finish": 8
+          }
+        }
+      ]
+    },
+    "Tests.Priority(query: \"_StoreSrchQuery=802\", saved: False, both: False)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 2
+          }
+        },
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 3,
+            "Finish": 4
+          }
+        },
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 5,
+            "Finish": 6
+          }
+        },
+        {
+          "tag": "single",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 7,
+            "Finish": 8
+          }
+        }
+      ]
+    },
+    "Tests.Priority(query: \"_StoreSrchQuery=802\", saved: True, both: True)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "both",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.IBAN IS NOT NULL AND s.IBAN<>'') AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 2
+          }
+        },
+        {
+          "tag": "both",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.IBAN IS NOT NULL AND s.IBAN<>'') AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 3,
+            "Finish": 4
+          }
+        },
+        {
+          "tag": "both",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (s.IBAN IS NOT NULL AND s.IBAN<>'') AND (s.КодМестаХранения IS NOT NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 5,
+            "Finish": 6
+          }
+        }
+      ]
+    },
+    "Tests.Refresh(cause: \"offline\")": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ]
+    },
+    "Tests.Refresh(cause: \"rights\")": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ]
+    },
+    "Tests.Refresh(cause: \"type\")": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ]
+    },
+    "Tests.Valid(stored: \"\", mode: 0)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date0",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50
+          }
+        },
+        {
+          "tag": "date0",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n      \r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    },
+    "Tests.Valid(stored: \"28.02.2028\", mode: 0)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date0",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((От IS NULL OR От<=@Day) AND (До IS NULL OR До>@Day) AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)) AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day))))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "Day": "2028-02-28T00:00:00"
+          }
+        },
+        {
+          "tag": "date0",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((От IS NULL OR От<=@Day) AND (До IS NULL OR До>@Day) AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)) AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day))))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "Day": "2028-02-28T00:00:00"
+          }
+        }
+      ]
+    },
+    "Tests.Valid(stored: null, mode: 0)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date0",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((От IS NULL OR От<=@Day) AND (До IS NULL OR До>@Day) AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)) AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day))))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "Day": "2028-02-29T00:00:00"
+          }
+        },
+        {
+          "tag": "date0",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((От IS NULL OR От<=@Day) AND (До IS NULL OR До>@Day) AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)) AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day))))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "Day": "2028-02-29T00:00:00"
+          }
+        }
+      ]
+    },
+    "Tests.Valid(stored: null, mode: 1)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date1",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (NOT ((От IS NULL OR От<=@Day) AND (До IS NULL OR До>@Day) AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)) AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day))))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "Day": "2028-02-29T00:00:00"
+          }
+        },
+        {
+          "tag": "date1",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (NOT ((От IS NULL OR От<=@Day) AND (До IS NULL OR До>@Day) AND (s.КодХранителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодХранителя AND c.От<=@Day AND c.До>@Day)) AND (s.КодРаспорядителя IS NULL OR EXISTS (SELECT 1 FROM dbo.vwКарточкиФизЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day)\r\nOR EXISTS (SELECT 1 FROM dbo.vwКарточкиЮрЛиц c\r\n    WHERE c.КодЛица=s.КодРаспорядителя AND c.От<=@Day AND c.До>@Day))))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "Day": "2028-02-29T00:00:00"
+          }
+        }
+      ]
+    },
+    "Tests.Valid(stored: null, mode: 2)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date2",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (От >= @p0)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": "2028-02-29T00:00:00"
+          }
+        },
+        {
+          "tag": "date2",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (От >= @p0)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": "2028-02-29T00:00:00"
+          }
+        }
+      ]
+    },
+    "Tests.Valid(stored: null, mode: 3)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Failed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date3",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (До <= @p0)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": "2028-03-01T00:00:00"
+          }
+        },
+        {
+          "tag": "date3",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (До <= @p0)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50,
+            "p0": "2028-03-01T00:00:00"
+          }
+        }
+      ]
+    },
+    "Tests.Valid(stored: null, mode: 4)": {
+      "release": [
+        "Passed",
+        "Passed"
+      ],
+      "pair": [
+        "Passed",
+        "Passed"
+      ],
+      "commands": [
+        {
+          "tag": "date4",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (От IS NULL AND До IS NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50
+          }
+        },
+        {
+          "tag": "date4",
+          "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n           КодТипаСклада AS TypeId, КодМестаХранения AS StorageId, КодРесурса AS ResourceId,\r\nКодХранителя AS KeeperId, КодРаспорядителя AS ManagerId, КодПодразделенияРаспорядителя AS ManagerDepartmentId, COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (От IS NULL AND До IS NULL)\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough, TypeId, StorageId, ResourceId, KeeperId, ManagerId, ManagerDepartmentId,\r\n(SELECT t.ТипСклада FROM dbo.ТипыСкладов t WHERE t.КодТипаСклада=q.TypeId) AS TypeName,\r\n(SELECT m.МестоХранения FROM dbo.МестаХранения m WHERE m.КодМестаХранения=q.StorageId) AS Storage,\r\n(SELECT r.РесурсРус FROM dbo.Ресурсы r WHERE r.КодРесурса=q.ResourceId) AS Resource,\r\n(SELECT k.Кличка FROM dbo.vwЛица k WHERE k.КодЛица=q.KeeperId) AS Keeper,\r\n(SELECT m.Кличка FROM dbo.vwЛица m WHERE m.КодЛица=q.ManagerId) AS Manager,\r\n(SELECT d.Подразделение FROM dbo.vwПодразделенияЛиц d WHERE d.КодПодразделенияЛица=q.ManagerDepartmentId) AS ManagerDepartment, Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+          "args": {
+            "Excluded": {},
+            "Kind": {},
+            "VirtualResource": 1,
+            "Types": {},
+            "FilterTypes": false,
+            "Start": 1,
+            "Finish": 50
+          }
+        }
+      ]
+    }
+  }
+}
