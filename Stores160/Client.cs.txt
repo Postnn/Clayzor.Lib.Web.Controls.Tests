@@ -10,8 +10,8 @@ class Client {
         client.Url=target.AbsoluteUri;
         client.Proxy=new WebProxy();
         client.Timeout=10000;
-        Check(client.Search(777,"none","")==0,"zero");
-        Check(client.Search(777,"one","")==1,"one");
+        Check(client.Search(777,"one","storeactual=0")==0,"zero");
+        Check(client.Search(777,"one","storeactual=1")==1,"one");
         Check(client.Search(777,"two","")==2,"two");
         Check(client.GetCaption(42)=="I/Склад <А> & Б","caption");
         Check(client.GetCaption_Keeper(42)=="Банк & Ко","keeper");
@@ -21,8 +21,8 @@ class Client {
         Check(keeper=="7" && manager=="9" && type=="2" && resource=="183","GetInfo");
         keeper=client.GetInfo(999,out manager,out type,out resource);
         Check(keeper=="" && manager=="" && type=="" && resource=="","missing");
-        try { client.Search(1,"x","storeactual=1");throw new Exception("D5 missing fault"); }
-        catch(SoapException e) { Check(e.Message.Contains("storeactual"),"D5 message"); }
+        try { client.Search(1,"x","storeactual=2");throw new Exception("D5 missing fault"); }
+        catch(SoapException e) { Check(!String.IsNullOrEmpty(e.Message),"invalid date"); }
         Console.WriteLine(client.GetType().FullName+" 9 exchanges OK");
     }
     static void Main(string[] args) {

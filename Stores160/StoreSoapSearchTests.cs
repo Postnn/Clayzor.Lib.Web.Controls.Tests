@@ -49,8 +49,8 @@ public sealed class StoreSoapSearchTests(ITestOutputHelper trace)
             "storeactual=2","storeexcept=0","storeexcept=1,2","storekeeper=1 OR 1=1","storeresource=-1",
             "StoreManager=2&storemanager=3","storetype=2147483648","unknown=1","storekeeper=7&"})
             await Assert.ThrowsAsync<FormatException>(()=>Find(p));
-        foreach(var actual in new[]{"0","1"})
-            await Assert.ThrowsAsync<NotSupportedException>(()=>Find("StoreActual="+actual));
+        foreach(var actual in new[]{"0&storeactual=1","1&storeactual=0"})
+            await Assert.ThrowsAsync<FormatException>(()=>Find("StoreActual="+actual));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(()=>StoreSoapSearch.FindAsync(db,new(),"",null,default));
         Assert.Empty(remote.CommandLog);
     }

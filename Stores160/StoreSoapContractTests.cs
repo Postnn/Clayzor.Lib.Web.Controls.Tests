@@ -102,7 +102,7 @@ public sealed partial class StoreSoapContractTests(ITestOutputHelper trace)
             await Post(host,twelve,method,mode:mode);
             Assert.Equal(before+(mode=="sql-error"?1:0),host.Persons.CommandLog.Count);
         }
-        foreach(var filter in new[]{"storetype=1,","storeactual=0","storeactual=1"})
+        foreach(var filter in new[]{"storetype=1,","storeactual=2","storeactual=0&storeactual=1"})
             await Post(host,twelve,"Search",filter:filter,expectFault:true);
         Assert.Equal(5,host.Persons.CommandLog.Count);
     }

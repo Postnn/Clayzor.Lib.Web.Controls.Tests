@@ -29,6 +29,18 @@ internal sealed class StoreSoapHost : IAsyncDisposable
     internal int IdentityReads=>_users.ParameterLog.Count(p=>p.ContainsKey("WindowsPrincipal"));
     internal const string Path="/virtual/srv.asmx";
 
+    internal sealed class Calendar : TimeProvider
+    {
+        internal int Reads;
+        public override TimeZoneInfo LocalTimeZone=>TimeZoneInfo.Utc;
+        public override DateTimeOffset GetUtcNow()
+        {
+            Interlocked.Increment(ref Reads);
+            return new DateTimeOffset(2026,12,25,12,0,0,TimeSpan.Zero);
+        }
+    }
+    internal readonly Calendar Clock=new();
+
     internal StoreSoapHost(Func<System.Data.Common.DbCommand,ScriptEntry>? search=null)
     {
         DapperColumnMapper.Initialize();
@@ -49,8 +61,7 @@ internal sealed class StoreSoapHost : IAsyncDisposable
             if(cmd.Parameters.Contains("SearchText"))
             {
                 if(search!=null) return search(cmd);
-                var count=cmd.Parameters["SearchText"].Value switch {"one"=>1,"two"=>2,_=>0};
-                return Script.Rows(Enumerable.Range(101,count).Select(i=>Script.Row(("Id",i))).ToArray());
+                return StoreSoapContractTests.SearchRows(cmd,0,out _,out _);
             }
             var id=(int)cmd.Parameters["Id"].Value!;
             if(id==999)return Script.Rows();
@@ -67,6 +78,7 @@ internal sealed class StoreSoapHost : IAsyncDisposable
         builder.Services.AddSingleton<IHttpContextAccessor>(http);
         builder.Services.AddKeyedScoped("DS_user",(_,_)=>new DbManager("Server=synthetic",new FakeSqlErrorHandler(),()=>_users));
         builder.Services.AddScoped(_=>new DbManager("Server=synthetic",new FakeSqlErrorHandler(),()=>Persons));
+        builder.Services.AddSingleton<TimeProvider>(Clock);
         builder.Services.AddSoapCore();
         builder.Services.AddScoped<IStoreSoapService,StoreSoapService>();
         _app=builder.Build();
