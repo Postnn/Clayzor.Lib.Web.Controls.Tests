@@ -18,7 +18,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Применение новой карточки и подтверждение через диалог.</summary>
 public sealed class StoreActionTests
 {
-    internal static void Setup(BunitContext b,FakeNavigationManager nav,ScriptedConnection remote,ScriptedConnection? documents=null,bool? drafts=null,IStoreWriteAccess? access=null)
+    internal static void Setup(BunitContext b,FakeNavigationManager nav,ScriptedConnection remote,ScriptedConnection? documents=null,bool? drafts=null,IStoreWriteAccess? access=null,Action<IServiceCollection>? configure=null)
     {
         Clayzor.Lib.Entities.MedicalTests.DapperColumnMapper.Initialize();
         b.JSInterop.Mode=JSRuntimeMode.Loose;
@@ -35,7 +35,7 @@ public sealed class StoreActionTests
         b.Services.AddSingleton<NavigationManager>(nav);
         b.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         b.Services.AddSingleton(new ClayAppSettings());
-        b.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"URI_Report","https://reports.invalid"},{"URI_export","https://export.invalid"}}).Build());
+        b.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"URI_person_form","https://reports.invalid/Dossier"},{"URI_Report","https://reports.invalid"},{"URI_export","https://export.invalid"}}).Build());
         b.Services.AddSingleton(new DbManager("Server=synthetic",new FakeSqlErrorHandler(),()=>remote));
         b.Services.AddKeyedSingleton("DS_user",new DbManager("Server=user",new FakeSqlErrorHandler(),()=>users));
         b.Services.AddScoped<StoreUserContext>();
@@ -43,6 +43,7 @@ public sealed class StoreActionTests
         b.Services.AddScoped<ClaySelectAdvancedSearchService>();
         b.Services.AddTransient<StoreDelivery>();
         b.Services.AddSingleton(new ClayFormWindowService(b.JSInterop.JSRuntime));
+        configure?.Invoke(b.Services);
         b.Renderer.SetRendererInfo(new RendererInfo("Server",true));
         b.Render<MudBlazor.MudPopoverProvider>();
     }
