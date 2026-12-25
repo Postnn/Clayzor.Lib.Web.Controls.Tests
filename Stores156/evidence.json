@@ -1,0 +1,694 @@
+{
+  "issue": "156 ST-003 ST-004 ST-005",
+  "base": "50f3e7a7d466db8b7a02868a86d2489374d78842",
+  "scope": "Synthetic bUnit and SQLite, no production data. Initial JS count assertion preserved during baseline observation.",
+  "files": [
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "15212612371ea464027bdd8fd7042f445664fa9b",
+      "Path": "SQLQueries.cs",
+      "SHA256": "11C5E1347B6AD5E46CEEDCA93C938FABA2476F48CA35AFBD2385AFD72BA29757",
+      "Blob": "8920cf5d76ed43ba08aeef1c438f9040a70ad202"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "15212612371ea464027bdd8fd7042f445664fa9b",
+      "Path": "Stores/StorePlan.cs",
+      "SHA256": "962B330DA8FA00BF7FE0199F0B7076C6DFB2CD591C732597C7E1C23CE5970AEF",
+      "Blob": "c3839cfb56f7d1ce0b1905779beec81cd0e1ee52"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "1fa683b457e6c1c11064145da409ce74f7e1401a",
+      "Path": "Components/Pages/StoreEditor.Actions.cs",
+      "SHA256": "644DFEFAC5909173C0447320B6AA3A82F59BC6E9B82FC4388969B0F8EFCDD9C0",
+      "Blob": "95c19913aa03d1a7270747745260b32e99e02d8a"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "1fa683b457e6c1c11064145da409ce74f7e1401a",
+      "Path": "Components/Pages/StoreEditor.Presence.cs",
+      "SHA256": "BF0165F818A4FE105A8A06B546A323FC794D24F040EB8F3CA592056C42809A7A",
+      "Blob": "526bdc1f0cb4c2692c346081dfb748230cef13f9"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "1fa683b457e6c1c11064145da409ce74f7e1401a",
+      "Path": "Components/Pages/StoreEditor.razor",
+      "SHA256": "E37B4CBCC2C0649969E67FCB3B058230630D45331F4859EA532C61F965B1F010",
+      "Blob": "e65d1271ed7123c31a9b65035a792d5bf09d6a87"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "1fa683b457e6c1c11064145da409ce74f7e1401a",
+      "Path": "Components/Pages/StoreOrder.razor",
+      "SHA256": "17847473D4C432183AA792C9C296FAD8002F81AB6F5D308790E6AC8BE156090D",
+      "Blob": "7aeca8f1fd0dff278dd81327a74520f9ba993cb2"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "48d4bf307dbb7056cda85a9a1da9f3bcdcd9b666",
+      "Path": "Stores154/StoreRepairTests.cs",
+      "SHA256": "67C411AFA116DE8E84BE2EC30A1E4AC9EA7DB7CA4FA3BB75716A73C8EFC7BD33",
+      "Blob": "1f9cd94db7c3572ae8c69187ecf3bee4a7018cd2"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "48d4bf307dbb7056cda85a9a1da9f3bcdcd9b666",
+      "Path": "Stores156/StorePlanPartyTests.cs",
+      "SHA256": "01C4AC2EC30F3C44B2F14170B2E515A74F7D2313AB626880D7D7792B2958F9EE",
+      "Blob": "821e4b5c07835400c7d9c581e18806a071f606c3"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "48d4bf307dbb7056cda85a9a1da9f3bcdcd9b666",
+      "Path": "Stores156/StorePresenceTests.cs",
+      "SHA256": "345BA82ECF86FEB4B3DA25FE6402806BA6E52C1E88F2163B5F5A1D80DB216B98",
+      "Blob": "99ad497e9f5a39a12bd3c2b038fe1653312fa1b3"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "48d4bf307dbb7056cda85a9a1da9f3bcdcd9b666",
+      "Path": "Stores156/verify_parties.py",
+      "SHA256": "9DA939A61451C7A8A646A14399F44C477463A5C6946FAC64CE4339BBD7B188BB",
+      "Blob": "72ba37bb9cf6b07360c4d0e14a6b3027f3741ba4"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "48d4bf307dbb7056cda85a9a1da9f3bcdcd9b666",
+      "Path": "Stores158/StoreActionTests.cs",
+      "SHA256": "ED97C5A708C5CD689567C65B443D3AC44137F6DCF05513E1F8914731500ECE20",
+      "Blob": "d3ba705b3dfa9e034d302b61124edcc1229c53bb"
+    }
+  ],
+  "runs": {
+    "after": {
+      "sha256": "bcbbf41b1bbe4f913784ba9f977e28c6382d0db0e51f446ade32dddcca4477ee",
+      "counts": {
+        "Passed": 2,
+        "Failed": 3
+      },
+      "failed": [
+        "Open(keeper: 71, manager: null)",
+        "Open(keeper: 71, manager: 72)",
+        "Open(keeper: null, manager: 72)"
+      ]
+    },
+    "after2": {
+      "sha256": "5e07beaeac00dbfa1ecc0dc9efcd6ce42fd33979d75d64d959afcafd653ba767",
+      "counts": {
+        "Passed": 14,
+        "Failed": 1
+      },
+      "failed": [
+        "Open(keeper: 71, manager: 72)"
+      ]
+    },
+    "after3": {
+      "sha256": "c6bf4cd5b6cfa06967f6f4dd032b4b1b21aba2144b528f5c1b8b8d979f9f7bfc",
+      "counts": {
+        "Passed": 8,
+        "Failed": 1
+      },
+      "failed": [
+        "Switch"
+      ]
+    },
+    "baseline": {
+      "sha256": "fc95e16b4ba64c107bf90457cc108be9d711c6f8f06f3c9af4ebb97b4f8139e1",
+      "counts": {
+        "Failed": 4,
+        "Passed": 1
+      },
+      "failed": [
+        "Lifecycle",
+        "Open(keeper: 71, manager: 72)",
+        "Open(keeper: 71, manager: null)",
+        "Open(keeper: null, manager: 72)"
+      ]
+    },
+    "before-mixed-1": {
+      "sha256": "f0ca6e92c9b570c1e2a3373e68e89bf6770d698a61b329bbb0991672acf20be2",
+      "counts": {
+        "Passed": 55
+      },
+      "failed": []
+    },
+    "before-mixed-2": {
+      "sha256": "3fb5f127350c95a185eda00b40e1d0ee6189616fee24f01dc1074d8f3761d6d3",
+      "counts": {
+        "Passed": 55
+      },
+      "failed": []
+    },
+    "before-mixed-3": {
+      "sha256": "a139bb19cd86a4bb83940a3ce1a1e71e2b7c3475cfd2ad6d31b94ae01dee4184",
+      "counts": {
+        "Passed": 55
+      },
+      "failed": []
+    },
+    "before-solo-1": {
+      "sha256": "c50f58bf87c1bd293c3860f87ed125ef6ed7741b674fe4368cde77606f749fde",
+      "counts": {
+        "Passed": 3
+      },
+      "failed": []
+    },
+    "before-solo-2": {
+      "sha256": "c2e38ba22dfc068e8bb8cd41f7497ce7194c43686d3da38d8a27adbe61255044",
+      "counts": {
+        "Passed": 2,
+        "Failed": 1
+      },
+      "failed": [
+        "Refresh(cause: \"type\")"
+      ]
+    },
+    "before-solo-3": {
+      "sha256": "3b9c1041af972bc02040de975e795c92f170f7451fb3042384120f1a220ddd95",
+      "counts": {
+        "Failed": 1,
+        "Passed": 2
+      },
+      "failed": [
+        "Refresh(cause: \"type\")"
+      ]
+    },
+    "final-mixed-1": {
+      "sha256": "32d48ca4879f83c4cf4945ddf50bb9d46c5962606d5f3c2dd88d4cea6d773682",
+      "counts": {
+        "Passed": 55
+      },
+      "failed": []
+    },
+    "final-mixed-2": {
+      "sha256": "1d7eb50f8dce956ea5d070bab67200a54821fe037fb8270cb05a75a58a4c1e62",
+      "counts": {
+        "Passed": 55
+      },
+      "failed": []
+    },
+    "final-mixed-3": {
+      "sha256": "43d9603dd6db65a9f0f5a9f870b903ec81d28adeffcd1364fa80ed58619c6355",
+      "counts": {
+        "Passed": 55
+      },
+      "failed": []
+    },
+    "final-solo-1": {
+      "sha256": "485022911945144d8a85ba228e0c64dd2b473768dfd67c70243746d5d01e48a0",
+      "counts": {
+        "Passed": 3
+      },
+      "failed": []
+    },
+    "final-solo-2": {
+      "sha256": "8eda11291bfce481a80ed237272dbaaa922c08f11d93d26cefb08ed8608b81d5",
+      "counts": {
+        "Passed": 3
+      },
+      "failed": []
+    },
+    "final-solo-3": {
+      "sha256": "f8ee75c8fd7cb379a5569e17bc635fb3440fa7ae9ff0b1481bcf89efcd2a7af5",
+      "counts": {
+        "Passed": 3
+      },
+      "failed": []
+    },
+    "red2": {
+      "sha256": "182e537c8f367baae7c3b7e98df9543778a92b0589c9f3ee49d3fc7c2a8d19cc",
+      "counts": {
+        "Failed": 4,
+        "Passed": 1
+      },
+      "failed": [
+        "Open(keeper: 71, manager: 72)",
+        "Open(keeper: 71, manager: null)",
+        "Open(keeper: null, manager: 72)",
+        "Lifecycle"
+      ]
+    },
+    "red3": {
+      "sha256": "0a183e75d1c3c4d14ccdc3836b19181657070301163e2398ddadfeaff04d9ad9",
+      "counts": {
+        "Failed": 5,
+        "Passed": 1
+      },
+      "failed": [
+        "Open(keeper: null, manager: 72)",
+        "Open(keeper: 71, manager: 72)",
+        "Lifecycle",
+        "Open(keeper: 71, manager: null)",
+        "Switch"
+      ]
+    },
+    "release": {
+      "sha256": "f469851313c804a4ea3f56c1cacaf28592e4a582da98ce6845ce471af5113971",
+      "counts": {
+        "Passed": 117
+      },
+      "failed": []
+    },
+    "switch": {
+      "sha256": "68e9ff1bdb7a5b3325ddd67c004cbaaabf535fdccbc3a46e6b3cf8e6be38b94a",
+      "counts": {
+        "Passed": 2
+      },
+      "failed": []
+    }
+  },
+  "refresh": {
+    "before-solo-1": {
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      }
+    },
+    "before-solo-2": {
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "type": {
+        "outcome": "Failed",
+        "trace": [
+          "link mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect",
+          "sort ",
+          "page"
+        ]
+      }
+    },
+    "before-solo-3": {
+      "type": {
+        "outcome": "Failed",
+        "trace": [
+          "link mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect",
+          "sort ",
+          "page"
+        ]
+      },
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      }
+    },
+    "before-mixed-1": {
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      }
+    },
+    "before-mixed-2": {
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      }
+    },
+    "before-mixed-3": {
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      },
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page"
+        ]
+      }
+    },
+    "final-solo-1": {
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      }
+    },
+    "final-solo-2": {
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      }
+    },
+    "final-solo-3": {
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect,mudPopover.disconnect",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      }
+    },
+    "final-mixed-1": {
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      }
+    },
+    "final-mixed-2": {
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      }
+    },
+    "final-mixed-3": {
+      "offline": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "type": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      },
+      "rights": {
+        "outcome": "Passed",
+        "trace": [
+          "link ",
+          "sort ",
+          "page ",
+          "stale: windows=0 persons=1 writes=0"
+        ]
+      }
+    }
+  },
+  "cases": {
+    "StorePlanPartyTests.Open(keeper: null, manager: 72)": {
+      "red3": {
+        "outcome": "Failed",
+        "trace": []
+      },
+      "release": {
+        "outcome": "Passed",
+        "trace": [
+          "https://reports.invalid/Dossier?id=72&clid=16"
+        ]
+      }
+    },
+    "StorePlanPartyTests.Open(keeper: null, manager: null)": {
+      "red3": {
+        "outcome": "Passed",
+        "trace": []
+      },
+      "release": {
+        "outcome": "Passed",
+        "trace": []
+      }
+    },
+    "StorePlanPartyTests.Open(keeper: 71, manager: 72)": {
+      "red3": {
+        "outcome": "Failed",
+        "trace": []
+      },
+      "release": {
+        "outcome": "Passed",
+        "trace": [
+          "https://reports.invalid/Dossier?id=71&clid=15",
+          "https://reports.invalid/Dossier?id=72&clid=16"
+        ]
+      }
+    },
+    "StorePresenceTests.Lifecycle": {
+      "red3": {
+        "outcome": "Failed",
+        "trace": [
+          "42 []",
+          "42 []"
+        ]
+      },
+      "release": {
+        "outcome": "Passed",
+        "trace": [
+          "42 []",
+          "42 [54]",
+          "42 [54,87]",
+          "42 [54]",
+          "42 []",
+          "43 [54]",
+          "43 []",
+          "43 []",
+          "44 []"
+        ]
+      }
+    },
+    "StorePlanPartyTests.Open(keeper: 71, manager: null)": {
+      "red3": {
+        "outcome": "Failed",
+        "trace": []
+      },
+      "release": {
+        "outcome": "Passed",
+        "trace": [
+          "https://reports.invalid/Dossier?id=71&clid=15"
+        ]
+      }
+    },
+    "StorePlanPartyTests.Switch": {
+      "red3": {
+        "outcome": "Failed",
+        "trace": []
+      },
+      "release": {
+        "outcome": "Passed",
+        "trace": []
+      }
+    }
+  },
+  "oldPlan": "SELECT m.КодСклада Id,m.Порядок Position,m.Склад Name,m.Распорядитель Manager,\r\n  m.Хранитель Keeper,m.Ресурс Resource,t.ТипСклада Kind,s.От [Start],DATEADD(day,-1,s.До) [End]\r\nFROM dbo.vwОтчётыПоСкладам m JOIN dbo.vwСклады s ON s.КодСклада=m.КодСклада\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nWHERE m.КодТипаОтчётаПоСкладам=@Report ORDER BY m.Порядок,m.КодСклада",
+  "profile": {
+    "StoreEditorTests": 6,
+    "StoreAtomicTests": 8,
+    "ClayPresenceTests": 7,
+    "StorePlanSaveTests": 9,
+    "PersonDossierP13Tests": 15,
+    "StorePlanPartyTests": 5,
+    "StoreGoalRepairTests": 22,
+    "PersonDialogTests": 6,
+    "PersonAccessGuardTests": 5,
+    "PersonAccessPolicyTests": 25,
+    "StoreActionTests": 3,
+    "StoreSurfaceTests": 3,
+    "StorePlanTests": 2,
+    "StorePresenceTests": 1
+  },
+  "plan": "SELECT m.КодСклада Id,m.Порядок Position,m.Склад Name,\r\n  owner.КодЛица ManagerId,owner.Кличка Manager,keeper.КодЛица KeeperId,keeper.Кличка Keeper,\r\n  m.Ресурс Resource,t.ТипСклада Kind,s.От [Start],DATEADD(day,-1,s.До) [End]\r\nFROM dbo.vwОтчётыПоСкладам m JOIN dbo.vwСклады s ON s.КодСклада=m.КодСклада\r\nJOIN dbo.ТипыСкладов t ON t.КодТипаСклада=s.КодТипаСклада\r\nLEFT JOIN dbo.vwЛица keeper ON keeper.КодЛица=s.КодХранителя\r\n  AND dbo.fn_Лица_УровеньДоступа(keeper.КодЛица)>0\r\nLEFT JOIN dbo.vwЛица owner ON owner.КодЛица=s.КодРаспорядителя\r\n  AND dbo.fn_Лица_УровеньДоступа(owner.КодЛица)>0\r\nWHERE m.КодТипаОтчётаПоСкладам=@Report ORDER BY m.Порядок,m.КодСклада"
+}
