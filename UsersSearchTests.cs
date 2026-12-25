@@ -1,5 +1,6 @@
 using Bunit;
 using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Web.Controls;
@@ -10,6 +11,7 @@ using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Users.Components.Pages;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -282,11 +284,15 @@ public sealed class UsersSearchTests
         DapperColumnMapper.Initialize();
         var connection = new ScriptedConnection(new Queue<ScriptEntry>([
             Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Тестов Оператор"), ("Employee", "Test Operator"))),
+            Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Тестов Оператор"), ("Employee", "Test Operator"))),
+            Script.Rows(Script.Row(("Value", 0))),
+            Script.Rows(Script.Row(("Value", 0))),
         ]));
         await using var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddMudExtensions();
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var errorService = new ClayErrorService();
         ctx.Services.AddSingleton<ClayErrorService>(errorService);
         ctx.Services.AddSingleton<ISqlErrorHandler>(errorService);
@@ -301,7 +307,8 @@ public sealed class UsersSearchTests
 
         page.WaitForAssertion(() => Assert.Contains("Тестов Оператор", page.Markup));
         Assert.Equal(4, page.Instance.Id);
-        Assert.Contains("КодСотрудника = @Id", connection.CommandLog.Single());
+        Assert.Contains("КодСотрудника = @Id", Assert.Single(connection.CommandLog,
+            sql => sql == SQLQueries.SELECT_СотрудникПоИдентификатору));
         var values = page.FindComponents<MudTextField<string>>()
             .Select(field => field.Find("input").GetAttribute("value")).ToList();
         Assert.Equal(["4", "Тестов Оператор", "Test Operator"], values);
@@ -389,8 +396,14 @@ public sealed class UsersSearchTests
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddMudExtensions();
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var errorService = new ClayErrorService();
-        var connection = new ScriptedConnection(new Queue<ScriptEntry>());
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Тестов Оператор"), ("Employee", "Test Operator"))),
+            Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Тестов Оператор"), ("Employee", "Test Operator"))),
+            Script.Rows(Script.Row(("Value", 0))), Script.Rows(Script.Row(("Value", 0))),
+            Script.Rows(Script.Row(("Value", 0))), Script.Rows(Script.Row(("Value", 0)))
+        ]));
         ctx.Services.AddSingleton<ClayErrorService>(errorService);
         ctx.Services.AddSingleton<ISqlErrorHandler>(errorService);
         ctx.Services.AddSingleton(new ClayAppSettings());

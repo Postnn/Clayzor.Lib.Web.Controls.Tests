@@ -241,10 +241,11 @@ public sealed class NaturalPersonRulesTests
         var persons = new ScriptedConnection(new([new ScriptEntry { AffectedRows = 1 }, new ScriptEntry { AffectedRows = 0 }]), false);
         using var userDb = new DbManager("Server=users", null, () => users);
         using var personDb = new DbManager("Server=persons", null, () => persons);
-        var deleted = await NaturalPersonData.DeleteAsync(personDb, userDb, "DOMAIN\\operator", 11, 7,
-            allowHistoricalWrites: true);
-        var conflict = await NaturalPersonData.DeleteAsync(personDb, userDb, "DOMAIN\\operator", 12, 7,
-            allowHistoricalWrites: true);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
+        var deleted = await NaturalPersonData.DeleteIsolatedAsync(personDb, userDb, "DOMAIN\\operator", 11, 7,
+            cancellationToken: default, allowHistoricalWrites: true);
+        var conflict = await NaturalPersonData.DeleteIsolatedAsync(personDb, userDb, "DOMAIN\\operator", 12, 7,
+            cancellationToken: default, allowHistoricalWrites: true);
         Assert.Equal(PersonSaveStatus.Saved, deleted.Status);
         Assert.Equal(PersonSaveStatus.Conflict, conflict.Status);
         Assert.Equal(0, conflict.NewId);

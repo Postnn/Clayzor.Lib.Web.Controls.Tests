@@ -1,0 +1,290 @@
+using System.Data.Common;
+using System.Text.Json;
+using AngleSharp.Dom;
+using Bunit;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Services;
+using Clayzor.Lib.Web.Settings;
+using Clayzor.Lib.Web.DBSelect.Persons;
+using Kesco.App.Web.Persons.Components.Pages;
+using Kesco.App.Web.Persons.Services;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using MudBlazor;
+using MudBlazor.Extensions;
+using MudBlazor.Services;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Компонентные проверки PE-013, PE-014, PE-023 и PE-024 на форме Contact.</summary>
+public sealed class ContactFormR2Tests
+{
+    /// <summary>Инициализирует сопоставления русских колонок.</summary>
+    public ContactFormR2Tests() => DapperColumnMapper.Initialize();
+
+    /// <summary>PE-013: несовместимый callback отклоняется до Preview и UPDATE.</summary>
+    [Fact]
+    public async Task Pe013InvalidCallbackStopsSaveBeforeDml()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&return=1&control=p&callbackUrl=/wrong&personContactType=54");
+        fixture.WaitReady(page);
+        var previews = fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonContactText);
+        await Ok(page).ClickAsync();
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+        Assert.Equal(previews, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonContactText));
+        Assert.Contains("callback", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>PE-013: обычный и DocView-результаты идут по requestId; sectionId сохраняется.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Pe013SavedResultUsesRequestIdAndSection(bool docView)
+    {
+        var fixture = new ContactFixture();
+        var suffix = docView ? "&docview=yes" : "";
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&return=1&returnFormat=items" +
+            "&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=9&personContactType=54" + suffix);
+        fixture.WaitReady(page);
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.NotNull(Field<object?>(page, "_savedValue")));
+        var invocation = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal("0123456789abcdef0123456789abcdef", invocation.Arguments[0]);
+        if (docView)
+        {
+            Assert.Contains("\u001f", Assert.IsType<string>(invocation.Arguments[^1]));
+        }
+        else
+        {
+            using var json = JsonDocument.Parse(JsonSerializer.Serialize(invocation.Arguments[^1]));
+            Assert.Equal(9, json.RootElement[0].GetProperty("sectionId").GetInt32());
+            Assert.Equal(13, json.RootElement[0].GetProperty("value").GetInt32());
+        }
+        Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.UPDATE_PersonContact));
+    }
+
+    /// <summary>PE-014: ответ A после завершённой загрузки B не заменяет модель B.</summary>
+    [Fact]
+    public async Task Pe014LateLoadDoesNotReplaceCurrentContact()
+    {
+        var fixture = new ContactFixture { DelayFirstLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=1&idClient=41&personContactType=54");
+        await fixture.DelayFirstLoadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(
+            "http://localhost/Contact.aspx?id=2&idClient=42&personContactType=54");
+        var errors = ctx.Services.GetRequiredService<ClayErrorService>();
+        page.Instance.GetType().GetProperty("Persons", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!.SetValue(page.Instance,
+            new DbManager("Server=persons-b", errors, () => fixture.PersonsB));
+        page.Render();
+        page.WaitForAssertion(() => Assert.Equal(42, Model(page).OwnerPersonId));
+        fixture.DelayFirstLoad.SetResult();
+        await page.InvokeAsync(() => Task.Delay(100));
+        Assert.Equal(42, Model(page).OwnerPersonId);
+        Assert.Equal(2, Model(page).Id);
+    }
+
+    /// <summary>PE-014: после DELETE повторяется только доставка сохранённого результата, даже при потере ACK.</summary>
+    [Fact]
+    public async Task Pe014SavedDeleteOnlyRedelivers()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&return=1&returnFormat=items" +
+            "&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&personContactType=54", deliveryResult: false);
+        fixture.WaitReady(page);
+        var firstDelete = Delete(page).ClickAsync();
+        await ConfirmDelete(fixture);
+        await firstDelete.WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.NotNull(Field<object?>(page, "_savedValue")));
+        Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_PersonContact));
+        var secondDelete = Delete(page).ClickAsync();
+        if (fixture.DialogProvider.FindComponents<ConfirmDialog>().Count > 0) await ConfirmDelete(fixture);
+        await secondDelete.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_PersonContact));
+        Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
+    }
+
+    /// <summary>PE-023: изменение телефона во время нормализации запрещает запись прежнего расчёта.</summary>
+    [Fact]
+    public async Task Pe023PhoneEditDuringNormalizationStopsSave()
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        fixture.DelayPhone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var save = Ok(page).ClickAsync();
+        await fixture.DelayPhoneStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var number = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Номер");
+        await number.Find("input").InputAsync("999000");
+        fixture.DelayPhone.SetResult();
+        await save;
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+        Assert.Contains("изменился", Field<string>(page, "_error"));
+    }
+
+    /// <summary>PE-024: поздний предпросмотр A не применяется после ввода B в том же типе 54.</summary>
+    [Fact]
+    public async Task Pe024LatePreviewDoesNotOverwriteNewInput()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=54");
+        fixture.WaitReady(page);
+        Model(page).ContactText = "initial";
+        fixture.DelayPreview = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var previewButton = page.FindComponents<ClayButton>().Single(component => component.Instance.Text == "Обновить текст контакта");
+        var preview = previewButton.Find("button").ClickAsync();
+        await fixture.DelayPreviewStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var other = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Другой контакт");
+        await other.Find("input").InputAsync("B");
+        fixture.DelayPreview.SetResult();
+        await preview;
+        Assert.Equal("B", Model(page).OtherContact);
+        Assert.NotEqual("A", Model(page).ContactText);
+    }
+
+    private static async Task ConfirmDelete(ContactFixture fixture)
+    {
+        var dialog = fixture.DialogProvider.FindComponent<ConfirmDialog>();
+        await dialog.InvokeAsync(() => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync());
+    }
+
+    private static IElement Ok(IRenderedComponent<Contact> page) =>
+        page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "ОК")
+        ?? throw new InvalidOperationException(page.Markup);
+    private static IElement Delete(IRenderedComponent<Contact> page) =>
+        page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "Удалить")
+        ?? throw new InvalidOperationException(page.Markup);
+    private static PersonContact Model(IRenderedComponent<Contact> page) => Field<PersonContact>(page, "_model");
+    private static T Field<T>(IRenderedComponent<Contact> page, string name) =>
+        (T)page.Instance.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(page.Instance)!;
+
+    private sealed class ContactFixture
+    {
+        internal int Type { get; init; } = 54;
+        internal TaskCompletionSource? DelayFirstLoad { get; init; }
+        internal readonly TaskCompletionSource DelayFirstLoadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayPreview { get; set; }
+        internal readonly TaskCompletionSource DelayPreviewStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayPhone { get; set; }
+        internal readonly TaskCompletionSource DelayPhoneStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal ScriptedConnection Users { get; }
+        internal ScriptedConnection Persons { get; }
+        internal ScriptedConnection PersonsB { get; }
+        internal IRenderedComponent<MudDialogProvider> DialogProvider { get; private set; } = null!;
+        private bool _previewDelayed;
+        private bool _phoneDelayed;
+
+        internal ContactFixture()
+        {
+            Users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+            Persons = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+            PersonsB = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        }
+
+        internal BunitContext Render(out IRenderedComponent<Contact> page, string address, bool deliveryResult = true)
+        {
+            var ctx = new BunitContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(deliveryResult);
+            ctx.Services.AddMudServices();
+            ctx.Services.AddMudExtensions();
+            ctx.Services.AddSingleton(new ClayAppSettings());
+            var errors = new ClayErrorService();
+            ctx.Services.AddSingleton(errors);
+            ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
+            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+            ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+            var navigation = new FakeNavigationManager();
+            navigation.NavigateTo(address);
+            ctx.Services.AddSingleton<NavigationManager>(navigation);
+            var personDb = new DbManager("Server=persons", errors, () => Persons);
+            var userDb = new DbManager("Server=users", errors, () => Users);
+            ctx.Services.AddKeyedSingleton("DS_person", personDb);
+            ctx.Services.AddKeyedSingleton("DS_user", userDb);
+            ctx.Services.AddKeyedSingleton("country", new PersonFilterLookupDataSource(userDb, PersonFilterLookupKind.Country));
+            ctx.Services.AddScoped<PersonSaveOperationSession>();
+            DialogProvider = ctx.Render<MudDialogProvider>();
+            page = ctx.Render<Contact>();
+            return ctx;
+        }
+
+        internal void WaitReady(IRenderedComponent<Contact> page)
+        {
+            page.WaitForAssertion(() => Assert.True(!Field<bool>(page, "_busy") && Field<bool>(page, "_ready"),
+                $"Ошибка: {Field<string?>(page, "_error")}\n{string.Join("\n", Persons.CommandLog)}"), TimeSpan.FromSeconds(10));
+            page.Render();
+        }
+
+        private ScriptEntry UserResponse(DbCommand command)
+        {
+            if (command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal)
+                return Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+                    ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
+            if (command.CommandText == SQLQueries.SELECT_PersonPhoneArea)
+            {
+                if (DelayPhone is { } delay && !_phoneDelayed)
+                {
+                    _phoneDelayed = true;
+                    return new ScriptEntry { Rows = [], Started = DelayPhoneStarted, Release = delay, IgnoreCancellation = true };
+                }
+                return Script.Rows();
+            }
+            return Script.Rows();
+        }
+
+        private ScriptEntry PersonResponse(DbCommand command)
+        {
+            if (command.CommandText == SQLQueries.SELECT_PersonContactTypes)
+                return Script.Rows(Script.Row(("Id", Type), ("Name", "Контакт"), ("Category", 1)));
+            if (command.CommandText == SQLQueries.SELECT_PersonContact)
+            {
+                var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "Id").Value);
+                var owner = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "ContextPersonId").Value);
+                if (id == 1 && DelayFirstLoad is { } delay)
+                    return new ScriptEntry { Rows = [Row(1, 41)], Started = DelayFirstLoadStarted, Release = delay, IgnoreCancellation = true };
+                return Script.Rows(Row(id, owner));
+            }
+            if (command.CommandText == SQLQueries.SELECT_PersonContactText)
+            {
+                var text = Type == 20 ? "74950012345" :
+                    Convert.ToString(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "OtherContact").Value) ?? "";
+                if (DelayPreview is { } delay && !_previewDelayed)
+                {
+                    _previewDelayed = true;
+                    return new ScriptEntry { Rows = [Script.Row(("Value", text))], Started = DelayPreviewStarted,
+                        Release = delay, IgnoreCancellation = true };
+                }
+                return Script.Rows(Script.Row(("Value", text)));
+            }
+            if (command.CommandText is SQLQueries.UPDATE_PersonContact or SQLQueries.DELETE_PersonContact)
+                return new ScriptEntry { AffectedRows = 1 };
+            if (command.CommandText == SQLQueries.INSERT_PersonContact) return Script.Rows(Script.Row(("Value", 13)));
+            return Script.Rows();
+        }
+
+        private Dictionary<string, object?> Row(int id, int owner) => Script.Row(
+            ("Id", id), ("PersonId", owner), ("PersonLinkId", null), ("ContactTypeId", Type),
+            ("ContactText", Type == 54 ? "A" : "74950012345"), ("ContactTextRL", ""),
+            ("CountryId", null), ("Zip", ""), ("Region", ""), ("CityName", ""), ("CityNameRus", ""), ("Address", ""),
+            ("CountryPhoneCode", "7"), ("CityPhoneCode", "495"), ("PhoneNumber", "0012345"),
+            ("PhoneNumberAdd", "009"), ("PhoneNumberCorporative", ""), ("OtherContact", "A"), ("Comment", ""),
+            ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)), ("OwnerPersonId", owner),
+            ("OwnerPersonType", 2), ("AccessLevel", 4));
+    }
+}

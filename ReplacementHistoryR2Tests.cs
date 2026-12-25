@@ -1,7 +1,10 @@
 using Bunit;
 using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Entities.MedicalTests;
 using Kesco.App.Web.Users.Components.Pages;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using MudBlazor.Services;
@@ -11,6 +14,9 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверка PE-028: отрендеренные направления и ссылка существующего ID.</summary>
 public sealed class ReplacementHistoryR2Tests
 {
+    /// <summary>Инициализирует сопоставления русских колонок.</summary>
+    public ReplacementHistoryR2Tests() => DapperColumnMapper.Initialize();
+
     /// <summary>У 42 сотрудник 7 виден в «Кто замещает», у 7 сотрудник 42 — в «Кого замещает».</summary>
     [Theory]
     [InlineData(42, "Кто замещает", "Сотрудник 7")]
@@ -32,8 +38,21 @@ public sealed class ReplacementHistoryR2Tests
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddSingleton(new DbManager("Server=fixture", null,
-            () => new ScriptedConnection(new([Rows()]), false)));
+            () => new ScriptedConnection(new(), false)
+            {
+                Respond = command =>
+                {
+                    if (command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal)
+                        return Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+                            ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
+                    if (command.CommandText.Contains("CanAccess", StringComparison.Ordinal))
+                        return Script.Rows(Script.Row(("Value", 1)));
+                    return command.CommandText == SQLQueries.SELECT_EmployeeReplacementHistory
+                        ? Rows() : Script.Rows();
+                }
+            }));
         var navigation = new FakeNavigationManager();
         navigation.NavigateTo($"http://localhost/replacements.aspx?id={id}");
         ctx.Services.AddSingleton<NavigationManager>(navigation);

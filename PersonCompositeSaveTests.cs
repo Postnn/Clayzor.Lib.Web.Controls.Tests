@@ -28,10 +28,12 @@ public sealed class PersonCompositeSaveTests
         ]), false) { AllowTransactions = true };
         var request = Request(Individual(7, action));
         request = request with { UpdatePersonFirst = true };
+        var personDb = Db(persons);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
         for (var repeat = 0; repeat < 2; repeat++)
         {
-            var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", request,
-                allowHistoricalWrites: true);
+            var result = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", request,
+                cancellationToken: default, allowHistoricalWrites: true);
             Assert.Equal(PersonSaveStatus.Saved, result.Status);
             Assert.Equal(7, result.NewId);
         }
@@ -52,8 +54,10 @@ public sealed class PersonCompositeSaveTests
             { AllowTransactions = true };
         var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
         { UpdatePersonFirst = true, RequisitesOperation = true };
-        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", request,
-            allowHistoricalWrites: true);
+        var personDb = Db(persons);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
+        var result = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", request,
+            cancellationToken: default, allowHistoricalWrites: true);
         Assert.Equal(PersonSaveStatus.InvalidResult, result.Status);
         Assert.Equal(0, result.NewId);
         Assert.Equal(1, persons.RolledBackTransactions);

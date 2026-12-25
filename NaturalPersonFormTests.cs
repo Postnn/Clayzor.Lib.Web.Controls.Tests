@@ -646,6 +646,21 @@ public sealed class NaturalPersonFormTests
         Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
     }
 
+    /// <summary>PE-010: обычная регистрация с включённым флагом не разрешает историческую запись.</summary>
+    [Fact]
+    public async Task R2ConfigurationFlagAloneCannotEnableHistoricalWrites()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country()]), false);
+        var persons = new ScriptedConnection(new([Card(), Person(2), Script.Rows(Script.Row(("Value", 91))),
+            Script.Rows(), Script.Rows(), Forms()]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?id=11&personID=7", configurationFlag: true);
+        WaitReady(ctx, page, users, persons);
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").HasAttribute("disabled"));
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Удалить");
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+    }
+
     /// <summary>PE-011: неверный callback отклоняется до диалога и DELETE, возврата нет.</summary>
     [Fact]
     public async Task R2DeleteChecksDeliveryBeforeConfirmationAndSql()
@@ -694,7 +709,7 @@ public sealed class NaturalPersonFormTests
 
     private static BunitContext Render(out IRenderedComponent<Natural> page, ScriptedConnection users,
         ScriptedConnection persons, string address, TaskCompletionSource<bool>? pendingDelivery = null,
-        bool allowHistoricalWrites = false)
+        bool allowHistoricalWrites = false, bool configurationFlag = false)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -710,13 +725,19 @@ public sealed class NaturalPersonFormTests
             {
                 ["URI_user_search"] = "http://localhost/Users/search",
                 ["URI_theme_search"] = "http://localhost/Themes/search",
-                ["Persons:AllowHistoricalWrites"] = allowHistoricalWrites ? "true" : "false"
+                ["Persons:AllowHistoricalWrites"] = configurationFlag || allowHistoricalWrites ? "true" : "false"
             }).Build());
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var navigation = new FakeNavigationManager();
         navigation.NavigateTo(address);
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         var personDb = new DbManager("Server=persons", errors, () => persons);
+        if (allowHistoricalWrites)
+        {
+            var gate = typeof(PersonCompositeSaveData).Assembly.GetType("Clayzor.Lib.Entities.Persons.PersonHistoricalWriteGate");
+            gate?.GetMethod("RegisterIsolated", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic)?.Invoke(null, [personDb]);
+        }
         var userDb = new DbManager("Server=users", errors, () => users);
         ctx.Services.AddKeyedSingleton("DS_person", personDb);
         ctx.Services.AddKeyedSingleton("DS_user", userDb);

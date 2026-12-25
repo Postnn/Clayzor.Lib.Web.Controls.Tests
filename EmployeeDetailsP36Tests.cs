@@ -5,6 +5,7 @@ using Clayzor.Lib.Entities.MedicalTests;
 using Kesco.App.Web.Persons.Services;
 using Kesco.App.Web.Users.Components.Pages;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -88,6 +89,7 @@ public sealed class EmployeeDetailsP36Tests
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var navigation = new FakeNavigationManager();
         ctx.Services.AddSingleton<NavigationManager>(navigation);
         navigation.NavigateTo("http://localhost/user?id=4");
