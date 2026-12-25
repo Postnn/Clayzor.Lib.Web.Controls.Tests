@@ -84,11 +84,27 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
         var sort=buttons.First(b=>b.Markup.Contains("data-sort")).Instance.OnClick;
         v.Offline=cause=="offline";v.Foreign=cause=="type";v.Allowed=cause!="rights";
         await v.Click(".store-expand");
-        int js=v.JSInterop.Invocations.Count;
+        var calls=new List<string>();
+        var cursor=v.JSInterop.Invocations.Count;
+        var reads=v.Users.CommandLog.Count;
+        void Observe(string step)
+        {
+            var next=v.JSInterop.Invocations.Skip(cursor).Select(x=>x.Identifier).ToArray();
+            cursor+=next.Length;
+            calls.AddRange(next);
+            trace.WriteLine(step+" "+string.Join(",",next));
+        }
         await v.Page.InvokeAsync(()=>link.InvokeAsync(new MouseEventArgs()));
+        Observe("link");
         await v.Page.InvokeAsync(()=>sort.InvokeAsync(new MouseEventArgs()));
+        Observe("sort");
         await v.Page.InvokeAsync(()=>page.InvokeAsync(new ClayDataQuery{PageNumber=2,PageSize=2}));
-        Assert.Equal(js,v.JSInterop.Invocations.Count);
+        Observe("page");
+        // После удаления грида MudBlazor асинхронно отключает popover. Других вызовов здесь быть не должно.
+        Assert.All(calls,identifier=>Assert.Equal("mudPopover.disconnect",identifier));
+        Assert.DoesNotContain(v.JSInterop.Invocations,x=>x.Identifier=="clayFormWindow.open");
+        Assert.Equal(reads,v.Users.CommandLog.Count);
+        trace.WriteLine($"stale: windows=0 persons={v.Persons.CommandLog.Count} writes={v.Writes.Count}");
         Assert.Single(v.Persons.CommandLog);
         Assert.Empty(v.Writes);
         Assert.Empty(v.Page.FindAll("#stores-search"));
