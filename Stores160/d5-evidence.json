@@ -1,0 +1,1469 @@
+{
+  "issue": "#160 S19-04",
+  "decision": 8061320671,
+  "review": 8061392045,
+  "base": "3262795283cd03e59af2ae6ee67b6245390572e1",
+  "scope": "Kestrel SOAP 1.1 and 1.2 on loopback. Dapper commands executed on SQLite with synthetic people and literal text. No live SQL Server or real client.",
+  "files": [
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "e2623bc53d30b601a4045b4c2ad1f966494bb9ec",
+      "Path": "SQLQueries.cs",
+      "SHA256": "9133742B3210E66B2CE236A0AB9F529BF7958AB211719B8278DD5ED0BA898A2C",
+      "Blob": "89e615610afb693075094099cf98e43b89fb4d02"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "e2623bc53d30b601a4045b4c2ad1f966494bb9ec",
+      "Path": "Stores/StoreSoapSearch.cs",
+      "SHA256": "3DE9481F6161936D1FC3AB172BB4BE8B76B962973C25EEB30FBCF5CBE5D10FF5",
+      "Blob": "c6308ef3a1c5160414a74b269f52fc4d2e457690"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "91f58fd1736dff48eed0e7c2c1bf9088e2ad0be6",
+      "Path": "Stores160/StoreActualTests.cs",
+      "SHA256": "B278FDDCE748150042BF81FD36E012FC1F97A7509C2E58A3FFF5FE0E887AF705",
+      "Blob": "b8b7a03e3e657a2797f7f4ec34baa880928c797a"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "91f58fd1736dff48eed0e7c2c1bf9088e2ad0be6",
+      "Path": "Stores160/StoreSoapContractTests.cs",
+      "SHA256": "7589461B79F7ADB33366F455D1AFF4B419EEBE343BED93F8AE2FE4F61127C355",
+      "Blob": "71550d3a8b381f67eedab837de0c2f0345be29b8"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "91f58fd1736dff48eed0e7c2c1bf9088e2ad0be6",
+      "Path": "Stores160/StoreSoapHost.cs",
+      "SHA256": "181D229F5BE57BDA49B985C68DFA29443A16DEE11FA163FAD1F520BBA7A74DDE",
+      "Blob": "91c9ca27f8826c5fa518af2f82b121fdfd8f7e8b"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "91f58fd1736dff48eed0e7c2c1bf9088e2ad0be6",
+      "Path": "Stores160/actual.py",
+      "SHA256": "0C28D79F31203A573B32DAFE74B902DEA54266ACDF8C41BC5B1FB6E03038BD40",
+      "Blob": "8a7ca9411a2e432b5c2906356f8395ad262f9732"
+    }
+  ],
+  "runs": {
+    "before": {
+      "sha256": "b63bbfa15612cbb7a005028f96f805fbb5c561ca36cb6139061abdb9ec7be733",
+      "counts": {
+        "Failed": 2
+      },
+      "tests": {
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.StoreActual(twelve: True)": "Failed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.StoreActual(twelve: False)": "Failed"
+      }
+    },
+    "after": {
+      "sha256": "e116485d0951aa1f588e51cf7209cae7b3e2aed2f56a9c11c8b19bb1d4b53de0",
+      "counts": {
+        "Passed": 4
+      },
+      "tests": {
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapSearchTests.Invalid": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapSearchTests.Commands": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.StoreActual(twelve: True)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.StoreActual(twelve: False)": "Passed"
+      }
+    },
+    "release": {
+      "sha256": "9b2bd5b063c15d5fa9529f30c9b85d29d0391145abb92d7a37a6fa0feba6b729",
+      "counts": {
+        "Passed": 4
+      },
+      "tests": {
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.StoreActual(twelve: False)": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapSearchTests.Invalid": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapSearchTests.Commands": "Passed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.StoreActual(twelve: True)": "Passed"
+      }
+    }
+  },
+  "cases": [
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null
+        },
+        "expired": 0,
+        "type": null
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 200,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": {
+          "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+          "args": {
+            "SearchText": "Dock",
+            "Keeper": null,
+            "Manager": null,
+            "Resource": null,
+            "AllTypes": true,
+            "Types": null,
+            "Excluded": null
+          },
+          "expired": 0,
+          "type": null
+        },
+        "ids": [
+          101,
+          102
+        ]
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20251231",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2025-12-31T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20251231</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "StoreActual=20260101",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-01-01T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>StoreActual=20260101</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261226",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-26T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261226</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 10,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Dock",
+      "fault": false,
+      "expected": [],
+      "ids": [],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 7,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261224",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-24T00:00:00"
+        },
+        "expired": 7,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261224</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null
+        },
+        "expired": 7,
+        "type": null
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 200,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": {
+          "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+          "args": {
+            "SearchText": "Dock",
+            "Keeper": null,
+            "Manager": null,
+            "Resource": null,
+            "AllTypes": true,
+            "Types": null,
+            "Excluded": null
+          },
+          "expired": 7,
+          "type": null
+        },
+        "ids": [
+          101,
+          102
+        ]
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Solo",
+      "fault": false,
+      "expected": [
+        107
+      ],
+      "ids": [
+        107
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Solo",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Solo</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20240229",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2024-02-29T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20240229</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&StoreActual=20261225&StoreType=1,2&StoreExcept=101",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        102
+      ],
+      "ids": [
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (@Types1,@Types2))\r\n  AND s.КодСклада NOT IN (@Excluded1) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": false,
+          "Types1": 1,
+          "Types2": 2,
+          "Excluded1": 101,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;StoreActual=20261225&amp;StoreType=1,2&amp;StoreExcept=101</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=1",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=1</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=0",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=0</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20260229",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20260229</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261301",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261301</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=2026122",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=2026122</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=2026-12-25",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=2026-12-25</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225 ",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225 </searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&STOREACTUAL=20261226",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;STOREACTUAL=20261226</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&storeactual=0",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;storeactual=0</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.1",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&storeactual=",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;storeactual=</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null
+        },
+        "expired": 0,
+        "type": null
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 200,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": {
+          "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+          "args": {
+            "SearchText": "Dock",
+            "Keeper": null,
+            "Manager": null,
+            "Resource": null,
+            "AllTypes": true,
+            "Types": null,
+            "Excluded": null
+          },
+          "expired": 0,
+          "type": null
+        },
+        "ids": [
+          101,
+          102
+        ]
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20251231",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2025-12-31T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20251231</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "StoreActual=20260101",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-01-01T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>StoreActual=20260101</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261226",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-26T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261226</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 10,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Dock",
+      "fault": false,
+      "expected": [],
+      "ids": [],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 7,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261224",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-24T00:00:00"
+        },
+        "expired": 7,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261224</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101,
+        102
+      ],
+      "ids": [
+        101,
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null
+        },
+        "expired": 7,
+        "type": null
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 200,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": {
+          "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+          "args": {
+            "SearchText": "Dock",
+            "Keeper": null,
+            "Manager": null,
+            "Resource": null,
+            "AllTypes": true,
+            "Types": null,
+            "Excluded": null
+          },
+          "expired": 7,
+          "type": null
+        },
+        "ids": [
+          101,
+          102
+        ]
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225",
+      "text": "Solo",
+      "fault": false,
+      "expected": [
+        107
+      ],
+      "ids": [
+        107
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Solo",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Solo</searchText>\r\n      <searchParams>storeactual=20261225</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20240229",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        101
+      ],
+      "ids": [
+        101
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": true,
+          "Types": null,
+          "Excluded": null,
+          "D": "2024-02-29T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20240229</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&StoreActual=20261225&StoreType=1,2&StoreExcept=101",
+      "text": "Dock",
+      "fault": false,
+      "expected": [
+        102
+      ],
+      "ids": [
+        102
+      ],
+      "command": {
+        "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (@Types1,@Types2))\r\n  AND s.КодСклада NOT IN (@Excluded1) AND (s.От IS NULL OR s.От<=@D) AND (s.До IS NULL OR s.До>@D)\r\n AND (s.КодХранителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) keeper WHERE keeper.КодЛица=s.КодХранителя))\r\n AND (s.КодРаспорядителя IS NULL OR EXISTS\r\n     (SELECT 1 FROM dbo.fn_ДействующиеЛица(@D) manager WHERE manager.КодЛица=s.КодРаспорядителя)) ORDER BY s.КодСклада",
+        "args": {
+          "SearchText": "Dock",
+          "Keeper": null,
+          "Manager": null,
+          "Resource": null,
+          "AllTypes": false,
+          "Types1": 1,
+          "Types2": 2,
+          "Excluded1": 101,
+          "D": "2026-12-25T00:00:00"
+        },
+        "expired": 0,
+        "type": "Date"
+      },
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;StoreActual=20261225&amp;StoreType=1,2&amp;StoreExcept=101</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 200,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=1",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=1</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=0",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=0</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20260229",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20260229</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261301",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261301</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=2026122",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=2026122</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=2026-12-25",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=2026-12-25</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225 ",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225 </searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&STOREACTUAL=20261226",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;STOREACTUAL=20261226</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&storeactual=0",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;storeactual=0</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    },
+    {
+      "version": "1.2",
+      "runDay": "2026-12-25T00:00:00+03:00",
+      "filter": "storeactual=20261225&storeactual=",
+      "text": "Dock",
+      "fault": true,
+      "expected": [],
+      "ids": null,
+      "command": null,
+      "request": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>Dock</searchText>\r\n      <searchParams>storeactual=20261225&amp;storeactual=</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+      "status": 500,
+      "before": {
+        "status": 500,
+        "response": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>",
+        "command": null,
+        "ids": null
+      }
+    }
+  ]
+}
