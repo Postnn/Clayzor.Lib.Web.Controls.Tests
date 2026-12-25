@@ -1,0 +1,478 @@
+{
+  "issue": 160,
+  "base": "ea17f34edb3187e759eee3bbcdca3f9056bbb897",
+  "scope": "Isolated HTTP Kestrel, SoapCore 1.2.1.18, synthetic Employee and DS_person. Reflected V4 WSDL, not a deployed service.",
+  "legacy": {
+    "Stores": "ef702c191c66222b38a50a771f2cf22e13d8cb63",
+    "Entities": "7049398ee10b8412932b38b2e1a9549197aa2f77",
+    "srv.asmx.cs": "034A4FB073A7C20EE844B56C76236253E54CB74EC91F6E80BECE78F5D363B29C",
+    "artifacts": {
+      "client.exe": "bab59b34919100117bad7f1d81d562a91da17792c97b78e581db809035054de2",
+      "legacy.wsdl": "4b099104a3688808a61c2dce72917e6b340573a5d5d33e662d1cd5de0314a89e",
+      "SOAP.cs": "4ac2b16dbb7ecc536bcafda828f2bd932bf188fa35800a3bb5a044115893373f",
+      "SOAP12.cs": "1fcbf5bd6cbff08acf927ac2473cec4797ef8e2f3ade2b7e9e42910cb52e8614"
+    }
+  },
+  "files": [
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "53de7bdfd30c2da14da45266a5e50628d4045acc",
+      "Path": "SQLQueries.cs",
+      "SHA256": "BD8A6F3CDD430C814882DD67882FCC985F5362629EFE1D6F0001982DB61C20C8",
+      "Blob": "669ff0c0965e72715004d61003c9e54b9862ad9e"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "53de7bdfd30c2da14da45266a5e50628d4045acc",
+      "Path": "Stores/StoreSoapRow.cs",
+      "SHA256": "7572563F55A11C0D41840B3B3A12319D593F6391DA068B78BCDF173D505C4C7E",
+      "Blob": "1b8e384552e83aa5720bbe133b4e238eecfe3047"
+    },
+    {
+      "Module": "src/Clayzor.Lib.Entities",
+      "Head": "53de7bdfd30c2da14da45266a5e50628d4045acc",
+      "Path": "Stores/StoreSoapSearch.cs",
+      "SHA256": "62E0499CED57BAE5B30B186E183AEEDFCAB0F00537F81F93068E0935E3DB0B42",
+      "Blob": "50c70a3cf4ddebdc89f49ab702049d5106bbf44d"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "bf3f953fd764318f609b19625c42a31155f8c787",
+      "Path": "Kesco.App.Web.Stores.csproj",
+      "SHA256": "0ECB3E4BC18762CA1F213854B49EC2DB34B1C7C1332C04CDDAAB64305269F0BD",
+      "Blob": "46881541a7b6c95c3e908667ba7da376fbf96513"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "bf3f953fd764318f609b19625c42a31155f8c787",
+      "Path": "Services/StoreSoapService.cs",
+      "SHA256": "A6BA7D4074F75C7E467D3A6B7BB03BB5F37421076B0BD05AC7F018271F6DCD1A",
+      "Blob": "fdf053f0d58931f1a52e1dffc58af9cab0f2c0e3"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/Client.cs.txt",
+      "SHA256": "D06AA604A5D3286C201FE1AF9112217150CAD7691AE19FAAD891A620DEE0C43F",
+      "Blob": "0fed91a68ab00724e7728be00723cb93639289b2"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/Metadata.cs.txt",
+      "SHA256": "F2CE25BD53310C4CF7683E911079BC79C6959FC80CFF0DC775E4CBBBFF3121F1",
+      "Blob": "471f9dfed5a5c8c8a267a6595c3b68ea0a3303c5"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/StoreSoapContractTests.cs",
+      "SHA256": "6E3FD666ABEAE1E952EF6FDF6DC82D3B246073C646810DE6D34AA74F46362D92",
+      "Blob": "c5821f69f61449823dce7bb2cd2142a201a25bb2"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/StoreSoapHost.cs",
+      "SHA256": "4C88AD2F12378907C3F8983BD21F814FB985B247624105E690E4617FDC51D363",
+      "Blob": "cae1f3440598d98dc19ef63d9f88fb73f1099955"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/StoreSoapSearchTests.cs",
+      "SHA256": "76837AF0DA43C9D6E2946718B9E45C713E1334A76C89305C3037B33B9946AC1D",
+      "Blob": "8ff22e829985e46bf9d63ad141d0b89071cae37c"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/legacy.ps1",
+      "SHA256": "8C29D9DBC9F95D94FA89E740E76345094AA7DB1D5A47F7A8009F6DDB07C2E2CF",
+      "Blob": "8b6765e87b0a174ca48ea71b80313f3dc20faa0d"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/verify_read.py",
+      "SHA256": "76C7D3907AA87E3770F49BA30F7CD0B4052EF96B9F1D3C745A2C64CB33724484",
+      "Blob": "13b80db2ef405b6c8c9b20fa5624773718b49fa5"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/verify_search.py",
+      "SHA256": "C1605507DA4DB02F57B52408405B0DB227595C0808634DD19AD6C7E8BBAABF1A",
+      "Blob": "a7062ebc1eb63c75c6b868cae9f9ac41a9e98416"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "99315e8b81c3f9011df1d8bd5b9741da60a927d6",
+      "Path": "Stores160/verify_wire.py",
+      "SHA256": "3A2DB31292F1DEA49688C669CB01C1F4DC58D138912FB64EB1CF2CC4C753BCE9",
+      "Blob": "a4ca6bf553b2abb3912a73b31ad3f8fad5804294"
+    }
+  ],
+  "runs": {
+    "read": {
+      "sha256": "a02733dc5e8c7786885583a9ac56e29c33d8d30ead4c540e643e89adcf977438",
+      "counts": {
+        "Passed": 2
+      },
+      "failed": []
+    },
+    "release": {
+      "sha256": "5047559898d5257b27361f0b29ac33c931e2edced5baf8118e65db565095248e",
+      "counts": {
+        "Passed": 8
+      },
+      "failed": []
+    },
+    "s19": {
+      "sha256": "b92808c22796027546059924505981ad109abe7df9f3d11382f2b295500d4760",
+      "counts": {
+        "Passed": 2
+      },
+      "failed": []
+    },
+    "s20": {
+      "sha256": "3f8d5b96d8debac319d211f60d97b72718cd09151329b8cad183212de6388f0b",
+      "counts": {
+        "Passed": 6
+      },
+      "failed": []
+    },
+    "s20b": {
+      "sha256": "4ab044434bccba80c41fdfdda12732ba0f218c4f3b72e5de444ab6f44d85e518",
+      "counts": {
+        "Failed": 1,
+        "Passed": 5
+      },
+      "failed": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.Description"
+      ]
+    },
+    "s20c": {
+      "sha256": "06210bcdf65a16535a98ce5dcbc70d34106084f390c2925a24131d8e3df8c61c",
+      "counts": {
+        "Passed": 6
+      },
+      "failed": []
+    }
+  },
+  "commands": [
+    {
+      "tag": "zero",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "absent",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "one",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "AX",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "two",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "nickname",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "North",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "ordered",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "  Dock    North  ",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "reverse",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "North Dock",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "empty",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "null",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": {},
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "emptyKeeper",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "West",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "missingKeeper",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "East",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "nullName",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "NullName",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "all",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (@Types1,@Types2))\r\n  AND s.КодСклада NOT IN (@Excluded1)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": 7,
+        "Manager": 9,
+        "Resource": 4,
+        "AllTypes": false,
+        "Types1": 1,
+        "Types2": 2,
+        "Excluded1": 102
+      }
+    },
+    {
+      "tag": "duplicate",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (@Types1))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": 7,
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": false,
+        "Types1": 2,
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "disjoint",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": false,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "except",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (@Excluded1,@Excluded2)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded1": 101,
+        "Excluded2": 102
+      }
+    },
+    {
+      "tag": "manager",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": {},
+        "Manager": 10,
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "resource",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "Dock",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": 5,
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "literal",
+      "sql": "DECLARE @pattern nvarchar(max);\r\nSET @pattern=RTRIM(LTRIM(Инвентаризация.dbo.fn_ReplaceKeySymbols(Инвентаризация.dbo.fn_SplitWords(@SearchText))));\r\nWHILE CHARINDEX('  ',@pattern)>0 SET @pattern=REPLACE(@pattern,'  ',' ');\r\nSET @pattern=N'%'+REPLACE(@pattern,N' ',N'% ')+N'%';\r\nSELECT s.КодСклада AS Id\r\nFROM dbo.vwСклады s\r\nLEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE (s.Склад+' '+s.IBAN+' '+k.Кличка) LIKE @pattern\r\n  AND (@Keeper IS NULL OR s.КодХранителя=@Keeper)\r\n  AND (@Manager IS NULL OR s.КодРаспорядителя=@Manager)\r\n  AND (@Resource IS NULL OR s.КодРесурса=@Resource)\r\n  AND (@AllTypes=1 OR s.КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n  AND s.КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\nORDER BY s.КодСклада",
+      "args": {
+        "SearchText": "O'Brien",
+        "Keeper": {},
+        "Manager": {},
+        "Resource": {},
+        "AllTypes": true,
+        "Types": {},
+        "Excluded": {}
+      }
+    },
+    {
+      "tag": "ui",
+      "sql": "-- Один запрос для согласованного количества и строк страницы.\r\nWITH Stores AS (\r\n    SELECT КодСклада AS Id, Склад AS Name, IBAN AS Iban, Филиал AS Branch,\r\n           Примечание AS Note, От AS ValidFrom, DATEADD(day,-1,До) AS ValidThrough,\r\n            COUNT(*) OVER() AS Total, ROW_NUMBER() OVER(ORDER BY Склад, КодСклада) AS Position\r\n    FROM dbo.vwСклады s\r\n    WHERE КодСклада NOT IN (SELECT @Excluded WHERE 1 = 0)\r\n      AND (@FilterTypes=0 OR КодТипаСклада IN (SELECT @Types WHERE 1 = 0))\r\n      AND (@Kind IS NULL OR (@Kind<0 AND КодТипаСклада=-1 AND КодСклада<0 AND КодРесурса=@VirtualResource)\r\n           OR (@Kind IN (2,-2) AND КодТипаСклада>20)\r\n           OR (@Kind NOT IN (2,-2) AND КодТипаСклада BETWEEN 1 AND 9))\r\n       AND (((Склад LIKE @Pattern ESCAPE '~') OR (IBAN LIKE @Pattern ESCAPE '~') OR (Филиал LIKE @Pattern ESCAPE '~') OR (Примечание LIKE @Pattern ESCAPE '~')))\r\n)\r\nSELECT Id, Name, Iban, Branch, Note, ValidFrom, ValidThrough,  Total\r\nFROM Stores q WHERE Position BETWEEN @Start AND @Finish ORDER BY Position",
+      "args": {
+        "Excluded": {},
+        "Kind": {},
+        "VirtualResource": 1,
+        "Types": {},
+        "FilterTypes": false,
+        "Pattern": "%North%",
+        "Start": 1,
+        "Finish": 50
+      }
+    }
+  ],
+  "read": {
+    "sql": "SELECT s.КодХранителя StoreKeeper,s.КодРаспорядителя StoreManager,\r\n       s.КодТипаСклада StoreType,s.КодРесурса StoreResource,\r\n       CONVERT(varchar(100),s.IBAN+CASE WHEN LEN(s.IBAN)>0 AND LEN(s.Склад)>0 THEN '/' ELSE '' END+s.Склад) Caption,\r\n       CONVERT(varchar(100),k.Кличка) KeeperCaption,\r\n       k.КодЛица VisibleKeeper,k.Кличка KeeperName,s.Склад StoreName\r\nFROM dbo.vwСклады s LEFT JOIN dbo.vwЛица k ON k.КодЛица=s.КодХранителя\r\nWHERE s.КодСклада=@Id",
+    "args": {
+      "Id": 42
+    }
+  },
+  "client": [
+    "LegacySOAP.srv 9 exchanges OK",
+    "LegacySOAP12.srv 9 exchanges OK"
+  ],
+  "models": {
+    "verify_read.txt": [
+      "S20 SQL: 7 rows including missing, hidden keeper, NULL, empty and 100/104/105 OK"
+    ],
+    "verify_search.txt": [
+      "zero []",
+      "one [101]",
+      "two [101, 102]",
+      "nickname [101, 102]",
+      "ordered [101, 102]",
+      "reverse []",
+      "empty [101, 102, 103, 106]",
+      "null []",
+      "emptyKeeper [103]",
+      "missingKeeper []",
+      "nullName []",
+      "all [101]",
+      "duplicate [102]",
+      "disjoint []",
+      "except []",
+      "manager [102]",
+      "resource [102]",
+      "literal [106]",
+      "ui [103]",
+      "D5 legacy 1 [101]",
+      "D5 legacy 0 [102, 103]",
+      "D5 candidate active [101, 102]",
+      "D5 candidate inactive [103, 106]",
+      "D5 candidate expired [103]"
+    ],
+    "verify_wire.txt": [
+      "WSDL semantic diff {}",
+      "client srvSoap fault 1",
+      "client srvSoap ok 8",
+      "client srvSoap12 fault 1",
+      "client srvSoap12 ok 8",
+      "wire srvSoap fault 23",
+      "wire srvSoap ok 28",
+      "wire srvSoap12 fault 23",
+      "wire srvSoap12 ok 28"
+    ]
+  },
+  "checks": {
+    "S19-01": "Search(777, …) вернул 0, 1, 2 без out id. В модели SQL совпадения ∅, [101], [101,102].",
+    "S19-02": "North и Dock  North дали [101,102], обратный порядок ∅. UI нашёл [103] по филиалу. Пустая кличка допустила 103, отсутствующая строка и NULL не дали 104/105.",
+    "S19-03": "Пять фильтров кодов, регистр, пересечение повторных списков, исключения и противоречия проверены после Dapper. Неверные параметры и неподдержанные значения storeactual не дошли до DS_person.",
+    "S19-04": "D5 BLOCKED. На 25.12.2026 12:00 старые 1 → [101], 0 → [102,103]. По интервалу активны [101,102], неактивны [103,106], только истекшие [103]. До решения оба значения возвращают Fault.",
+    "S20-01": "GetCaption вернул I/Склад <А> & Б, подпись выбора в обратном порядке. Проверены I, N, #46 для SQL NULL и ограничение 100.",
+    "S20-02": "GetCaption_Keeper и GetCaption_Keeper1 вернули Банк & Ко и Банк & Ко--Склад <А> & Б. При отсутствии #999. Длинная составная подпись сохранила 211 символов.",
+    "S20-03": "GetInfo отдал storeKeeper, storeManager, storeType, storeResource по порядку. Полный набор 7/9/2/183, частичный 7/пусто/2/пусто, четыре пустые строки для отсутствующего.",
+    "S20-04": "Два клиента wsdl.exe из WSDL, отражённого по исходному классу V4, успешно разобрали 18 обменов. У 5 операций SOAP 1.1/1.2 семантический diff пуст. Боевой WSDL и клиент не проверены.",
+    "S20-05": "По каждой операции и версии проверены анонимный вход, неизвестный сотрудник, сбои DS_user и DS_person. HTTP 500 Fault без деталей и ложного успешного ответа. Нет чтения складов без сотрудника."
+  }
+}

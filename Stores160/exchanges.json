@@ -1,0 +1,1267 @@
+{
+  "legacy": {
+    "service": "srv",
+    "portType": "srvSoap",
+    "wrappers": {
+      "Search": [
+        [
+          "id",
+          "{http://www.w3.org/2001/XMLSchema}int",
+          "1",
+          "1",
+          "false"
+        ],
+        [
+          "searchText",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ],
+        [
+          "searchParams",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ]
+      ],
+      "SearchResponse": [
+        [
+          "SearchResult",
+          "{http://www.w3.org/2001/XMLSchema}int",
+          "1",
+          "1",
+          "false"
+        ]
+      ],
+      "GetCaption": [
+        [
+          "id",
+          "{http://www.w3.org/2001/XMLSchema}int",
+          "1",
+          "1",
+          "false"
+        ]
+      ],
+      "GetCaptionResponse": [
+        [
+          "GetCaptionResult",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ]
+      ],
+      "GetCaption_Keeper": [
+        [
+          "id",
+          "{http://www.w3.org/2001/XMLSchema}int",
+          "1",
+          "1",
+          "false"
+        ]
+      ],
+      "GetCaption_KeeperResponse": [
+        [
+          "GetCaption_KeeperResult",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ]
+      ],
+      "GetCaption_Keeper1": [
+        [
+          "id",
+          "{http://www.w3.org/2001/XMLSchema}int",
+          "1",
+          "1",
+          "false"
+        ]
+      ],
+      "GetCaption_Keeper1Response": [
+        [
+          "GetCaption_Keeper1Result",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ]
+      ],
+      "GetInfo": [
+        [
+          "id",
+          "{http://www.w3.org/2001/XMLSchema}int",
+          "1",
+          "1",
+          "false"
+        ]
+      ],
+      "GetInfoResponse": [
+        [
+          "storeKeeper",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ],
+        [
+          "storeManager",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ],
+        [
+          "storeType",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ],
+        [
+          "storeResource",
+          "{http://www.w3.org/2001/XMLSchema}string",
+          "0",
+          "1",
+          "false"
+        ]
+      ]
+    },
+    "messages": {
+      "SearchSoapIn": [
+        [
+          "parameters",
+          "{http://tempuri.org/}Search"
+        ]
+      ],
+      "SearchSoapOut": [
+        [
+          "parameters",
+          "{http://tempuri.org/}SearchResponse"
+        ]
+      ],
+      "GetCaptionSoapIn": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetCaption"
+        ]
+      ],
+      "GetCaptionSoapOut": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetCaptionResponse"
+        ]
+      ],
+      "GetCaption_KeeperSoapIn": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetCaption_Keeper"
+        ]
+      ],
+      "GetCaption_KeeperSoapOut": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetCaption_KeeperResponse"
+        ]
+      ],
+      "GetCaption_Keeper1SoapIn": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetCaption_Keeper1"
+        ]
+      ],
+      "GetCaption_Keeper1SoapOut": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetCaption_Keeper1Response"
+        ]
+      ],
+      "GetInfoSoapIn": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetInfo"
+        ]
+      ],
+      "GetInfoSoapOut": [
+        [
+          "parameters",
+          "{http://tempuri.org/}GetInfoResponse"
+        ]
+      ]
+    },
+    "operations": {
+      "Search": [
+        "{http://tempuri.org/}SearchSoapIn",
+        "{http://tempuri.org/}SearchSoapOut"
+      ],
+      "GetCaption": [
+        "{http://tempuri.org/}GetCaptionSoapIn",
+        "{http://tempuri.org/}GetCaptionSoapOut"
+      ],
+      "GetCaption_Keeper": [
+        "{http://tempuri.org/}GetCaption_KeeperSoapIn",
+        "{http://tempuri.org/}GetCaption_KeeperSoapOut"
+      ],
+      "GetCaption_Keeper1": [
+        "{http://tempuri.org/}GetCaption_Keeper1SoapIn",
+        "{http://tempuri.org/}GetCaption_Keeper1SoapOut"
+      ],
+      "GetInfo": [
+        "{http://tempuri.org/}GetInfoSoapIn",
+        "{http://tempuri.org/}GetInfoSoapOut"
+      ]
+    },
+    "bindings": {
+      "srvSoap": [
+        "{http://tempuri.org/}srvSoap",
+        "http://schemas.xmlsoap.org/soap/http",
+        {
+          "Search": [
+            "http://tempuri.org/Search",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetCaption": [
+            "http://tempuri.org/GetCaption",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetCaption_Keeper": [
+            "http://tempuri.org/GetCaption_Keeper",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetCaption_Keeper1": [
+            "http://tempuri.org/GetCaption_Keeper1",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetInfo": [
+            "http://tempuri.org/GetInfo",
+            "document",
+            "literal",
+            "literal"
+          ]
+        }
+      ],
+      "srvSoap12": [
+        "{http://tempuri.org/}srvSoap",
+        "http://schemas.xmlsoap.org/soap/http",
+        {
+          "Search": [
+            "http://tempuri.org/Search",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetCaption": [
+            "http://tempuri.org/GetCaption",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetCaption_Keeper": [
+            "http://tempuri.org/GetCaption_Keeper",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetCaption_Keeper1": [
+            "http://tempuri.org/GetCaption_Keeper1",
+            "document",
+            "literal",
+            "literal"
+          ],
+          "GetInfo": [
+            "http://tempuri.org/GetInfo",
+            "document",
+            "literal",
+            "literal"
+          ]
+        }
+      ]
+    },
+    "ports": {
+      "srvSoap": [
+        "{http://tempuri.org/}srvSoap",
+        "http://127.0.0.1/virtual/srv.asmx"
+      ],
+      "srvSoap12": [
+        "{http://tempuri.org/}srvSoap12",
+        "http://127.0.0.1/virtual/srv.asmx"
+      ]
+    }
+  },
+  "wsdl": "<wsdl:definitions xmlns:soap=\"http://schemas.xmlsoap.org/wsdl/soap/\" xmlns:soap12=\"http://schemas.xmlsoap.org/wsdl/soap12/\" xmlns:tns=\"http://tempuri.org/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:http=\"http://schemas.microsoft.com/ws/06/2004/policy/http\" xmlns:msc=\"http://schemas.microsoft.com/ws/2005/12/wsdl/contract\" xmlns:wsp=\"http://schemas.xmlsoap.org/ws/2004/09/policy\" xmlns:wsu=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd\" xmlns:wsam=\"http://www.w3.org/2007/05/addressing/metadata\" targetNamespace=\"http://tempuri.org/\" name=\"srv\" xmlns:wsdl=\"http://schemas.xmlsoap.org/wsdl/\">  <wsdl:types>    <xsd:schema elementFormDefault=\"qualified\" targetNamespace=\"http://tempuri.org/\">      <xsd:element name=\"Search\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"1\" maxOccurs=\"1\" name=\"id\" type=\"xsd:int\" />            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"searchText\" type=\"xsd:string\" />            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"searchParams\" type=\"xsd:string\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"SearchResponse\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"1\" maxOccurs=\"1\" name=\"SearchResult\" type=\"xsd:int\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetCaption\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"1\" maxOccurs=\"1\" name=\"id\" type=\"xsd:int\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetCaptionResponse\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"GetCaptionResult\" type=\"xsd:string\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetCaption_Keeper\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"1\" maxOccurs=\"1\" name=\"id\" type=\"xsd:int\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetCaption_KeeperResponse\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"GetCaption_KeeperResult\" type=\"xsd:string\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetCaption_Keeper1\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"1\" maxOccurs=\"1\" name=\"id\" type=\"xsd:int\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetCaption_Keeper1Response\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"GetCaption_Keeper1Result\" type=\"xsd:string\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetInfo\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"1\" maxOccurs=\"1\" name=\"id\" type=\"xsd:int\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>      <xsd:element name=\"GetInfoResponse\">        <xsd:complexType>          <xsd:sequence>            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"storeKeeper\" type=\"xsd:string\" />            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"storeManager\" type=\"xsd:string\" />            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"storeType\" type=\"xsd:string\" />            <xsd:element minOccurs=\"0\" maxOccurs=\"1\" name=\"storeResource\" type=\"xsd:string\" />          </xsd:sequence>        </xsd:complexType>      </xsd:element>    </xsd:schema>  </wsdl:types>  <wsdl:message name=\"SearchSoapIn\">    <wsdl:part name=\"parameters\" element=\"tns:Search\" />  </wsdl:message>  <wsdl:message name=\"SearchSoapOut\">    <wsdl:part name=\"parameters\" element=\"tns:SearchResponse\" />  </wsdl:message>  <wsdl:message name=\"GetCaptionSoapIn\">    <wsdl:part name=\"parameters\" element=\"tns:GetCaption\" />  </wsdl:message>  <wsdl:message name=\"GetCaptionSoapOut\">    <wsdl:part name=\"parameters\" element=\"tns:GetCaptionResponse\" />  </wsdl:message>  <wsdl:message name=\"GetCaption_KeeperSoapIn\">    <wsdl:part name=\"parameters\" element=\"tns:GetCaption_Keeper\" />  </wsdl:message>  <wsdl:message name=\"GetCaption_KeeperSoapOut\">    <wsdl:part name=\"parameters\" element=\"tns:GetCaption_KeeperResponse\" />  </wsdl:message>  <wsdl:message name=\"GetCaption_Keeper1SoapIn\">    <wsdl:part name=\"parameters\" element=\"tns:GetCaption_Keeper1\" />  </wsdl:message>  <wsdl:message name=\"GetCaption_Keeper1SoapOut\">    <wsdl:part name=\"parameters\" element=\"tns:GetCaption_Keeper1Response\" />  </wsdl:message>  <wsdl:message name=\"GetInfoSoapIn\">    <wsdl:part name=\"parameters\" element=\"tns:GetInfo\" />  </wsdl:message>  <wsdl:message name=\"GetInfoSoapOut\">    <wsdl:part name=\"parameters\" element=\"tns:GetInfoResponse\" />  </wsdl:message>  <wsdl:portType name=\"srvSoap\">    <wsdl:operation name=\"Search\">      <wsdl:input message=\"tns:SearchSoapIn\" />      <wsdl:output message=\"tns:SearchSoapOut\" />    </wsdl:operation>    <wsdl:operation name=\"GetCaption\">      <wsdl:input message=\"tns:GetCaptionSoapIn\" />      <wsdl:output message=\"tns:GetCaptionSoapOut\" />    </wsdl:operation>    <wsdl:operation name=\"GetCaption_Keeper\">      <wsdl:input message=\"tns:GetCaption_KeeperSoapIn\" />      <wsdl:output message=\"tns:GetCaption_KeeperSoapOut\" />    </wsdl:operation>    <wsdl:operation name=\"GetCaption_Keeper1\">      <wsdl:input message=\"tns:GetCaption_Keeper1SoapIn\" />      <wsdl:output message=\"tns:GetCaption_Keeper1SoapOut\" />    </wsdl:operation>    <wsdl:operation name=\"GetInfo\">      <wsdl:input message=\"tns:GetInfoSoapIn\" />      <wsdl:output message=\"tns:GetInfoSoapOut\" />    </wsdl:operation>  </wsdl:portType>  <wsdl:binding name=\"srvSoap\" type=\"tns:srvSoap\">    <soap:binding transport=\"http://schemas.xmlsoap.org/soap/http\" />    <wsdl:operation name=\"Search\">      <soap:operation soapAction=\"http://tempuri.org/Search\" style=\"document\" />      <wsdl:input>        <soap:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetCaption\">      <soap:operation soapAction=\"http://tempuri.org/GetCaption\" style=\"document\" />      <wsdl:input>        <soap:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetCaption_Keeper\">      <soap:operation soapAction=\"http://tempuri.org/GetCaption_Keeper\" style=\"document\" />      <wsdl:input>        <soap:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetCaption_Keeper1\">      <soap:operation soapAction=\"http://tempuri.org/GetCaption_Keeper1\" style=\"document\" />      <wsdl:input>        <soap:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetInfo\">      <soap:operation soapAction=\"http://tempuri.org/GetInfo\" style=\"document\" />      <wsdl:input>        <soap:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>  </wsdl:binding>  <wsdl:binding name=\"srvSoap12\" type=\"tns:srvSoap\">    <soap12:binding transport=\"http://schemas.xmlsoap.org/soap/http\" />    <wsdl:operation name=\"Search\">      <soap12:operation soapAction=\"http://tempuri.org/Search\" style=\"document\" />      <wsdl:input>        <soap12:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap12:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetCaption\">      <soap12:operation soapAction=\"http://tempuri.org/GetCaption\" style=\"document\" />      <wsdl:input>        <soap12:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap12:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetCaption_Keeper\">      <soap12:operation soapAction=\"http://tempuri.org/GetCaption_Keeper\" style=\"document\" />      <wsdl:input>        <soap12:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap12:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetCaption_Keeper1\">      <soap12:operation soapAction=\"http://tempuri.org/GetCaption_Keeper1\" style=\"document\" />      <wsdl:input>        <soap12:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap12:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>    <wsdl:operation name=\"GetInfo\">      <soap12:operation soapAction=\"http://tempuri.org/GetInfo\" style=\"document\" />      <wsdl:input>        <soap12:body use=\"literal\" />      </wsdl:input>      <wsdl:output>        <soap12:body use=\"literal\" />      </wsdl:output>    </wsdl:operation>  </wsdl:binding>  <wsdl:service name=\"srv\">    <wsdl:port name=\"srvSoap\" binding=\"tns:srvSoap\">      <soap:address location=\"http://127.0.0.1/virtual/srv.asmx\" />    </wsdl:port>    <wsdl:port name=\"srvSoap12\" binding=\"tns:srvSoap12\">      <soap12:address location=\"http://127.0.0.1/virtual/srv.asmx\" />    </wsdl:port>  </wsdl:service></wsdl:definitions>",
+  "client": [
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>777</id><searchText>none</searchText><searchParams /></Search></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>777</id><searchText>one</searchText><searchParams /></Search></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>777</id><searchText>two</searchText><searchParams /></Search></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetCaption xmlns=\"http://tempuri.org/\"><id>42</id></GetCaption></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I/Склад &lt;А&gt; &amp; Б</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetCaption_Keeper xmlns=\"http://tempuri.org/\"><id>42</id></GetCaption_Keeper></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>Банк &amp; Ко</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetCaption_Keeper1 xmlns=\"http://tempuri.org/\"><id>42</id></GetCaption_Keeper1></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>Банк &amp; Ко--Склад &lt;А&gt; &amp; Б</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetInfo xmlns=\"http://tempuri.org/\"><id>42</id></GetInfo></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager>9</storeManager><storeType>2</storeType><storeResource>183</storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetInfo xmlns=\"http://tempuri.org/\"><id>999</id></GetInfo></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper></storeKeeper><storeManager></storeManager><storeType></storeType><storeResource></storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>1</id><searchText>x</searchText><searchParams>storeactual=1</searchParams></Search></soap:Body></soap:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>777</id><searchText>none</searchText><searchParams /></Search></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>777</id><searchText>one</searchText><searchParams /></Search></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>777</id><searchText>two</searchText><searchParams /></Search></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetCaption xmlns=\"http://tempuri.org/\"><id>42</id></GetCaption></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I/Склад &lt;А&gt; &amp; Б</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetCaption_Keeper xmlns=\"http://tempuri.org/\"><id>42</id></GetCaption_Keeper></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>Банк &amp; Ко</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetCaption_Keeper1 xmlns=\"http://tempuri.org/\"><id>42</id></GetCaption_Keeper1></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>Банк &amp; Ко--Склад &lt;А&gt; &amp; Б</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetInfo xmlns=\"http://tempuri.org/\"><id>42</id></GetInfo></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager>9</storeManager><storeType>2</storeType><storeResource>183</storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><GetInfo xmlns=\"http://tempuri.org/\"><id>999</id></GetInfo></soap:Body></soap:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper></storeKeeper><storeManager></storeManager><storeType></storeType><storeResource></storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"><soap:Body><Search xmlns=\"http://tempuri.org/\"><id>1</id><searchText>x</searchText><searchParams>storeactual=1</searchParams></Search></soap:Body></soap:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    }
+  ],
+  "wire": [
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>none</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>one</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I/Склад &lt;А&gt; &amp; Б</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>Банк &amp; Ко</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>Банк &amp; Ко--Склад &lt;А&gt; &amp; Б</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager>9</storeManager><storeType>2</storeType><storeResource>183</storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>none</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>one</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I/Склад &lt;А&gt; &amp; Б</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>Банк &amp; Ко</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>Банк &amp; Ко--Склад &lt;А&gt; &amp; Б</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager>9</storeManager><storeType>2</storeType><storeResource>183</storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>44</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>N</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>46</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>#46</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult />\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>--</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>44</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>#44</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>45</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>45</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>45</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ--ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>#999</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>#999</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>#999</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager></storeManager><storeType>2</storeType><storeResource></storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper></storeKeeper><storeManager></storeManager><storeType></storeType><storeResource></storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Доступ запрещён.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Ошибка чтения справочника складов.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams>storetype=1,</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Неверные параметры поиска.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams>storeactual=0</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams>storeactual=1</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <s:Code>\r\n        <s:Value>s:Sender</s:Value>\r\n      </s:Code>\r\n      <s:Reason>\r\n        <s:Text xml:lang=\"ru-RU\">Условие storeactual не поддерживается до решения D5.</s:Text>\r\n      </s:Reason>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Доступ запрещён.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/GetInfo\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Ошибка чтения справочника складов.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams>storetype=1,</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Неверные параметры поиска.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams>storeactual=0</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "text/xml; charset=utf-8",
+      "Action": "\"http://tempuri.org/Search\"",
+      "Input": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n      <searchText>two</searchText>\r\n      <searchParams>storeactual=1</searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 500,
+      "ResponseType": "text/xml; charset=utf-8",
+      "Output": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <s:Fault>\r\n      <faultcode>s:Sender</faultcode>\r\n      <faultstring>Условие storeactual не поддерживается до решения D5.</faultstring>\r\n    </s:Fault>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>none</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>one</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I/Склад &lt;А&gt; &amp; Б</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>Банк &amp; Ко</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>Банк &amp; Ко--Склад &lt;А&gt; &amp; Б</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager>9</storeManager><storeType>2</storeType><storeResource>183</storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>none</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>0</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>one</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>1</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <Search xmlns=\"http://tempuri.org/\">\r\n      <id>777</id>\r\n      <searchText>two</searchText>\r\n      <searchParams></searchParams>\r\n    </Search>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/Search\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <SearchResponse xmlns=\"http://tempuri.org/\">\r\n      <SearchResult>2</SearchResult>\r\n    </SearchResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I/Склад &lt;А&gt; &amp; Б</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>Банк &amp; Ко</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>Банк &amp; Ко--Склад &lt;А&gt; &amp; Б</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>42</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager>9</storeManager><storeType>2</storeType><storeResource>183</storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>I</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>44</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>N</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>46</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>#46</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult />\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>--</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>44</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>#44</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>45</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>45</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>45</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ--ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetCaption>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaptionResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaptionResult>#999</GetCaptionResult>\r\n    </GetCaptionResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetCaption_Keeper>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_KeeperResponse xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_KeeperResult>#999</GetCaption_KeeperResult>\r\n    </GetCaption_KeeperResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1 xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetCaption_Keeper1>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetCaption_Keeper1\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetCaption_Keeper1Response xmlns=\"http://tempuri.org/\">\r\n      <GetCaption_Keeper1Result>#999</GetCaption_Keeper1Result>\r\n    </GetCaption_Keeper1Response>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>43</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper>7</storeKeeper><storeManager></storeManager><storeType>2</storeType><storeResource></storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    },
+    {
+      "RequestType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Action": "",
+      "Input": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\">\r\n  <s:Body>\r\n    <GetInfo xmlns=\"http://tempuri.org/\">\r\n      <id>999</id>\r\n    </GetInfo>\r\n  </s:Body>\r\n</s:Envelope>",
+      "Status": 200,
+      "ResponseType": "application/soap+xml; charset=utf-8; action=\"http://tempuri.org/GetInfo\"",
+      "Output": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\r\n  <s:Body>\r\n    <GetInfoResponse xmlns=\"http://tempuri.org/\"><storeKeeper></storeKeeper><storeManager></storeManager><storeType></storeType><storeResource></storeResource></GetInfoResponse>\r\n  </s:Body>\r\n</s:Envelope>"
+    }
+  ],
+  "diff": {}
+}
