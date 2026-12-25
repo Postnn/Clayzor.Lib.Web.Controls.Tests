@@ -29,7 +29,7 @@ internal sealed class StoreSoapHost : IAsyncDisposable
     internal int IdentityReads=>_users.ParameterLog.Count(p=>p.ContainsKey("WindowsPrincipal"));
     internal const string Path="/virtual/srv.asmx";
 
-    internal StoreSoapHost()
+    internal StoreSoapHost(Func<System.Data.Common.DbCommand,ScriptEntry>? search=null)
     {
         DapperColumnMapper.Initialize();
         var builder=WebApplication.CreateSlimBuilder();
@@ -48,6 +48,7 @@ internal sealed class StoreSoapHost : IAsyncDisposable
             if(Mode()=="sql-error")return Script.Error(SqlExceptionFactory.Create(547,"internal person fixture"));
             if(cmd.Parameters.Contains("SearchText"))
             {
+                if(search!=null) return search(cmd);
                 var count=cmd.Parameters["SearchText"].Value switch {"one"=>1,"two"=>2,_=>0};
                 return Script.Rows(Enumerable.Range(101,count).Select(i=>Script.Row(("Id",i))).ToArray());
             }

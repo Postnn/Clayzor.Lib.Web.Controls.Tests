@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 namespace Clayzor.Lib.Web.Controls.Tests;
 
 /// <summary>Проверки на HTTP, без подмены сериализатора или вызова методов напрямую.</summary>
-public sealed class StoreSoapContractTests(ITestOutputHelper trace)
+public sealed partial class StoreSoapContractTests(ITestOutputHelper trace)
 {
     private static readonly XNamespace Contract="http://tempuri.org/";
     private static readonly string[] Methods=["Search","GetCaption","GetCaption_Keeper","GetCaption_Keeper1","GetInfo"];
@@ -18,7 +18,7 @@ public sealed class StoreSoapContractTests(ITestOutputHelper trace)
     private const string Soap12="http://www.w3.org/2003/05/soap-envelope";
 
     private async Task<XElement> Post(StoreSoapHost host,bool twelve,string operation,int id=42,
-        string mode="ok",string text="two",string filter="",string path=StoreSoapHost.Path)
+        string mode="ok",string text="two",string filter="",string path=StoreSoapHost.Path,bool expectFault=false)
     {
         XNamespace env=twelve?Soap12:Soap11;
         var body=new XElement(Contract+operation,new XElement(Contract+"id",id));
@@ -37,7 +37,7 @@ public sealed class StoreSoapContractTests(ITestOutputHelper trace)
         var root=XDocument.Parse(xml).Root!;
         Assert.Equal(env+"Envelope",root.Name);
         var result=Assert.Single(root.Element(env+"Body")!.Elements());
-        var fault=mode!="ok" || filter.Length>0;
+        var fault=mode!="ok" || expectFault;
         Assert.Equal(fault?HttpStatusCode.InternalServerError:HttpStatusCode.OK,response.StatusCode);
         Assert.Equal(fault?env+"Fault":Contract+(operation+"Response"),result.Name);
         if(fault)
@@ -103,7 +103,7 @@ public sealed class StoreSoapContractTests(ITestOutputHelper trace)
             Assert.Equal(before+(mode=="sql-error"?1:0),host.Persons.CommandLog.Count);
         }
         foreach(var filter in new[]{"storetype=1,","storeactual=0","storeactual=1"})
-            await Post(host,twelve,"Search",filter:filter);
+            await Post(host,twelve,"Search",filter:filter,expectFault:true);
         Assert.Equal(5,host.Persons.CommandLog.Count);
     }
 
