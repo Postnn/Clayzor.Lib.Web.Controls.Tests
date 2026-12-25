@@ -26,14 +26,32 @@ public sealed class WorkplaceP37Tests
     [InlineData(0, false)]
     public async Task ConfirmedSaveUsesExistingCommandAndHonorsResult(int scalar, bool expected)
     {
-        using var connection = new ScriptedConnection(new([new ScriptEntry { Scalar = scalar }]), false);
+        using var connection = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("Value", 1))), new ScriptEntry { Scalar = scalar }
+        ]), false);
         using var db = Db(connection);
         var state = State("<Occupant><Id>3</Id><Name>Петров</Name><PersonId>32</PersonId></Occupant>");
         Assert.Equal(expected, await state.SaveAsync(db, "DOMAIN\\operator", 4, true));
-        var sql = Assert.Single(connection.CommandLog);
+        Assert.Equal(2, connection.CommandLog.Count);
+        var sql = connection.CommandLog[^1];
         Assert.Equal(SQLQueries.UPDATE_WorkplaceState, sql);
         Assert.Equal(42, connection.ParameterLog[0]["EmployeeId"]);
         Assert.Equal(4, connection.ParameterLog[0]["ActorId"]);
+    }
+
+    /// <summary>PE-027: отсутствие роли запрещает чтение и DML даже при действующем SID.</summary>
+    [Fact]
+    public async Task MissingRoleBlocksReadAndSave()
+    {
+        using var connection = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("Value", 0))), Script.Rows(Script.Row(("Value", 0)))
+        ]), false);
+        using var db = Db(connection);
+        Assert.Null(await EmployeeWorkplace.ReadAuthorizedAsync(db, "DOMAIN\\operator", 4, 42, 1, 2));
+        var state = State("<Occupant><Id>3</Id><Name>Петров</Name><PersonId>32</PersonId></Occupant>");
+        Assert.False(await state.SaveAsync(db, "DOMAIN\\operator", 4, true));
+        Assert.DoesNotContain(connection.CommandLog, sql => sql == SQLQueries.UPDATE_WorkplaceState);
+        Assert.Equal(2, connection.CommandLog.Count);
     }
 
     /// <summary>То же место не требует записи; исчезнувшее расположение не даёт объекта для команды.</summary>

@@ -71,8 +71,8 @@ public sealed class PersonContactRulesTests
     [Fact]
     public async Task ConflictAndForeignOwnerAreRejected()
     {
-        var persons = new ScriptedConnection(new([new ScriptEntry { AffectedRows = 0 }]), false);
-        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([new ScriptEntry { AffectedRows = 0 }, new ScriptEntry { AffectedRows = 0 }]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         using var personDb = Db(persons);
         using var userDb = Db(users);
         var contact = Contact(54);
@@ -80,9 +80,13 @@ public sealed class PersonContactRulesTests
         contact.ChangedAt = new DateTime(2026, 1, 1);
         var conflict = await PersonContactData.SaveAsync(personDb, userDb, "DOMAIN\\operator", 7, contact);
         Assert.Equal(PersonSaveStatus.Conflict, conflict.Status);
+        var staleDelete = await PersonContactData.DeleteAsync(personDb, userDb, "DOMAIN\\operator", 7, contact);
+        Assert.Equal(PersonSaveStatus.Conflict, staleDelete.Status);
+        Assert.Equal(contact.ChangedAt, persons.ParameterLog[^1]["OriginalChangedAt"]);
+        Assert.Contains("c.Изменено=@OriginalChangedAt", persons.CommandLog[^1]);
         var foreign = await PersonContactData.DeleteAsync(personDb, userDb, "DOMAIN\\operator", 8, contact);
         Assert.Equal(PersonSaveStatus.Denied, foreign.Status);
-        Assert.Single(persons.CommandLog);
+        Assert.Equal(2, persons.CommandLog.Count);
     }
 
     private static PersonContact Contact(int type) => new()

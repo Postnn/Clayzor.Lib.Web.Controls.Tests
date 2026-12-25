@@ -2,6 +2,7 @@ using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
+using Kesco.App.Web.Persons.Services;
 using Kesco.App.Web.Users.Components.Pages;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
@@ -68,6 +69,19 @@ public sealed class EmployeeDetailsP36Tests
         page.WaitForAssertion(() => Assert.Contains("Состояние: 3", page.Markup));
         Assert.DoesNotContain("Скрытая организация", page.Markup);
         Assert.DoesNotContain("Dossier.aspx", page.Markup);
+    }
+
+    /// <summary>PE-026: исторический user.aspx нормализуется в карточку user без возвратной петли.</summary>
+    [Theory]
+    [InlineData("/user", "/user?id=42")]
+    [InlineData("/user.aspx", "/user?id=42")]
+    [InlineData("https://users.example.test/user.aspx?tab=1", "https://users.example.test/user?tab=1&id=42")]
+    public void UserFormLinkCannotReturnThroughLegacyRedirect(string configured, string expected)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["URI_user_form"] = configured }).Build();
+        Assert.Equal(expected, PersonUsersLink.EmployeeUrl(config, 42));
+        Assert.Null(PersonUsersLink.EmployeeUrl(new ConfigurationBuilder().Build(), 42));
     }
 
     private static void Configure(BunitContext ctx)

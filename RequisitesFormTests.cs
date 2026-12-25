@@ -1,6 +1,7 @@
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.DBSelect.Persons;
 using Kesco.App.Web.Persons.Components.Pages;
@@ -25,17 +26,17 @@ public sealed class RequisitesFormTests
         var users = new ScriptedConnection(new(), false);
         var persons = new ScriptedConnection(new(), false);
         await using var ctx = Context(users, persons);
-        JuridicalCardForSave? accepted = null;
+        JuridicalRequisitesValue? accepted = null;
         var initial = Card();
         var page = ctx.Render<Requisites>(parameters => parameters
             .Add(item => item.Embedded, true).Add(item => item.InitialCard, initial)
             .Add(item => item.OnAccepted, value => accepted = value));
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
         Assert.NotNull(accepted);
-        Assert.Equal(185, accepted.КодТерритории);
-        Assert.Equal(initial.От, accepted.От);
-        Assert.Equal(initial.До, accepted.До);
-        Assert.NotSame(initial, accepted);
+        Assert.Equal(185, accepted.Card.КодТерритории);
+        Assert.Equal(initial.От, accepted.Card.От);
+        Assert.Equal(initial.До, accepted.Card.До);
+        Assert.NotSame(initial, accepted.Card);
         Assert.Empty(users.CommandLog);
         Assert.Empty(persons.CommandLog);
     }
@@ -59,6 +60,24 @@ public sealed class RequisitesFormTests
         Assert.False(accepted);
         Assert.Equal("ООО Ромашка", initial.КраткоеНазваниеРус);
         Assert.Empty(users.CommandLog);
+        Assert.Empty(persons.CommandLog);
+    }
+
+    /// <summary>PE-012: строковые поля показывают модель, принимают ввод и сохраняют его после перерисовки.</summary>
+    [Fact]
+    public async Task R2TextBindingUsesModelAcrossInputAndRender()
+    {
+        var users = new ScriptedConnection(new(), false);
+        var persons = new ScriptedConnection(new(), false);
+        await using var ctx = Context(users, persons);
+        var page = ctx.Render<Requisites>(parameters => parameters.Add(item => item.Embedded, true)
+            .Add(item => item.InitialCard, Card()));
+        var field = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
+        Assert.Equal("ООО Ромашка", field.Instance.Value);
+        await field.Find("input").InputAsync("ООО Б");
+        page.Render();
+        field = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
+        Assert.Equal("ООО Б", field.Instance.Value);
         Assert.Empty(persons.CommandLog);
     }
 

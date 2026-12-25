@@ -68,6 +68,22 @@ public sealed class PersonLookupSelectDataSourceTests
         Assert.Equal(2, connection.CommandLog.Count(sql => sql == SQLQueries.SP_PersonContactLookup));
     }
 
+    /// <summary>PE-022: связанный контакт ФЛ с NULL PersonID восстанавливается по ChildID и типу 1.</summary>
+    [Fact]
+    public async Task LinkedNaturalContactRestoresByChildDirection()
+    {
+        var row = Script.Row(("Id", 11), ("PersonId", null), ("TypeId", 20), ("LinkId", 5), ("Name", "phone"));
+        var connection = new ScriptedConnection(new([Script.Rows(row)]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var source = new PersonContactSelectDataSource(db, new(42) { OwnerPersonType = 2, TypeIds = [20] });
+        var result = await source.GetByIdAsync(11);
+        Assert.NotNull(result);
+        Assert.Equal(5, result.LinkId);
+        Assert.Equal(2, connection.ParameterLog[0]["OwnerType"]);
+        Assert.Contains("КодЛицаПотомка=@PersonId", connection.CommandLog[0]);
+        Assert.Contains("КодТипаСвязиЛиц=1", SQLQueries.INSERT_PersonContact);
+    }
+
     private static ScriptEntry Link() => Script.Rows(Script.Row(("Id", 5), ("TypeId", 1),
         ("ParentId", 7), ("ChildId", 42), ("ParentName", "Работа"), ("ChildName", "Работник")));
     private static ScriptEntry Contact(int id) => Script.Rows(Script.Row(("Id", id), ("PersonId", 7),

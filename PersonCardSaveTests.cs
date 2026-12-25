@@ -83,7 +83,8 @@ public sealed class PersonCardSaveTests
     public async Task RequisitesCheckAndInvalidReturnAreSeparated()
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
-        var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), Saved(0)]), false)
+        var persons = new ScriptedConnection(new([Access(7, 2, personType: 1), Saved(7),
+            Access(7, 2, personType: 1), Saved(0)]), false)
             { AllowTransactions = true };
         var request = Juridical(7, SaveAction.СоздатьКарточку);
         var saved = await PersonCardSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", request,
@@ -129,8 +130,8 @@ public sealed class PersonCardSaveTests
 
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
         ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
-    private static ScriptEntry Access(int id, int level, bool verified = false) => Script.Rows(Script.Row(("PersonId", id),
-        ("AccessLevel", level), ("Verified", verified), ("PersonType", 2), ("BusinessProjectId", null)));
+    private static ScriptEntry Access(int id, int level, bool verified = false, int personType = 2) => Script.Rows(Script.Row(("PersonId", id),
+        ("AccessLevel", level), ("Verified", verified), ("PersonType", personType), ("BusinessProjectId", null)));
     private static ScriptEntry Saved(int id) => new() { Rows = [], SetReaderOutputs = ReturnId(id) };
     private static Action<DbParameterCollection> ReturnId(int id) => parameters =>
         parameters.Cast<DbParameter>().Single(parameter => parameter.Direction == ParameterDirection.ReturnValue).Value = id;

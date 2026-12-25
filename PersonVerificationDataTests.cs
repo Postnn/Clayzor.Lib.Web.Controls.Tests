@@ -17,16 +17,16 @@ public sealed class PersonVerificationDataTests
     [Fact]
     public async Task LevelThreeAndStaleWindowCannotToggle()
     {
-        var persons = new ScriptedConnection(new([NaturalPerson(3, false), Script.Rows(), Script.Rows(), Script.Rows(),
-            NaturalPerson(4, true), Script.Rows(), Script.Rows(), Script.Rows()]), false) { AllowTransactions = true };
-        var users = new ScriptedConnection(new(), false);
+        var persons = new ScriptedConnection(new([CurrentNatural(3, false), CurrentNatural(4, true)]), false)
+            { AllowTransactions = true };
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         using var personDb = Db(persons);
         using var userDb = Db(users);
         var denied = await PersonVerificationData.SaveAsync(personDb, userDb, "DOMAIN\\operator", 7, 2, false, true);
         var conflict = await PersonVerificationData.SaveAsync(personDb, userDb, "DOMAIN\\operator", 7, 2, false, true);
         Assert.Equal(PersonSaveStatus.Denied, denied.Status);
         Assert.Equal(PersonSaveStatus.Conflict, conflict.Status);
-        Assert.Empty(users.CommandLog);
+        Assert.NotEmpty(users.CommandLog);
         Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
     }
 
@@ -35,7 +35,7 @@ public sealed class PersonVerificationDataTests
     public async Task NaturalToggleUsesExplicitDesiredStateAndPersonFields()
     {
         var persons = new ScriptedConnection(new([
-            NaturalPerson(4, false), Script.Rows(), Script.Rows(), Script.Rows(), Access(4, false), Saved(7)
+            CurrentNatural(4, false), Access(4, false), Saved(7)
         ]), false) { AllowTransactions = true };
         var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
         using var personDb = Db(persons);
@@ -59,7 +59,7 @@ public sealed class PersonVerificationDataTests
     public async Task JuridicalTogglePreservesBankAndSkipsCardFields()
     {
         var persons = new ScriptedConnection(new([
-            JuridicalPerson(), Script.Rows(), Script.Rows(), Access(4, true), Saved(7)
+            CurrentJuridical(), Access(4, true, 1), Saved(7)
         ]), false) { AllowTransactions = true };
         var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
         using var personDb = Db(persons);
@@ -76,13 +76,31 @@ public sealed class PersonVerificationDataTests
         Assert.False(parameters.ContainsKey("ПолноеНазвание"));
     }
 
-    private static ScriptEntry NaturalPerson(int access, bool verified) => Script.Rows(Script.Row(("PersonId", 7),
-        ("Nickname", "Лицо"), ("Inn", "001"), ("Verified", verified), ("AccessLevel", access)));
-    private static ScriptEntry JuridicalPerson() => Script.Rows(Script.Row(("PersonId", 7), ("Nickname", "Банк"),
-        ("Bik", "044525001"), ("Swift", "DEUTDEFF"), ("CorrespondentAccount", "30101810000000000001"),
-        ("RkcBik", "044525000"), ("Verified", true), ("AccessLevel", 4), ("IsStateOrganization", false)));
-    private static ScriptEntry Access(int level, bool verified) => Script.Rows(Script.Row(("PersonId", 7),
-        ("AccessLevel", level), ("Verified", verified), ("PersonType", 2), ("BusinessProjectId", null)));
+    /// <summary>PE-020: изменение примечания при том же Verified не откатывается командой проверки.</summary>
+    [Fact]
+    public async Task VerificationUsesCurrentFieldsUnderLock()
+    {
+        var persons = new ScriptedConnection(new([
+            CurrentNatural(4, false, "Новое примечание"), Access(4, false), Saved(7)
+        ]), false) { AllowTransactions = true };
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        using var personDb = Db(persons);
+        using var userDb = Db(users);
+        var result = await PersonVerificationData.SaveAsync(personDb, userDb, "DOMAIN\\operator", 7, 2, false, true);
+        Assert.Equal(PersonSaveStatus.Saved, result.Status);
+        var parameters = persons.ParameterLog[persons.CommandLog.IndexOf(SQLQueries.SP_PersonIndividualCardSave)];
+        Assert.Equal("Новое примечание", parameters["Примечание"]);
+    }
+
+    private static ScriptEntry CurrentNatural(int access, bool verified, string comment = "Прежнее") => Script.Rows(Script.Row(("PersonId", 7),
+        ("PersonType", 2), ("Nickname", "Лицо"), ("Inn", "001"), ("Comment", comment),
+        ("Verified", verified), ("AccessLevel", access)));
+    private static ScriptEntry CurrentJuridical() => Script.Rows(Script.Row(("PersonId", 7), ("PersonType", 1),
+        ("Nickname", "Банк"), ("Bik", "044525001"), ("Swift", "DEUTDEFF"),
+        ("CorrespondentAccount", "30101810000000000001"), ("RkcBik", "044525000"),
+        ("Verified", true), ("AccessLevel", 4), ("IsStateOrganization", false)));
+    private static ScriptEntry Access(int level, bool verified, int personType = 2) => Script.Rows(Script.Row(("PersonId", 7),
+        ("AccessLevel", level), ("Verified", verified), ("PersonType", personType), ("BusinessProjectId", null)));
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
         ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
     private static ScriptEntry Saved(int id) => new() { Rows = [], SetReaderOutputs = parameters =>

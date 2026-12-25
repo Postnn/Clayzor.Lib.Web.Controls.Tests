@@ -257,9 +257,9 @@ public sealed class UsersSearchTests
             page.FindComponents<ClayButton>().Single(button => button.Instance.Text == "Выбрать").Instance.Icon);
         Assert.NotNull(page.Find(".users-selected-employees #users-selected-grid"));
         Assert.Equal(2, page.FindAll(".users-selected-employees .users-selection-actions button").Count);
-        page.Find("#users-selected-grid button[aria-label='Исключить']").Click();
-        page.Find("#users-search-grid button[aria-label='Выбрать']").Click();
-        page.Find("#users-search-grid button[aria-label='Выбрать']").Click();
+        await page.Find("#users-selected-grid button[aria-label='Исключить']").ClickAsync();
+        await page.Find("#users-search-grid button[aria-label='Выбрать']").ClickAsync();
+        await page.Find("#users-search-grid button[aria-label='Выбрать']").ClickAsync();
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").ClickAsync();
 
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);

@@ -25,16 +25,19 @@ public sealed class JuridicalBankSessionTests
 
     /// <summary>Только подтверждённое отключение очищает четыре банковских поля.</summary>
     [Fact]
-    public void ConfirmedNonBankClearsFourFieldsOnCurrentModel()
+    public void ConfirmedNonBankClearsOnlySaveCopy()
     {
         var card = Card();
-        new JuridicalBankSession().SetMode(card, false, true);
-        Assert.Equal("", card.БИК);
-        Assert.Equal("", card.SWIFT);
-        Assert.Equal("", card.КорСчет);
-        Assert.Equal("", card.БИКРКЦ);
-        card.КраткоеНазваниеРус = "Сохранённое имя";
-        Assert.Equal("Сохранённое имя", card.КраткоеНазваниеРус);
+        var session = new JuridicalBankSession();
+        session.SetMode(card, false, true);
+        var save = session.ForSave(card);
+        Assert.Equal("044525001", card.БИК);
+        Assert.Equal("DEUTDEFF", card.SWIFT);
+        Assert.Equal("30101810000000000001", card.КорСчет);
+        Assert.Equal("", save.БИК);
+        Assert.Equal("", save.SWIFT);
+        Assert.Equal("", save.КорСчет);
+        Assert.Equal("", save.БИКРКЦ);
     }
 
     /// <summary>Поздний ответ после смены режима или страны игнорируется; актуальный не затирает SWIFT при отсутствии поля.</summary>
@@ -50,6 +53,23 @@ public sealed class JuridicalBankSessionTests
         session.ChangeTerritory();
         Assert.False(session.Apply(card, request, true, 840, new("9", "9", "NEW", true)));
         Assert.Equal("DEUTDEFF", card.SWIFT);
+    }
+
+    /// <summary>PE-018: два поиска получают разные поколения, а неполный ответ не затирает БИК/счёт.</summary>
+    [Fact]
+    public void SearchGenerationsAndPartialResponsePreserveCurrentInput()
+    {
+        var session = new JuridicalBankSession();
+        var card = Card();
+        var first = session.Begin(true, 188);
+        var second = session.Begin(true, 188);
+        Assert.NotEqual(first.Version, second.Version);
+        Assert.False(session.Apply(card, first, true, 188, new("old", "old", null, false)));
+        Assert.True(session.Apply(card, second, true, 188,
+            new(null, null, "NEW", true, HasBik: false, HasCorrespondentAccount: false)));
+        Assert.Equal("044525001", card.БИК);
+        Assert.Equal("30101810000000000001", card.КорСчет);
+        Assert.Equal("NEW", card.SWIFT);
     }
 
     /// <summary>personID/idClient задают правку; text не меняет существующий псевдоним, а id не является ID ЮЛ.</summary>

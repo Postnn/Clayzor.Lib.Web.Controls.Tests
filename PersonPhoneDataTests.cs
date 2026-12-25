@@ -37,6 +37,18 @@ public sealed class PersonPhoneDataTests
         Assert.Single(connection.CommandLog);
     }
 
+    /// <summary>PE-023: отдельный город 495 не дублируется в местном номере.</summary>
+    [Fact]
+    public async Task ExistingCityCodeIsNotDuplicatedInLocalNumber()
+    {
+        var connection = new ScriptedConnection(new(), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var result = await PersonPhoneData.NormalizeAsync(db, new("", "495", "495001"));
+        Assert.Equal("001", result.Number);
+        Assert.Equal("495", result.CityCode);
+        Assert.Empty(connection.CommandLog);
+    }
+
     /// <summary>Код страны из семи цифр и превышения 6/6/40/10 отклоняются.</summary>
     [Fact]
     public void PhoneLimitsIncludeSevenDigitCountryCode()

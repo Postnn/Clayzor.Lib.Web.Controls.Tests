@@ -632,8 +632,69 @@ public sealed class NaturalPersonFormTests
         Assert.Contains(page.FindAll("div[data-clay-edit-scope]"), scope => scope.HasAttribute("inert"));
     }
 
+    /// <summary>PE-010: штатная форма версии доступна только для чтения до явного включения изолированной записи.</summary>
+    [Fact]
+    public async Task R2HistoricalVersionIsReadOnlyByDefault()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country()]), false);
+        var persons = new ScriptedConnection(new([Card(), Person(2), Script.Rows(Script.Row(("Value", 91))),
+            Script.Rows(), Script.Rows(), Forms()]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx?id=11&personID=7");
+        WaitReady(ctx, page, users, persons);
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").HasAttribute("disabled"));
+        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Удалить");
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+    }
+
+    /// <summary>PE-011: неверный callback отклоняется до диалога и DELETE, возврата нет.</summary>
+    [Fact]
+    public async Task R2DeleteChecksDeliveryBeforeConfirmationAndSql()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Card(), Person(2), Script.Rows(Script.Row(("Value", 91))),
+            Script.Rows(), Script.Rows(), Forms(), new ScriptEntry { AffectedRows = 1 }]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?id=11&personID=7&return=1&control=p&callbackUrl=/wrong", allowHistoricalWrites: true);
+        WaitReady(ctx, page, users, persons);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        Assert.DoesNotContain(persons.CommandLog, sql => sql == SQLQueries.DELETE_NaturalCard);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Contains("callback", Field<string>(page, "_error"), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
+    private static ScriptEntry Card() => Script.Rows(Script.Row(("CardId", 11), ("PersonId", 7),
+        ("CardCount", 2), ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
+        ("IncorporationFormId", 91), ("LastNameRus", "Иванова"), ("LastNameLat", "Ivanova"),
+        ("FirstNameLat", "Anna"), ("Sex", "Ж")));
+
+    /// <summary>PE-013: редактирование версии возвращает её ID, подпись и sectionId, а не ID лица.</summary>
+    [Fact]
+    public async Task R2ExistingCardReturnsCardIdToClayParent()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Card(), Person(2), Script.Rows(Script.Row(("Value", 91))),
+            Script.Rows(), Script.Rows(), Forms(), Script.Rows(), Access(7, 2, true, 3), Saved(7),
+            Access(7, 2, true, 3), Saved(7)]), false)
+            { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?id=11&personID=7&return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12",
+            allowHistoricalWrites: true);
+        WaitReady(ctx, page, users, persons);
+        var address = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Адрес регистрации");
+        await address.Find("input").InputAsync("Новый адрес");
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        var returned = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(returned.Arguments[^1]));
+        var item = json.RootElement[0];
+        Assert.Equal(11, item.GetProperty("value").GetInt32());
+        Assert.Equal(12, item.GetProperty("sectionId").GetInt32());
+        Assert.Equal(1, persons.CommittedTransactions);
+    }
+
     private static BunitContext Render(out IRenderedComponent<Natural> page, ScriptedConnection users,
-        ScriptedConnection persons, string address, TaskCompletionSource<bool>? pendingDelivery = null)
+        ScriptedConnection persons, string address, TaskCompletionSource<bool>? pendingDelivery = null,
+        bool allowHistoricalWrites = false)
     {
         var ctx = new BunitContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -648,7 +709,8 @@ public sealed class NaturalPersonFormTests
             new Dictionary<string, string?>
             {
                 ["URI_user_search"] = "http://localhost/Users/search",
-                ["URI_theme_search"] = "http://localhost/Themes/search"
+                ["URI_theme_search"] = "http://localhost/Themes/search",
+                ["Persons:AllowHistoricalWrites"] = allowHistoricalWrites ? "true" : "false"
             }).Build());
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         var navigation = new FakeNavigationManager();
