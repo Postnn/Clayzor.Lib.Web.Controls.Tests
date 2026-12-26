@@ -21,21 +21,28 @@ public sealed class PersonDeleteSessionP39Tests
     {
         using var source = new ScriptedConnection(new(), false) { Respond = command => PersonResponse(command) };
         Func<DbCommand, ScriptEntry> respond = null!;
-        using var replacement = new ScriptedConnection(new(), false) { Respond = command => respond(command) };
+        var replacements = new List<ScriptedConnection>();
         using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
         using var sourceDb = Db(source);
-        using var replacementDb = Db(replacement);
+        using var replacementDb = Db(new ScriptedConnection(new(), false));
         using var usersDb = Db(users);
-        using var session = new PersonDeleteSession(sourceDb, replacementDb, usersDb);
+        DbManager Replacement(DbManager _)
+        {
+            var connection = new ScriptedConnection(new(), false) { Respond = command => respond(command) };
+            replacements.Add(connection);
+            return Db(connection);
+        }
+        using var session = new PersonDeleteSession(sourceDb, replacementDb, usersDb, replacementFactory: Replacement);
         var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var bRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         respond = command => ReplacementResponse(command, bStarted, bRelease);
         var pendingB = session.SetReplacementAsync(42);
         await bStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var pending43 = session.SetReplacementAsync(43);
-        Assert.Null(session.ReplacementPreview);
+        await pending43.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(43, session.ReplacementPreview?.PersonId);
         bRelease.SetResult();
-        await Task.WhenAll(pendingB, pending43).WaitAsync(TimeSpan.FromSeconds(5));
+        await pendingB.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(43, session.ReplacementPreview?.PersonId);
 
         var vStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -46,14 +53,18 @@ public sealed class PersonDeleteSessionP39Tests
         var pendingV = session.SetReplacementAsync(44);
         await vStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var pendingSecond = session.SetReplacementAsync(45);
+        await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        secondRelease.SetResult();
+        await pendingSecond.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(45, session.ReplacementPreview?.PersonId);
         await session.SetReplacementAsync(null);
         Assert.Null(session.ReplacementPreview);
         Assert.False(session.CanExecute);
         vRelease.SetResult();
-        secondRelease.SetResult();
-        await Task.WhenAll(pendingV, pendingSecond).WaitAsync(TimeSpan.FromSeconds(5));
+        await pendingV.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Null(session.ReplacementPreview);
         Assert.DoesNotContain(users.CommandLog, sql => sql == Procedure);
+        foreach (var connection in replacements) connection.Dispose();
     }
 
     /// <summary>P39-B: исключение после отправки запрещает второй вызов.</summary>
