@@ -28,9 +28,12 @@ public sealed class PersonCompositeSaveTests
         ]), false) { AllowTransactions = true };
         var request = Request(Individual(7, action));
         request = request with { UpdatePersonFirst = true };
+        var personDb = Db(persons);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
         for (var repeat = 0; repeat < 2; repeat++)
         {
-            var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", request);
+            var result = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", request,
+                cancellationToken: default, allowHistoricalWrites: true);
             Assert.Equal(PersonSaveStatus.Saved, result.Status);
             Assert.Equal(7, result.NewId);
         }
@@ -40,6 +43,51 @@ public sealed class PersonCompositeSaveTests
         Assert.Equal(new object[] { (byte)2, (byte)(byte)action, (byte)2, (byte)(byte)action },
             calls.Select(call => persons.ParameterLog[call.index]["WhatDo"]).ToArray());
         Assert.Equal(2, persons.CommittedTransactions);
+    }
+
+    /// <summary>P25: отказ действия 3 откатывает уже выполненное действие 2 без commit и повторной записи.</summary>
+    [Fact]
+    public async Task VersionFailureRollsBackPersonUpdate()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), Saved(0)]), false)
+            { AllowTransactions = true };
+        var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
+        { UpdatePersonFirst = true, RequisitesOperation = true };
+        var personDb = Db(persons);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
+        var result = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", request,
+            cancellationToken: default, allowHistoricalWrites: true);
+        Assert.Equal(PersonSaveStatus.InvalidResult, result.Status);
+        Assert.Equal(0, result.NewId);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        Assert.Equal(0, persons.CommittedTransactions);
+        var calls = persons.CommandLog.Select((sql, index) => (sql, index))
+            .Where(item => item.sql == SQLQueries.SP_PersonIndividualCardSave).ToArray();
+        Assert.Equal(2, calls.Length);
+        Assert.Equal((byte)2, persons.ParameterLog[calls[0].index]["WhatDo"]);
+        Assert.Equal((byte)3, persons.ParameterLog[calls[1].index]["WhatDo"]);
+        Assert.Equal(2, persons.CommandLog.Count(sql => sql == SQLQueries.SP_PersonIndividualCardSave));
+    }
+
+    /// <summary>PE-010: составная запись, прямой InsUpd и удаление версии Natural запрещены по умолчанию.</summary>
+    [Fact]
+    public async Task R2NaturalHistoricalWritesAreDeniedByDefault()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([
+            Access(7, 2), Saved(7), Access(7, 2), Saved(7), new ScriptEntry { AffectedRows = 1 }
+        ]), false) { AllowTransactions = true };
+        var card = Individual(7, SaveAction.РедактироватьКарточку);
+        var composite = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator",
+            Request(card) with { UpdatePersonFirst = true });
+        var direct = await PersonCardSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator",
+            Individual(7, SaveAction.СоздатьКарточку), requisitesOperation: true);
+        var deletion = await NaturalPersonData.DeleteAsync(Db(persons), Db(users), "DOMAIN\\operator", 11, 7);
+        Assert.Equal(PersonSaveStatus.Denied, composite.Status);
+        Assert.Equal(PersonSaveStatus.Denied, direct.Status);
+        Assert.Equal(PersonSaveStatus.Denied, deletion.Status);
+        Assert.Equal(0, persons.CommittedTransactions);
     }
 
     /// <summary>Создание, типы, ответственные и работодатель выполняются в указанном порядке с одним commit.</summary>

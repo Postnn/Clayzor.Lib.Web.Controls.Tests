@@ -246,14 +246,15 @@ public class UsersDialogTests
     public async Task WorkplaceCommands()
     {
         const string state = "<State><Employee>Иванов</Employee><PlaceType>1</PlaceType><Place><Id>1</Id></Place><Place><Id>2</Id></Place><Occupant><Id>3</Id><Name>Петров</Name><PersonId>32</PersonId></Occupant></State>";
-        using var conn = new ScriptedConnection(new([new() { Rows = [new() { ["xml"] = state }] }, new() { Scalar = 0 }]), false);
+        using var conn = new ScriptedConnection(new([new() { Rows = [new() { ["xml"] = state }] },
+            new() { Rows = [new() { ["Value"] = 1 }] }, new() { Scalar = 0 }]), false);
         using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => conn);
         var row = await EmployeeWorkplace.ReadAsync(db, 42, 1, 2);
         Assert.NotNull(row);
         Assert.False(await row.SaveAsync(db, "operator", 4, false));
         Assert.Single(conn.CommandLog);
         Assert.False(await row.SaveAsync(db, "operator", 4, true));
-        Assert.Equal(2, conn.CommandLog.Count);
+        Assert.Equal(3, conn.CommandLog.Count);
         var args = conn.ParameterLog.Last();
         Assert.Equal(1, args["Source"]);
         Assert.Equal(2, args["Target"]);

@@ -428,3 +428,33 @@ export async function runNaturalSearchParentFixture() {
 }
 
 await runNaturalSearchParentFixture();
+
+
+export async function runR2EditorItemsFixture() {
+    for (const invalid of ['13\u001fA', { ID: 0, PersonID: 7, ShortNameRus: 'ООО Новое' }]) {
+        const calls = [];
+        const fixture = transport(async method => { calls.push(method); return 'Accepted'; });
+        const child = fixture.open(requestId, false, null, '?returnFormat=items');
+        assert.equal(await fixture.choose(child, requestId, invalid), false);
+        assert.equal(calls.filter(method => method === 'ApplyAsync').length, 0);
+    }
+
+    const values = [
+        JSON.parse('["13\\u001fA"]'),
+        JSON.parse('[{"ID":0,"PersonID":7,"ShortNameRus":"ООО Новое"}]')
+    ];
+    for (const value of values) {
+        const applied = [];
+        const fixture = transport(async (method, id, revision, result) => {
+            if (method === 'ApplyAsync') applied.push(result);
+            return 'Accepted';
+        });
+        const child = fixture.open(requestId, false, null, '?returnFormat=items');
+        assert.equal(await fixture.choose(child, requestId, value), true);
+        assert.equal(applied.length, 1);
+        assert.equal(applied[0], value);
+    }
+    return 'PE-013: scalar/object rejected, DocView/local arrays accepted once';
+}
+
+await runR2EditorItemsFixture();
