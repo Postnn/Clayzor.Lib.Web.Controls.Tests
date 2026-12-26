@@ -79,6 +79,7 @@ public sealed class PersonLookupSelectDataSourceTests
         var result = await source.GetByIdAsync(11);
         Assert.NotNull(result);
         Assert.Equal(5, result.LinkId);
+        Assert.Equal(42, result.PersonId);
         Assert.Equal(2, connection.ParameterLog[0]["OwnerType"]);
         Assert.Contains("КодЛицаПотомка=@PersonId", connection.CommandLog[0]);
         Assert.Contains("КодТипаСвязиЛиц=1", SQLQueries.INSERT_PersonContact);
@@ -88,4 +89,29 @@ public sealed class PersonLookupSelectDataSourceTests
         ("ParentId", 7), ("ChildId", 42), ("ParentName", "Работа"), ("ChildName", "Работник")));
     private static ScriptEntry Contact(int id) => Script.Rows(Script.Row(("Id", id), ("PersonId", 7),
         ("TypeId", 20), ("LinkId", 5), ("Name", "contact@example.test")));
+
+    /// <summary>Каждое слово может совпасть на любой стороне до сортировки и границ страницы.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe029WordsAcrossSides(bool starts)
+    {
+        using var connection = new ScriptedConnection(new([Link()]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var rows = await PersonLookupSelectionData.SearchLinksAsync(db, "Работа Работник", starts, 7, 42, [1], 3, 10);
+        var sql = Assert.Single(connection.CommandLog);
+        Assert.Contains("fn_SplitWords", sql);
+        Assert.Contains("NOT EXISTS (SELECT 1 FROM @Words", sql);
+        Assert.Contains("p.КличкаRL", sql);
+        Assert.Contains("c.КличкаRL", sql);
+        var args = Assert.Single(connection.ParameterLog);
+        Assert.Equal(starts, args["StartsWith"]);
+        Assert.Equal("Работа Работник", args["Search"]);
+        Assert.Equal(3, args["StartFrom"]);
+        Assert.Equal(10, args["LimitPlusOne"]);
+        Assert.Equal(5, Assert.Single(rows).Id);
+        using var reader = new StringReader(sql);
+        _ = new Microsoft.SqlServer.TransactSql.ScriptDom.TSql100Parser(true).Parse(reader, out var errors);
+        Assert.Empty(errors);
+    }
 }

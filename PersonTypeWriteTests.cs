@@ -72,7 +72,7 @@ public sealed class PersonTypeWriteTests
     [Fact]
     public async Task NaturalPersonMayBecomeEmpty()
     {
-        var connection = new ScriptedConnection(new([Current(1, 0, true), Access(3), Write()]), false) { AllowTransactions = true };
+        var connection = new ScriptedConnection(new([Current(1, 0, true), Access(3, 2), Write()]), false) { AllowTransactions = true };
         using var db = new DbManager("Server=fixture", null, () => connection);
         var request = Request([1], []) with { PersonType = 2 };
         Assert.Equal(PersonTypeSaveStatus.Saved, await PersonTypeWriteData.SaveAsync(db, request));
@@ -106,7 +106,7 @@ public sealed class PersonTypeWriteTests
     }
 
     private static PersonTypeWriteRequest Request(int[] expected, int[] desired) => new(7, 1, 4, expected, desired);
-    private static ScriptEntry Access(int level) => Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", level), ("Verified", true)));
+    private static ScriptEntry Access(int level, int type = 1) => Script.Rows(Script.Row(("PersonId", 7), ("PersonType", type), ("AccessLevel", level), ("Verified", true)));
     private static ScriptEntry Allowed(params int[] ids) => Script.Rows(ids.Select(id => Script.Row(("КодТипаЛица", id))).ToArray());
     private static ScriptEntry Write() => new() { AffectedRows = 1 };
 
@@ -116,5 +116,17 @@ public sealed class PersonTypeWriteTests
         for (var index = 0; index < values.Length; index += 3)
             rows.Add(Script.Row(("TypeId", values[index]), ("EmployeeId", values[index + 1]), ("Visible", values[index + 2])));
         return Script.Rows(rows.ToArray());
+    }
+
+    /// <summary>Переданный вид ФЛ не разрешает снимать последний тип ЮЛ.</summary>
+    [Fact]
+    public async Task Pe040ActualKindWins()
+    {
+        var connection = new ScriptedConnection(new([Current(1, 0, true), Access(3, 1), Write()]), false) { AllowTransactions = true };
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var status = await PersonTypeWriteData.SaveAsync(db, Request([1], []) with { PersonType = 2 });
+        Assert.Equal(PersonTypeSaveStatus.Denied, status);
+        Assert.DoesNotContain(SQLQueries.SP_PersonTypeWrite, connection.CommandLog);
+        Assert.Equal(0, connection.CommittedTransactions);
     }
 }

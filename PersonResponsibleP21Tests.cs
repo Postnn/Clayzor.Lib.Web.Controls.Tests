@@ -113,6 +113,10 @@ public sealed class PersonResponsibleP21Tests
         page.WaitForAssertion(() => Assert.Contains("Сотрудник 9", page.Markup));
         var delete = connection.CommandLog.FindIndex(sql => sql == SQLQueries.DELETE_ResponsibleEmployee);
         var insert = connection.CommandLog.FindIndex(sql => sql == SQLQueries.INSERT_ResponsibleEmployee);
+        var allowed = connection.CommandLog.FindIndex(sql => sql.Contains("Инвентаризация.dbo.Сотрудники"));
+        Assert.True(allowed >= 0);
+        Assert.Contains("dbo.vwЛица", connection.CommandLog[allowed]);
+        Assert.Equal(7, connection.ParameterLog[allowed]["PersonId"]);
         Assert.Equal(8, connection.ParameterLog[delete]["EmployeeId"]);
         Assert.Equal(9, connection.ParameterLog[insert]["EmployeeId"]);
         Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
