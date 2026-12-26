@@ -14,7 +14,7 @@ public sealed class StoreEditorTests
         ("Type",21),("Manager",7),("Keeper",8),("Resource",4),("Storage",3)));
     private static ScriptEntry Empty()=>Script.Rows();
     private static ScriptEntry Type()=>Script.Rows(Script.Row(("Id",21),("Root",4),("Name","Тип")));
-    private static string Value(IRenderedComponent<StoreEditor> page)=>page.FindComponents<MudBlazor.MudTextField<string>>().First().Find("input").GetAttribute("value")??"";
+    private static string Value(IRenderedComponent<StoreEditor> page)=>page.Find("#store-name").GetAttribute("value")??"";
     private static void Button(IRenderedComponent<StoreEditor> page,string name)=>
         page.FindAll("button").First(x=>x.TextContent.Trim()==name).Click();
 
@@ -35,7 +35,7 @@ public sealed class StoreEditorTests
         {
             page.Find("[role=checkbox]").Click();
             Assert.True(Dirty());
-            Assert.True(page.FindComponents<MudBlazor.MudTextField<string>>().First().Find("input").HasAttribute("disabled"));
+            Assert.True(page.Find("#store-name").HasAttribute("disabled"));
             page.Find("[role=checkbox]").Click();
         }
         else
@@ -63,7 +63,7 @@ public sealed class StoreEditorTests
         b.JSInterop.Setup<ClayDraftRestore>("clayDraftStore.register",_=>true).SetResult(new("only",true,1,state));
         var page=b.Render<StoreEditor>();
         Assert.Equal(enabled?"draft":"Dock",Value(page));
-        page.FindComponents<MudBlazor.MudTextField<string>>().First().Find("input").Input("edit");
+        page.Find("#store-name").Input("edit");
         Button(page,"Отмена");
         Button(page,"Продолжить");
         Assert.Equal("edit",Value(page));
@@ -131,7 +131,7 @@ public sealed class StoreEditorTests
         try
         {
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            page.FindComponents<MudBlazor.MudTextField<string>>().First().Find("input").Input("next");
+            page.Find("#store-name").Input("next");
         }
         finally {gate.TrySetResult();await first;}
         Assert.Equal("next",Value(page));

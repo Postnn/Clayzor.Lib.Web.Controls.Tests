@@ -106,7 +106,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
     private static Task Ok(IRenderedComponent<StoreEditor> page)
         =>page.Find(".store-ok").ClickAsync(new MouseEventArgs());
     private static void Report(IRenderedComponent<StoreEditor> page)
-        =>page.FindAll("[role=checkbox]").Last().Click();
+        =>page.Find(".store-reports [role=checkbox]").Click();
 
     /// <summary>ST-006. Настоящий OpenItemAsync → ApplyAsync для сохранённого и нового счёта.</summary>
     [Theory,InlineData(1,true),InlineData(8,true),InlineData(1,false),InlineData(8,false)]
@@ -199,7 +199,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         {
             Setup(first,model,"id=42",drafts:true);
             var editor=first.Render<StoreEditor>();
-            Note(editor).Find("input").Input("draft text");
+            Note(editor).Find("textarea").Input("draft text");
             if(scenario=="intent")Report(editor);
             state=(string)first.JSInterop.Invocations.Last(x=>x.Identifier=="clayDraftStore.saveTyped").Arguments[1]!;
             Assert.Contains("draft text",state);
@@ -209,7 +209,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         await using var b=new BunitContext();
         Setup(b,model,"id=42",state,true);
         var page=b.Render<StoreEditor>();
-        Assert.Equal("draft text",Note(page).Find("input").GetAttribute("value"));
+        Assert.Equal("draft text",Note(page).Find("textarea").TextContent);
         var apply=page.FindComponents<MudButton>().Single(x=>x.Markup.Contains("store-apply-card"));
         await apply.InvokeAsync(()=>apply.Instance.OnClick.InvokeAsync(new MouseEventArgs()));
         trace.WriteLine($"SP={model.Calls.Count} DML={model.Dml.Count} name={model.Row.Name}");
@@ -224,7 +224,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
             Assert.Empty(model.Dml);
             Assert.True(page.Find(".store-apply-card").HasAttribute("disabled"));
             Assert.Contains("черновик",page.Markup,StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("draft text",Note(page).Find("input").GetAttribute("value"));
+            Assert.Equal("draft text",Note(page).Find("textarea").TextContent);
             Assert.Equal(scenario=="membership"?"Dock":"New name",model.Row.Name);
             Assert.Equal(scenario!="card",model.Membership.Contains(1));
             Assert.DoesNotContain(b.JSInterop.Invocations,x=>x.Identifier=="clayDraftStore.discard");
@@ -281,7 +281,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
             Assert.False(confirm.IsCompleted);
             Assert.Equal(0,Assert.Single(model.Calls).Id);
             var note=Note(page);
-            locked=note.Find("input").Closest("fieldset[disabled]")!=null || note.Find("input").HasAttribute("disabled");
+            locked=note.Find("textarea").Closest("fieldset[disabled]")!=null || note.Find("textarea").HasAttribute("disabled");
             await note.InvokeAsync(()=>note.Instance.ValueChanged.InvokeAsync("late"));
             trace.WriteLine($"locked={locked} dirty={page.Find(".clay-entity-form-toolbar").TextContent.Contains('*')}");
         }
@@ -295,8 +295,8 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
             return;
         }
         Assert.Contains("не подтвердил",page.Markup);
-        Assert.Null(Note(page).Find("input").Closest("fieldset[disabled]"));
-        Note(page).Find("input").Input("after denial");
+        Assert.Null(Note(page).Find("textarea").Closest("fieldset[disabled]"));
+        Note(page).Find("textarea").Input("after denial");
         await Apply(page);
         Assert.Equal(new[]{0,42},model.Calls.Select(x=>x.Id));
         Assert.Equal("after denial",model.Row.Note);

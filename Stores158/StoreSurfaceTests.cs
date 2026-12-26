@@ -107,6 +107,6 @@ public sealed class StoreSurfaceTests
         finally {gate.TrySetResult();await Task.WhenAll(first,second);}
         Assert.Equal(20,Field("Хранитель").Value);
         Assert.Equal(21,Field("Распорядитель").Value);
-        Assert.Null(Field("Подразделение").Value);
+        Assert.Null(Field("Подразделение распорядителя").Value);
     }
 }
