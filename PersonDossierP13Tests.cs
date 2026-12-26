@@ -1,6 +1,7 @@
 using Bunit;
 using System.Text.Json;
 using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
@@ -373,6 +374,52 @@ public sealed class PersonDossierP13Tests
         Assert.Contains("Реквизиты", popovers.Markup);
     }
 
+    /// <summary>Редактирование видимых назначений из досье не удаляет скрытые типы.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe039EditTypesInDossier(bool allowed)
+    {
+        ScriptEntry Grant() => Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 4), ("Verified", true), ("PersonType", 1)));
+        ScriptEntry Definition(bool edit = true) => Script.Rows(Script.Row(("Id", 10), ("ListEditCommand", edit ? "choosetypes" : ""), ("ViewName", "PersonTypes"),
+            ("Caption", "Типы лиц"), ("PersonType", 1), ("MinLevelChecked", 2), ("MinLevelNotChecked", 2)));
+        ScriptEntry Current() => Script.Rows(
+            Script.Row(("TypeId", 1), ("EmployeeId", 0), ("Visible", true)),
+            Script.Row(("TypeId", 2), ("EmployeeId", 0), ("Visible", true)),
+            Script.Row(("TypeId", 9), ("EmployeeId", 0), ("Visible", false)));
+        ScriptEntry Display(string text) => Script.Rows(Script.Row(("Код", 1), ("КодВкладки", 10),
+            ("Надпись", "Тема"), ("Поле", text)));
+        var available = PersonTypeSelectionTests.TypedRows(Enumerable.Range(1, 3).Select(i =>
+            Script.Row(("Id", i), ("CatalogId", i), ("ThemeId", 7),
+                ("CatalogName", $"Каталог {i}"), ("ThemeName", "Тема"))).ToArray());
+        var employee = Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
+        await using var ctx = BaseServices(out var db, new(), Grant(), Definition(), Display("До"), Script.Rows(), Grant(), Definition(), Current(), available,
+            employee, Script.Rows(), Current(), Grant(), Definition(allowed), Script.Rows(Script.Row(("Id", 2)), Script.Row(("Id", 3))),
+            new ScriptEntry { AffectedRows = 1 }, new ScriptEntry { AffectedRows = 1 }, Grant(), Definition(), Display("После"), employee, Script.Rows(), Script.Rows());
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var page = ctx.Render<PersonDossierSections>(args => args.Add(x => x.PersonId, 7).Add(x => x.PersonType, 1)
+            .Add(x => x.CurrentUser, new Employee { Id = 4 }).Add(x => x.ShowMainMenu, true));
+        page.WaitForAssertion(() => Assert.Contains("До", page.Markup));
+        var pending = page.Find("button[aria-label='Изменить типы лиц']").ClickAsync();
+        dialogs.WaitForElement(".clay-checkbox");
+        await dialogs.FindAll(".clay-checkbox")[0].ClickAsync();
+        await dialogs.FindAll(".clay-checkbox")[2].ClickAsync();
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        if (!allowed)
+        {
+            Assert.DoesNotContain(SQLQueries.SP_PersonTypeWrite, db.CommandLog);
+            Assert.Equal(0, db.CommittedTransactions);
+            return;
+        }
+        Assert.Contains("После", page.Markup);
+        var writes = db.CommandLog.Select((sql, i) => (sql, i)).Where(x => x.sql == SQLQueries.SP_PersonTypeWrite)
+            .Select(x => db.ParameterLog[x.i]).ToArray();
+        Assert.Equal([1, 3], writes.Select(x => (int)x["КодТипаЛица"]!));
+        Assert.Equal([2, 1], writes.Select(x => (int)x["WhatDo"]!));
+        Assert.Equal(1, db.CommittedTransactions);
+    }
+
     private static BunitContext RenderSections(out IRenderedComponent<PersonDossierSections> page,
         out ScriptedConnection connection, string? resource, bool showMenu = false, params ScriptEntry[] scripts)
     {
@@ -390,7 +437,7 @@ public sealed class PersonDossierP13Tests
     private static BunitContext BaseServices(out ScriptedConnection connection,
         Dictionary<string, string?> settings, params ScriptEntry[] scripts)
     {
-        connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), false);
+        connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), false) { AllowTransactions = true };
         var scripted = connection;
         var errors = new ClayErrorService();
         var ctx = new BunitContext();

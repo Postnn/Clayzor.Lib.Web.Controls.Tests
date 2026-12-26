@@ -45,14 +45,16 @@ public sealed class PersonCompositeSaveTests
         Assert.Equal(2, persons.CommittedTransactions);
     }
 
-    /// <summary>P25: отказ действия 3 откатывает уже выполненное действие 2 без commit и повторной записи.</summary>
-    [Fact]
-    public async Task VersionFailureRollsBackPersonUpdate()
+    /// <summary>P25: отказ действия 1 или 3 откатывает уже выполненное действие 2 без commit и повторной записи.</summary>
+    [Theory]
+    [InlineData(SaveAction.РедактироватьКарточку)]
+    [InlineData(SaveAction.СоздатьКарточку)]
+    public async Task VersionFailureRollsBackPersonUpdate(SaveAction action)
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), Saved(0)]), false)
             { AllowTransactions = true };
-        var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
+        var request = Request(Individual(7, action)) with
         { UpdatePersonFirst = true, RequisitesOperation = true };
         var personDb = Db(persons);
         PersonHistoricalWriteGate.RegisterIsolated(personDb);
@@ -66,7 +68,7 @@ public sealed class PersonCompositeSaveTests
             .Where(item => item.sql == SQLQueries.SP_PersonIndividualCardSave).ToArray();
         Assert.Equal(2, calls.Length);
         Assert.Equal((byte)2, persons.ParameterLog[calls[0].index]["WhatDo"]);
-        Assert.Equal((byte)3, persons.ParameterLog[calls[1].index]["WhatDo"]);
+        Assert.Equal((byte)action, persons.ParameterLog[calls[1].index]["WhatDo"]);
         Assert.Equal(2, persons.CommandLog.Count(sql => sql == SQLQueries.SP_PersonIndividualCardSave));
     }
 
@@ -280,4 +282,34 @@ public sealed class PersonCompositeSaveTests
         Script.Row(("PersonId", 42), ("Name", "Работник"), ("PersonType", 2)));
     private static ScriptEntry Write() => new() { AffectedRows = 1 };
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Согласие из второго шага не превращается в новую команду при смене действия.</summary>
+    [Fact]
+    public async Task Pe042ChangedSecondStep()
+    {
+        var issue = new ScriptEntry
+        {
+            Rows = [Script.Row(("R", 1), ("КодЛица", 9), ("Кличка", "Другое"), ("Доступ", true))],
+            SetReaderOutputs = Saved(0).SetReaderOutputs
+        };
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), issue,
+            Access(7, 2), Saved(7), Access(7, 2), Saved(7)]), false) { AllowTransactions = true };
+        var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
+        { UpdatePersonFirst = true, RequisitesOperation = true };
+        var personDb = Db(persons);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
+        var first = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", request,
+            cancellationToken: default, allowHistoricalWrites: true);
+        Assert.Equal(PersonSaveStatus.Issues, first.Status);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        var snapshot = PersonDuplicatePolicy.Snapshot(["7"]);
+        var changed = request with { Card = Individual(7, SaveAction.СоздатьКарточку),
+            Confirmation = new PersonSaveConfirmation(7, snapshot, snapshot, first.Issues) };
+        var second = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", changed,
+            cancellationToken: default, allowHistoricalWrites: true);
+        Assert.Equal(PersonSaveStatus.Denied, second.Status);
+        Assert.Equal(2, persons.CommandLog.Count(x => x == SQLQueries.SP_PersonIndividualCardSave));
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
 }

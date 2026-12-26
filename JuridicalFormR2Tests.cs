@@ -400,7 +400,8 @@ public sealed class JuridicalFormR2Tests
             var errors = new ClayErrorService();
             ctx.Services.AddSingleton(errors);
             ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
-            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?> { ["URI_user_search"] = "http://localhost/Users/Search", ["URI_theme_search"] = "http://localhost/Themes/Search" }).Build());
             ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             ctx.Services.AddScoped<ClayFormWindowService>();
             var navigation = new FakeNavigationManager();
@@ -436,6 +437,10 @@ public sealed class JuridicalFormR2Tests
 
         private ScriptEntry PersonResponse(DbCommand command)
         {
+            if (command.CommandText == SQLQueries.SELECT_AvailablePersonTypes)
+                return PersonTypeSelectionTests.TypedRows(Enumerable.Range(1, 2).Select(i =>
+                    Script.Row(("Id", i), ("CatalogId", i), ("ThemeId", 7),
+                        ("CatalogName", $"Каталог {i}"), ("ThemeName", "Тема"))).ToArray());
             if (command.CommandText == SQLQueries.SELECT_JuridicalCard)
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "CardId").Value);
@@ -508,5 +513,58 @@ public sealed class JuridicalFormR2Tests
         await fixture.DelayUserStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         fixture.DelayUser.SetResult();
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("input")), TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>Неполный ответ не снимает ответственных с нового ЮЛ.</summary>
+    [Fact]
+    public async Task Pe043DuplicateSelection()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx");
+        fixture.WaitReady(page);
+        var method = page.Instance.GetType().GetMethod("OpenResponsibleAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var pending = page.InvokeAsync(() => (Task)method.Invoke(page.Instance, null)!);
+        page.WaitForAssertion(() => Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]));
+        var call = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+        var key = call.Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = System.Text.Json.JsonDocument.Parse("[{\"value\":8,\"label\":\"А\"},{\"value\":8,\"label\":\"Б\"}]").RootElement.Clone();
+        var decision = await service.ApplyAsync(key, 1, value);
+        await service.CancelAsync(key);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Rejected", decision);
+        Assert.Equal([4], Field<int[], Juridical>(page, "_responsibleIds"));
+    }
+
+    /// <summary>Уточнение двух каталогов из реальной команды создания. При 0+2 подтверждение недоступно.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe039Clarify(bool unavailable)
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx");
+        fixture.WaitReady(page);
+        var pending = page.Find("button[aria-label='Добавить типы лиц']").ClickAsync();
+        var key = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]).Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var json = unavailable ? "[{\"value\":7,\"label\":\"А\"},{\"value\":8,\"label\":\"Б\"}]" :
+            "[{\"value\":7,\"label\":\"А\"}]";
+        var apply = service.ApplyAsync(key, 1, System.Text.Json.JsonDocument.Parse(json).RootElement.Clone());
+        var dialogs = fixture.DialogProvider;
+        dialogs.WaitForElement(".clay-checkbox");
+        await dialogs.FindAll(".clay-checkbox")[1].ClickAsync();
+        var ok = dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "ОК");
+        Assert.Equal(unavailable, ok.HasAttribute("disabled"));
+        if (unavailable)
+            await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync();
+        else await ok.ClickAsync();
+        Assert.Equal(unavailable ? "Rejected" : "Accepted", await apply.WaitAsync(TimeSpan.FromSeconds(5)));
+        if (unavailable) await service.CancelAsync(key);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var selected = ctx.Services.GetRequiredService<PersonTypeSelectionSession>().SelectedIds;
+        if (unavailable) Assert.Empty(selected);
+        else Assert.Equal(2, Assert.Single(selected));
     }
 }
