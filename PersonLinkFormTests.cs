@@ -299,4 +299,37 @@ public sealed class PersonLinkFormTests
         Assert.DoesNotContain(SQLQueries.SP_PersonLinkWrite, persons.CommandLog);
         Assert.Equal(0, persons.CommittedTransactions);
     }
+
+    /// <summary>Неподходящий ID и сбой до применения не мешают следующему корректному ответу окна.</summary>
+    [Fact]
+    public async Task Pe052LinkRechecksBeforeApplication()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Types(), Side(7, 1)]), false);
+        await using var ctx = Render(out var page, users, persons);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        using var lookup = new ScriptedConnection(new([Script.Rows(), Script.Error(SqlExceptionFactory.Create(207, "fixture")),
+            Script.Rows(Script.Row(("Id", 8), ("Name", "Работник")))]), false);
+        var source = new PersonSimpleSelectDataSource(new DbManager("Server=fixture", null, () => lookup), new() { PersonTypes = [2] });
+        Set(page, "_childSource", source);
+        var received = new List<int>();
+        var context = new ClaySelectAdvancedSearchContext
+        {
+            ApplyResult = (Func<ClaySelectExternalResult<PersonLookup, int?>, CancellationToken, Task<ClaySelectReturnDecision>>)
+                ((item, _) => { received.Add(item.Item!.Id); return Task.FromResult(ClaySelectReturnDecision.Accepted); })
+        };
+        var open = typeof(Link).GetMethod("OpenChildSearchAsync", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!;
+        var pending = page.InvokeAsync(() => (Task)open.Invoke(page.Instance, [context])!);
+        var key = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]).Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var wrong = System.Text.Json.JsonDocument.Parse("[{\"value\":9,\"label\":\"ЮЛ\"}]").RootElement.Clone();
+        var correct = System.Text.Json.JsonDocument.Parse("[{\"value\":8,\"label\":\"ФЛ\"}]").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(key, 1, wrong));
+        Assert.Equal("Rejected", await service.ApplyAsync(key, 2, correct));
+        Assert.Empty(received);
+        Assert.Equal("Accepted", await service.ApplyAsync(key, 3, correct));
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal([8], received);
+    }
 }

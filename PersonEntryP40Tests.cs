@@ -55,7 +55,6 @@ public sealed class PersonEntryP40Tests
         builder.Services.AddScoped<DbManager>(_ => throw new InvalidOperationException("Чтение БД запрещено"));
         builder.Services.AddKeyedScoped<DbManager>("DS_user", (_, _) => throw new InvalidOperationException("Чтение БД запрещено"));
         await using var app = builder.Build();
-        app.MapClayDialogResult();
         PersonDialogEndpoints.Map(app);
         PersonInfoEndpoints.Map(app);
         app.MapRazorComponents<App>();
@@ -100,5 +99,47 @@ public sealed class PersonEntryP40Tests
             ["Major"] = v.Major, ["Minor"] = v.Minor, ["Build"] = v.Build, ["Revision"] = v.Revision,
             ["MajorRevision"] = v.MajorRevision, ["MinorRevision"] = v.MinorRevision
         }, body);
+    }
+
+    /// <summary>Строка U+001F из legacy с ключом доходит до адресованного получателя только один раз.</summary>
+    [Fact]
+    public async Task Pe049AddressedLegacy()
+    {
+        var builder = WebApplication.CreateBuilder();
+        var registry = new ClayDialogRegistry(TimeProvider.System);
+        builder.Services.AddSingleton(registry);
+        await using var app = builder.Build();
+        PersonDialogEndpoints.Map(app);
+        var route = Assert.Single(((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints)
+            .OfType<RouteEndpoint>(), r => r.RoutePattern.RawText == "/DialogResult.ashx");
+        var received = new List<PersonChoice>();
+        var key = new PersonDialogCoordinator(registry).Select("fixture", "person", choices =>
+        {
+            received.AddRange(choices);
+            return Task.CompletedTask;
+        });
+        async Task<int> Post(string owner)
+        {
+            var ctx = new DefaultHttpContext { RequestServices = app.Services };
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, owner)], "fixture"));
+            ctx.Request.Method = "POST";
+            ctx.Request.ContentType = "application/x-www-form-urlencoded";
+            ctx.Request.Form = new FormCollection(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["escaped"] = "1", ["control"] = "person", ["callbackkey"] = key, ["multiReturn"] = "1",
+                ["value"] = "%227%5Cu001f%u0410%20%26%20%2521+%22"
+            });
+            ctx.Response.Body = new MemoryStream();
+            await route.RequestDelegate!(ctx);
+            return ctx.Response.StatusCode;
+        }
+        Assert.NotEqual(200, await Post("other"));
+        Assert.Empty(received);
+        Assert.Equal(200, await Post("fixture"));
+        var result = Assert.Single(received);
+        Assert.Equal(7, result.Id);
+        Assert.Equal("А & %21+", result.Label);
+        Assert.NotEqual(200, await Post("fixture"));
+        Assert.Single(received);
     }
 }

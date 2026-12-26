@@ -130,4 +130,15 @@ public class PersonDialogTests
         })
             Assert.Throws<FormatException>(() => PersonDialogEntry.Parse(new Uri(url), new ConfigurationBuilder().Build()));
     }
+
+    /// <summary>Служебное действие не подтверждает доставку выбора.</summary>
+    [Theory]
+    [InlineData("version")]
+    [InlineData("signal")]
+    public void Pe049ServiceProbeIsNotReturn(string name)
+    {
+        var entry = PersonDialogEntry.Parse(new Uri("http://localhost/Search?return=1&control=p&callbackkey=a&callbackUrl=" +
+            Uri.EscapeDataString("DialogResult.ashx?" + name + "=1")), new ConfigurationBuilder().Build());
+        Assert.False(entry.CanDeliver);
+    }
 }
