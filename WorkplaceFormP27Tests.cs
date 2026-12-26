@@ -106,6 +106,57 @@ public sealed class WorkplaceFormP27Tests
         Assert.Single(connection.CommandLog,x=>x==SQLQueries.UPDATE_WorkplaceState);
     }
 
+    /// <summary>R05. Ранее выбранное место скрывается до запроса состояния от другого оператора.</summary>
+    [Theory,InlineData(false,5,false),InlineData(true,5,false),InlineData(false,0,false),InlineData(true,5,true)]
+    public async Task WorkplaceOwnerReset(bool existing,int next,bool late)
+    {
+        await using var ctx=new BunitContext();
+        var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int actor=4;
+        using var db=new ScriptedConnection(new(),false){ Respond=cmd=>
+        {
+            if (cmd.CommandText==SQLQueries.SELECT_WorkplaceAccess) return Script.Rows(Script.Row(("Value",1)));
+            if (cmd.CommandText==SQLQueries.SELECT_WorkplaceState)
+                return actor!=4 ? Script.Error(SqlExceptionFactory.Create(547,"read failed")) :
+                    Script.Rows(Script.Row(("Value",$"<State><Employee>Сотрудник-{cmd.Parameters["EmployeeId"].Value}</Employee><PlaceType>1</PlaceType></State>")));
+            if(actor==4) return Employee();
+            var response=actor==0?Script.Rows():Store146Screen.Employee(actor);
+            return late ? new ScriptEntry{Rows=response.Rows,Started=started,Release=release,IgnoreCancellation=true}:response;
+        }};
+        Configure(ctx,db);
+        var nav=(FakeNavigationManager)ctx.Services.GetRequiredService<NavigationManager>();
+        if(existing)nav.NavigateTo("http://localhost/Location.aspx?id=42&IdLoc=11");
+        var dialogs=ctx.Render<MudDialogProvider>();
+        var page=ctx.Render<Workplace>();
+        page.WaitForAssertion(()=>Assert.Contains("Сотрудник-42",page.Markup));
+        var field=page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<Clayzor.Lib.Entities.Inventory.LocationLookup,int?>>();
+        await page.InvokeAsync(()=>field.Instance.ValueChanged.InvokeAsync(17));
+        var count=db.CommandLog.Count(x=>x==SQLQueries.SELECT_WorkplaceAccess);
+        actor=next;
+        var pending=page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Отмена").ClickAsync();
+        var dialog=dialogs.WaitForComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayEditorCancelDialog>();
+        await dialog.FindAll("button").Single(x=>x.TextContent.Contains("загрузить из БД")).ClickAsync();
+        try
+        {
+            if(late)
+            {
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                actor=4;
+                await page.InvokeAsync(()=>nav.NavigateTo("http://localhost/Location.aspx?id=43"));
+                // DbManager сериализует чтения. Новый адрес уже принят, завершаем прежнее чтение.
+                release.TrySetResult();
+                page.WaitForAssertion(()=>Assert.Contains("Сотрудник-43",page.Markup));
+            }
+        }
+        finally {release.TrySetResult();await pending.WaitAsync(TimeSpan.FromSeconds(5));}
+        Assert.Equal(count+(late?1:0),db.CommandLog.Count(x=>x==SQLQueries.SELECT_WorkplaceAccess));
+        Assert.DoesNotContain("Сотрудник-42",page.Markup);
+        if(late)Assert.Contains("Сотрудник-43",page.Markup);
+        else Assert.Empty(page.FindAll(".clay-select-input"));
+        Assert.DoesNotContain(SQLQueries.UPDATE_WorkplaceState,db.CommandLog);
+    }
+
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
         ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
 }

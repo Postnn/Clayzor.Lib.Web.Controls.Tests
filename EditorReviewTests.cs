@@ -1,3 +1,4 @@
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Web.Controls.Services;
 using Bunit;
 using Clayzor.Lib.DALC;
@@ -69,6 +70,81 @@ public sealed class EditorReviewTests
         Assert.Equal(2,remote.CommittedTransactions);
         Assert.Equal(42,remote.ParameterLog.Last()["Id"]);
         Assert.Equal("Второе",remote.ParameterLog.Last()["Name"]);
+    }
+
+    /// <summary>R02 #163. UPDATE принимает только действительный снимок имени и родителя после INSERT.</summary>
+    [Theory]
+    [InlineData(null, "OK", false)]
+    [InlineData(null, "Применить", false)]
+    [InlineData(null, "Применить", true)]
+    [InlineData(0, "OK", false)]
+    [InlineData(0, "Применить", false)]
+    [InlineData(0, "Применить", true)]
+    [InlineData(17, "OK", false)]
+    [InlineData(17, "Применить", false)]
+    [InlineData(17, "Применить", true)]
+    [InlineData(17, "Применить", true, true)]
+    public async Task LocationParentSnapshot(int? parent,string command,bool delayRead,bool conflict=false)
+    {
+        await using var b=new BunitContext();
+        var nav=new FakeNavigationManager();
+        nav.NavigateTo("http://localhost/LocationForm?id=0&treeviewid=locations-search"+(parent.HasValue?"&parentid="+parent:""));
+        var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        object? insertedParent=null;
+        using var remote=new ScriptedConnection(new(),false){AllowTransactions=true,Respond=cmd=>
+        {
+            object? Arg(string name)=>cmd.Parameters[name].Value;
+            if(cmd.CommandText==SQLQueries.SELECT_LocationSiblingDuplicate)return Script.Scalar(0);
+            if(cmd.CommandText==SQLQueries.SELECT_LocationParentPaths)
+                return Script.Rows(Script.Row(("Path0","P"),("Path1","P")));
+            if(cmd.CommandText==SQLQueries.SELECT_LocationDetails)
+            {
+                if(Equals(Arg("Id"),17)) return Script.Rows(Script.Row(("Id",17),("Name","P"),("LocationPath","P")));
+                Assert.Equal(42,Arg("Id"));
+                return new ScriptEntry{Started=started,Release=release,Rows=Script.Rows(
+                    Script.Row(("Id",42),("Name","Первое"),("ParentId",insertedParent!))).Rows};
+            }
+            if(cmd.CommandText==SQLQueries.INSERT_Location)
+            {
+                insertedParent=Arg("ParentId");
+                return delayRead?Script.Scalar(42):new ScriptEntry{Started=started,Release=release,Scalar=42};
+            }
+            Assert.Equal(SQLQueries.UPDATE_LocationName,cmd.CommandText);
+            var match=Equals(Arg("ParentId"),insertedParent) && Equals(Arg("Id"),42) &&
+                Equals(Arg("OriginalName"),conflict?"Чужое":"Первое");
+            return new ScriptEntry{AffectedRows=match?1:0};
+        }};
+        StoreActionTests.Setup(b,nav,remote);
+        var page=b.Render<LocationForm>();
+        Task Click(string label)=>page.InvokeAsync(()=>page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()==label).ClickAsync(new MouseEventArgs()));
+        await page.WaitForElement(".location-form-fields input").InputAsync("Первое");
+        var save=Click(command);
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await page.Find(".location-form-fields input").InputAsync("Второе");
+        }
+        finally {release.TrySetResult();await save;}
+        Assert.Contains("id=42",nav.Uri);
+        Assert.Contains("treeviewid=locations-search",nav.Uri);
+        Assert.Empty(b.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+        Assert.Equal("Второе",page.Find(".location-form-fields input").GetAttribute("value"));
+        await Click("OK");
+        Assert.Single(remote.CommandLog,x=>x==SQLQueries.INSERT_Location);
+        Assert.Single(remote.CommandLog,x=>x==SQLQueries.UPDATE_LocationName);
+        var insert=remote.ParameterLog[remote.CommandLog.IndexOf(SQLQueries.INSERT_Location)];
+        var update=remote.ParameterLog[remote.CommandLog.IndexOf(SQLQueries.UPDATE_LocationName)];
+        Assert.Equal(parent is >0 ? (object)parent.Value : DBNull.Value,insert["ParentId"]);
+        Assert.Equal(insert["ParentId"],update["ParentId"]);
+        Assert.Equal("Первое",insert["Name"]);
+        Assert.Equal("Первое",update["OriginalName"]);
+        Assert.Equal("Второе",update["Name"]);
+        Assert.Equal(42,update["Id"]);
+        Assert.Equal(conflict?1:2,remote.CommittedTransactions);
+        Assert.Equal(conflict?1:0,remote.RolledBackTransactions);
+        Assert.Equal(conflict?0:1,b.JSInterop.Invocations["clayModelEquipmentForm.close"].Count);
+        if(conflict) Assert.Contains("другим пользователем",page.Markup);
     }
 
     /// <summary>R11. Отказ OK возвращает управление отложенной команде.</summary>

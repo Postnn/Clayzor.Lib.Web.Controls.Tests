@@ -113,7 +113,54 @@ public sealed class UserFillingR2Tests
         Assert.Empty(b.JSInterop.Invocations["clayDialogResult.finish"]);
     }
 
-    private static ScriptedConnection Configure(BunitContext ctx, string target, int access, Func<bool>? rejectRead=null)
+    /// <summary>R05. Смена владельца исключает чтение старой записи и не затрагивает следующий адрес.</summary>
+    [Theory, InlineData(false,5), InlineData(false,0), InlineData(true,5)]
+    public async Task ReplacementOwnerReset(bool late,int next)
+    {
+        await using var b=new BunitContext();
+        var dialogsReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var operatorId=4;
+        ScriptEntry Actor()
+        {
+            var id=operatorId;
+            var reply=id==0 ? Script.Rows() : Store146Screen.Employee(id);
+            if(!late || id!=5) return reply;
+            return new ScriptEntry{Rows=reply.Rows,Started=dialogsReady,Release=release,IgnoreCancellation=true};
+        }
+        var db=Configure(b,"id=1",1,()=>operatorId!=4,Actor);
+        var dialogs=b.Render<MudBlazor.MudDialogProvider>();
+        var page=b.Render<UserFilling>();
+        await page.WaitForElement("textarea").InputAsync("Правка оператора 4");
+        var reads=db.CommandLog.Count(x=>x==SQLQueries.SELECT_EmployeeReplacement);
+        operatorId=next;
+        var pending=page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Отмена").ClickAsync();
+        var dialog=dialogs.WaitForComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayEditorCancelDialog>();
+        await dialog.FindAll("button").Single(x=>x.TextContent.Contains("загрузить из БД")).ClickAsync();
+        try
+        {
+            if(late)
+            {
+                await dialogsReady.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                operatorId=4;
+                var nav=(FakeNavigationManager)b.Services.GetRequiredService<NavigationManager>();
+                await page.InvokeAsync(()=>nav.NavigateTo("http://localhost/userFilling.aspx?uid=42"));
+                // DbManager сериализует чтения. Новый адрес уже принят, завершаем прежнее чтение.
+                release.TrySetResult();
+                page.WaitForAssertion(()=>Assert.Equal(0,Field<EmployeeReplacement?>(page,"_row")?.Id));
+                await page.WaitForElement("textarea").InputAsync("Новая карточка");
+            }
+        }
+        finally { release.TrySetResult(); await pending.WaitAsync(TimeSpan.FromSeconds(5)); }
+        Assert.Equal(reads+(late?1:0),db.CommandLog.Count(x=>x==SQLQueries.SELECT_EmployeeReplacement));
+        Assert.DoesNotContain("Правка оператора 4",page.Markup);
+        if(late) Assert.Equal("Новая карточка",Field<EmployeeReplacement?>(page,"_row")!.Notes);
+        else { Assert.Null(Field<EmployeeReplacement?>(page,"_row")); Assert.Empty(page.FindAll("textarea")); }
+        Assert.DoesNotContain(SQLQueries.UPDATE_EmployeeReplacement,db.CommandLog);
+        Assert.DoesNotContain(SQLQueries.INSERT_EmployeeReplacement,db.CommandLog);
+    }
+
+    private static ScriptedConnection Configure(BunitContext ctx, string target, int access, Func<bool>? rejectRead=null, Func<ScriptEntry>? actor=null)
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
@@ -128,7 +175,7 @@ public sealed class UserFillingR2Tests
         var connection = new ScriptedConnection(new(), false)
         {
             Respond = command => command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal
-                ? Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+                ? actor?.Invoke() ?? Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
                     ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)))
                 : command.CommandText==SQLQueries.UPDATE_EmployeeReplacement ? Script.Scalar(1)
                 : command.CommandText==SQLQueries.SELECT_EmployeeReplacement && rejectRead?.Invoke()==true
