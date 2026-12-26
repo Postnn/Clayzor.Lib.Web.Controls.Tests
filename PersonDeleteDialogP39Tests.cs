@@ -37,6 +37,7 @@ public sealed class PersonDeleteDialogP39Tests
         using var replacement = new ScriptedConnection(new(), false) { Respond = PersonResponse };
         PersonDeleteWriteGate.RegisterIsolated(usersDb);
         await using var ctx = new BunitContext();
+        ctx.AddAuthorization().SetAuthorized("DOMAIN\\operator");
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddMudExtensions();
@@ -76,6 +77,7 @@ public sealed class PersonDeleteDialogP39Tests
         using var usersDb = Db(users);
         using var replacement = new ScriptedConnection(new(), false) { Respond = PersonResponse };
         await using var ctx = new BunitContext();
+        ctx.AddAuthorization().SetAuthorized("DOMAIN\\operator");
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddMudExtensions();
@@ -95,6 +97,44 @@ public sealed class PersonDeleteDialogP39Tests
         Assert.Contains("Выполнение удаления отключено", page.Markup);
         Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").HasAttribute("disabled"));
         Assert.DoesNotContain(users.CommandLog, sql => sql == Procedure);
+    }
+
+    /// <summary>P39-B: исходное лицо и Windows principal доходят от досье до одной процедуры.</summary>
+    [Fact]
+    public async Task InitialPersonAndPrincipalReachProcedure()
+    {
+        using var persons = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var personsDb = Db(persons);
+        using var usersDb = Db(users);
+        using var replacement = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
+        await using var ctx = new BunitContext();
+        ctx.AddAuthorization().SetAuthorized("DOMAIN\\operator");
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        ctx.Services.AddSingleton(personsDb);
+        ctx.Services.AddKeyedSingleton("DS_user", usersDb);
+        ctx.Services.AddSingleton<Func<DbManager, DbManager>>(_ => Db(replacement));
+        ctx.Services.AddTransient(provider => new PersonSelectDataSource(personsDb));
+        var provider = ctx.Render<MudDialogProvider>();
+        await provider.InvokeAsync(() => ctx.Services.GetRequiredService<IDialogService>()
+            .ShowExAsync<PersonDeleteDialog>("Удаление лица",
+                new DialogParameters<PersonDeleteDialog> { { item => item.PersonId, 7 } },
+                new DialogOptionsEx { DragMode = MudDialogDragMode.Simple, BackdropClick = false }));
+        var dialog = provider.FindComponent<PersonDeleteDialog>();
+        var session = Field(dialog, "_session");
+        Assert.Equal(7, session.SourcePreview?.PersonId);
+        session.SetMode(PersonDeleteMode.WithoutReplacement);
+        dialog.Render();
+        var request = provider.InvokeAsync(() => dialog.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Удалить").ClickAsync());
+        var confirmation = provider.WaitForComponent<ConfirmDialog>();
+        await provider.InvokeAsync(() => confirmation.FindAll("button")
+            .Single(button => button.TextContent.Trim() == "Удалить").ClickAsync());
+        await request;
+        Assert.Single(users.CommandLog, sql => sql == Procedure);
     }
 
     private static PersonDeleteSession Field(IRenderedComponent<PersonDeleteDialog> page, string name) =>

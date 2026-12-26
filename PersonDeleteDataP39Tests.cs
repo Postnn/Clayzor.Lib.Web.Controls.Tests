@@ -80,6 +80,33 @@ public sealed class PersonDeleteDataP39Tests
         Assert.Equal(42, users.ParameterLog[call.index]["КодЛицаЗамещающего"]);
     }
 
+    /// <summary>P39-A: исчезнувшая перед подтверждением замена отклоняется без записи.</summary>
+    [Fact]
+    public async Task MissingReplacementConflictsWithoutWrite()
+    {
+        var available = true;
+        using var persons = new ScriptedConnection(new(), false)
+        {
+            Respond = command =>
+            {
+                var missing = !available && command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot &&
+                    Convert.ToInt32(command.Parameters.Cast<DbParameter>()
+                        .Single(parameter => parameter.ParameterName == "PersonId").Value) == 42;
+                return missing ? Script.Rows() : PersonResponse(command, () => false);
+            }
+        };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var personsDb = Db(persons);
+        using var usersDb = Db(users);
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
+        var preview = await PersonDeleteData.PreviewAsync(personsDb, 7, 42, PersonDeleteMode.WithReplacement);
+        available = false;
+        var result = await PersonDeleteData.ExecuteConfirmedAsync(personsDb, usersDb, "DOMAIN\\operator",
+            preview.Preview!.Confirmation);
+        Assert.Equal(PersonDeleteStatus.Conflict, result.Status);
+        Assert.DoesNotContain(users.CommandLog, sql => sql == Procedure);
+    }
+
     /// <summary>P39-B: отсутствие изолированной регистрации запрещает вызов даже при валидном согласии.</summary>
     [Fact]
     public async Task OrdinaryRegistrationCannotDelete()

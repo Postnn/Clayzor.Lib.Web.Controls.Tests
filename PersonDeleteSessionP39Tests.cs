@@ -32,7 +32,10 @@ public sealed class PersonDeleteSessionP39Tests
             replacements.Add(connection);
             return Db(connection);
         }
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
         using var session = new PersonDeleteSession(sourceDb, replacementDb, usersDb, replacementFactory: Replacement);
+        await session.SetSourceAsync(7);
+        session.SetMode(PersonDeleteMode.WithReplacement);
         var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var bRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         respond = command => ReplacementResponse(command, bStarted, bRelease);
@@ -44,6 +47,8 @@ public sealed class PersonDeleteSessionP39Tests
         bRelease.SetResult();
         await pendingB.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(43, session.ReplacementPreview?.PersonId);
+        Assert.True(session.CanExecute);
+        Assert.NotNull(session.CreateConfirmation());
 
         var vStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var vRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -63,6 +68,7 @@ public sealed class PersonDeleteSessionP39Tests
         vRelease.SetResult();
         await pendingV.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Null(session.ReplacementPreview);
+        Assert.Equal(PersonDeleteStatus.Invalid, (await session.ExecuteAsync()).Status);
         Assert.DoesNotContain(users.CommandLog, sql => sql == Procedure);
         foreach (var connection in replacements) connection.Dispose();
     }
@@ -91,8 +97,59 @@ public sealed class PersonDeleteSessionP39Tests
         session.SetMode(PersonDeleteMode.WithoutReplacement);
         Assert.Equal(PersonDeleteStatus.Conflict, (await session.ExecuteAsync()).Status);
         Assert.True(session.Uncertain);
+        await session.SetSourceAsync(8);
+        session.SetMode(PersonDeleteMode.WithReplacement);
+        Assert.True(session.Uncertain);
         Assert.Equal(PersonDeleteStatus.Invalid, (await session.ExecuteAsync()).Status);
         Assert.Equal(1, sent);
+    }
+
+    /// <summary>P39-A/B: режим без замены очищает скрытый ID и успех блокирует повтор.</summary>
+    [Fact]
+    public async Task WithoutReplacementClearsSelectionAndSuccessBlocksRepeat()
+    {
+        using var persons = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var replacement = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        using var personsDb = Db(persons);
+        using var replacementDb = Db(replacement);
+        using var usersDb = Db(users);
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
+        using var session = new PersonDeleteSession(personsDb, replacementDb, usersDb, "DOMAIN\\operator", db => db);
+        await session.SetSourceAsync(7);
+        await session.SetReplacementAsync(42);
+        session.SetMode(PersonDeleteMode.WithReplacement);
+        Assert.True(session.CanExecute);
+        session.SetMode(PersonDeleteMode.WithoutReplacement);
+        Assert.Null(session.ReplacementId);
+        Assert.True(session.CanExecute);
+        Assert.Equal(PersonDeleteStatus.Ready, (await session.ExecuteAsync()).Status);
+        Assert.Equal(PersonDeleteStatus.Invalid, (await session.ExecuteAsync()).Status);
+        Assert.Equal(1, users.CommandLog.Count(sql => sql == Procedure));
+    }
+
+    /// <summary>P39-A: выбор замены не отменяет незавершённое чтение источника.</summary>
+    [Fact]
+    public async Task ReplacementDoesNotCancelSourceLoad()
+    {
+        var sourceStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sourceRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var source = new ScriptedConnection(new(), false)
+        {
+            Respond = command => command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot
+                ? new ScriptEntry { Rows = [AccessRow(7)], Started = sourceStarted, Release = sourceRelease, IgnoreCancellation = true }
+                : PersonResponse(command)
+        };
+        using var replacement = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var session = new PersonDeleteSession(Db(source), Db(replacement), Db(users), replacementFactory: _ => Db(replacement));
+        var pendingSource = session.SetSourceAsync(7);
+        await sourceStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await session.SetReplacementAsync(42);
+        Assert.Equal(42, session.ReplacementPreview?.PersonId);
+        sourceRelease.SetResult();
+        await pendingSource.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(7, session.SourcePreview?.PersonId);
     }
 
     private static ScriptEntry ReplacementResponse(DbCommand command, TaskCompletionSource started,
