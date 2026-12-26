@@ -74,6 +74,7 @@ public sealed class StoreUiLayoutTests
         page.FindAll("button").First(x=>x.TextContent=="Исключить").Click();
         page.FindAll("button").First(x=>x.TextContent=="Отменить исключение").Click();
         var input=page.Find(".store-insert input");
+        Assert.NotNull(input.Closest("[data-clay-enter-native]"));
         input.Input("0");
         await input.KeyDownAsync(new KeyboardEventArgs{Key="Enter"});
         var rows=page.FindComponent<ClayGrid<StorePosition>>().Instance.Items;

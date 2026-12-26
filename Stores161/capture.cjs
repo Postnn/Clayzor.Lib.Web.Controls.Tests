@@ -129,14 +129,38 @@ async function extra(){
  await js("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Исключить').click()");
  await wait("document.body.innerText.includes('Подтвердить исключение')");await snap("confirm");
 }
+async function keys(){
+ await start();await size(1366,768);
+ const info={};
+ await go("/Store?id=42",".store-ok");
+ info.card=await js(`({focus:document.activeElement.id,rows:[...document.querySelectorAll('.store-card label,.store-card input,.store-card textarea')].map(e=>[e.textContent.slice(0,30),e.tagName,e.offsetWidth,e.offsetHeight,Math.round(e.getBoundingClientRect().x),getComputedStyle(e).fontSize])})`);
+ await key("Tab",9);info.tab=await js("document.activeElement.closest('.clay-field')?.innerText");
+ await go("/Search",".store-expand");
+ info.autoSearch=await js("document.activeElement.matches('.clay-search-input input')");
+ await key("Enter",13);await wait("!!document.querySelector('[data-store-id]')");
+ await click(".store-expand");
+ info.filter=await js(`[...document.querySelectorAll('[data-condition]')].map(e=>[e.dataset.condition,e.offsetWidth,e.offsetHeight,e.querySelector('.store-value')?.offsetWidth,e.querySelector('.store-mode')?.title,e.querySelector('.clay-checkbox-label')?.title])`);
+ await go("/StoreOrder?id=1&selected=2,4","tbody tr");
+ await js("document.querySelector('#store-target').focus()");await send("Input.insertText",{text:"0"});await sleep(250);await key("Enter",13);
+ await wait("document.querySelector('tbody').innerText.includes('1 / 2')");
+ info.plan=await js("document.querySelector('tbody').innerText.slice(0,170)");
+ await shot('plan-enter');
+ await go("/StorePerson?personId=7","[role=checkbox]");
+ for(const i of [5,6,7,8]){await js("document.querySelectorAll('[role=checkbox]')["+i+"].click()");await sleep(230);info['print'+i]=await js(`[...document.querySelectorAll('[data-account]')].map(e=>[e.dataset.account,e.querySelector('[role=checkbox]').getAttribute('aria-checked'),e.querySelector('.store-bank')?.innerText])`)}
+ info.sign=await js("document.querySelector('.store-signer')?.innerText");
+ fs.writeFileSync(path.join(dir,"keyboard.json"),JSON.stringify(info,null,2));
+ console.log(info.card,info.tab,info.autoSearch,info.plan,info.sign);
+}
 async function run(){
+ if(process.argv[3]==="keys")return keys();
  if(process.argv[3]==="extra")return extra();
  await start();
  const mode=process.argv[3]||"all";
  for(const theme of ["classic:light","classic:dark"])for(const density of ["comfortable","compact","extra-compact"]){
     const base=theme==="classic:light"&&density==="comfortable";
-    if(!base && mode!=="all")continue;
+    if(!base && mode!=="all" && mode!=="plan")continue;
     for(const [name,route,ready] of scenarios){
+       if(mode==="plan"&&!["plan","planEmpty"].includes(name))continue;
        if(!base && !["card","bank","search","plan","print"].includes(name))continue;
        if(mode==="quick"&&!["card","bank","search","plan","print"].includes(name))continue;
        await size(1366,768);
