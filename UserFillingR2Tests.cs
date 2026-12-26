@@ -90,7 +90,7 @@ public sealed class UserFillingR2Tests
                     ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)))
                 : ReplacementResponse(command, access, requireActor: true)
         };
-        var documents = new ScriptedConnection(new(), false);
+        var documents = new ScriptedConnection(new(), false) { Respond = _ => Script.Rows(Script.Row(("Id", 9))) };
         var db = new DbManager("Server=fixture", null, () => connection);
         var documentDb = new DbManager("Server=documents", null, () => documents);
         ctx.Services.AddSingleton(db);
@@ -102,6 +102,8 @@ public sealed class UserFillingR2Tests
 
     private static ScriptEntry ReplacementResponse(DbCommand command, int access, bool requireActor)
     {
+        if (command.CommandText.Contains("INSERT dbo.ЗамещенияСотрудников")) return new ScriptEntry { Scalar = 88 };
+        if (command.CommandText.Contains("UPDATE dbo.ЗамещенияСотрудников")) return new ScriptEntry { Scalar = 1 };
         if (command.CommandText != SQLQueries.SELECT_EmployeeReplacement) return Script.Rows();
         var sql = command.CommandText;
         var guarded = sql.Contains("actor.SID=SUSER_SID()", StringComparison.Ordinal) &&
@@ -128,4 +130,83 @@ public sealed class UserFillingR2Tests
     private static T Field<T>(IRenderedComponent<UserFilling> page, string name) =>
         (T)page.Instance.GetType().GetField(name, System.Reflection.BindingFlags.Instance |
             System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!;
+
+    /// <summary>Применение не закрывает форму, сохраняет канал и читает запись с постоянным ID.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe057Apply(bool creating)
+    {
+        await using var ctx = new BunitContext();
+        var db = Configure(ctx, (creating ? "uid=42" : "id=1") + "&return=1&clid=19", 1);
+        var page = ctx.Render<UserFilling>();
+        page.WaitForAssertion(() => Assert.NotNull(Field<EmployeeReplacement?>(page, "_row")));
+        var row = Field<EmployeeReplacement>(page, "_row");
+        row.StartDate = new DateTime(2026, 12, 25);
+        row.ReturnDate = row.StartDate.Value.AddDays(1);
+        row.DeputyId = 7;
+        row.DocumentId = 9;
+        var notes = page.Find("textarea");
+        await notes.InputAsync("Обновление");
+        await notes.BlurAsync();
+        var apply = page.FindAll("button").Single(button => button.TextContent.Trim() == "Применить");
+        Assert.False(apply.HasAttribute("disabled"));
+        await apply.ClickAsync();
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        var expected = creating ? 88 : 1;
+        page.WaitForAssertion(() => Assert.Equal(expected, Field<EmployeeReplacement>(page, "_row").Id));
+        Assert.False(Field<bool>(page, "_completed"));
+        var url = ctx.Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.Contains("id=" + expected, url);
+        Assert.Contains("clid=19", url);
+        Assert.Contains("return=1", url);
+        var write = Assert.Single(db.CommandLog.Where(x => x.Contains("INSERT dbo.ЗамещенияСотрудников") ||
+            x.Contains("UPDATE dbo.ЗамещенияСотрудников")));
+        var reads = db.CommandLog.Select((sql, index) => (sql, index))
+            .Where(x => x.sql == SQLQueries.SELECT_EmployeeReplacement).ToArray();
+        Assert.Equal(2, reads.Length);
+        Assert.Equal(expected, db.ParameterLog[reads[1].index]["Id"]);
+        await page.Find("textarea").InputAsync("После применения");
+        await page.Find("textarea").BlurAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync();
+        var last = db.CommandLog.FindLastIndex(sql => sql.Contains("UPDATE dbo.ЗамещенияСотрудников"));
+        Assert.True(last > reads[1].index);
+        Assert.Equal(expected, db.ParameterLog[last]["Id"]);
+        Assert.Equal(new DateTime(2026, 12, 1), db.ParameterLog[last]["ChangedAt"]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        using var reader = new StringReader(write);
+        _ = new Microsoft.SqlServer.TransactSql.ScriptDom.TSql100Parser(true).Parse(reader, out var errors);
+        Assert.Empty(errors);
+    }
+
+    /// <summary>Проверка полей видна, не закрывает редактор и не пишет.</summary>
+    [Fact]
+    public async Task Pe057FailureVisible()
+    {
+        await using var ctx = new BunitContext();
+        var db = Configure(ctx, "uid=42", 1);
+        var page = ctx.Render<UserFilling>();
+        await page.Find("textarea").InputAsync("Черновик");
+        await page.Find("textarea").BlurAsync();
+        await page.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync();
+        Assert.Contains("Не указан первый день", page.Markup);
+        Assert.DoesNotContain(db.CommandLog, sql => sql.Contains("INSERT dbo."));
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
+    /// <summary>При потере ACK поздняя отмена не передаёт нулевой ответ.</summary>
+    [Fact]
+    public async Task Pe057NoFalseCancel()
+    {
+        await using var ctx = new BunitContext();
+        var db = Configure(ctx, "id=1&return=1", 1);
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
+        var page = ctx.Render<UserFilling>();
+        await page.Find("textarea").InputAsync("Правка");
+        await page.Find("textarea").BlurAsync();
+        await page.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync();
+        await page.FindAll("button").Single(b => b.TextContent.Trim() == "Отмена").ClickAsync();
+        Assert.Single(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        Assert.Single(db.CommandLog, sql => sql.Contains("UPDATE dbo.ЗамещенияСотрудников"));
+    }
 }
