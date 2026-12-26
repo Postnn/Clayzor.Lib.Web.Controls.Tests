@@ -369,6 +369,7 @@ public sealed class ContactFormR2Tests
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "Id").Value);
                 var owner = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "ContextPersonId").Value);
+                if (id == 98) return Script.Rows();
                 if (id == 1 && DelayFirstLoad is { } delay)
                     return new ScriptEntry { Rows = [Row(1, 41)], Started = DelayFirstLoadStarted, Release = delay, IgnoreCancellation = true };
                 if (DelayRead is { } readDelay && !_readDelayed)
@@ -409,5 +410,30 @@ public sealed class ContactFormR2Tests
             ("PhoneNumberAdd", "009"), ("PhoneNumberCorporative", ""), ("OtherContact", "A"), ("Comment", ""),
             ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)), ("OwnerPersonId", owner),
             ("OwnerPersonType", 2), ("AccessLevel", 4));
+    }
+
+    /// <summary>Отказ следующей загрузки не оставляет доступной предыдущую карточку.</summary>
+    [Fact]
+    public async Task Pe035MissingContactClearsPrevious()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(ContactAddress(98, 42, RequestB));
+        page.Render();
+        page.WaitForAssertion(() => Assert.Contains("не найден", Field<string>(page, "_error")));
+        Assert.False(Field<bool>(page, "_ready"));
+        Assert.Null(Field<object?>(page, "_model"));
+    }
+
+    /// <summary>Поля появляются после отложенного чтения без ручного Render.</summary>
+    [Fact]
+    public async Task Pe038InitialContact()
+    {
+        var fixture = new ContactFixture { DelayFirstLoad = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var ctx = fixture.Render(out var page, ContactAddress(1, 41, RequestA));
+        await fixture.DelayFirstLoadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        fixture.DelayFirstLoad.SetResult();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("input")), TimeSpan.FromSeconds(3));
     }
 }

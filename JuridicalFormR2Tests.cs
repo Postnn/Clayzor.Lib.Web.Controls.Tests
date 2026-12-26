@@ -313,7 +313,7 @@ public sealed class JuridicalFormR2Tests
 
     private static async Task ConfirmDelete(PersonsFixture fixture)
     {
-        var dialog = fixture.DialogProvider.FindComponent<ConfirmDialog>();
+        var dialog = fixture.DialogProvider.WaitForComponent<ConfirmDialog>();
         await dialog.InvokeAsync(() => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync());
     }
 
@@ -343,6 +343,8 @@ public sealed class JuridicalFormR2Tests
         internal ScriptedConnection UsersB { get; }
         internal ScriptedConnection Persons { get; }
         internal ScriptedConnection PersonsB { get; }
+        internal TaskCompletionSource? InitialRead;
+        internal readonly TaskCompletionSource InitialStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? DelayFirstSave { get; init; }
         internal TaskCompletionSource? DelayUser { get; set; }
         internal readonly TaskCompletionSource DelayUserStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -437,6 +439,8 @@ public sealed class JuridicalFormR2Tests
             if (command.CommandText == SQLQueries.SELECT_JuridicalCard)
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "CardId").Value);
+                if (InitialRead is not null)
+                    return new ScriptEntry { Started = InitialStarted, Release = InitialRead, Rows = [] };
                 return Script.Rows(Script.Row(("CardId", id), ("PersonId", id == 11 ? 7 : 8),
                     ("StorageFrom", new DateTime(2020, 1, 1)), ("StorageTo", new DateTime(2021, 1, 1)),
                     ("IncorporationFormId", 11), ("ShortNameRus", "ООО Карточка"), ("FullName", "Полное название"), ("CardCount", 2)));
@@ -482,5 +486,27 @@ public sealed class JuridicalFormR2Tests
             ("Кличка", "Похожее"), ("Поле", "ИНН"), ("Значение", "001"), ("Доступ", true));
         private static ScriptEntry Saved(int id) => new() { Rows = [], SetReaderOutputs = parameters =>
             parameters.Cast<DbParameter>().Single(parameter => parameter.Direction == ParameterDirection.ReturnValue).Value = id };
+    }
+
+    /// <summary>Ошибка загрузки реквизитов видна без дополнительного события.</summary>
+    [Fact]
+    public async Task Pe038InitialRequisitesFailure()
+    {
+        var fixture = new PersonsFixture { InitialRead = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var ctx = fixture.RenderRequisites(out var page, RequisitesAddress(11, 7, RequestA));
+        await fixture.InitialStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        fixture.InitialRead.SetResult();
+        page.WaitForAssertion(() => Assert.Contains("не найдены", page.Markup), TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>Карточка ЮЛ становится доступной после отложенной идентификации.</summary>
+    [Fact]
+    public async Task Pe038InitialJuridical()
+    {
+        var fixture = new PersonsFixture { DelayUser = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
+        await fixture.DelayUserStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        fixture.DelayUser.SetResult();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("input")), TimeSpan.FromSeconds(3));
     }
 }

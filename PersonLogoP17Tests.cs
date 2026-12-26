@@ -119,4 +119,17 @@ public sealed class PersonLogoP17Tests
         image.SaveAsGif(output);
         return output.ToArray();
     }
+
+    /// <summary>Лишнее противоречивое значение id не заменяется маршрутом.</summary>
+    [Theory]
+    [InlineData("?id=bad")]
+    [InlineData("?id=7&id=8")]
+    public async Task Pe061InvalidOwner(string query)
+    {
+        var response = await RequestAsync(query, Gif(Color.Red), routePersonId: 7);
+        Assert.Empty(response.Sql.CommandLog);
+        var invalidRoute = await RequestAsync("?id=7", Gif(Color.Red), routePersonId: 0);
+        Assert.Empty(invalidRoute.Sql.CommandLog);
+        Assert.Null(response.Response.Headers.ETag.FirstOrDefault());
+    }
 }

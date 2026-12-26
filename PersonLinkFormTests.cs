@@ -278,4 +278,25 @@ public sealed class PersonLinkFormTests
         ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
         ("Description", description), ("Parameter", 0), ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)),
         ("ParentName", "Лицо 7"), ("ChildName", "Работник"), ("ParentType", 1), ("ChildType", 2)));
+
+    /// <summary>Переход между связями во время вопроса не разрешает удалить следующую связь.</summary>
+    [Fact]
+    public async Task Pe033DeleteCannotFollowNavigation()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), Types(), LinkRow(56), LinkRow(56),
+            Script.Scalar(0), Write()]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        var deleting = Start(page, "DeleteAsync");
+        dialogs.WaitForAssertion(() => Assert.Contains("Удаление связи", dialogs.Markup));
+        await page.InvokeAsync(() => ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/Link.aspx?id=56"));
+        page.Render();
+        page.WaitForAssertion(() => Assert.True(persons.CommandLog.Count >= 4));
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        await deleting.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(SQLQueries.SP_PersonLinkWrite, persons.CommandLog);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
 }

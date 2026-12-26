@@ -89,6 +89,9 @@ public sealed class PersonEmployeeComparisonP38Tests
         Assert.Contains("Действующей карточки физлица нет", page.Markup);
         Assert.DoesNotContain("Синхронизировать", page.Markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Сохранить", page.Markup, StringComparison.OrdinalIgnoreCase);
+        await page.InvokeAsync(() => navigation.NavigateTo("http://localhost/Synchronize?idPerson=8&idEmployee=42"));
+        page.WaitForAssertion(() => Assert.DoesNotContain("Различий не найдено", page.Markup));
+        Assert.Contains("связан с другим лицом", page.Markup);
         Assert.DoesNotContain(persons.CommandLog, sql => sql.Contains("InsUpd", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(users.CommandLog, sql => sql.Contains("InsUpd", StringComparison.OrdinalIgnoreCase));
     }
@@ -113,4 +116,25 @@ public sealed class PersonEmployeeComparisonP38Tests
     }
 
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Отзыв права или отсутствие организации в доступном наборе не раскрывает должность.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe037Restricted(bool revoked)
+    {
+        var access = 0;
+        using var persons = new ScriptedConnection(new(), false)
+        {
+            Respond = cmd => cmd.CommandText == SQLQueries.SELECT_PersonOrganizationNames ||
+                cmd.CommandText == SQLQueries.SELECT_PersonCurrentPositions
+                    ? Script.Rows() : Respond(cmd, !revoked || cmd.CommandText != SQLQueries.SELECT_PersonAccessSnapshot || ++access == 1)
+        };
+        using var users = new ScriptedConnection(new(), false) { Respond = cmd => Respond(cmd) };
+        using var personsDb = Db(persons);
+        using var usersDb = Db(users);
+        var result = await PersonEmployeeComparisonData.ReadAsync(personsDb, usersDb, 7, 42);
+        if (revoked) Assert.Null(result.Snapshot);
+        else Assert.Empty(Assert.IsType<PersonEmployeeSnapshot>(result.Snapshot).EmployeePositions);
+    }
 }

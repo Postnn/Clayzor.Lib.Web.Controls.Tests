@@ -678,6 +678,27 @@ public sealed class NaturalPersonFormTests
         Assert.Equal(0, persons.CommittedTransactions);
     }
 
+    /// <summary>Устаревший вопрос удаления не обращается к данным после смены версии.</summary>
+    [Fact]
+    public async Task Pe034DeleteVersionChanged()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country()]), false);
+        var persons = new ScriptedConnection(new([Card(), Person(2), Script.Rows(Script.Row(("Value", 91))),
+            Script.Rows(), Script.Rows(), Forms()]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx?id=11&personID=7", allowHistoricalWrites: true);
+        WaitReady(ctx, page, users, persons);
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var deleting = page.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        dialogs.WaitForAssertion(() => Assert.Contains("Удаление версии", dialogs.Markup));
+        var reads = users.CommandLog.Count;
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/Natural.aspx?id=bad");
+        page.Render();
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        await deleting.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(reads, users.CommandLog.Count);
+        Assert.DoesNotContain(SQLQueries.DELETE_NaturalCard, persons.CommandLog);
+    }
+
     private static ScriptEntry Card() => Script.Rows(Script.Row(("CardId", 11), ("PersonId", 7),
         ("CardCount", 2), ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
         ("IncorporationFormId", 91), ("LastNameRus", "Иванова"), ("LastNameLat", "Ivanova"),
