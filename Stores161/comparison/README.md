@@ -1,8 +1,8 @@
 # Stores · сравнение UI-01–04
 
-Реальные снимки двух версий Clayzor в Chrome 159.0.8154.113 на Windows. Для просмотра в исходном размере откройте PNG. В каждой паре совпадают данные, viewport, тема и плотность, масштаб 100%. Исходное приложение 1fa683b4, новая компоновка 935f66ee, для плана и дополнительных состояний после исправления Enter — ee22217d. [Все 228 пар измерений, хеши и тесты](measurements.json).
+Реальные снимки двух версий Clayzor в Chrome 159.0.8154.113 на Windows. Для просмотра в исходном размере откройте PNG. В каждой паре совпадают данные, viewport, тема и плотность, масштаб 100%. Исходное приложение 1fa683b4, карточка, план и печать 8e9c70f, итоговый поиск 2d1c1af. Для последнего уточнения о надписи поиска и размере 35 отдельно показан переход с 8e9c70f на 2d1c1af. [Все 244 пар измерений, хеши и тесты](measurements.json).
 
-Это локальный Blazor Server на loopback с теми же Razor-компонентами и статикой. База и настройки заменены синтетическими ответами. Строки иллюстративны, например в тесте банковской карточки общий ресурс подписан «Товары». Предупреждения оставлены на месте. Запись, внешняя печать и отправки отключены. Реальные черновики и ACK здесь не моделируются, для них использованы отдельные bUnit-тесты. Подлинных снимков V4 в пакете нет. Компоновка реконструирована по [Store.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/Store.aspx), [Search.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/Search.aspx), [StoreOrder.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/StoreOrder.aspx), [StorePerson.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/StorePerson.aspx), [CSS](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/Kesco.Stores.css) и [ресурсам RU](https://github.com/KescoDev/Kesco.Lib.Localization/blob/6249acedf9c8b0dcb6cc0387c27afbd37eee8317/ResContainer.ru.resx).
+Это локальный Blazor Server на loopback с теми же Razor-компонентами и статикой. База и настройки заменены синтетическими ответами. Строки иллюстративны, например в тесте банковской карточки общий ресурс подписан «Товары». Предупреждения оставлены на месте. Запись, внешняя печать и отправки отключены. Реальные черновики и ACK здесь не моделируются, для них использованы отдельные bUnit-тесты. Владелец передал пять снимков V4 в ходе работы. Сверены склад без отчётов, транзитный счёт, семь фильтров, выдача и план. Оригиналы с данными не опубликованы. Прямое визуальное сравнение формы печати с V4 остаётся BLOCKED. Компоновка реконструирована по [Store.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/Store.aspx), [Search.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/Search.aspx), [StoreOrder.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/StoreOrder.aspx), [StorePerson.aspx](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/StorePerson.aspx), [CSS](https://github.com/KescoDev/Kesco.App.Web.V4.Stores/blob/ef702c191c66222b38a50a771f2cf22e13d8cb63/Stores/Kesco.Stores.css) и [ресурсам RU](https://github.com/KescoDev/Kesco.Lib.Localization/blob/6249acedf9c8b0dcb6cc0387c27afbd37eee8317/ResContainer.ru.resx).
 
 ## Методика
 
@@ -10,7 +10,47 @@
 
 ## Повтор
 
-Соберите тестовый проект с нужным вариантом Stores. В каталоге тестового проекта установите STORES_UI_FIXTURE в путь к отдельному пустому локальному каталогу. Запустите в одном терминале `dotnet test -c Release --no-build --filter FullyQualifiedName~StoreUiBrowserTests.RenderLocal`. После появления файла url в этом каталоге в другом терминале выполните `node Stores161/capture.cjs <каталог> all`, затем с тем же каталогом `extra`. Для новой версии дополнительно доступен режим `keys`. В конце создайте пустой файл stop в каталоге. Требуется установленный Google Chrome, отдельный временный профиль создаётся автоматически. Тестовый проект использует исключительно ScriptedConnection. Не направляйте сценарий на рабочий экземпляр.
+Соберите тестовый проект с нужным вариантом Stores. В каталоге тестового проекта установите STORES_UI_FIXTURE в путь к отдельному пустому локальному каталогу. Запустите в одном терминале `dotnet test -c Release --no-build --filter FullyQualifiedName~StoreUiBrowserTests.RenderLocal`. После появления файла url в этом каталоге в другом терминале выполните `node Stores161/capture.cjs <каталог> all`, затем с тем же каталогом `extra`. Для режима `reference` используйте отдельный каталог с копией файла url. Для новой версии дополнительно доступны `search` и `keys`. В конце создайте пустой файл stop в каталоге. Требуется установленный Google Chrome, отдельный временный профиль создаётся автоматически. Тестовый проект использует исключительно ScriptedConnection. Не направляйте сценарий на рабочий экземпляр.
+
+### Склад без панели отчётов · 1366 × 768 · classic:light · comfortable
+
+| До | После |
+|---|---|
+| [![До](before-warehouse-1366-light-comfortable.png)](before-warehouse-1366-light-comfortable.png) | [![После](after-warehouse-1366-light-comfortable.png)](after-warehouse-1366-light-comfortable.png) |
+
+### Транзитный счёт с отчётом · 1366 × 768 · classic:light · comfortable
+
+| До | После |
+|---|---|
+| [![До](before-transit-1366-light-comfortable.png)](before-transit-1366-light-comfortable.png) | [![После](after-transit-1366-light-comfortable.png)](after-transit-1366-light-comfortable.png) |
+
+### Семь условий по образцу владельца · 1366 × 768 · classic:light · comfortable
+
+| До | После |
+|---|---|
+| [![До](before-seven-1366-light-comfortable.png)](before-seven-1366-light-comfortable.png) | [![После](after-seven-1366-light-comfortable.png)](after-seven-1366-light-comfortable.png) |
+
+### Выдача в том же профиле · 1366 × 768 · classic:light · comfortable
+
+| До | После |
+|---|---|
+| [![До](before-result-1366-light-comfortable.png)](before-result-1366-light-comfortable.png) | [![После](after-result-1366-light-comfortable.png)](after-result-1366-light-comfortable.png) |
+
+Полностью видимых строк из 36 — 6 → 10.
+
+### План без выделения · 1366 × 768 · classic:light · comfortable
+
+| До | После |
+|---|---|
+| [![До](before-reports-1366-light-comfortable.png)](before-reports-1366-light-comfortable.png) | [![После](after-reports-1366-light-comfortable.png)](after-reports-1366-light-comfortable.png) |
+
+Полностью видимых строк из 36 — 11 → 12.
+
+### Размер страницы 35 · до последнего уточнения и после · 1366 × 768 · classic:light · comfortable
+
+| До | После |
+|---|---|
+| [![До](before-size35-1366-light-comfortable.png)](before-size35-1366-light-comfortable.png) | [![После](after-size35-1366-light-comfortable.png)](after-size35-1366-light-comfortable.png) |
 
 ### Карточка склада · 1920 × 1080 · classic:light · comfortable
 
@@ -36,7 +76,7 @@
 |---|---|
 | [![До](before-search-1920-light-comfortable.png)](before-search-1920-light-comfortable.png) | [![После](after-search-1920-light-comfortable.png)](after-search-1920-light-comfortable.png) |
 
-Полностью видимых строк из 36 — 13 → 14.
+Полностью видимых строк из 36 — 13 → 13.
 
 ### Раскрытый поиск · 1366 × 768 · classic:light · comfortable
 
@@ -76,7 +116,7 @@
 |---|---|
 | [![До](before-plan-360-dark-compact.png)](before-plan-360-dark-compact.png) | [![После](after-plan-360-dark-compact.png)](after-plan-360-dark-compact.png) |
 
-Полностью видимых строк из 36 — 3 → 3.
+Полностью видимых строк из 36 — 3 → 2.
 
 ### Реквизиты с валютным счётом · 1920 × 1080 · classic:light · comfortable
 
@@ -142,7 +182,7 @@
 |---|---|
 | [![До](before-choice-1366-light-comfortable.png)](before-choice-1366-light-comfortable.png) | [![После](after-choice-1366-light-comfortable.png)](after-choice-1366-light-comfortable.png) |
 
-Полностью видимых строк из 36 — 1 → 4.
+Полностью видимых строк из 36 — 1 → 3.
 
 ### Пустая выдача · 1366 × 768 · classic:light · comfortable
 
@@ -184,7 +224,7 @@
 |---|---|
 | [![До](before-search-651-light-comfortable.png)](before-search-651-light-comfortable.png) | [![После](after-search-651-light-comfortable.png)](after-search-651-light-comfortable.png) |
 
-Полностью видимых строк из 36 — 1 → 4.
+Полностью видимых строк из 36 — 1 → 1.
 
 ### Фильтры · 650 × 800 · classic:light · comfortable
 
@@ -192,7 +232,7 @@
 |---|---|
 | [![До](before-search-650-light-comfortable.png)](before-search-650-light-comfortable.png) | [![После](after-search-650-light-comfortable.png)](after-search-650-light-comfortable.png) |
 
-Полностью видимых строк из 36 — 1 → 5.
+Полностью видимых строк из 36 — 1 → 4.
 
 ### Фильтры · 320 × 720 · classic:light · comfortable
 
