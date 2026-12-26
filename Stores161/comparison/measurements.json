@@ -1,0 +1,9305 @@
+{
+  "issue": 161,
+  "base": "7b57d5bd28252231cc5598001904bdcfb38bbab5",
+  "source": "1fa683b457e6c1c11064145da409ce74f7e1401a",
+  "browser": "Google Chrome 159.0.8154.113 headless, Windows, scale 1, synthetic Kestrel",
+  "scope": "Real interactive Razor, synthetic DB and preferences. Browser write, draft storage, external windows and SSRS disabled. No V4 screenshots.",
+  "initialRelease": [
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "935f66eed6422dccf4b0885f21cb46554f07370f",
+      "Path": "Components/Pages/Search.razor",
+      "SHA256": "B2B38C25FFC22E101020948D62D930CC8CE4D8C5C0FA0C8ACA5AB12450F034BC",
+      "Blob": "8fbd5b19c693cb39605925c87a6833a802f00ad2"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "935f66eed6422dccf4b0885f21cb46554f07370f",
+      "Path": "Components/Pages/StoreEditor.razor",
+      "SHA256": "5D1C9008730A764E7B72F1A9C4E30EC9FDFCB665F93D5EF99DE43B80C2E227F8",
+      "Blob": "aef22840118f1d4e52f7d49287e20ae6dbf90669"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "935f66eed6422dccf4b0885f21cb46554f07370f",
+      "Path": "Components/Pages/StoreField.razor",
+      "SHA256": "F0A34E8F8BA186B7FDBC6CC7CC205FA96E34C5945DC542550814011FD2D59C08",
+      "Blob": "69f2c395420c5ed5defcd51268a0de3d05db3026"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "935f66eed6422dccf4b0885f21cb46554f07370f",
+      "Path": "Components/Pages/StoreOrder.razor",
+      "SHA256": "E9EED0061FC418667690B0F8F22EA14EF94EB22FD541A4B636AF41A29845693F",
+      "Blob": "b5ca70ecd495c7683cd1eb50d227f9d85c9023d8"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "935f66eed6422dccf4b0885f21cb46554f07370f",
+      "Path": "Components/Pages/StorePerson.razor",
+      "SHA256": "42ED712DE3447B6DF95C8A5EFDFC8420991BC8C4FBFCC9CA700439066BEBD8D3",
+      "Blob": "f2d7c0182de8db69d31c9e3f11c4d3225abc3c1e"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "935f66eed6422dccf4b0885f21cb46554f07370f",
+      "Path": "wwwroot/stores-search.css",
+      "SHA256": "0D5B0D998D4FF5DD6F5420DDA8DF709B6E99ED0D1F5F44293308FD9EDD945281",
+      "Blob": "7a573b0d86c7aac774d121c010875834e960d7d6"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "0c51c23d5e933ac9e4640e3e8487876a90a150ed",
+      "Path": "Stores158/StoreEditorTests.cs",
+      "SHA256": "CEBAEDBB0C8B6F475FE9757D679F1EAF4A7AE284A45CB25FC12E3E22996E0D72",
+      "Blob": "2b7623ceb4d7342d06bc5d0259647a7875d532f0"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "0c51c23d5e933ac9e4640e3e8487876a90a150ed",
+      "Path": "Stores158/StoreGoalRepairTests.cs",
+      "SHA256": "3D05F31557FF9DA04E07D8061B7CFC5B32CAF099A3A2D9C8B7D821E8334267A3",
+      "Blob": "8e379b7dfde6b3af3d9db9280151805015704b69"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "0c51c23d5e933ac9e4640e3e8487876a90a150ed",
+      "Path": "Stores158/StoreSurfaceTests.cs",
+      "SHA256": "96E4DDE192B094B80F0E4A30692CEB3AE8F59827D7C4BC983FF666A0920E8485",
+      "Blob": "93cbe1a816a92c82d3094cf9d62f341185b0cfea"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "0c51c23d5e933ac9e4640e3e8487876a90a150ed",
+      "Path": "Stores161/StoreUiBrowserTests.cs",
+      "SHA256": "3D0F6944D320AD5FAC211DCF04522468B1A793F939B4AF7912CFDA1272A09E87",
+      "Blob": "fe8e9a00ab933ec13432581303888307a8fa44d6"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "0c51c23d5e933ac9e4640e3e8487876a90a150ed",
+      "Path": "Stores161/StoreUiLayoutTests.cs",
+      "SHA256": "07AD4FFE84291F8142967BDCD88564C67298DCAB8B9AE1132F2BAC620BF0CE35",
+      "Blob": "626811f7174502f60bb9d3f4f0081be6cd9afc6f"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "0c51c23d5e933ac9e4640e3e8487876a90a150ed",
+      "Path": "Stores161/capture.cjs",
+      "SHA256": "ECD643D43E469548CAB9481BCC1290EE0AD95517B51F68B2F19E5ED4656BFA7E",
+      "Blob": "d72c335236375318a34fb38cf92af767e2ab58e4"
+    }
+  ],
+  "finalRelease": [
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "ee22217d30eb30fe9283896e04993b05bbe5ebd9",
+      "Path": "Components/Pages/Search.razor",
+      "SHA256": "B2B38C25FFC22E101020948D62D930CC8CE4D8C5C0FA0C8ACA5AB12450F034BC",
+      "Blob": "8fbd5b19c693cb39605925c87a6833a802f00ad2"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "ee22217d30eb30fe9283896e04993b05bbe5ebd9",
+      "Path": "Components/Pages/StoreEditor.razor",
+      "SHA256": "5D1C9008730A764E7B72F1A9C4E30EC9FDFCB665F93D5EF99DE43B80C2E227F8",
+      "Blob": "aef22840118f1d4e52f7d49287e20ae6dbf90669"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "ee22217d30eb30fe9283896e04993b05bbe5ebd9",
+      "Path": "Components/Pages/StoreField.razor",
+      "SHA256": "F0A34E8F8BA186B7FDBC6CC7CC205FA96E34C5945DC542550814011FD2D59C08",
+      "Blob": "69f2c395420c5ed5defcd51268a0de3d05db3026"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "ee22217d30eb30fe9283896e04993b05bbe5ebd9",
+      "Path": "Components/Pages/StoreOrder.razor",
+      "SHA256": "7FF03818D75653E67C8895CC32DBB4301C6F8C12780E4260D244B14C33D4FF2B",
+      "Blob": "c7fc94aea96a4bc9877e920ecf0d66da30ba20ff"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "ee22217d30eb30fe9283896e04993b05bbe5ebd9",
+      "Path": "Components/Pages/StorePerson.razor",
+      "SHA256": "42ED712DE3447B6DF95C8A5EFDFC8420991BC8C4FBFCC9CA700439066BEBD8D3",
+      "Blob": "f2d7c0182de8db69d31c9e3f11c4d3225abc3c1e"
+    },
+    {
+      "Module": "src/Kesco.App.Web.Stores",
+      "Head": "ee22217d30eb30fe9283896e04993b05bbe5ebd9",
+      "Path": "wwwroot/stores-search.css",
+      "SHA256": "0D5B0D998D4FF5DD6F5420DDA8DF709B6E99ED0D1F5F44293308FD9EDD945281",
+      "Blob": "7a573b0d86c7aac774d121c010875834e960d7d6"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "9da869b951c96cfb169afffa493163c489af6e2c",
+      "Path": "Stores158/StoreEditorTests.cs",
+      "SHA256": "CEBAEDBB0C8B6F475FE9757D679F1EAF4A7AE284A45CB25FC12E3E22996E0D72",
+      "Blob": "2b7623ceb4d7342d06bc5d0259647a7875d532f0"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "9da869b951c96cfb169afffa493163c489af6e2c",
+      "Path": "Stores158/StoreGoalRepairTests.cs",
+      "SHA256": "3D05F31557FF9DA04E07D8061B7CFC5B32CAF099A3A2D9C8B7D821E8334267A3",
+      "Blob": "8e379b7dfde6b3af3d9db9280151805015704b69"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "9da869b951c96cfb169afffa493163c489af6e2c",
+      "Path": "Stores158/StoreSurfaceTests.cs",
+      "SHA256": "96E4DDE192B094B80F0E4A30692CEB3AE8F59827D7C4BC983FF666A0920E8485",
+      "Blob": "93cbe1a816a92c82d3094cf9d62f341185b0cfea"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "9da869b951c96cfb169afffa493163c489af6e2c",
+      "Path": "Stores161/StoreUiBrowserTests.cs",
+      "SHA256": "3D0F6944D320AD5FAC211DCF04522468B1A793F939B4AF7912CFDA1272A09E87",
+      "Blob": "fe8e9a00ab933ec13432581303888307a8fa44d6"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "9da869b951c96cfb169afffa493163c489af6e2c",
+      "Path": "Stores161/StoreUiLayoutTests.cs",
+      "SHA256": "AFDC99CF3408C4C4EDE16D47CCE0EA155FB9491915A2D77804ABA3C5E1518659",
+      "Blob": "f5ede462860e58f13674f072d3f33c651a697675"
+    },
+    {
+      "Module": "tests/Clayzor.Lib.Web.Controls.Tests",
+      "Head": "9da869b951c96cfb169afffa493163c489af6e2c",
+      "Path": "Stores161/capture.cjs",
+      "SHA256": "D67DBC30EAB7E2526D88CB7E88FA2E31741647E5507F62006BEF0427B59C94CA",
+      "Blob": "f7d18cc0101c5c53606c0adae09376714b038fc9"
+    }
+  ],
+  "runs": {
+    "before": {
+      "sha256": "76f8f9e26d05f7166d20060d38dde8c72a0be65d1319f5a050f95fae8d2bd6e5",
+      "counts": {
+        "Passed": 1
+      },
+      "other": []
+    },
+    "layout-old": {
+      "sha256": "7cd85a5d2cfaeb8cb7545b53619aa55a49e991b84bc3ea1e07b1266a7cd7123e",
+      "counts": {
+        "Failed": 8
+      },
+      "other": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.Card",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.PrintLayout",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.Card",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.Card",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.Card",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.SearchLayout",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.PlanLayout",
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.PrintLayout"
+      ]
+    },
+    "ui1": {
+      "sha256": "a78e9221012d9d657aefa6bfc1fb0cf488c256beea72cdaed9de6305f6a4e046",
+      "counts": {
+        "Passed": 118,
+        "Failed": 5
+      },
+      "other": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreEditorTests.Draft",
+        "Clayzor.Lib.Web.Controls.Tests.StoreEditorTests.Draft",
+        "Clayzor.Lib.Web.Controls.Tests.StoreEditorTests.Navigation",
+        "Clayzor.Lib.Web.Controls.Tests.StoreEditorTests.Changed",
+        "Clayzor.Lib.Web.Controls.Tests.StoreEditorTests.LateInput"
+      ]
+    },
+    "ui2": {
+      "sha256": "244516ef48336675568e95e98894c7e6c3fe616c5e1ffebddb4dedaa24095ee2",
+      "counts": {
+        "Passed": 123
+      },
+      "other": []
+    },
+    "layout-debug": {
+      "sha256": "b061df85bd191f747d1be55ad420f601f03809ab3add03d996f041553c78fead",
+      "counts": {
+        "Passed": 43,
+        "Failed": 1
+      },
+      "other": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.PrintLayout"
+      ]
+    },
+    "cases": {
+      "sha256": "7a4bee9795cb4d78a32d175d5e5fd9bff0e0b3b8db1efbfa8cc0ba45fc9c5c9c",
+      "counts": {
+        "Passed": 8
+      },
+      "other": []
+    },
+    "focus": {
+      "sha256": "4865ff5eaa048395c67c1a60266d0d770dcc56a4ae68a98522480261d07555aa",
+      "counts": {
+        "Passed": 409
+      },
+      "other": []
+    },
+    "common": {
+      "sha256": "2772589a87e773a5c9d6d132064f9f6cef43aa95d7288b7b54893708d469dee6",
+      "counts": {
+        "Passed": 4103,
+        "NotExecuted": 1
+      },
+      "other": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreSoapContractTests.Framework"
+      ]
+    },
+    "after": {
+      "sha256": "2c79c8316b50cf5b96bf383e3d698dbcb0c2875a17e625d0ed51f9e1bbe4d3e4",
+      "counts": {
+        "Passed": 1
+      },
+      "other": []
+    },
+    "before-enter": {
+      "sha256": "0800636ba9cf26263d0a53a4e05169b7299720970763f74608953bcfc1b0399f",
+      "counts": {
+        "Failed": 1
+      },
+      "other": [
+        "Clayzor.Lib.Web.Controls.Tests.StoreUiLayoutTests.PlanLayout"
+      ]
+    },
+    "verified": {
+      "sha256": "8139ca4743f00bb1c28fbf09359029006e84317514564b285a7981322d1e25de",
+      "counts": {
+        "Passed": 27
+      },
+      "other": []
+    },
+    "final": {
+      "sha256": "9a45ebbd67332d93b7ac2279644b32cf310975163c033d8d99a2d1de0021efdd",
+      "counts": {
+        "Passed": 1
+      },
+      "other": []
+    }
+  },
+  "keyboardBeforeNativeEnter": {
+    "card": {
+      "focus": "store-name",
+      "rows": [
+        [
+          "с:",
+          "LABEL",
+          14,
+          27,
+          171,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          88,
+          32,
+          195,
+          "14px"
+        ],
+        [
+          "по:",
+          "LABEL",
+          24,
+          27,
+          363,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          88,
+          32,
+          397,
+          "14px"
+        ],
+        [
+          "Тип склада *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Место хранения *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Название:*",
+          "LABEL",
+          140,
+          21,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          400,
+          29,
+          171,
+          "14px"
+        ],
+        [
+          "Хранитель *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Распорядитель *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Подразделение распорядителя:",
+          "LABEL",
+          140,
+          48,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Ресурс *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Договор:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Примечание:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "Основной склад. Приёмка по раб",
+          "TEXTAREA",
+          400,
+          63,
+          171,
+          "14px"
+        ]
+      ]
+    },
+    "tab": "Хранитель *:\n...",
+    "autoSearch": true,
+    "filter": [
+      [
+        "Text",
+        648,
+        36,
+        220,
+        "Все слова",
+        "Общий поиск"
+      ],
+      [
+        "Stores",
+        648,
+        36,
+        220,
+        "Входит",
+        "Склады"
+      ],
+      [
+        "Valid",
+        648,
+        36,
+        220,
+        "Действует",
+        "Срок действия"
+      ],
+      [
+        "Type",
+        648,
+        36,
+        220,
+        "Входит",
+        "Тип склада"
+      ],
+      [
+        "Storage",
+        648,
+        36,
+        220,
+        "Входит",
+        "Место хранения"
+      ],
+      [
+        "Name",
+        648,
+        36,
+        220,
+        "Все слова",
+        "Название / счёт"
+      ],
+      [
+        "Iban",
+        648,
+        36,
+        220,
+        "Все слова",
+        "IBAN"
+      ],
+      [
+        "Keeper",
+        648,
+        42,
+        220,
+        "Входит",
+        "Хранитель / банк"
+      ],
+      [
+        "Manager",
+        648,
+        36,
+        220,
+        "Входит",
+        "Распорядитель"
+      ],
+      [
+        "MngrDpt",
+        648,
+        42,
+        220,
+        "Входит",
+        "Подразделение распорядителя"
+      ],
+      [
+        "Agrmnt",
+        648,
+        36,
+        220,
+        "Входит",
+        "Договор"
+      ],
+      [
+        "Rsrc",
+        648,
+        36,
+        220,
+        "Входит",
+        "Ресурс / валюта"
+      ],
+      [
+        "Dprt",
+        648,
+        42,
+        220,
+        "Все слова",
+        "Отделение / филиал"
+      ],
+      [
+        "Descr",
+        648,
+        36,
+        220,
+        "Все слова",
+        "Примечание"
+      ],
+      [
+        "Query",
+        1312,
+        42,
+        1154,
+        null,
+        "Дополнительные условия"
+      ]
+    ],
+    "plan": "1 / 1\n\tСклад № 01\tСклад / Товары\t\nСевер\n / \nВектор\n\t01.01.2025 —\n\n2 / 2\n\tСклад № 02\tСклад / Товары\t\nСевер\n / \nВектор\n\t01.01.2025 —\n\n3 / 3\n\tСклад № 03\tСклад / Товары\t\nСеве",
+    "print5": [
+      [
+        "1",
+        "true",
+        "40702810000000000001\nСчёт\n\n40702810000000000001 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ],
+      [
+        "8",
+        "false",
+        null
+      ],
+      [
+        "2",
+        "false",
+        null
+      ]
+    ],
+    "print6": [
+      [
+        "1",
+        "false",
+        null
+      ],
+      [
+        "8",
+        "true",
+        "40702810000000000008\nСчёт\n\n40702810000000000008 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ],
+      [
+        "2",
+        "false",
+        null
+      ]
+    ],
+    "print7": [
+      [
+        "1",
+        "false",
+        null
+      ],
+      [
+        "8",
+        "false",
+        null
+      ],
+      [
+        "2",
+        "true",
+        "Евро\nВалюта\n40702810000000000002\nСчёт\n\n40702810000000000002 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ]
+    ],
+    "print8": [
+      [
+        "1",
+        "false",
+        null
+      ],
+      [
+        "8",
+        "false",
+        null
+      ],
+      [
+        "2",
+        "true",
+        "Евро\nВалюта\n40702810000000000002\nСчёт\n\n40702810000000000002 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ]
+    ],
+    "sign": "Иванов И. И.\nПодписант\n\nГенеральный директор"
+  },
+  "keyboard": {
+    "card": {
+      "focus": "store-name",
+      "rows": [
+        [
+          "с:",
+          "LABEL",
+          14,
+          27,
+          171,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          88,
+          32,
+          195,
+          "14px"
+        ],
+        [
+          "по:",
+          "LABEL",
+          24,
+          27,
+          363,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          88,
+          32,
+          397,
+          "14px"
+        ],
+        [
+          "Тип склада *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Место хранения *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Название:*",
+          "LABEL",
+          140,
+          21,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          400,
+          29,
+          171,
+          "14px"
+        ],
+        [
+          "Хранитель *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Распорядитель *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Подразделение распорядителя:",
+          "LABEL",
+          140,
+          48,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Ресурс *:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Договор:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "",
+          "INPUT",
+          368,
+          32,
+          171,
+          "14px"
+        ],
+        [
+          "Примечание:",
+          "LABEL",
+          140,
+          27,
+          21,
+          "14px"
+        ],
+        [
+          "Основной склад. Приёмка по раб",
+          "TEXTAREA",
+          400,
+          63,
+          171,
+          "14px"
+        ]
+      ]
+    },
+    "tab": "Хранитель *:\n...",
+    "autoSearch": true,
+    "filter": [
+      [
+        "Text",
+        648,
+        36,
+        220,
+        "Все слова",
+        "Общий поиск"
+      ],
+      [
+        "Stores",
+        648,
+        36,
+        220,
+        "Входит",
+        "Склады"
+      ],
+      [
+        "Valid",
+        648,
+        36,
+        220,
+        "Действует",
+        "Срок действия"
+      ],
+      [
+        "Type",
+        648,
+        36,
+        220,
+        "Входит",
+        "Тип склада"
+      ],
+      [
+        "Storage",
+        648,
+        36,
+        220,
+        "Входит",
+        "Место хранения"
+      ],
+      [
+        "Name",
+        648,
+        36,
+        220,
+        "Все слова",
+        "Название / счёт"
+      ],
+      [
+        "Iban",
+        648,
+        36,
+        220,
+        "Все слова",
+        "IBAN"
+      ],
+      [
+        "Keeper",
+        648,
+        42,
+        220,
+        "Входит",
+        "Хранитель / банк"
+      ],
+      [
+        "Manager",
+        648,
+        36,
+        220,
+        "Входит",
+        "Распорядитель"
+      ],
+      [
+        "MngrDpt",
+        648,
+        42,
+        220,
+        "Входит",
+        "Подразделение распорядителя"
+      ],
+      [
+        "Agrmnt",
+        648,
+        36,
+        220,
+        "Входит",
+        "Договор"
+      ],
+      [
+        "Rsrc",
+        648,
+        36,
+        220,
+        "Входит",
+        "Ресурс / валюта"
+      ],
+      [
+        "Dprt",
+        648,
+        42,
+        220,
+        "Все слова",
+        "Отделение / филиал"
+      ],
+      [
+        "Descr",
+        648,
+        36,
+        220,
+        "Все слова",
+        "Примечание"
+      ],
+      [
+        "Query",
+        1312,
+        42,
+        1154,
+        null,
+        "Дополнительные условия"
+      ]
+    ],
+    "print5": [
+      [
+        "1",
+        "true",
+        "40702810000000000001\nСчёт\n\n40702810000000000001 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ],
+      [
+        "8",
+        "false",
+        null
+      ],
+      [
+        "2",
+        "false",
+        null
+      ]
+    ],
+    "print6": [
+      [
+        "1",
+        "false",
+        null
+      ],
+      [
+        "8",
+        "true",
+        "40702810000000000008\nСчёт\n\n40702810000000000008 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ],
+      [
+        "2",
+        "false",
+        null
+      ]
+    ],
+    "print7": [
+      [
+        "1",
+        "false",
+        null
+      ],
+      [
+        "8",
+        "false",
+        null
+      ],
+      [
+        "2",
+        "true",
+        "Евро\nВалюта\n40702810000000000002\nСчёт\n\n40702810000000000002 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ]
+    ],
+    "print8": [
+      [
+        "1",
+        "false",
+        null
+      ],
+      [
+        "8",
+        "false",
+        null
+      ],
+      [
+        "2",
+        "true",
+        "Евро\nВалюта\n40702810000000000002\nСчёт\n\n40702810000000000002 · Банк «Север» · г. Москва, ул. Примерная, д. 5 · 000000000 · 30101810000000000000"
+      ]
+    ],
+    "sign": "Иванов И. И.\nПодписант\n\nГенеральный директор",
+    "plan": "1 / 2\n\tСклад № 02\tСклад / Товары\t\nСевер\n / \nВектор\n\t01.01.2025 —\n\n2 / 4\n\tСклад № 04\tСклад / Товары\t\nСевер\n / \nВектор\n\t01.01.2025 —\n\n3 / 1\n\tСклад № 01\tСклад / Товары\t\nСеве"
+  },
+  "matrix": [
+    {
+      "label": "card-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "0e08ab4010e9618d4607b0ac5b740f829b421c3e6dcbffddfa13d56fd30ebb64",
+        "2a0fa74676623ac75861d3478ee3728e07623508d0bcf89b6033349a33e4ec19"
+      ]
+    },
+    {
+      "label": "card-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "2baf4ddb8c2b9ec57c2619ca47e9d71231051fc4ab0b343220f94b16d6be0d91",
+        "5f270541a5287b8c61302d4bbe628eb38b83f663e85a0800a5bb5866c8b1a5e0"
+      ]
+    },
+    {
+      "label": "card-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "5dffbe76b6733485e3b9398f89b0a950473a22c48833e6af5fc56c6f475f9baf",
+        "62b44314bb28347202a6397e0e84688b1f250e41d2bb4a2d72bceab4bc43909d"
+      ]
+    },
+    {
+      "label": "card-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "ebb2020e7c519a9e349ed17a93ee169218e5a32681491941b5a2db6d09fc5bdb",
+        "d8806d88c03b1c8768b0f1099480ed38ba1eb4010f42ef33c23a1e5cb02e47d5"
+      ]
+    },
+    {
+      "label": "card-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "741efc64849c2e0651c0b434ad876631ccabb7260fda826d61f628219314dd9a",
+        "0f85766545d6fc0fd5232678e6c82e66d7e666696186ca283b13a031266b15b4"
+      ]
+    },
+    {
+      "label": "card-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "60d65a5366df72093847ecdc833e96208c5e81a4f77261c76e32a127c9f7eede",
+        "549d8598092a6f28b5ff8d399600a3a8f474ccbfe6dc9106c3f0d3c18edd32af"
+      ]
+    },
+    {
+      "label": "card-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "88b0fde6bcd8966395d5c481dfe41cf1c133667efb98ae1dee2742b24e1d1d79",
+        "74ce02e707d0c771fa1a881d9b9a625e0f2632b20305da1b9047ee15a6ca7d10"
+      ]
+    },
+    {
+      "label": "bank-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "3766e523c7802f512904362b9cd4a28e91cf4744dc03da2333f52de6408483ac",
+        "8690c071e038148f487328cecd9a945d25c80b429ffcef5e1bb19886bba71d21"
+      ]
+    },
+    {
+      "label": "bank-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "bf00ede204797f46db06367aaaf509c7a9e98fee46cc8e31abcfa04074be95d4",
+        "5ea11c8462a069ace4a41364aa1a3df1e58c3236bb106d592159cfc76751b7f2"
+      ]
+    },
+    {
+      "label": "bank-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "2dd24027c6c7a4fbc3f9b4e9561e7342b657b9d5860810dc11debb0622ec41ca",
+        "13f597aac0f30ca6ec535d417b396ab6584f7840adb4d4f94799f6260f5a9af2"
+      ]
+    },
+    {
+      "label": "bank-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "290f26f19015311b7a1e7e7f0af5c60fdb514888fa31e06c0b87360a800264b2",
+        "40ae2056a353473c92981455a2a94f16fc909f5ff8b7cd529a4352654e7e3f49"
+      ]
+    },
+    {
+      "label": "bank-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "1513941959cd5778685ce229640e4662915fa62b7ee9ddff38b2fa8ca4a373b5",
+        "41af1ab1a61427ffdbc20691f8c8da55d0b3dd7240f2566da66a4cd43932ccc6"
+      ]
+    },
+    {
+      "label": "bank-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "6beacff51e13feb12977ce8ba485435fd1f2d486ed1201582f7ef3d1223f7b41",
+        "ec162eb823721e8848f8e09ee7132b4e9c7341c6eca5acaa41379ac5152b7b38"
+      ]
+    },
+    {
+      "label": "bank-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "7f0895deb687439f9853cd4e2f2f627a7b58be636017ddf3d89bc91056d45b31",
+        "40339b453d154c0dcb5c965c5d70d0190230ecad545804e34e26b7a5462a683c"
+      ]
+    },
+    {
+      "label": "collapsed-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        21,
+        22
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "b143ee81042a5ab88040333ea402b55bd286e5b058731ad135ea62e63e006ab2",
+        "62a03b9b122018cde686fa6e3d8825a16452d872a5636d665d638d4a26d37c13"
+      ]
+    },
+    {
+      "label": "collapsed-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        10
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "43e65ad92e2964e05d2f91c4948cc8bd4e29453cae197fd6d000b934044d1f89",
+        "a9446ea37defc8903fef9f79cfa43a73c775aac449371f021dc23eb994ee98ca"
+      ]
+    },
+    {
+      "label": "collapsed-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        10
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "b640b28989b898120435e94785f0e76a403f25f71974d1124e04a01f14f41868",
+        "c20f90db190035c58a9cdfe4df5a24b4c68e369484f4a54be9970a515005bc47"
+      ]
+    },
+    {
+      "label": "collapsed-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        10
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "a78de047428f5cc638b99a40fae99ae6b2d01d819ad5bd85051795bf0d458856",
+        "2c52df8a86b7db834db4fa1a423bc459ae3134246715c2be5a2c1f980a933e9d"
+      ]
+    },
+    {
+      "label": "collapsed-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        1
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "6ee4955d12172c154e5c815fde16f761f87e86b38d3232d3733f16536772e38e",
+        "b7627e3789adc4e85a8c5865c5423a33f4520f5f221da883e24f25d5f2c0c3c1"
+      ]
+    },
+    {
+      "label": "collapsed-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "1efbb8e998873f596790d93c5ed5234215dd8de1c97ba36bd2d22b6f2c12e0b1",
+        "a74a8354a85ea69d42ab077ae3ef03423a6dbc18017b672f69c638d625be0b97"
+      ]
+    },
+    {
+      "label": "collapsed-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        1
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "eca8fa50859f96d135942df67bb21b61418b489e46b78b3bcc79630a1bd851b7",
+        "344ba440f323eecddcd1fb2d68602e564ac478aa8d2c0e5c4bc12ec567c6ca92"
+      ]
+    },
+    {
+      "label": "search-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        13,
+        14
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "34d17de2f1e335a37717fdf917af56df3df9899b3b70007b242c668c779f900c",
+        "9055eadaddd30536c10cd5b4f061ae066225e73f4cec3cf6babfb9b966da20f9"
+      ]
+    },
+    {
+      "label": "search-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        4
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "a46d2ee1fbd3760cb83b515fc5d1da87aff4fc16bb246a634b992149d60b4328",
+        "b5dc4cb1298ba96fcebacc4450891cdd79c2ea45bf55dea2165ab54cba0d4ceb"
+      ]
+    },
+    {
+      "label": "search-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        4
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "d7746af79037b2b3e493b4a53f578033a4a597143d475d2af9c524db7a6e83bf",
+        "44421b4fdade18efcea85abe58062951412d414be3c319b6eb466137a0f5a019"
+      ]
+    },
+    {
+      "label": "search-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        5
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "c48831bdec63ff84b4efa23b038e95e4826d32983e0171d20712d6b117cb5be7",
+        "665a123768e5ee86a20375ab56e427c6188064d5ec2407fcc2a05c5682dd2f45"
+      ]
+    },
+    {
+      "label": "search-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "158b71a26ee1068a0368136cd2509e9576e4b1ffc48c9227ffd476173bb808cd",
+        "e0b9cd01507310dbc0c1811169e619e04b8f4d26dbdf1dac6fc00190454e41e3"
+      ]
+    },
+    {
+      "label": "search-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "3441474a536d411788874d5b509745ff6f35abe37bc9fac7db0c17ad94428035",
+        "1c9eeb52ed663128e5cfb2987b55553b11a969573bc2fb3251a390200cc0a411"
+      ]
+    },
+    {
+      "label": "search-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "16e812ba4d23673aedbc842704a829d79eb17099a89bdedab7fe986e1c9ca6a3",
+        "996f36573cb37bbc4c50b0d4104387fc55e9453bbbf54edf641db6a0526594c2"
+      ]
+    },
+    {
+      "label": "setup-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        4,
+        7
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "46a1b9c04d1882f9a02ba2ef1813cf6e51627f37c958a1d2c5b7131cce0044cb",
+        "7bd9982787d7560dcd353b15d23433e0e9a9a7c852b21fe39324e5969d0e8445"
+      ]
+    },
+    {
+      "label": "setup-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "4c78a3a15fcb3383cda2e7939ccc2469ab52e3d78fa997eb7fdb553ce58a1a23",
+        "f4eb93ce3b8f9f8a993ec6a1e79ec388f26cd5330b339c3ad7f6b8f4fe0be1a5"
+      ]
+    },
+    {
+      "label": "plan-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        19,
+        20
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "0c7007178553c481273512d6fa9d9b6fce236301c1f500f1b28c629d08d74059",
+        "f8229888900ef0ddad7c9b24ba067eeea18bdf55bbd61e3d3e9ba8db7829b275"
+      ]
+    },
+    {
+      "label": "plan-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        10,
+        12
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "11e5943cebf9fac2feb93936f1b15c2676582eb34b848961ba2920321a49b638",
+        "8b67d6be601eb8729468508aeefd62bb207190a486f4a44cceadfd27202cbb84"
+      ]
+    },
+    {
+      "label": "plan-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        5,
+        5
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "42bffcc0e76c1be9b805f53d8068bcd33c01fd2d2f14ee0766d011fb17e016a2",
+        "b89691a2d2b701d47818185f39619859d456c316c3e044c4c43e58bd0f89d58a"
+      ]
+    },
+    {
+      "label": "plan-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        5,
+        5
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "266a3239d8f59fe22c573061f5bbfead505e69f71af54e044ed1c56d16cbc05b",
+        "6945d5e3f3050622d79b2bb7ee295f9bbf00b31400be85c9e6d9da4c58bbb405"
+      ]
+    },
+    {
+      "label": "plan-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "a6f4016b71ba13738e801fdc67ac93bf919f9b2fe9d5540134a4f09602a510af",
+        "7436d840c6010bc1e25378c3a03a1e74c96ecfed394e151d525d236d0b905413"
+      ]
+    },
+    {
+      "label": "plan-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "03ce9ac6821354dbe63e6a0e3693e597c9871f33bc7fc5e918315139a7c74530",
+        "d9495c886914469bfbde26697dc872a6f4431ff93b0797849449447abf6c02f3"
+      ]
+    },
+    {
+      "label": "plan-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "6ec16ff63db5c5ba66e72641906e47b8baae9c786fa647121c38a0b22eef4146",
+        "029d0599a064acb07b5fedc3dae2346ab3e7c0a5450864ef7df9e614b9c64f44"
+      ]
+    },
+    {
+      "label": "print-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "e400a7039462c4163d08720d4eb430170a6f79333ce240835b0eb76b8cb65345",
+        "47d53bd72a6c834919b305257e9a15b63b3a0e2fcf53e09ad54f836664f6d021"
+      ]
+    },
+    {
+      "label": "print-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "d523e652bd0b3fe51d1d87dc0ca120c4e2df644bc2b5abf5d06703095d21e9b9",
+        "8b3f3369ba2e32cd8e07a95f8de9ba53fbb772bc3d409775252abd7f7b5f4328"
+      ]
+    },
+    {
+      "label": "print-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "d2ac7865fbad28b734f6a1dbc57ad891be9169a834f823dc121e9fa155325f2b",
+        "dba8ecd403f41d548e2d71dbb66b1fbc1282a4c8a883d6fdc076c39e058d904f"
+      ]
+    },
+    {
+      "label": "print-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "b965e2c34f2700ec3a280881f1babe0171d4c56e77523287086b89328b9eae7d",
+        "c1929466fff73fdd9f39075336f8eeaffed73b2edfdbe2c752aeeca284cd4c0c"
+      ]
+    },
+    {
+      "label": "print-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "f55c3fb3318dfcb388738a9e2d8a7f0201504b7461991c1a66853333dba93512",
+        "654e603b6c515e90f97741f2ffbc844c592b12920f897ce0f976c691926ba487"
+      ]
+    },
+    {
+      "label": "print-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "6795523129b7b1b9aa5f2bc041ce46f304523a1474ba83afb8b74d2e7e5c5870",
+        "d021f038ae13108b184233f1db820dbec9e591d145bc503ae183689851a94adc"
+      ]
+    },
+    {
+      "label": "print-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "c244be21edc30c764f2f3c162efc31cc395283bd6e4e80cd6c32648264a438c6",
+        "65161379eda2cfaa861d70682d1cba92e9279754834f163514038baba2c4a079"
+      ]
+    },
+    {
+      "label": "english-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "a8423ab1262ddca0eac621069fd792b482a962a5b6863a9c828b1027e0aca9bd",
+        "58a8d9e40d12f82b5a5c41f15ca314540e5877569de94be346fbd4dc381a47e8"
+      ]
+    },
+    {
+      "label": "english-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "6d2dd5c19197bb37706098b1ed539adcb8966594501ad0e952d39e217b4eea63",
+        "d45e5143cef5fbf08f3c440f1bbd078acce1ba60d5caae54b1d36f6379be23ad"
+      ]
+    },
+    {
+      "label": "account5-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "973cdc84d610fde8b593ad9c226c125a000f5d9b210589917afb90a6e37507c1",
+        "c4f6dccdaf9ccd9189e9dc6b0da8a29d42bb8720f423973d2442b50718706989"
+      ]
+    },
+    {
+      "label": "account6-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "fe069c578fde5d958279fd8c230a75fa636c40d752a1d61d758846ba3c35ceaa",
+        "b7b4c08a3ab252d7e6b4a18c81bf2366bc61f9e0a8e21341f74c8ae33e2fb838"
+      ]
+    },
+    {
+      "label": "new-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "80bcade132ce43301ebeeaff8e6938000cb864f9bf740f149211684437e617ed",
+        "bbd7fbb510dbbf743b7b17d509eb9ec375a8acb4dda6ee5b45688f7bc07fccd4"
+      ]
+    },
+    {
+      "label": "new-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "11f9caa12196dc43832d720eeb44e9fc1adee22a2c9b8d146bc7ab49485934b9",
+        "615618ac1c908bc3e5a31e0f216895dce9a8c1451176e7c61d1a92a6bb05aa60"
+      ]
+    },
+    {
+      "label": "new-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "8deea024e3f2a3ac661aba7cf224093362c36ba7cd0688721ac9fdb381843b3f",
+        "dd13cc208fec8e56e260c1828df851ca49277adabebdfe1b973f8540242a95ea"
+      ]
+    },
+    {
+      "label": "new-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "f7dc3fa1fd0b41acd6833323fcc3322ffe20e0356e08632fc7a60f4c67b4a6ff",
+        "65d6018f81468d24bdb617a2d266147b4fe845a222025a2ae1be5f67f37d3acf"
+      ]
+    },
+    {
+      "label": "new-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "2fd78915262a7ee0bc82f5e6be850022e8a0312670d6ecc357491f6ce8914648",
+        "091aa4eb8dc8108d95b527721507e494affcb4d67db160688060a6f2b7418a61"
+      ]
+    },
+    {
+      "label": "new-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "7a9f3b01a6626d6ee4d08e9b4338294fa5b3f6a2a5094af1c26b63117c1cdd3f",
+        "22799461bfcc7c114832ec777f06ee739a846fc488aef7d54a68cd68b95d7e8f"
+      ]
+    },
+    {
+      "label": "new-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "5b6afb8719a62f0afd1ead318fcf2b02ebae34b5797d6a0005d0b4d529f04169",
+        "47c9618ccff95fe62c0b38bb87f82e35251e2e386ea19e0eb07fb46ab938164a"
+      ]
+    },
+    {
+      "label": "bank1-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "60e22dc061807e036a254d6174057d955140cc978dfcbe02f02774636ba4d74e",
+        "eab99839820fce1665b5dad422f4818759d2c9f079aff1e0df8636fb8d5972da"
+      ]
+    },
+    {
+      "label": "bank1-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "a1c6c8f5604107ede2da6a22a8d2b0f9063688b3706276e677c29da9efc54d7d",
+        "a5c66632a0a0139e98b4d5bee00f040efc64ef674bfc89acc101c305fe023338"
+      ]
+    },
+    {
+      "label": "bank1-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "87608c1308825f5c91d07dea9139de20e5581fc94bd0d8cacb3c4ca30dc7ed5e",
+        "29a5443d5d4e923d5ac6df658a194688ce5fe2bedce282efc6e4d2a252cc84bf"
+      ]
+    },
+    {
+      "label": "bank1-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "f6f6d349a5b50d89d81e77806199c88cd20868ae63c92115575d22c36163909d",
+        "25ea470abde8c2ab74748e636311501255cc4c3d2f83be261aefcdd8d7b5ac46"
+      ]
+    },
+    {
+      "label": "bank1-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "344459f40bac22713f8c58bc19f1bc8e96134853a1ce5590b557e0da4fc749dc",
+        "a1cece01701f889e31d7e4ea738c01297dc9d0575c2390e171876ec99ef0a08e"
+      ]
+    },
+    {
+      "label": "bank1-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "cbaf880bc131319c490ec8725d4de80d4cd8b5ff7faf60d18a9d179e9085d5fe",
+        "10f72313fcafacbd98479c6e398fc8f711b44251ec0fa8f55f0688c617b8dec7"
+      ]
+    },
+    {
+      "label": "bank1-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "854314afdc4c776766cce57d591085471e454f5a6ddd6685abbdcc25412044c9",
+        "6f34a45efa1c310d4878caf26b777fa9fe4d449a134a26342241954e24e173f7"
+      ]
+    },
+    {
+      "label": "bank8-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "dda211615ae68fe83fdabd4ec2b353fb77749e974b6ccb9912fcc5dbb0f0af23",
+        "1a6d8ad33801e0f26692ecea6161f93f9d4c9a2729c58320a7adcd5a8de3a8cf"
+      ]
+    },
+    {
+      "label": "bank8-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "b67ce9879042108fba662560aa8d978842d4e27035ee10cdfdf83f45cd2f555b",
+        "4ee52d9336edd85a5c7ef8aca7d1bc5f4aced9a6bdfb223ab6fc9b7372710d4b"
+      ]
+    },
+    {
+      "label": "bank8-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "b1785e6a7c7b55b0b1421073a4e6a666dfdd6f8190c97369886e644232a9805f",
+        "0567cdff809888f95633b2e876329ae7810061a43fbeddbdc70346760d600d20"
+      ]
+    },
+    {
+      "label": "bank8-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "b6684c47bd5dd7cf7fee640ae1f9270a09167ff63a87fb6b5b6e8685c3f4c117",
+        "ac87a4f0d10617a17debef2f3d050dec5692c91222468e7e11c4c8a6e5f0cbb6"
+      ]
+    },
+    {
+      "label": "bank8-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "38945791c8d43bd56282104698af15baf9ae1e391b3d27498cbefbae57a3cf6e",
+        "ce11897b59cc7a4bf0de21b6b3f69a6c2274e3ccb13fc5e9270592bd0ef84fba"
+      ]
+    },
+    {
+      "label": "bank8-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "362f2b63cc502d34f9d62b4c9e5528796ac2c4e9d6108ca0d9b37599baf39984",
+        "7d8fcb9b19c5c0e0e078afaccddf6049dd70911a340ee746777934fa0442d42e"
+      ]
+    },
+    {
+      "label": "bank8-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "bd0dd7d874e429002a0da52acf5178748a8c12122d251e4e62c25e4026d4a9f8",
+        "1c75d82a01cf12c5f94a497ae153c28cf0f5b3c23416dd842039b02c194b0b39"
+      ]
+    },
+    {
+      "label": "denied-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1910,
+        1910
+      ],
+      "hash": [
+        "c1a42feb9fdaf31cdf18eddf1a0da439a8d351b5e35e43ef23a9c0edc8bf7be2",
+        "eff20554e248dd26c51e025f8b99e7bf9b4730b446e069a847eebae89a2d1962"
+      ]
+    },
+    {
+      "label": "denied-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1356,
+        1356
+      ],
+      "hash": [
+        "1067fd2de24824e0d90ba8b97f31a4a658ba28be13c43d87b79c38845dd8d470",
+        "5b828752d877e6df8b0f81ba527b526fc69ebf460edfef27de62c5111ae739fe"
+      ]
+    },
+    {
+      "label": "denied-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        641,
+        641
+      ],
+      "hash": [
+        "7261df04e04e78cd122e85a3b27c3da9b422bc6c11d9b866266d82ec72c732e0",
+        "7261df04e04e78cd122e85a3b27c3da9b422bc6c11d9b866266d82ec72c732e0"
+      ]
+    },
+    {
+      "label": "denied-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        640,
+        640
+      ],
+      "hash": [
+        "e5f97495339efe248c1b5fe998b15db213e988eef060936f8da996b8c4ff8a14",
+        "e5f97495339efe248c1b5fe998b15db213e988eef060936f8da996b8c4ff8a14"
+      ]
+    },
+    {
+      "label": "denied-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        470,
+        470
+      ],
+      "hash": [
+        "d26d2684238be3084efee2747cc62aef0924d60b61417147f17c2be90baf50bf",
+        "d26d2684238be3084efee2747cc62aef0924d60b61417147f17c2be90baf50bf"
+      ]
+    },
+    {
+      "label": "denied-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        350,
+        350
+      ],
+      "hash": [
+        "d77b8a5479925543bbaebf3c67b3506610a35065282485f214bb8f4c0d62ebdd",
+        "d77b8a5479925543bbaebf3c67b3506610a35065282485f214bb8f4c0d62ebdd"
+      ]
+    },
+    {
+      "label": "denied-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        310,
+        310
+      ],
+      "hash": [
+        "f5e9fe64ddda7831164fad8250bf1c6832d5f4e255b091359166a18100db0f87",
+        "f5e9fe64ddda7831164fad8250bf1c6832d5f4e255b091359166a18100db0f87"
+      ]
+    },
+    {
+      "label": "planEmpty-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        19,
+        20
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "16eb749c7753f89176f62684f0773339d2971e8e533560983ca44a9de17bb12e",
+        "083df85b6824e2de938007b062876931759afbb392c67744e0063948d0d279a1"
+      ]
+    },
+    {
+      "label": "planEmpty-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        11,
+        12
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "a765d802c2c8e7b151dd8def6b7fd4b28538b22f200f544948d2794f701773b6",
+        "222d22328cf40ff5260b715a9fd2624499a2ae5487ae66336d4f830f41032f14"
+      ]
+    },
+    {
+      "label": "planEmpty-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        5
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "4fdba667e823a10ca553895d91ff69d308463a0b91fa6ab893ed13d0dbae7da6",
+        "6153ce5f13cefc18f4d12fdc214c9ade8a85be3f3932b9285ae9ad9e78146207"
+      ]
+    },
+    {
+      "label": "planEmpty-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        5
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "85bca64960e2e7e44a1cd5f6a255a2db594207548223a78e5766e1a066a120cf",
+        "18dba3903c56a1001ff3c8bffdba840c40868bde7b5f7cd69015e3a12e29cb30"
+      ]
+    },
+    {
+      "label": "planEmpty-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "881ec47507835d6c09106545c59b434b760bbe99b52ac3a4e75762df2b7e0615",
+        "716f8fab5211786c88fe7c7932def8fb1068d905ebfd01fd87c3917be45bb471"
+      ]
+    },
+    {
+      "label": "planEmpty-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "0a56a7cd0b8748830a61e717e9f697f632bf8c31cc6e642189f3965c47639029",
+        "c0bb4116dca697c9bbe31e64ba3254edf02c4927c7e2e3183d2c5ea306251a79"
+      ]
+    },
+    {
+      "label": "planEmpty-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "a19fa37a31a8647545b78c2e7f815cc8c17dfdbc6aeeb2608f4543ecd92d8f76",
+        "da31e1399759a9bee34ec75179522b9341b6db30cb15253468ac4fcf7eb4221e"
+      ]
+    },
+    {
+      "label": "noAccounts-1920-light-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "c59ec98dabb238cc2e1e7f5676aaa3e7546171d7e59ab074ea5ff2279634e658",
+        "43aad88621a9255b2cd162c7b81249b3c445ef7899ff69ef73021b05f35a8caa"
+      ]
+    },
+    {
+      "label": "noAccounts-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "352e4e4e97a506295c50853985c4600ac85ccd151110b0adca6e79918a419b8a",
+        "ebc69604188a60d70fc68f4b417a9b60b8edb0998e212f5b3773c1630b60d0b0"
+      ]
+    },
+    {
+      "label": "noAccounts-651-light-comfortable",
+      "viewport": [
+        651,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        651,
+        651
+      ],
+      "hash": [
+        "a4f7717d59c4ee30f756fdc3418808c795639b5618bfd9aa87d317c8a0dc6b03",
+        "bc8431a7e1d3c472cd647ae2115e7bbe371ed5a0fd4727fafccd18c803bea31b"
+      ]
+    },
+    {
+      "label": "noAccounts-650-light-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "3cc8f9a50abf2efe7a6538326ee4556c3ed04ff50b04b76064b7ec630db0b35b",
+        "922bdf8517dc95242ab8373addcda274e84eafe86980f9feaf6fa9a05a03f055"
+      ]
+    },
+    {
+      "label": "noAccounts-480-light-comfortable",
+      "viewport": [
+        480,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        480,
+        480
+      ],
+      "hash": [
+        "1ec68ceb30b72e698bb7ba6ee7811e02ced5cef8ed3dd1991bfa84c9341dc6ee",
+        "d7cf8a572e0094e91c3a3219845fde7372ba444f6022a4c60d5698e0fadf8f7e"
+      ]
+    },
+    {
+      "label": "noAccounts-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "9f73851a6d89719030b9cf43141b3ea5a79818e55bbfce05837c4bc1dd56ed0f",
+        "21ad935bd014bc8da1ec6795f381163e1499756e3ef62fbc60c143eca0ea0d88"
+      ]
+    },
+    {
+      "label": "noAccounts-320-light-comfortable",
+      "viewport": [
+        320,
+        720
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        320,
+        320
+      ],
+      "hash": [
+        "315068e996cf00405fcdc855fc56970931ac817f4c2b88cead35db5f3a41c032",
+        "0a2b7d30e150293429c30b666f75677d39a4459e5f6920265a326e1ccd128f9d"
+      ]
+    },
+    {
+      "label": "card-1920-light-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "9b098caa3de6e69e58a0998fd58360c6b440ffa122c6ffb354a8206213ac0cad",
+        "ed72ad10c0afa498142df532f794fb29bf8d96f354eda3229b3450b8887cfeb5"
+      ]
+    },
+    {
+      "label": "card-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "40a1050bcdf4b9a68c6f8026702cc486e111d404b8699e8650a4169aca0fe635",
+        "fc0dd20af2ca36c6a287786d97501938a455a1c7e9090a0960c5341bc0f4cf42"
+      ]
+    },
+    {
+      "label": "card-650-light-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "bc518e62a12b0daa324bdbd3b99f0a8105ac19477d88cc446be5919025b47fb6",
+        "0c5162dcf9797346718ce08667e0f70e11e5fbdba802584044580da3c96e6e85"
+      ]
+    },
+    {
+      "label": "card-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "b66e0bcd8cd584d80a8495b6fe93bea32cb42815451b149a45104386173488f0",
+        "b7e66c4454892b6f65a2b95cedc7d025b66a4dc05562472a89c93fde5b4ca3f1"
+      ]
+    },
+    {
+      "label": "bank-1920-light-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "80a11d598814483dda7c331e46d5c09acd1008e1da0116ff7edbffa5d147d2f3",
+        "244035f4f0b75975a1a93ed912556639435714633e9c30f4f86c63552318415a"
+      ]
+    },
+    {
+      "label": "bank-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "5358e798bb7a4c5ea03d78c80afa87050931f540bda4e604dc11b977c32111b2",
+        "99bc1ffde2568b51bba5c46a605e901f45dc5489e252be0c2b10d26b09765627"
+      ]
+    },
+    {
+      "label": "bank-650-light-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "45a782d79d01491bfaa02c758045b2ed8ab5141ef698b03cb0c94d4a576d4418",
+        "7baae5a864188a6a3dee2f75aacd457936c0a9c3834ca00a8faa4c05cec184e8"
+      ]
+    },
+    {
+      "label": "bank-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "59975ec05c1c4dc879f352c33223c69c24ddea6321a082fbb341fed523f17043",
+        "8d5677d8616dc7f54feddddcc024cb955d4e80e29b8d466a763f61ed9d0c9c43"
+      ]
+    },
+    {
+      "label": "collapsed-1920-light-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        29,
+        30
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "4ec3bbdc256120be27142ab307bf29a5dcdbd55ae51eaf6ffc2e7a18c069620e",
+        "6ef8c4ababe50009d30cfce4ddff5947e561896224d47e2d543978a44d6094f0"
+      ]
+    },
+    {
+      "label": "collapsed-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        18,
+        19
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "7b8325f53d0e7e6dd069f6d64d696d03b84003faa51c3df775350464881c6069",
+        "102a348f4bd04d734aa371c893451582798507d3a2fa3f22c6687fa4a5d97028"
+      ]
+    },
+    {
+      "label": "collapsed-650-light-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        8,
+        16
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "6a49b5c699ffe66a11da5931219956b6630b1bb562e0c385be718590faac94ef",
+        "a7b0b3a925cd5eeae2eb3aa6260d208d556fb4a8c47c9a5486ac79f74dfda07b"
+      ]
+    },
+    {
+      "label": "collapsed-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "306751a58fe8f6481bdc8664a361a05fabbb93ca8a5991dc258c6d67c0f94528",
+        "0e086165ddb74f83ffff0b25856e4a100ea4c21efa89d1a27f23dcd1d9f833e5"
+      ]
+    },
+    {
+      "label": "search-1920-light-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        19,
+        22
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "ff7d8aa36c3fb909134e3d95e6e652cb914276a58e949e0bcfd56979ac08457a",
+        "4ac7422e7a16d01f9a159f25f4e771310a2f730e976cfd51ff2a4da46862b6ef"
+      ]
+    },
+    {
+      "label": "search-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        9,
+        9
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "ad9db22de3d824140c8224a86cdeed71d5d96ecf41057362a3051b0952d73c3d",
+        "fe5563333231227336074dca238659adf0a1f7a5ab28a4895909bdab8b3eae54"
+      ]
+    },
+    {
+      "label": "search-650-light-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        8
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "c148cc7080c36db82275ccbace2cb4411f23390ee14e5d48454a324bfffb915f",
+        "0a79da60f23853fb4b936e2edd6cfdc40ede406ee77a2522e75c2dc188561104"
+      ]
+    },
+    {
+      "label": "search-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "d67efb33a746b7ae42f890d29ce59e2d0255a6589dc3e3083073da92aff64942",
+        "a7633123d2e8c9a3e4c823edcbe736c4691ccf9400b84c3e89a418fd109efe29"
+      ]
+    },
+    {
+      "label": "plan-1920-light-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        27,
+        27
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "e97fe05453f9fc3efd0f39f6a090c38b42a5dab0f3cd5e0d26bfbd87eeeac3be",
+        "f04ca4210d442c47b5558394558f5f023945e647b1e7d1668ad2854fc101e603"
+      ]
+    },
+    {
+      "label": "plan-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        16,
+        16
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "a25fa8ea639aed347e02266c9ed6dfc7019fc3bb42e9f3c7ae719b9fe13ebe4b",
+        "06082934e318a4517099f504e5b788f69383cd0de835c695c47d59f175f9ee1f"
+      ]
+    },
+    {
+      "label": "plan-650-light-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        13,
+        14
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "9b6d9fc57712d409b8ef3f17b9154727b2e7b6a2713de8cab86500f56ef80bac",
+        "92f1ce9ef728f35921fad81875a3494f27f9a7b3a5e26aa60d06e8f86b3a329f"
+      ]
+    },
+    {
+      "label": "plan-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        3
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "8279f30d5f3faef8071c3eb068668cd00ca9533c1840caed5e974db24b74c127",
+        "cee8ab2f276fc7bf1772f35de478f85ae1f0338cfe8614924c81a94a2c31d2b5"
+      ]
+    },
+    {
+      "label": "print-1920-light-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "b7c85cb9123e3be8607275d2b58f9e35d85aacb629bf3cac86a5dc02f7c0aa79",
+        "6d10493441a430ec7a719cb5f53d9c80283300cc06fc1c023cd4adc7f0f80982"
+      ]
+    },
+    {
+      "label": "print-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "540e2d3fb12f71bf73cc13818d91c815353eb7bdd2bbfdc61a40cf451870720d",
+        "289e0bdd8b906574fa7b27e161924d71695ded71507c2f051d5869b64ae674f0"
+      ]
+    },
+    {
+      "label": "print-650-light-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "6412b992f528e34c95a148b9ce730e43df82e6cf93a907d615049e4099297af7",
+        "27b489781702de021c69dbe3f10d36ddcd2ed508aee0c0c10fcd2a64f9cdf6ee"
+      ]
+    },
+    {
+      "label": "print-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "8a63dfad80ea0d92c4b424396267967a74aa31609ac0443168dec0d04354c4aa",
+        "57b4065c00f2ab1aee29f691d778c008fb753375974ee3b2ce76030c0e1febf7"
+      ]
+    },
+    {
+      "label": "english-1366-light-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "18de37f313243277af389fd4355d75e388a4dcd849b2197a21fea48bf4b7b306",
+        "b86375d3946bbb11d5a20a1c72e727c23a3a250563a671075b149aa14e5c08bb"
+      ]
+    },
+    {
+      "label": "english-360-light-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "bb1736a9b59b416b747b0ebea927c43c0fdd3f6297c7f9eea5f5c6f16ed154e2",
+        "2a46c4c2eb7950395c7bb562c44da345bbf76f573529375825536b0dfe3a3fb1"
+      ]
+    },
+    {
+      "label": "card-1920-light-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "359498f5265320dc30853838bcbb9fdf39d42e25f22f233402282e05e431cba0",
+        "0f0584cd9a0c6258ee1c162ccb4bcebb3ba7c1ed8904a02f03e36da103c95eee"
+      ]
+    },
+    {
+      "label": "card-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "cce3f41d98471da540340dda2ea8b6235728a44850c71dcb424c15c8974d9d8b",
+        "2cac0f3c294497c7e12f93212f1f5197a1aef149e529cb978b4d94f3977f1bda"
+      ]
+    },
+    {
+      "label": "card-650-light-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "4e82983ee5dadc6e26bf429e9bfdabdaf6d2f43899966fdaf7f780add962317c",
+        "dbabb7865bc81e7caa2cc42634982facbb34503aebffada4b7b43de8b366a2df"
+      ]
+    },
+    {
+      "label": "card-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "f4dbeafd9e0a559f1f7b2bc3f4d4567d599aa2f5e7555ec38aa9fce86969a7d8",
+        "7dbccdb2152861ca2f011b88603421b21fdcf7ecebe2b116f1a9405509e39949"
+      ]
+    },
+    {
+      "label": "bank-1920-light-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "cfa64f0ff293c6c422fe498f21d2770976a6dd0717c013a16819c1f3efb8943c",
+        "41888db4779f1cad64d7d31d1da60bbff3af32f4fb826594a3fe94e899b7c63d"
+      ]
+    },
+    {
+      "label": "bank-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "d33eb6e6cca386e10524ebc8e8ffe0a36b4c1188e908f5535ef68e024462bdf7",
+        "7b9e9757abf8ed1d85aa7d408cd2bfd5753a8998eb20f80e0d6c951ffa1e0174"
+      ]
+    },
+    {
+      "label": "bank-650-light-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "1c31ef1096c0a23cef3a771d31b8a025fc2f6394c7138077517c26aa833ceb0e",
+        "3b2383956382db73fc04cf82d79993a8752e8507df73970b5ae0ab4b67ab1541"
+      ]
+    },
+    {
+      "label": "bank-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "f842124e34df140ec839d30ec9038afbc8cb17b786366903b438d39e0c877e42",
+        "a3f119a4cd802f7838dbdcedabf08d8ba36e135a0b447c8a12098b304d13af47"
+      ]
+    },
+    {
+      "label": "collapsed-1920-light-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        29,
+        30
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "58e14e7a8f7093fdd1325dbbca081f82a0cc80eda90ba1ed87afd4988115016a",
+        "c56784afd6561fea3c029935517f8ed831d356087b4c8b5f32fe49d35b7e70e8"
+      ]
+    },
+    {
+      "label": "collapsed-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        18,
+        19
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "b72b435be7a09bae3345a75e03bfd5e8977adf27f46725c8ea60d8c7355abba9",
+        "d56b0fc071a76e593c96283f549b57cda3b4553a742b37ed626d02545ae5f8bc"
+      ]
+    },
+    {
+      "label": "collapsed-650-light-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        8,
+        16
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "2205b19aac206343a8e84d31c0bdf718696376d0811ad725ca7ea1ee2accaa2b",
+        "32edd314a8df1a08395eb3ff9321350bbb9ecaef988316593f9ca661e7b73cc3"
+      ]
+    },
+    {
+      "label": "collapsed-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "831163d041493c54de88ff8fed71daf95938149a9c25ccabce460b8364ef2a22",
+        "d4c8e44d18056cc53ee6ed43f4c986d57a349992cb2b69166fb3a38aec518963"
+      ]
+    },
+    {
+      "label": "search-1920-light-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        20,
+        23
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "882a0e63f44612d478a5333227e2257b2f1d16f10daf08310816ceed69e1aa35",
+        "c20853a926bbadc12ea7474eaaa8113db1e010491e6cce5dcc060c274e23db80"
+      ]
+    },
+    {
+      "label": "search-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        9,
+        10
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "e41e7192f7cbc67f74c0e2dd7879330ffd3b7842d0f8451de3b7b14cf81c9375",
+        "573ce74ae613cb308330df16e4716d6a0ff4eb4c6cbcca0f357a28b1f0bc96cf"
+      ]
+    },
+    {
+      "label": "search-650-light-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        8
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "433bbba0fcfde6c17c3abbfb29133a8cf131125242447812cf5595e53e7d31bd",
+        "3f3fe7f6d43d265a2151ad3d1c784ffb1a745ce1a9a1bd4d82fea0a445077996"
+      ]
+    },
+    {
+      "label": "search-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "734d15339a061eef5bfccf1e361dcf3e9f14c425da58ed0c185aad7e51ba673c",
+        "063618ba68a196217039707df9f0e495c36f66136f71a569e4ec4a4c86b9c17d"
+      ]
+    },
+    {
+      "label": "plan-1920-light-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        27,
+        27
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "d33c457abe2e8205a48816625e59423f9a787cff1fe0181553aa1474c5be46aa",
+        "7776a1641458c4a87e99a2de13e185bf3b7ab12e2b3aad068c604b66450c7138"
+      ]
+    },
+    {
+      "label": "plan-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        16,
+        16
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "8f620ab8edb548b641609c74c2808aaedc38eedb0233d648f4e63aac4a892c01",
+        "5f3c42900cba7940ad21d64985a0527c7333c0e2fe889bb07a12768777b09ba8"
+      ]
+    },
+    {
+      "label": "plan-650-light-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        17,
+        17
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "49bc2603ef755d0576f1b8d15ea60180bc4ab38310c8ff286ba373af3e8e8ec7",
+        "4b15abbab3f574681b28799e3aca11a4b6ca20b46916ab3e373f415016f7ab4b"
+      ]
+    },
+    {
+      "label": "plan-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        3
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "49972c148d5c7bf262ef0ff2cfa27fd09bdfcc4d3fd5e5cf9f73f7705a894668",
+        "5b9554e188a16b06762fab91fcdea78a92527bcfb4fa0a0e78b1318232c35144"
+      ]
+    },
+    {
+      "label": "print-1920-light-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "f047729273a3d6ba1761f53a5c7e2778268caf4d4157af76da84597fef4bb218",
+        "f2dc0875e0486295f6e7564e13adb3676e6989b3b8e2acb774b69e1f09af3100"
+      ]
+    },
+    {
+      "label": "print-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "deb5d01a2cc0f00b0579f086dac7ca960a6ce57f08209c0e267a981c589823e1",
+        "6996553ce1992b1bcb68420e9682fd10316ee861b410fcdd73fbd5f1b7d0f430"
+      ]
+    },
+    {
+      "label": "print-650-light-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "ec6daf117bd3ea973940a14c24413c4dcd44821605778f22025eff3f4f51cb08",
+        "0e8a0cf3a783e469d7a542b19209ad548e182008bf3e3919d0423d501b69c4ae"
+      ]
+    },
+    {
+      "label": "print-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "2e86dba1ae8969f5e2941d1fbc52005405e09de3f0465a85efb242c585cf7024",
+        "53f063b8a84b233ab70371277413ae84c83d6357a9efcfa5a19ab4ea90dca4f4"
+      ]
+    },
+    {
+      "label": "english-1366-light-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "6a3cfba407772d0db86157992d1953dfa0849968ee6467096cf6a04098a1b1a4",
+        "0da525953039add8ea1116f74df496bd634cc5881d8efd9bcfb77c53aa1a3b6c"
+      ]
+    },
+    {
+      "label": "english-360-light-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "237083f3b5e889e7c5f68d3c2abc81471a56ca36918c62ffce0c868a934b3147",
+        "9c0a60f96e441f1b3460c488fcdfd8ee263de752a1fc0d845a949cf9ff107868"
+      ]
+    },
+    {
+      "label": "card-1920-dark-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "f957a4cd5f9f54b1bbe0c9b951c81c756985de2c9f547252a91bfafd3c87f19a",
+        "ecf6f7fdbd6a27ddcce7edd01e321a446511d6ad11bdbf9a1526e70bc1827bb0"
+      ]
+    },
+    {
+      "label": "card-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "2b97d78a6137f38cd685bb13504f24c8805c1814c0c8f0323e6beb7a599307dd",
+        "fb4d13eaa8b21e46c9459aafba2ebe0c22fde04d164f39882f2d89fe3c394dca"
+      ]
+    },
+    {
+      "label": "card-650-dark-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "e8f5ba7ebf0bd619e3a462e908637c56d6c9351d0209e13d17734cb488da851b",
+        "6ea78266d19acabd43d0021dc7135e06f7adcd9593d710dcf9ab1eb85c109db8"
+      ]
+    },
+    {
+      "label": "card-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "8a699576d40fa6761ecd2892b72ec9faaccc276d401515a32b42e7386c59b07a",
+        "84bdf695d3ece64ca52f9e9b0a88090184638952c6d45dcfd2fd8832759990dc"
+      ]
+    },
+    {
+      "label": "bank-1920-dark-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "83b70901b03063117d4f7797bd017b5575923778e0773c7886a84b393b7af7c4",
+        "5953fba3d928c32bf844fc81b93e1482b246dde375db73b2df43ba10fa522158"
+      ]
+    },
+    {
+      "label": "bank-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "35fd506395830a0f3814d487f299b2d43aaabf6700bab4379eb6de17d9502552",
+        "55bdeecb209ad5e8412f9c339450ee3e07fbb517704aea973f1ba31c6c2b53b7"
+      ]
+    },
+    {
+      "label": "bank-650-dark-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "9fd66ae4ff18be6180f063423d2f7f3e15bc1910ca0b82c45cc2090b8780bd82",
+        "8e6cc1f9d07e40f510388323dd53361e6e4534ff15b2b87db866c2be9eb93c0d"
+      ]
+    },
+    {
+      "label": "bank-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "45b2aab5918ae6f560552191404ef4d59bb005e26fcf6982032efae980751885",
+        "75aa05765134f1b2252aac17b97247d87bd41880244c348caab14851ecef20a7"
+      ]
+    },
+    {
+      "label": "collapsed-1920-dark-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        21,
+        22
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "22e60b219f16914379b3e43785d96b1e4a7f5bf8d4200e12ee5c362492586e2b",
+        "038190a50c599fece663e5ce82ef0d541b7122b982c4dc163bc028978e8054f8"
+      ]
+    },
+    {
+      "label": "collapsed-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        10
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "207692c942b6b32352428e45816ceff7c865634f3bb154c90f39ce116633969a",
+        "3efaa943b5c9fef495a390017b274f649a11b0f59751a3b7f7c52a22d465d431"
+      ]
+    },
+    {
+      "label": "collapsed-650-dark-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        6,
+        10
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "96945546b7d8cee9f52d9ce7223ec2e3bbbb91edc29ca9b675f3e22ae6661cbd",
+        "433831734fa8cca844cdc2a5d6c44be524bcf8fc509309944ad2fd9175cc54e8"
+      ]
+    },
+    {
+      "label": "collapsed-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "a2fb5c6e2dab0949515f89a507a562f6c121bf369514116b7df757f50207723e",
+        "180134aee2a024b388efa445b3f164fb1617e18388283b41a99455685275bf69"
+      ]
+    },
+    {
+      "label": "search-1920-dark-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        13,
+        14
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "e319a4d070daafb0a9cdf1afbef3d679a0997c52f8cd2adb9db5efc817d18cc6",
+        "a933813c9d2aca70352543f37c8233202254ad835daa296bfa73e265feb0ff00"
+      ]
+    },
+    {
+      "label": "search-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        4
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "2a45cc84ac607a3892fc5758eec327bb45d8e30d2b98fae3d495c10cf9f38172",
+        "0b5cbf50171dc6545bf223e6f3a2958bd3f0e0aa8ef28bf770bf02c19aeede40"
+      ]
+    },
+    {
+      "label": "search-650-dark-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        5
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "7ad7cb85a5f1acdf064b56aa2ebcd36d3df597e148745de5405ef430d314167b",
+        "80f9908a125e4a0315e72f80f2e2258657b3cdad4c6dacc3e8992a15f717f57e"
+      ]
+    },
+    {
+      "label": "search-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "8d48ccc4e100b8ed55d10f57836fec951a5acaa5d1501449b107e2aa66094080",
+        "b2c758f4707c90926ec2a737c02daf46cf8a00c919739bcd55a03415f38a8e1c"
+      ]
+    },
+    {
+      "label": "plan-1920-dark-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        19,
+        20
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "3264bd3f7b71e536cba485799d41399516fe8058ab0d5979e90c59e8734acd8e",
+        "fbb6ae0ccf645ab43a12857a783fa25adc36d4e1e49d374bda33018bf6208264"
+      ]
+    },
+    {
+      "label": "plan-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        10,
+        12
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "f955fab095a93b44d09bb6f0f0d6d1b8b0637d87fe30b47709da17389bca8483",
+        "88021b62d79d7cef7ddfc05d41a8d17cbafe77277198dfa22847d6528da453a1"
+      ]
+    },
+    {
+      "label": "plan-650-dark-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        5,
+        5
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "a8e62d249262a2ea6c8fe86d5376a2660d486aeab86e548f2fd371dd6b0f9287",
+        "d477c1b5a2f33341131c26c5eb1135fabf24dadd60f719cc9b743983bc2945b5"
+      ]
+    },
+    {
+      "label": "plan-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "633edf65e64928fa500aa173fd4483ccd2a07e4a35158cab74843706e1ac55a7",
+        "6b2e6e228976a9bb7f82dac98a6c44e6fa5da4e6ff914b5458a4ee2ce7bb9ac3"
+      ]
+    },
+    {
+      "label": "print-1920-dark-comfortable",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "2845c9538d6239979bf69ed7938cae2344a569341121eab0fe33a01341286b20",
+        "f61a73852b618bf52e5df97ff8209d1322aa0e98d1d85bf0eabd8d26073e2b98"
+      ]
+    },
+    {
+      "label": "print-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "e17ebbb2229e9659296b9d1d61bbded0f8d7804410b9d39077d2a14e10a50b84",
+        "86f76f745119b2b7bc7df963887619d4f7d19fbcc4183aea83fba330700d4a79"
+      ]
+    },
+    {
+      "label": "print-650-dark-comfortable",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "5e38e5b6b44356e803c7ed0f1fa8fa47830112c89f0eb71479e2ecaa0d6a0c2f",
+        "89c2c93fd54f8539c3b22c75470c0d88d693050e3af4fda993dd825b14fb8cad"
+      ]
+    },
+    {
+      "label": "print-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "298ede0c230a697e611cd5c35f40fced595a816c673dbbf5cbfd28b7d3cd7725",
+        "aea29e49474fd2f0c2cd699a9f98142cd3310d9c4735d45164138957c504b7ba"
+      ]
+    },
+    {
+      "label": "english-1366-dark-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "851936397dff48624fde44b4421f092cd672635fefd4db51a0037940aaba23bb",
+        "0e42ce3653c0ce6f86817365f19c5a807ca9e883800b59a5129e5d888fcb10eb"
+      ]
+    },
+    {
+      "label": "english-360-dark-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "e212c0b4976a879c8ea1d2eb505f3294ef84be67fb9ba7d34cf63ac3382063b9",
+        "19b4cfb819a26de673b22a8911f97571773f65e0cbd1ee5f1799249cc94386de"
+      ]
+    },
+    {
+      "label": "card-1920-dark-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "2ae6cb1506b0e3c65ef1bb075e71034b7a69ff540ba2729e5e3ff5103946be34",
+        "20216ae141bde3df7bf3c4386e2c775a5a0d7ef6b088b9bb47ee443cdb02834f"
+      ]
+    },
+    {
+      "label": "card-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "ec695d3a3163aa6ea72524f401ccf22ca052413b44612a429203fe28772cafd9",
+        "dd54c80cc243a78c227229dfef7931797f4192ef5af1a864aac7fb80f6aa02e6"
+      ]
+    },
+    {
+      "label": "card-650-dark-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "83cf6be7fa06d5f92b1372879bf3f23fa984a43d44a4ddbf4905b6c8435da8f1",
+        "0dd9c2c64ecfd3a995d0660565ba6075140a1755469464d2caf2a3c94b13924d"
+      ]
+    },
+    {
+      "label": "card-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "d81c73f030adabc8d9056a0e120264420b2b401a2c8c504f07e5e68dc504c5cd",
+        "5a993f188cd74e8dac0e487c8d020a4124626cee134c424c3f6754d1f738bcd6"
+      ]
+    },
+    {
+      "label": "bank-1920-dark-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "444f8f6a783890dbdfee6ebc81a8e4a445c7aab4ff53cfde3a7a00c4caf584de",
+        "f067a2583c85b06185ea0154009e62d8ae3c4016cae7f54b89d689926cbf02ed"
+      ]
+    },
+    {
+      "label": "bank-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "24cb95f15014a040dd58dc5d0712733b224595c3ae538de8c1f17a9287619d5f",
+        "473114c4c11c810fc09ba4d873fb57e6338b014607f8a5fc58b8fa598f627ba5"
+      ]
+    },
+    {
+      "label": "bank-650-dark-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "d2859f249010a61f07d377d3c48f7826c91437bf566609d34a927e63b5ab0d6b",
+        "68e23288693ee623dbca4c604fe55efa79f0e79b4a3c8372823b0be3cad57466"
+      ]
+    },
+    {
+      "label": "bank-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "ac083b86711fb9cc7dcc792a792e59efa348d0a654d27e768aa12687304946bc",
+        "e83e2706e94bbba259fac931870a507527da444c1a8b71e23cc657a6ad9bd6fe"
+      ]
+    },
+    {
+      "label": "collapsed-1920-dark-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        29,
+        30
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "b06c9e9a98a3e8442c6dfbc70b68ea5a881a15328de67fe0f1b3f474e3278b8d",
+        "b94178c34e00197ee5f0c2e9e79abdb2bc3f2dabaf522ff891647688b226143f"
+      ]
+    },
+    {
+      "label": "collapsed-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        18,
+        19
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "96aaeba72ea449650b96a57ee6a69a71a466af150c052e75ebd5e122a6092e62",
+        "6ad3dc337701e95199a698e1a3b7dc445a24b5dea291453a6a904cdde7d2586f"
+      ]
+    },
+    {
+      "label": "collapsed-650-dark-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        8,
+        16
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "4994412c3e14f57d3d9c3145b140d82a60f0ac01a9bc0f3d81ad0d008e622761",
+        "478a4454b03f25599d0595e553c2ee0b0c188bfb47291343193d9ce1307fc590"
+      ]
+    },
+    {
+      "label": "collapsed-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "896459ed1e2d2ab75020b59d2d25b4df24390148a78e91137abc3ea1d7688303",
+        "5a0c399046a7257354ab636c50b20f2ef5df13557e616ad2db208eedad2e1253"
+      ]
+    },
+    {
+      "label": "search-1920-dark-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        19,
+        22
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "9e1d3e7b51c22aaaefb64751b8da1248e12793d721a599aaf6a201eddd48b314",
+        "d70c6cbfc5e8cc6983d05677c83ece22c1bbdc71e270423ae02f804a22b8584a"
+      ]
+    },
+    {
+      "label": "search-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        9,
+        9
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "6c8fb34d8eb93fc50f4780a1866944bf1e8cf56bb50d5864e1b0e7d9c63139c2",
+        "753b3bb8dd1b6b352e87b967d0bcb7fcb2de97f8c28b836780a5c1db69d7bf8e"
+      ]
+    },
+    {
+      "label": "search-650-dark-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        8
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "b4ede5669e5f9bb17e1d0c531aa2c394a7232c8174a5f052ba8877bfca3a319d",
+        "26d0724dc00d66de0ff9a34bdba235e99e96e2c87a37a9b226a7e5e819c9bd41"
+      ]
+    },
+    {
+      "label": "search-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "6278003d2936a3d88bc7e2c5181f2d130c96891b9dabed95f466606ec7519f75",
+        "776cef42d0951861ba427ff987f24155c610fbee3cad1eb0616b4b02df7d4be1"
+      ]
+    },
+    {
+      "label": "plan-1920-dark-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        27,
+        27
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "8c2f836b11fc873d32e0fa3a13cb2da5a676346b28ec17c8d4593e94987d35f5",
+        "0f14988f9d87a052ce99c9c8c618784bc8302230f18629c723fea9c906f29785"
+      ]
+    },
+    {
+      "label": "plan-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        16,
+        16
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "fbcd0df836c76187a56d635830ce29a44803bf2d3151e2a474c8b5bb182376b8",
+        "7f171a376c2b6d193db4dde10f58cddfcdc35d730ba6b5b004a7686b332b8aaf"
+      ]
+    },
+    {
+      "label": "plan-650-dark-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        13,
+        14
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "187d8efa17f2fe8db3ab37a3f08dd6410b6a47ae3928a15f44975ba00f2c8125",
+        "8f0bdc89ba17deb3fd0f8f3a1f82690d434ee0336307ba08551a9b013b447245"
+      ]
+    },
+    {
+      "label": "plan-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        3
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "accd73eb9ecd62a826578d133f2388933a50c26793e7d34fad41821d8a6773a2",
+        "5244aaaa439abb86a0d42e7336bacf957015a035b40457549067dfb580fae059"
+      ]
+    },
+    {
+      "label": "print-1920-dark-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "a2f66c1b14a475a78ff5ae07fd10ed75b1517cce814085822b6adda07217b05c",
+        "ae91afc0cb0b2095c83e86bfca0e463bf8c678ebcefafc7bab2b208798458c32"
+      ]
+    },
+    {
+      "label": "print-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "f5f1715c588c2b7b3b2659f53eace276a645d1b37de2a7103a9f4c77f9b32a71",
+        "5aef740c0f1e7eaeed98d409347929ef2a374db7153a044f16468ac650f455be"
+      ]
+    },
+    {
+      "label": "print-650-dark-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "3553e1892de8934ea231b013e3d491b7ea9f5a33422989d3ccbc4f4dcc9aa0b9",
+        "af01add8ebec7e66c03e049a61686283b1b9ba130572bd26c34f433bdf77369d"
+      ]
+    },
+    {
+      "label": "print-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "d493cf6bae8cde4e7c8ead01b6e5e245c8e1db52325f90bfa57b34bff8cecfea",
+        "bec60394c298e8db7b9dbb69025913ada26a63bfda9be3bdf6298c920c13b5b6"
+      ]
+    },
+    {
+      "label": "english-1366-dark-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "e71a66950ab1b0123cb05be4eaed6db0747b4180d769002d57be5cb25dce8ad5",
+        "75a01fd3db4cbf7a418f67155f41975dbf2096e7c8c5079eb721427684f034d5"
+      ]
+    },
+    {
+      "label": "english-360-dark-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "b9ba7bd405647d66289dbf566b447d08cf9dd1fc3e3ca55dd56255d60eb33603",
+        "73b1d94efe5fe37850697d48d9248cfc722ea3c789366875b70bfc1481d75ee6"
+      ]
+    },
+    {
+      "label": "card-1920-dark-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "6e2e2fb3e984bcf587799071613f0780debebbcbe17f0e53837734c4399cd4e2",
+        "0decae356dfcd34f5688846e143219020de94d09fee13cfec6261f82f4d8c647"
+      ]
+    },
+    {
+      "label": "card-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "3f0906d88a0563c917c3bbfbf05843f7255fb177a74b0f051a6f4b28d024bb81",
+        "6729520d8270570edb67547296534f05c93953bfd0cc8a6259b57f03525e01d3"
+      ]
+    },
+    {
+      "label": "card-650-dark-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "9f0152f9cb8eba3d0c705b4da2020a5be2f1ae6f6fce69185101243daf70a9b9",
+        "a55783f28d3632c828bfae6c425c54b2b1efacd109ef11002d8eb2fdf96afed5"
+      ]
+    },
+    {
+      "label": "card-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "24b3dc2298f7fce624cbb7b74c418005f4023739005f6e36d1a59540cf2d2d14",
+        "2e5e3a5e2d46f0d5e932bc419f5c34e54abd4145cdab217571243f5cfc0315d8"
+      ]
+    },
+    {
+      "label": "bank-1920-dark-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "c6635343fa199112e7632079e796b80e7f7897cbcc45cb97630c2456de6ca238",
+        "e6e08e1b951688a6d9161009939d112b399b85b7bb937b6a9dedca5fd37016d9"
+      ]
+    },
+    {
+      "label": "bank-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "8cc7f2bf0bb73be5a403e2a7ef6d7593b5bc49e8520701383c72fb2b153fd5ce",
+        "5206170c0f9cb8758db844526cc4ab3f0c5231e223bea239dbce8ef96b0d5c6a"
+      ]
+    },
+    {
+      "label": "bank-650-dark-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "8d34d4be4f5ea5c7a68212bde502fdba6b862883a71acaa85982abbd6eeebb02",
+        "9267f66fd3571c2fd8a06f81079e10553cb515b795ce89d300f4077d7fead73e"
+      ]
+    },
+    {
+      "label": "bank-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "ccc1277df6f5e9b526dad89378a05f407c18559c1a10c8b5d10d6407beefccd1",
+        "2879994c225d711cedadf33fbdb9814a6f56edc82444fac9a49893ddf15ff311"
+      ]
+    },
+    {
+      "label": "collapsed-1920-dark-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        29,
+        30
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "d71a3306c597af0399c5e5ac06a358140a75267c71b71925aba8131ad177fa88",
+        "b6fdf994f30592933d5457241e0fefe368919bd6a7e195df9ece37911152ce90"
+      ]
+    },
+    {
+      "label": "collapsed-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        18,
+        19
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "4b1066c66a19b5b3f753563fa0157da82701b3b57c45113a236f9b3264c8632e",
+        "54691f81011733c3ddbe62703b0867d14bd9048ec13361f59f6b59d0b6f80079"
+      ]
+    },
+    {
+      "label": "collapsed-650-dark-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        8,
+        16
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "74e191c227fa1335f82114f400c86a923c8be70916589290bf5e4af802e7d1a4",
+        "ff7ebcf65cad063c02d8b4721be1fc3862565855f485636b4b0fe24282e3e751"
+      ]
+    },
+    {
+      "label": "collapsed-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        2,
+        2
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "17468ddb72f8963275bc12a63cfc0efb601f4650d3f1c26e9844433eb3517239",
+        "8971fc1655524c0c2bb89b1c5f7a4fd4471634cb0cbed5715d0ef4a657cd4029"
+      ]
+    },
+    {
+      "label": "search-1920-dark-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        20,
+        23
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "756bc65afb66780d110211b0adc11c339c256a3144a104723e86258abe2038f8",
+        "03085505703ea2edcdb69c90e3d63ad91653258f6588f2ce2dc167476f5b1845"
+      ]
+    },
+    {
+      "label": "search-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        9,
+        10
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "ab9b135a1d52aab283238f7a8c0c25517a9b280ba6861635d52a30c937148db6",
+        "7b899892d516f243165c57ef51dfc4857569608eb45ea41a1e1e2d4d3f3b7a6b"
+      ]
+    },
+    {
+      "label": "search-650-dark-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        8
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "4d27b56577725ae50dc4db5414e6f287a6656c3c1aa78ca34f5ff3329dc8a34d",
+        "79755943cf4ec3f7e2247642ca2f96f558d196a52730828456813f019b8c05dc"
+      ]
+    },
+    {
+      "label": "search-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "af89aab53c7b35d0fe25fb64171e89f9117f62e8c3daff87a1c9647a2b11dc45",
+        "ea35b991975ce3b892eb86db74e8318df467d3ab8d29a770a711380034798242"
+      ]
+    },
+    {
+      "label": "plan-1920-dark-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 36,
+      "full": [
+        27,
+        27
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "7d4fe780646757ec75682bb97a323cea47a5ef04a89e08b71829d5b6400bfab6",
+        "07ac82f97b85fc5d0d4ee2ef521b016bdc827fcd5fb7f0cd50852e9220172a60"
+      ]
+    },
+    {
+      "label": "plan-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        16,
+        16
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "11e5041b8b3aa07137d7ace407a30ea1c572c8486283cb7475a0ec3fbadce307",
+        "45b2d253a78fcfa4abcde9c7a81b2bc45a4bc4850e9dc291dba8e35389832f3e"
+      ]
+    },
+    {
+      "label": "plan-650-dark-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        17,
+        17
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "9d40b2b32b737c1f194da1830b10aa1326c94a9cf10a6f7d676796bdfc51a31c",
+        "c4613046c8a0da3d64d97ac4a876cf584aae3518581939862015c692713ad9a7"
+      ]
+    },
+    {
+      "label": "plan-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        3,
+        3
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "42f0a67287271048afb7484df8093a80fcf6896abad3557a9b046169e919f811",
+        "30141a1e030bd6d12b7d388bb661ac3319564476a2a10640cc1f9d0111f9e42d"
+      ]
+    },
+    {
+      "label": "print-1920-dark-extra-compact",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1920,
+        1920
+      ],
+      "hash": [
+        "e4ab0c62fa2da17dd4a99988df7ecd9b046ba9aefea8a7d36ca1a47a5a0a6623",
+        "5057de2816a9f6c00cd7bf4023a91f47723a8dea2de65e083e6b645afba33332"
+      ]
+    },
+    {
+      "label": "print-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "e9920d94d1aa7c3f1e9ca6c7756b793e3ce1e0388191435b9e7305dfa2e7aa2a",
+        "f37640ef810cf2f7597303022042fde705607ec662e481a31d113ec032bd6987"
+      ]
+    },
+    {
+      "label": "print-650-dark-extra-compact",
+      "viewport": [
+        650,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        650,
+        650
+      ],
+      "hash": [
+        "6c92f4c7ab3c0c245a176bf50c8f1fee3eaef84f25fffac46c44e7e7c8e1105b",
+        "f012eb64b95e5606b4ad186f6038acfee12b666c37428ad37a242176207409d1"
+      ]
+    },
+    {
+      "label": "print-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "f4f0af824dcc756d1f62cd358f4280129f9644490e5d17e78c346adb728e03d1",
+        "7210aff90708d47e0154c1c724f8ef44877f3d1fdb7e1616a7044dace02804cd"
+      ]
+    },
+    {
+      "label": "english-1366-dark-extra-compact",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "0db14d7b7e91b668e4ece41619b711ad271c36dbcb38611db128d88971f95157",
+        "bc2e48cf34047f4e67ecb8dbda726ef38815d765cfda1c22e4bd2a0739482a43"
+      ]
+    },
+    {
+      "label": "english-360-dark-extra-compact",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "d4b39f732b83883911795a913ff002981f1e71791dd7856216ed7acdcde2bfd9",
+        "93f216484f613bc8d7168d934596790d778204aeebdab5eb9fec9b7f54ad0622"
+      ]
+    },
+    {
+      "label": "choice-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        4
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "1a8d3d30cf2a0748686161e3786cd7e69936809bf7c59d4fec29085a96e95688",
+        "312b2609d0d51a175723120477e3dd539bb702f199ec1bc2b4b33befa64c8657"
+      ]
+    },
+    {
+      "label": "choice-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "d301805c237749f4260e9f9562927096069da99d7689245d89e0deccd13bae4b",
+        "9333e4742802c9d3c2a0b38ab373e4a010bb08e849405d969ea79cf70eeceafd"
+      ]
+    },
+    {
+      "label": "empty-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "fd15172150db006770fa962dc12130d88856c476ffc868afb34fcff702421b4c",
+        "96d57e63ec7d4da30926d9e854b53f19cd4fdb16b448759e4e2c14e136f48f24"
+      ]
+    },
+    {
+      "label": "empty-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "d55a9fef705c930e5f1c5d6a5a7da9f9f89e82d95648330d73ea69a27c9e047f",
+        "2e569c17145a82b1dcb6097734fd1628701424fc607b74d6da3789326bbcd102"
+      ]
+    },
+    {
+      "label": "long-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "55de27fb470d2ac346c31bf0c335935d6417102ca8615d097b585a5ba21f35e4",
+        "cf95586aa7fed49b92da1ac6bf58dcfed3e143ceb76628217d025932adebb791"
+      ]
+    },
+    {
+      "label": "long-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 0,
+      "full": [
+        0,
+        0
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "c15730ca8d9ea874d1e30724a6e1c54921df2cf39a4ff290e07776010b550ec9",
+        "b2eaf4b2bd002e260076ce7ab29da44112c3fc24d62806dbccca298e08f87d4f"
+      ]
+    },
+    {
+      "label": "confirm-1366-light-comfortable",
+      "viewport": [
+        1366,
+        768
+      ],
+      "rows": 36,
+      "full": [
+        11,
+        12
+      ],
+      "rootWidth": [
+        1366,
+        1366
+      ],
+      "hash": [
+        "0c3990e5d504c96e838d0128fb99e309e940a4c6a4fc19386c2c9cdae0b04671",
+        "4108539e9658cc0c32bafc7f2efcfcd8396be254718bbea22014518bd2f0469c"
+      ]
+    },
+    {
+      "label": "confirm-360-light-comfortable",
+      "viewport": [
+        360,
+        800
+      ],
+      "rows": 36,
+      "full": [
+        1,
+        1
+      ],
+      "rootWidth": [
+        360,
+        360
+      ],
+      "hash": [
+        "e8692444641a26aa7102af6c683304848374d3450b38f546499fa29e6fbc8496",
+        "05837c5051dfd5088108b959780f8dd8192cf15e205be73e84d05d441d04ba2a"
+      ]
+    }
+  ],
+  "panels": {
+    "card-1920-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1902,
+          44,
+          1902,
+          1902,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1902,
+          994,
+          1902,
+          1902,
+          994,
+          994,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          1878,
+          423,
+          1878,
+          1878,
+          423,
+          423,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          658,
+          44,
+          658,
+          658,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          658,
+          994,
+          658,
+          658,
+          994,
+          994,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          634,
+          525,
+          634,
+          634,
+          525,
+          525,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-row store-period",
+          21,
+          183,
+          550,
+          32,
+          550,
+          550,
+          32,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "card-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          1324,
+          423,
+          1324,
+          1324,
+          423,
+          423,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          658,
+          44,
+          658,
+          658,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          658,
+          682,
+          658,
+          658,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          634,
+          525,
+          634,
+          634,
+          525,
+          525,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-row store-period",
+          21,
+          183,
+          550,
+          32,
+          550,
+          550,
+          32,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "card-360-dark-compact": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          342,
+          113,
+          342,
+          342,
+          112,
+          112,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          120,
+          342,
+          651,
+          332,
+          332,
+          651,
+          661,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          155,
+          308,
+          626,
+          308,
+          308,
+          626,
+          626,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          342,
+          97,
+          342,
+          342,
+          96,
+          96,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          104,
+          342,
+          667,
+          332,
+          332,
+          667,
+          692,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          139,
+          308,
+          657,
+          308,
+          308,
+          657,
+          657,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "store-row store-period",
+          21,
+          248,
+          308,
+          73,
+          308,
+          308,
+          73,
+          85,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ]
+    ],
+    "search-1920-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          1910,
+          1031,
+          1908,
+          1908,
+          1029,
+          1029,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1876,
+          36,
+          1876,
+          1876,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          146,
+          1876,
+          292,
+          1866,
+          1866,
+          290,
+          485,
+          "auto",
+          "auto",
+          "432px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          449,
+          1876,
+          12,
+          1866,
+          1866,
+          12,
+          21,
+          "auto",
+          "auto",
+          "129.6px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          506,
+          1866,
+          38,
+          1866,
+          1866,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          1018,
+          1876,
+          40,
+          1876,
+          1876,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          1910,
+          1031,
+          1908,
+          1908,
+          1029,
+          1029,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1876,
+          37,
+          1876,
+          1876,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          102,
+          1876,
+          274,
+          1876,
+          1876,
+          272,
+          272,
+          "auto",
+          "auto",
+          "388.8px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          384,
+          1876,
+          21,
+          1876,
+          1876,
+          21,
+          21,
+          "auto",
+          "auto",
+          "129.6px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          445,
+          1866,
+          38,
+          1866,
+          1866,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          1018,
+          1876,
+          40,
+          1876,
+          1876,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "search-1366-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          36,
+          1322,
+          1322,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          146,
+          1322,
+          279,
+          1312,
+          1312,
+          277,
+          640,
+          "auto",
+          "auto",
+          "307.2px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          437,
+          1322,
+          9,
+          1312,
+          1312,
+          9,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          508,
+          1318,
+          73,
+          1318,
+          1318,
+          73,
+          73,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          37,
+          1322,
+          1322,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          102,
+          1322,
+          276,
+          1312,
+          1312,
+          274,
+          352,
+          "auto",
+          "auto",
+          "276.48px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          386,
+          1322,
+          21,
+          1322,
+          1322,
+          21,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          466,
+          1322,
+          47,
+          1322,
+          1322,
+          47,
+          47,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "search-360-dark-compact": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          350,
+          751,
+          348,
+          348,
+          749,
+          749,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          316,
+          28,
+          316,
+          316,
+          28,
+          28,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "store-fields",
+          22,
+          132,
+          316,
+          320,
+          306,
+          306,
+          318,
+          1782,
+          "auto",
+          "auto",
+          "320px",
+          "1",
+          "11px"
+        ],
+        [
+          "store-description",
+          22,
+          464,
+          316,
+          9,
+          306,
+          306,
+          9,
+          21,
+          "auto",
+          "auto",
+          "96px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          485,
+          306,
+          241,
+          306,
+          306,
+          241,
+          241,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          713,
+          316,
+          65,
+          316,
+          316,
+          65,
+          65,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          340,
+          751,
+          338,
+          338,
+          749,
+          749,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          306,
+          63,
+          306,
+          306,
+          63,
+          63,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          128,
+          306,
+          256,
+          296,
+          296,
+          254,
+          784,
+          "auto",
+          "auto",
+          "256px",
+          "0",
+          "11px"
+        ],
+        [
+          "store-description",
+          22,
+          392,
+          306,
+          17,
+          306,
+          306,
+          17,
+          17,
+          "auto",
+          "auto",
+          "96px",
+          "0",
+          "11px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          417,
+          296,
+          241,
+          296,
+          296,
+          241,
+          241,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          713,
+          306,
+          65,
+          306,
+          306,
+          65,
+          65,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ]
+    ],
+    "plan-1920-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1902,
+          38,
+          1902,
+          1902,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1902,
+          1001,
+          1892,
+          1892,
+          1001,
+          1040,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          305,
+          1824,
+          38,
+          1824,
+          1824,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1902,
+          44,
+          1902,
+          1902,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1902,
+          994,
+          1902,
+          1902,
+          994,
+          994,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-plan-actions",
+          21,
+          122,
+          1878,
+          37,
+          1878,
+          1878,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          214,
+          1834,
+          38,
+          1834,
+          1834,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "plan-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          38,
+          1348,
+          1348,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1348,
+          689,
+          1338,
+          1338,
+          689,
+          750,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          328,
+          1270,
+          38,
+          1270,
+          1270,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-plan-actions",
+          21,
+          143,
+          1324,
+          37,
+          1324,
+          1324,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          235,
+          1280,
+          38,
+          1280,
+          1280,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "plan-360-dark-compact": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          342,
+          73,
+          342,
+          365,
+          72,
+          72,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          80,
+          342,
+          691,
+          332,
+          332,
+          691,
+          843,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          386,
+          264,
+          104,
+          264,
+          264,
+          104,
+          104,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          342,
+          102,
+          342,
+          342,
+          101,
+          101,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          109,
+          342,
+          663,
+          332,
+          332,
+          663,
+          798,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "store-plan-actions",
+          21,
+          245,
+          308,
+          102,
+          308,
+          308,
+          102,
+          102,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          370,
+          264,
+          104,
+          264,
+          264,
+          104,
+          104,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ]
+    ],
+    "print-1920-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1902,
+          38,
+          1902,
+          1902,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1902,
+          1001,
+          1902,
+          1902,
+          1001,
+          1001,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          898,
+          44,
+          898,
+          898,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          898,
+          994,
+          898,
+          898,
+          994,
+          994,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-group store-print-data",
+          21,
+          146,
+          800,
+          439,
+          798,
+          798,
+          437,
+          417,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "print-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          38,
+          1348,
+          1348,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1348,
+          689,
+          1348,
+          1348,
+          689,
+          689,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          898,
+          44,
+          898,
+          898,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          898,
+          682,
+          898,
+          898,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-group store-print-data",
+          21,
+          146,
+          800,
+          439,
+          798,
+          798,
+          437,
+          417,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "print-360-dark-compact": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          342,
+          73,
+          342,
+          387,
+          72,
+          72,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          80,
+          342,
+          691,
+          342,
+          342,
+          691,
+          691,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "11px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          342,
+          70,
+          342,
+          342,
+          69,
+          69,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "11px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          77,
+          342,
+          694,
+          342,
+          342,
+          694,
+          694,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "11px"
+        ],
+        [
+          "store-group store-print-data",
+          21,
+          156,
+          318,
+          590,
+          316,
+          316,
+          588,
+          573,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "11px"
+        ]
+      ]
+    ],
+    "bank-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          1324,
+          410,
+          1324,
+          1324,
+          410,
+          410,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          658,
+          44,
+          658,
+          658,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          658,
+          682,
+          658,
+          658,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          634,
+          529,
+          634,
+          634,
+          529,
+          529,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-row store-period",
+          21,
+          183,
+          550,
+          32,
+          550,
+          550,
+          32,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "new-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          1324,
+          341,
+          1324,
+          1324,
+          341,
+          341,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          658,
+          44,
+          658,
+          658,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          658,
+          682,
+          658,
+          658,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          634,
+          385,
+          634,
+          634,
+          385,
+          385,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-row store-period",
+          21,
+          183,
+          550,
+          32,
+          550,
+          550,
+          32,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "denied-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          52,
+          1338,
+          44,
+          1338,
+          1338,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          108,
+          1338,
+          682,
+          1338,
+          1338,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          52,
+          658,
+          44,
+          658,
+          658,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          108,
+          658,
+          682,
+          658,
+          658,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "long-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          1324,
+          402,
+          1324,
+          1324,
+          402,
+          402,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          658,
+          44,
+          658,
+          658,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          658,
+          682,
+          658,
+          658,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-editor-fields",
+          21,
+          79,
+          634,
+          519,
+          634,
+          634,
+          519,
+          519,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-row store-period",
+          21,
+          183,
+          550,
+          32,
+          550,
+          550,
+          32,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "collapsed-1366-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          36,
+          1322,
+          1322,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          150,
+          1322,
+          17,
+          1312,
+          1312,
+          17,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          230,
+          1318,
+          73,
+          1318,
+          1318,
+          73,
+          73,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          37,
+          1322,
+          1322,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          102,
+          1322,
+          21,
+          1322,
+          1322,
+          21,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          181,
+          1322,
+          47,
+          1322,
+          1322,
+          47,
+          47,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "setup-1366-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          36,
+          1322,
+          1322,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          146,
+          1322,
+          95,
+          1312,
+          1312,
+          93,
+          129,
+          "auto",
+          "auto",
+          "307.2px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          252,
+          1322,
+          14,
+          1312,
+          1312,
+          14,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          329,
+          1318,
+          73,
+          1318,
+          1318,
+          73,
+          73,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          37,
+          1322,
+          1322,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-visibility",
+          22,
+          102,
+          1322,
+          140,
+          1322,
+          1322,
+          138,
+          138,
+          "auto",
+          "auto",
+          "276.48px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          250,
+          1322,
+          21,
+          1322,
+          1322,
+          21,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          329,
+          1322,
+          47,
+          1322,
+          1322,
+          47,
+          47,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "choice-1366-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          36,
+          1322,
+          1322,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          146,
+          1322,
+          238,
+          1312,
+          1312,
+          236,
+          636,
+          "auto",
+          "auto",
+          "307.2px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          482,
+          1322,
+          7,
+          1312,
+          1312,
+          7,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          553,
+          1318,
+          73,
+          1318,
+          1318,
+          73,
+          73,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          37,
+          1322,
+          1322,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          102,
+          1322,
+          276,
+          1312,
+          1312,
+          274,
+          364,
+          "auto",
+          "auto",
+          "276.48px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          415,
+          1322,
+          21,
+          1322,
+          1322,
+          21,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          495,
+          1352,
+          47,
+          1352,
+          1352,
+          47,
+          47,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          706,
+          1322,
+          40,
+          1322,
+          1322,
+          40,
+          40,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "empty-1366-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          36,
+          1322,
+          1322,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          179,
+          1322,
+          16,
+          1312,
+          1312,
+          16,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "1",
+          "14px"
+        ],
+        [
+          "",
+          22,
+          258,
+          1322,
+          32,
+          1322,
+          1322,
+          32,
+          32,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          1356,
+          719,
+          1354,
+          1354,
+          717,
+          717,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          1322,
+          37,
+          1322,
+          1322,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          131,
+          1322,
+          21,
+          1322,
+          1322,
+          21,
+          21,
+          "auto",
+          "auto",
+          "92.16px",
+          "0",
+          "14px"
+        ],
+        [
+          "",
+          22,
+          210,
+          1322,
+          32,
+          1322,
+          1322,
+          32,
+          32,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "confirm-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          38,
+          1348,
+          1348,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1348,
+          689,
+          1338,
+          1338,
+          689,
+          728,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          305,
+          1270,
+          38,
+          1270,
+          1270,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-plan-actions",
+          21,
+          122,
+          1324,
+          37,
+          1324,
+          1324,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          250,
+          1280,
+          38,
+          1280,
+          1280,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "planEmpty-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          38,
+          1348,
+          1348,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1348,
+          689,
+          1338,
+          1338,
+          689,
+          728,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          305,
+          1270,
+          38,
+          1270,
+          1270,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          44,
+          1348,
+          1348,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          1348,
+          682,
+          1348,
+          1348,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-plan-actions",
+          21,
+          122,
+          1324,
+          37,
+          1324,
+          1324,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          38,
+          214,
+          1280,
+          38,
+          1280,
+          1280,
+          38,
+          38,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "english-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          38,
+          1348,
+          1348,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1348,
+          689,
+          1348,
+          1348,
+          689,
+          689,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          898,
+          44,
+          898,
+          898,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          898,
+          682,
+          898,
+          898,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-group store-print-data",
+          21,
+          146,
+          800,
+          439,
+          798,
+          798,
+          437,
+          417,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "noAccounts-1366-light-comfortable": [
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          1348,
+          38,
+          1348,
+          1348,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          51,
+          1348,
+          689,
+          1348,
+          1348,
+          689,
+          689,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "clay-entity-form-toolbar",
+          9,
+          1,
+          898,
+          44,
+          898,
+          898,
+          43,
+          43,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "clay-entity-form-content",
+          9,
+          57,
+          898,
+          682,
+          898,
+          898,
+          682,
+          682,
+          "auto",
+          "auto",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "store-group store-print-data",
+          21,
+          146,
+          800,
+          339,
+          798,
+          798,
+          337,
+          317,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "search-651-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          641,
+          751,
+          639,
+          639,
+          749,
+          749,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          607,
+          36,
+          607,
+          607,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          146,
+          607,
+          320,
+          597,
+          597,
+          318,
+          1163,
+          "auto",
+          "auto",
+          "320px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          478,
+          607,
+          8,
+          597,
+          597,
+          8,
+          21,
+          "auto",
+          "auto",
+          "96px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          548,
+          1318,
+          73,
+          1318,
+          1318,
+          73,
+          73,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          704,
+          607,
+          74,
+          607,
+          607,
+          74,
+          74,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          641,
+          751,
+          639,
+          639,
+          749,
+          749,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          607,
+          37,
+          607,
+          607,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          102,
+          607,
+          288,
+          597,
+          597,
+          286,
+          632,
+          "auto",
+          "auto",
+          "288px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          398,
+          607,
+          21,
+          607,
+          607,
+          21,
+          21,
+          "auto",
+          "auto",
+          "96px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          477,
+          1322,
+          47,
+          1322,
+          1322,
+          47,
+          47,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          704,
+          607,
+          74,
+          607,
+          607,
+          74,
+          74,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "search-650-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          640,
+          751,
+          638,
+          638,
+          749,
+          749,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          606,
+          36,
+          606,
+          606,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          146,
+          606,
+          320,
+          596,
+          596,
+          318,
+          1163,
+          "auto",
+          "auto",
+          "320px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          478,
+          606,
+          8,
+          596,
+          596,
+          8,
+          21,
+          "auto",
+          "auto",
+          "96px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          548,
+          1318,
+          73,
+          1318,
+          1318,
+          73,
+          73,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          704,
+          606,
+          74,
+          606,
+          606,
+          74,
+          74,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          640,
+          751,
+          638,
+          638,
+          749,
+          749,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          606,
+          37,
+          606,
+          606,
+          37,
+          37,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          102,
+          606,
+          256,
+          596,
+          596,
+          254,
+          632,
+          "auto",
+          "auto",
+          "256px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          366,
+          606,
+          21,
+          606,
+          606,
+          21,
+          21,
+          "auto",
+          "auto",
+          "96px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          445,
+          1322,
+          47,
+          1322,
+          1322,
+          47,
+          47,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          704,
+          606,
+          74,
+          606,
+          606,
+          74,
+          74,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ],
+    "search-320-light-comfortable": [
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel pa-4 flex-g",
+          5,
+          44,
+          310,
+          671,
+          308,
+          308,
+          669,
+          669,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          276,
+          36,
+          276,
+          276,
+          36,
+          36,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields",
+          22,
+          176,
+          276,
+          288,
+          266,
+          266,
+          286,
+          2191,
+          "auto",
+          "auto",
+          "288px",
+          "1",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          476,
+          276,
+          7,
+          266,
+          266,
+          7,
+          21,
+          "auto",
+          "auto",
+          "86.4px",
+          "1",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          494,
+          266,
+          382,
+          266,
+          266,
+          382,
+          382,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          597,
+          276,
+          101,
+          276,
+          276,
+          101,
+          101,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ],
+      [
+        [
+          "mud-paper mud-elevation-1 clay-search-panel store-searc",
+          5,
+          44,
+          300,
+          671,
+          298,
+          298,
+          669,
+          669,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "clay-search-controls",
+          22,
+          57,
+          266,
+          107,
+          266,
+          266,
+          107,
+          107,
+          "visible",
+          "visible",
+          "none",
+          "0",
+          "14px"
+        ],
+        [
+          "store-fields store-criteria",
+          22,
+          172,
+          266,
+          230,
+          256,
+          256,
+          228,
+          968,
+          "auto",
+          "auto",
+          "230.4px",
+          "0",
+          "14px"
+        ],
+        [
+          "store-description",
+          22,
+          410,
+          266,
+          21,
+          266,
+          266,
+          21,
+          21,
+          "auto",
+          "auto",
+          "86.4px",
+          "0",
+          "14px"
+        ],
+        [
+          "mud-table-row mud-table-row-stripe",
+          22,
+          439,
+          256,
+          403,
+          256,
+          256,
+          403,
+          403,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ],
+        [
+          "d-flex flex-wrap justify-space-between gap-2 mt-3 clay-",
+          22,
+          597,
+          266,
+          101,
+          266,
+          266,
+          101,
+          101,
+          "visible",
+          "visible",
+          "none",
+          "1",
+          "14px"
+        ]
+      ]
+    ]
+  },
+  "panelColumns": [
+    "class",
+    "x",
+    "y",
+    "width",
+    "height",
+    "clientWidth",
+    "scrollWidth",
+    "clientHeight",
+    "scrollHeight",
+    "overflowX",
+    "overflowY",
+    "maxHeight",
+    "flexShrink",
+    "fontSize"
+  ]
+}

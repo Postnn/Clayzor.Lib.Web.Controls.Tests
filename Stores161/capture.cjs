@@ -140,14 +140,17 @@ async function keys(){
  await key("Enter",13);await wait("!!document.querySelector('[data-store-id]')");
  await click(".store-expand");
  info.filter=await js(`[...document.querySelectorAll('[data-condition]')].map(e=>[e.dataset.condition,e.offsetWidth,e.offsetHeight,e.querySelector('.store-value')?.offsetWidth,e.querySelector('.store-mode')?.title,e.querySelector('.clay-checkbox-label')?.title])`);
- await go("/StoreOrder?id=1&selected=2,4","tbody tr");
- await js("document.querySelector('#store-target').focus()");await send("Input.insertText",{text:"0"});await sleep(250);await key("Enter",13);
- await wait("document.querySelector('tbody').innerText.includes('1 / 2')");
- info.plan=await js("document.querySelector('tbody').innerText.slice(0,170)");
- await shot('plan-enter');
  await go("/StorePerson?personId=7","[role=checkbox]");
  for(const i of [5,6,7,8]){await js("document.querySelectorAll('[role=checkbox]')["+i+"].click()");await sleep(230);info['print'+i]=await js(`[...document.querySelectorAll('[data-account]')].map(e=>[e.dataset.account,e.querySelector('[role=checkbox]').getAttribute('aria-checked'),e.querySelector('.store-bank')?.innerText])`)}
  info.sign=await js("document.querySelector('.store-signer')?.innerText");
+ await go("/StoreOrder?id=1&selected=2,4","tbody tr");
+ await js("document.querySelector('#store-target').focus()");await send("Input.insertText",{text:"0"});await sleep(250);await key("Enter",13);
+ await wait("document.querySelector('tbody tr')?.innerText.includes('1 / 2')");
+ info.plan=await js("document.querySelector('tbody').innerText.slice(0,170)");
+ await shot('plan-enter');
+ // Снять локальную правку перед следующей навигацией, не обходя NavigationLock.
+ await js("[...document.querySelectorAll('.store-plan-actions button')].find(x=>x.textContent.trim()==='Сбросить').click()");
+ await wait("document.querySelector('tbody tr')?.innerText.includes('1 / 1')");
  fs.writeFileSync(path.join(dir,"keyboard.json"),JSON.stringify(info,null,2));
  console.log(info.card,info.tab,info.autoSearch,info.plan,info.sign);
 }
