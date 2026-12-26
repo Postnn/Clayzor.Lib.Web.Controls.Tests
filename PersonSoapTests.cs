@@ -248,12 +248,26 @@ public sealed partial class PersonSoapTests
     [InlineData("SearchSWIFT")]
     [InlineData("GetCaption")]
     [InlineData("GetPersonID")]
+    [InlineData("GetFullName")]
+    [InlineData("GetType")]
+    [InlineData("GetInn")]
+    [InlineData("GetInfo")]
+    [InlineData("GetContactInfo")]
+    [InlineData("GetContactTypes")]
+    [InlineData("RW_GetCaption")]
+    [InlineData("RW_GetFormatCaption")]
+    [InlineData("RW_Search")]
+    [InlineData("IsCountryInCustomUnion")]
+    [InlineData("Contact")]
     public async Task ReadFailure(string method)
     {
         (string, object)[] inputs = method switch
         {
-            "GetPersonID" => [],
-            "GetCaption" => [("id", 3)],
+            "GetPersonID" or "GetContactTypes" => [],
+            "IsCountryInCustomUnion" => [("idCountry", 7)],
+            "Contact" => [("АдресИндекс", ""), ("АдресОбласть", ""), ("АдресГород", ""), ("Адрес", ""), ("КодСтраны", 7)],
+            "GetFullName" or "GetInfo" => [("id", 7), ("date", "")],
+            "GetCaption" or "GetType" or "GetInn" or "GetContactInfo" or "RW_GetCaption" or "RW_GetFormatCaption" => [("id", 3)],
             _ => [("searchText", "01"), ("searchParams", "")]
         };
         using var db = new ScriptedConnection(new([Script.Error(SqlExceptionFactory.Create(207, "fixture"))]), false);
@@ -303,5 +317,259 @@ public sealed partial class PersonSoapTests
     {
         using var db = new ScriptedConnection(new([Script.Rows(Script.Row(("Value", "А")), Script.Row(("Value", "Б")))]), false);
         await Invoke("GetCaption", db, [("id", 72)], 500);
+    }
+
+    /// <summary>S06. Граница полуоткрытого периода и неоднозначное название.</summary>
+    [Theory]
+    [InlineData("28.02.2024", "Предыдущее")]
+    [InlineData("20240229", "Следующее")]
+    [InlineData("2024-03-01", "#7")]
+    [InlineData("2024-03-02", "#7")]
+    [InlineData("2024-03-03", "#7")]
+    [InlineData("2024-03-04", "Псевдоним ФЛ")]
+    public async Task VersionName(string date, string expected)
+    {
+        using var db = new ScriptedConnection(new(), false)
+        {
+            Respond = command =>
+            {
+                var day = (DateTime)command.Parameters.Cast<DbParameter>().Single(x => x.ParameterName == "Day").Value!;
+                var row = Script.Row(("FullName", day.Day == 28 ? "Предыдущее" : "Следующее"));
+                return day.Day switch
+                {
+                    1 => Script.Rows(), 2 => Script.Rows(row, row), 3 => Script.Rows(Script.Row(("FullName", ""))),
+                    4 => Script.Rows(Script.Row(("FullName", "Псевдоним ФЛ"))), _ => Script.Rows(row)
+                };
+            }
+        };
+        var xml = await Invoke("GetFullName", db, [("id", 7), ("date", date)]);
+        Assert.Equal(expected, (string?)xml!.Element(Ns + "GetFullNameResult"));
+        var sql = Assert.Single(db.CommandLog);
+        Assert.Contains("NULLIF(j.КраткоеНазваниеРус,''),j.КраткоеНазваниеЛат", sql);
+        Assert.Contains("j.От <= @Day AND j.До > @Day", sql);
+        Assert.Contains("n.От <= @Day AND n.До > @Day", sql);
+    }
+
+    /// <summary>S07–S08. Значения из представления, отсутствие записи, пустая строка и резерв.</summary>
+    [Theory]
+    [InlineData("GetType", 1, "1")]
+    [InlineData("GetType", 2, "2")]
+    [InlineData("GetType", null, "-1")]
+    [InlineData("GetInn", "001234", "001234")]
+    [InlineData("GetInn", "12345678901234567890123456789012345678901234567890", "12345678901234567890123456789012345678901234567890")]
+    [InlineData("GetInn", "", "")]
+    [InlineData("GetInn", "-1", "#7")]
+    [InlineData("GetInn", null, "#7")]
+    public async Task Scalar(string method, object? value, string expected)
+    {
+        using var db = new ScriptedConnection(new([value == null ? Script.Rows() : Script.Rows(Script.Row(("Value", value)))]), false);
+        var xml = await Invoke(method, db, [("id", 7)]);
+        Assert.Equal(expected, (string?)xml!.Element(Ns + (method + "Result")));
+        Assert.Contains(method == "GetType" ? "CONVERT(int,ТипЛица)" : "ISNULL(ИНН,'-1')", Assert.Single(db.CommandLog));
+    }
+
+    /// <summary>S09. Все семь выходов без поля Result, включая отсутствие карточки и пересечение.</summary>
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(1, "")]
+    [InlineData(1, "Latin")]
+    [InlineData(1, "Физлицо")]
+    [InlineData(2, "Дубликат")]
+    public async Task Info(int count, string address)
+    {
+        var row = Script.Row(("FullName", "Лицо"), ("Inn", "001"), ("CorAccount", "002"),
+            ("Bik", "003"), ("BProject", "0"), ("Kpp", address == "" ? "" : "04"), ("JAddress", address));
+        using var db = new ScriptedConnection(new([Script.Rows(Enumerable.Repeat(row, count).ToArray())]), false);
+        var xml = await Invoke("GetInfo", db, [("id", 7), ("date", "2024-02-29")]);
+        Assert.Equal(["fullName", "inn", "corAccount", "bik", "bProject", "kpp", "jAddress"],
+            xml!.Elements().Select(x => x.Name.LocalName));
+        string[] expected = count == 1 ? ["Лицо", "001", "002", "003", "0", address == "" ? "" : "04", address]
+            : ["#7", "", "", "", "", "", ""];
+        Assert.Equal(expected, xml.Elements().Select(x => x.Value));
+        Assert.Equal(new DateTime(2024, 2, 29), Assert.Single(db.ParameterLog)["Day"]);
+        var sql = Assert.Single(db.CommandLog);
+        Assert.Contains("AND j.От <= @Day AND j.До > @Day", sql);
+        Assert.Contains("AND n.От <= @Day AND n.До > @Day", sql);
+        Assert.Contains("j.АдресЮридическийЛат", sql);
+        Assert.Contains("n.АдресЮридическийЛат", sql);
+    }
+
+    /// <summary>S10. Контакты обрабатываются в порядке источника.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Contacts(bool any)
+    {
+        static Dictionary<string, object?> Row(int k, string v) => Script.Row(("Kind", k), ("Value", v));
+        using var db = new ScriptedConnection(new([any ? Script.Rows(Row(13, ""), Row(20, "002"), Row(5, "Чужой"),
+            Row(13, "Первый"), Row(20, "001"), Row(13, "Другой")) : Script.Rows()]), false);
+        var xml = await Invoke("GetContactInfo", db, [("id", 7)]);
+        Assert.Equal(["workPhones", "postAddress"], xml!.Elements().Select(x => x.Name.LocalName));
+        Assert.Equal(any ? "002, 001" : "", xml.Elements().First().Value);
+        Assert.Equal(any ? "Первый" : "", xml.Elements().Last().Value);
+        Assert.DoesNotContain("ORDER BY", Assert.Single(db.CommandLog));
+    }
+
+    /// <summary>S11. Разбор пар без завершающего разделителя.</summary>
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(1, "20;Телефон")]
+    [InlineData(2, "20;Телефон;13;Адрес")]
+    public async Task ContactTypes(int count, string expected)
+    {
+        var rows = new[] { Script.Row(("Kind", 20), ("Value", "Телефон")), Script.Row(("Kind", 13), ("Value", "Адрес")) };
+        using var db = new ScriptedConnection(new([Script.Rows(rows.Take(count).ToArray())]), false);
+        var xml = await Invoke("GetContactTypes", db, []);
+        var value = xml!.Element(Ns + "GetContactTypesResult")!.Value;
+        Assert.Equal(expected, value);
+        var pairs = value.Split(';', StringSplitOptions.RemoveEmptyEntries).Chunk(2).ToArray();
+        Assert.Equal(count, pairs.Length);
+        for (var i = 0; i < count; i++)
+        {
+            Assert.Equal(rows[i]["Kind"], int.Parse(pairs[i][0]));
+            Assert.Equal(rows[i]["Value"], pairs[i][1]);
+        }
+    }
+
+    /// <summary>S12–S13. Внешний ключ МПС и результат форматирования SQL.</summary>
+    [Theory]
+    [InlineData(42, "Тест", false)]
+    [InlineData(77, "Тест", false)]
+    [InlineData(77, "", false)]
+    [InlineData(77, null, false)]
+    [InlineData(42, "Тест(000042)", true)]
+    [InlineData(123456, "Тест(123456)", true)]
+    [InlineData(42, "(000042)", true)]
+    [InlineData(1234567, "Тест(******)", true)]
+    [InlineData(77, null, true)]
+    [InlineData(77, "123456789012345678901234567890123456789012345678901234567890", false)]
+    public async Task Station(int id, string? sqlValue, bool formatted)
+    {
+        using var db = new ScriptedConnection(new([sqlValue is null ? Script.Rows() : Script.Rows(Script.Row(("Alias", sqlValue)))]), false);
+        var method = formatted ? "RW_GetFormatCaption" : "RW_GetCaption";
+        var xml = await Invoke(method, db, [("id", id)]);
+        Assert.Equal(string.IsNullOrEmpty(sqlValue) ? $"#{id}" : sqlValue, xml!.Element(Ns + (method + "Result"))!.Value);
+        var args = Assert.Single(db.ParameterLog);
+        Assert.Equal(id, args["Id"]);
+        Assert.Equal(formatted, args["Formatted"]);
+        var sql = Assert.Single(db.CommandLog);
+        Assert.Contains("varchar(60)", sql);
+        Assert.Contains("REPLACE(STR(КодМПС,6),' ','0')", sql);
+        Assert.Contains("КодМПС = @Id", sql);
+    }
+
+    /// <summary>S14. Фильтры дороги и списка остаются в цифровой и резервной ветвях.</summary>
+    [Theory]
+    [InlineData("Тест", "rwstationroad=-1", 50, 50)]
+    [InlineData("Тест", "rwstationroad=-1", 51, 50)]
+    [InlineData("Тест", "rwstationroad=1", 2, 1)]
+    [InlineData("000002", "rwstationroad=1&idlimit=1,2", 2, 0)]
+    [InlineData("000002", "rwstationroad=2&idlimit=2", 2, 1)]
+    [InlineData("000002", "rwstationroad=2&idlimit=1&idrecommended=2", 2, 0)]
+    [InlineData("Нет", "rwstationroad=1&idrecommended=1,2", 2, 1)]
+    public async Task Rails(string text, string parameters, int count, int expected)
+    {
+        using var db = new ScriptedConnection(new(), false)
+        {
+            Respond = cmd =>
+            {
+                var args = cmd.Parameters.Cast<DbParameter>().ToDictionary(p => p.ParameterName, p => p.Value);
+                var ids = args.Where(p => p.Key.StartsWith("Ids") && p.Value is int).Select(p => (int)p.Value!).ToArray();
+                var rows = Enumerable.Range(1, count).Where(i => ((int)args["RailWay"]! == -1 || Equals(args["RailWay"], i % 2 == 1 ? 1 : 2))
+                    && (!(bool)args["Limited"]! || ids.Contains(i))
+                    && ((bool)args["Fallback"]! || (args["Code"] is int code ? i == code : Equals(args["Text"], "Тест"))))
+                    .Take((int)args["Take"]!)
+                    .Select(i => Script.Row(("Code", i), ("Station", "Тест & К"), ("Road", i % 2 == 1 ? "А" : "Б")));
+                return Script.Rows(rows.ToArray());
+            }
+        };
+        var xml = await Invoke("RW_Search", db, [("searchText", text), ("searchParams", parameters + "&header=Заголовок&footer=Еще")]);
+        var root = XElement.Parse(xml!.Element(Ns + "RW_SearchResult")!.Value);
+        Assert.Equal("Заголовок", (string?)root.Attribute("caption"));
+        Assert.Equal(parameters.Contains("idlimit") ? null : "Еще", (string?)root.Attribute("advancedSearchRowCaption"));
+        Assert.Equal(text == "Нет" || expected == 0, (bool)root.Attribute("showAdvancedSearchRow")!);
+        Assert.Equal(["KodMps", "StantsiyaZhD", "ZheleznayaDoroga"], root.Elements("Column").Select(x => x.Attribute("name")!.Value));
+        Assert.Equal(expected, root.Elements("Row").Count());
+        Assert.All(root.Elements("Row"), x =>
+        {
+            Assert.Equal(x.Attribute("ID")!.Value, x.Attribute("KodMps")!.Value);
+            Assert.Equal("Тест & К", x.Attribute("StantsiyaZhD")!.Value);
+            if (text == "000002") Assert.Equal(2, (int)x.Attribute("ID")!);
+            if (parameters.StartsWith("rwstationroad=1")) Assert.Equal("А", x.Attribute("ZheleznayaDoroga")!.Value);
+            if (parameters.StartsWith("rwstationroad=2")) Assert.Equal("Б", x.Attribute("ZheleznayaDoroga")!.Value);
+        });
+        Assert.Equal(text == "Нет" ? 2 : 1, db.CommandLog.Count);
+        Assert.All(db.CommandLog, sql =>
+        {
+            Assert.Contains("ORDER BY st.СтанцияЖД, rw.ЖелезнаяДорога", sql);
+            Assert.Contains("st.КодМПС IN", sql);
+            Assert.Contains("st.КодЖелезнойДороги = @RailWay", sql);
+            Assert.Contains("TOP (@Take)", sql);
+        });
+    }
+
+    /// <summary>S14. Смешанный ввод не превращается в запрос всех станций.</summary>
+    [Fact]
+    public async Task MixedCode()
+    {
+        using var db = new ScriptedConnection(new(), false);
+        await Invoke("RW_Search", db, [("searchText", "А12"), ("searchParams", "")], 500);
+        Assert.Empty(db.CommandLog);
+    }
+
+    /// <summary>S15. Счётчик остаётся числом.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task UnionCount(int count)
+    {
+        using var db = new ScriptedConnection(new([Script.Rows(Script.Row(("Count", count)))]), false);
+        var xml = await Invoke("IsCountryInCustomUnion", db, [("idCountry", 77)]);
+        Assert.Equal(count, (int)xml!.Element(Ns + "IsCountryInCustomUnionResult")!);
+        Assert.Contains("COUNT(*)", Assert.Single(db.CommandLog));
+        Assert.Equal(77, Assert.Single(db.ParameterLog)["Id"]);
+    }
+
+    /// <summary>S16. Два независимых формата чтения адреса, без записи.</summary>
+    [Theory]
+    [InlineData("001234", "Город", 188)]
+    [InlineData("", "Gorod", 188)]
+    [InlineData("", "", 0)]
+    public async Task Address(string zip, string city, int country)
+    {
+        const string address = "Дом А & Б";
+        using var db = new ScriptedConnection(new([Script.Rows(Script.Row(("Value", address)))]), false);
+        var xml = await Invoke("Contact", db, [("АдресИндекс", zip), ("АдресОбласть", ""), ("АдресГород", city),
+            ("Адрес", address), ("КодСтраны", country)]);
+        Assert.Equal(address, (string?)xml!.Element(Ns + "ContactResult"));
+        Assert.Contains("fn_Контакт(@АдресИндекс, @АдресОбласть, @АдресГород, '', @Адрес, @КодСтраны, 0)", Assert.Single(db.CommandLog));
+        var args = Assert.Single(db.ParameterLog);
+        Assert.Equal(zip, args["АдресИндекс"]);
+        Assert.Equal(address, args["Адрес"]);
+        Assert.Equal(city, args["АдресГород"]);
+        Assert.Equal(country, args["КодСтраны"]);
+        Assert.Equal("", args["АдресОбласть"]);
+        using var web = new ScriptedConnection(new([Script.Rows(Script.Row(("Value", "Город, " + address)))]), false);
+        using var manager = new DbManager("Server=fixture", null, () => web);
+        var value = await PersonContactData.ComputeTextAsync(manager, new PersonContact
+        {
+            ContactTypeId = 13, Zip = zip, CountryId = country, CityName = city, CityNameRus = "Город", Address = address
+        });
+        Assert.Equal("Город, " + address, value);
+        Assert.Contains("fn_Лица_ФормированиеКонтакта", Assert.Single(web.CommandLog));
+        Assert.Equal("Город", Assert.Single(web.ParameterLog)["CityNameRus"]);
+    }
+
+    /// <summary>Пропущенный необязательный аргумент даты означает локальный день сервера.</summary>
+    [Theory]
+    [InlineData("GetFullName")]
+    [InlineData("GetInfo")]
+    public async Task MissingDate(string method)
+    {
+        using var db = new ScriptedConnection(new([Script.Rows()]), false);
+        var before = DateTime.Today;
+        await Invoke(method, db, [("id", 7)]);
+        Assert.InRange((DateTime)Assert.Single(db.ParameterLog)["Day"]!, before, DateTime.Today);
     }
 }
