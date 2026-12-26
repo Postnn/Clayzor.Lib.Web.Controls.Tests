@@ -80,6 +80,7 @@ internal sealed class StoreSoapHost : IAsyncDisposable
         builder.Services.AddScoped(_=>new DbManager("Server=synthetic",new FakeSqlErrorHandler(),()=>Persons));
         builder.Services.AddSingleton<TimeProvider>(Clock);
         builder.Services.AddSoapCore();
+        builder.Services.AddSingleton<SoapCore.Extensibility.IFaultExceptionTransformer,StoreSoapFaults>();
         builder.Services.AddScoped<IStoreSoapService,StoreSoapService>();
         _app=builder.Build();
         _app.UsePathBase("/virtual");

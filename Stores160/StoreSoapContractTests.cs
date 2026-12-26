@@ -45,6 +45,11 @@ public sealed partial class StoreSoapContractTests(ITestOutputHelper trace)
             foreach(var secret in new[]{"fixture","System.","SqlException","DS_person","Склад <А>","Банк","Server="})
                 Assert.DoesNotContain(secret,xml);
             Assert.DoesNotContain(operation+"Result",xml);
+            var code = twelve ? result.Element(env+"Code")!.Element(env+"Value")! : result.Element("faultcode")!;
+            var parts = code.Value.Split(':');
+            var server = mode is "sql-error" or "users-error";
+            Assert.Equal(env, parts.Length == 2 ? code.GetNamespaceOfPrefix(parts[0]) : code.GetDefaultNamespace());
+            Assert.Equal(twelve ? (server ? "Receiver" : "Sender") : (server ? "Server" : "Client"), parts[^1]);
         }
         else
         {
