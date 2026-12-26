@@ -436,4 +436,45 @@ public sealed class ContactFormR2Tests
         fixture.DelayFirstLoad.SetResult();
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("input")), TimeSpan.FromSeconds(3));
     }
+
+    /// <summary>Отмена подтверждения не вызывает изменение или доставку.</summary>
+    [Fact]
+    public async Task Pe008CancelDelete()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var deleting = Delete(page).ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<Clayzor.Lib.Web.Controls.Components.ConfirmDialog>();
+        await dialog.FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+        await deleting.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(SQLQueries.DELETE_PersonContact, fixture.Persons.CommandLog);
+        Assert.Equal(0, fixture.Persons.CommittedTransactions);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(13, Model(page).Id);
+    }
+
+    /// <summary>Ввод добавочного до окончания нормализации не теряется.</summary>
+    [Fact]
+    public async Task Pe009ExtensionDuringWait()
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        fixture.DelayPhone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var save = Ok(page).ClickAsync();
+        await fixture.DelayPhoneStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var extension = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Добавочный");
+        try { await extension.Find("input").InputAsync("017"); }
+        finally { fixture.DelayPhone.SetResult(); }
+        await save.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("017", Model(page).PhoneNumberAdd);
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        await Ok(page).ClickAsync();
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        Assert.True(index > 0);
+        Assert.Equal("017", fixture.Persons.ParameterLog[index]["PhoneNumberAdd"]);
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.UPDATE_PersonContact);
+    }
 }

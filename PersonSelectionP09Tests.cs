@@ -565,4 +565,39 @@ public sealed class PersonSelectionP09Tests
         Assert.DoesNotContain("Закрытый телефон", popovers.Markup);
         Assert.Equal(5, db.CommandLog.Count);
     }
+
+    /// <summary>Проверяет ID одноимённых лица, территории и сотрудника на штатном контроле.</summary>
+    [Fact]
+    public void Pe062KeyboardSelection()
+    {
+        Check(new PersonLookup[] { new() { Id = 7, Name = "Лицо" }, new() { Id = 8, Name = "Лицо" } },
+            x => x.Id, x => x.Name);
+        Check(new PersonFilterLookup[] { new() { Id = 7, Name = "Страна" }, new() { Id = 8, Name = "Страна" } },
+            x => x.Id, x => x.Name);
+        Check(new EmployeeSearchName[] { new() { Id = 7, Name = "Сотрудник" }, new() { Id = 8, Name = "Сотрудник" } },
+            x => x.Id, x => x.Name);
+
+        static void Check<T>(T[] items, Func<T, int?> id, Func<T, string> name) where T : class
+        {
+            using var ctx = new BunitContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.Services.AddMudServices();
+            var cut = ctx.Render<ClaySelect<T, int?>>(args => args.Add(x => x.Items, items)
+                .Add(x => x.ValueSelector, id).Add(x => x.TextSelector, name)
+                .Add(x => x.Options, new ClaySelectOptions()));
+            cut.Find(".clay-select-button").Click();
+            cut.FindAll(".clay-select-option")[1].Click();
+            Assert.Equal(8, cut.Instance.Value);
+            cut.Find("input").Input("Не выбран");
+            Assert.Null(cut.Instance.Value);
+            cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+            Assert.Equal(8, cut.Instance.Value);
+            Assert.Equal(name(items[1]), cut.Find("input").GetAttribute("value"));
+            cut.Find(".clay-select-button").Click();
+            cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowDown" });
+            cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+            Assert.NotNull(cut.Instance.Value);
+            Assert.Empty(cut.FindAll(".clay-select-popup"));
+        }
+    }
 }

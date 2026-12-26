@@ -519,6 +519,30 @@ public sealed class PersonLinkedSectionsTests
         Assert.True(db.CommandLog.Count > reads);
     }
 
+    /// <summary>Оба экземпляра формы и реальная полезная нагрузка при потере первой квитанции.</summary>
+    [Fact]
+    public async Task Pe003LinkDelivery()
+    {
+        await using var ctx = Render(out var page, out var db, true, Access(7, 2),
+            Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(55, 12, 8, "Связь", "До")),
+            Access(7, 2), Script.Rows(Section(12, "LinksEmpls")), Script.Rows(Row(55, 12, 8, "Связь", "После")));
+        page.WaitForAssertion(() => Assert.Contains("До", page.Markup));
+        var pending = page.Find("button[aria-label='Изменить связь']").ClickAsync();
+        var opening = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var key = opening.Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var before = db.CommandLog.Count;
+        await PersonLinkFormTests.DeliverEditedLinkAsync(opening.Arguments[0]!.ToString()!, key, async value =>
+        {
+            Assert.Equal(55, value[0].GetProperty("value").GetInt32());
+            Assert.Equal("Accepted", await service.ApplyAsync(key, 1, value));
+            page.WaitForAssertion(() => Assert.Contains("После", page.Markup));
+            Assert.Equal(before + 3, db.CommandLog.Count);
+            Assert.Single(StateData(page).Rows);
+        });
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     private static BunitContext RenderForNatural(out IRenderedComponent<PersonDossierSections> page,
         out ScriptedConnection connection, bool edit, params ScriptEntry[] scripts) =>
         RenderCore(out page, out connection, edit, 2, scripts);

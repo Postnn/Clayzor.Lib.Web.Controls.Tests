@@ -699,6 +699,54 @@ public sealed class NaturalPersonFormTests
         Assert.DoesNotContain(SQLQueries.DELETE_NaturalCard, persons.CommandLog);
     }
 
+    /// <summary>Два независимых чтения версий. Поздняя версия не меняет ни ОПФ, ни ручной ввод.</summary>
+    [Fact]
+    public async Task Pe002LateHistoricalVersion()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows(), Country()]), false);
+        var first = new ScriptedConnection(new([
+            new ScriptEntry { Rows = Card().Rows, Started = started, Release = release, IgnoreCancellation = true },
+            Person(2), Script.Rows(Script.Row(("Value", 91))), Script.Rows(), Script.Rows()]), false);
+        await using var ctx = Render(out var page, users, first, "http://localhost/Natural.aspx?id=11&personID=7", allowHistoricalWrites: true);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var old = Field<CancellationTokenSource>(page, "_pending");
+        var selected = Card();
+        selected.Rows![0]["CardId"] = 22;
+        selected.Rows[0]["IncorporationFormId"] = 93;
+        var second = new ScriptedConnection(new([selected, Person(2), Script.Rows(Script.Row(("Value", 91))),
+            Script.Rows(), Script.Rows(), Forms()]), false);
+        using var db = new DbManager("Server=fixture", null, () => second);
+        PersonHistoricalWriteGate.RegisterIsolated(db);
+        try
+        {
+            foreach (var (key, value) in new (string, object)[] { ("Persons", db), ("IncorporationFormData",
+                new PersonFilterLookupDataSource(db, PersonFilterLookupKind.IncorporationForm)) })
+                typeof(Natural).GetProperty(key, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .SetValue(page.Instance, value);
+            ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/Natural.aspx?id=22&personID=7");
+            page.Render();
+            WaitReady(ctx, page, users, second);
+            var input = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Фамилия (латиница)");
+            Assert.False(page.Find("[data-clay-edit-scope]").HasAttribute("inert"));
+            Assert.False(input.Find("input").HasAttribute("disabled"));
+            await input.Find("input").InputAsync("Manual");
+        }
+        finally { release.SetResult(); }
+        await Task.Run(() => Assert.True(SpinWait.SpinUntil(() =>
+        {
+            try { _ = old.Token; return false; }
+            catch (ObjectDisposedException) { return true; }
+        }, TimeSpan.FromSeconds(5))));
+        var card = Field<IndividualCardForSave>(page, "_card");
+        Assert.Equal(22, card.КодКарточки);
+        Assert.Equal(93, card.КодОргПравФормы);
+        Assert.Equal("Manual", card.ФамилияЛат);
+        Assert.Equal("Manual", page.FindComponents<ClayTextBox>().Single(x =>
+            x.Instance.Options?.Label == "Фамилия (латиница)").Instance.Value);
+    }
+
     private static ScriptEntry Card() => Script.Rows(Script.Row(("CardId", 11), ("PersonId", 7),
         ("CardCount", 2), ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
         ("IncorporationFormId", 91), ("LastNameRus", "Иванова"), ("LastNameLat", "Ivanova"),
@@ -709,7 +757,10 @@ public sealed class NaturalPersonFormTests
     public async Task R2ExistingCardReturnsCardIdToClayParent()
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
-        var persons = new ScriptedConnection(new([Card(), Person(2), Script.Rows(Script.Row(("Value", 91))),
+        var historical = Card();
+        historical.Rows![0]["IncorporationFormId"] = 93;
+        historical.Rows[0]["Okved"] = "0099";
+        var persons = new ScriptedConnection(new([historical, Person(2), Script.Rows(Script.Row(("Value", 91))),
             Script.Rows(), Script.Rows(), Forms(), Script.Rows(), Access(7, 2, true, 3), Saved(7),
             Access(7, 2, true, 3), Saved(7)]), false)
             { AllowTransactions = true };
@@ -726,6 +777,14 @@ public sealed class NaturalPersonFormTests
         Assert.Equal(11, item.GetProperty("value").GetInt32());
         Assert.Equal(12, item.GetProperty("sectionId").GetInt32());
         Assert.Equal(1, persons.CommittedTransactions);
+        var writes = persons.CommandLog.Select((sql, i) => (sql, i))
+            .Where(x => x.sql == SQLQueries.SP_PersonIndividualCardSave).Select(x => persons.ParameterLog[x.i]).ToArray();
+        Assert.Equal(2, writes.Length);
+        Assert.False(writes[0].ContainsKey("КодОргПравФормы"));
+        Assert.Equal(11, writes[1]["КодКарточки"]);
+        Assert.Equal(93, writes[1]["КодОргПравФормы"]);
+        Assert.Equal("0099", writes[1]["ОКВЭД"]);
+        Assert.Equal("Новый адрес", writes[1]["АдресЮридический"]);
     }
 
     private static BunitContext Render(out IRenderedComponent<Natural> page, ScriptedConnection users,

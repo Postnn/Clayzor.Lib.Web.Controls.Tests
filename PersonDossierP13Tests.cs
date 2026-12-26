@@ -465,4 +465,34 @@ public sealed class PersonDossierP13Tests
     private static Dictionary<string, object?> Resource(int id, int tab, int resourceId) => Script.Row(
         ("Код", id), ("Надпись", "Ресурс"), ("Поле", $"<a class='resourceRef' data-id='{resourceId}'>Ресурс</a>"),
         ("КодВкладки", tab), ("Порядок", id));
+
+    /// <summary>Двойное подтверждение не отправляет второй запрос проверки лица.</summary>
+    [Fact]
+    public async Task Pe009VerifyOnce()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ScriptEntry Snapshot(bool flag) => Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 4),
+            ("Verified", flag), ("PersonType", 1), ("Nickname", "Лицо")));
+        ScriptEntry Actor() => Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
+        var write = new ScriptEntry { Rows = [], Started = started, Release = release,
+            SetReaderOutputs = parameters => parameters.Cast<System.Data.Common.DbParameter>()
+                .Single(x => x.Direction == System.Data.ParameterDirection.ReturnValue).Value = 7 };
+        await using var ctx = RenderSections(out var page, out var db, null, true,
+            Snapshot(false), Script.Rows(), Script.Rows(), Actor(), Script.Rows(), Snapshot(false), Snapshot(false), write,
+            Snapshot(true), Script.Rows(), Actor(), Script.Rows(), Script.Rows());
+        var button = page.WaitForElement("button[aria-label='Проверить лицо']");
+        var action = page.FindComponents<ClayButton>().Single(x => x.Instance.Text == "Проверить лицо").Instance.OnClick;
+        var pending = button.ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            Assert.True(page.Find("button[aria-label='Проверить лицо']").HasAttribute("disabled"));
+            await page.InvokeAsync(() => action.InvokeAsync());
+        }
+        finally { release.SetResult(); }
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(db.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
+        Assert.NotNull(page.Find("button[aria-label='Снять проверку']"));
+    }
 }

@@ -466,7 +466,10 @@ public sealed class JuridicalFormR2Tests
             if (command.CommandText.Contains("SELECT p.КодЛица AS PersonId", StringComparison.Ordinal))
                 return Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 4), ("Verified", false),
                     ("PersonType", 1), ("BusinessProjectId", null)));
-            if (command.CommandText == SQLQueries.SELECT_PersonTypeWriteAllowed) return Script.Rows(Script.Row(("КодТипаЛица", 5)));
+            if (command.CommandText.Contains("Инвентаризация.dbo.Сотрудники e") && command.CommandText.Contains("КодСотрудника IN"))
+                return Script.Rows(Script.Row(("Id", 4)));
+            if (command.CommandText == SQLQueries.INSERT_ResponsibleEmployee) return new ScriptEntry { AffectedRows = 1 };
+            if (command.CommandText.StartsWith("SELECT DISTINCT p.КодТипаЛица", StringComparison.Ordinal)) return Script.Rows(Script.Row(("КодТипаЛица", 5)));
             if (command.CommandText == SQLQueries.SP_PersonJuridicalCardSave)
             {
                 _saveCalls++;
@@ -580,5 +583,48 @@ public sealed class JuridicalFormR2Tests
         Assert.Equal(new DateTime(2024, 2, 29), card.От);
         Assert.Equal(card.От, card.До);
         Assert.Equal(new DateTime(2024, 3, 1), JuridicalPersonRules.ForSave(card, true).До);
+    }
+
+    /// <summary>При одной версии предикат удаления не находит строку и возвращает конфликт.</summary>
+    [Fact]
+    public async Task Pe007LastVersion()
+    {
+        using var persons = new ScriptedConnection(new([new ScriptEntry { AffectedRows = 0 }]), false);
+        using var users = new ScriptedConnection(new([Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+            ("Employee", "Operator"), ("КодЛицаЗаказчика", 1))), Script.Rows()]), false);
+        using var db = new DbManager("Server=fixture", null, () => persons);
+        using var actor = new DbManager("Server=fixture", null, () => users);
+        var result = await JuridicalPersonData.DeleteAsync(db, actor, "DOMAIN\\operator", 11, 7);
+        Assert.Equal(PersonSaveStatus.Conflict, result.Status);
+        var sql = Assert.Single(persons.CommandLog);
+        Assert.Contains("WITH (UPDLOCK,HOLDLOCK)", sql);
+        Assert.Contains("КодЛица=@PersonId)>1", sql);
+    }
+
+    /// <summary>Создание ЮЛ через вложенные реквизиты возвращает постоянный ID и подпись в исходную секцию.</summary>
+    [Fact]
+    public async Task Pe008CreateCompany()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page,
+            $"http://localhost/Juridical.aspx?return=1&returnFormat=items&requestId={RequestA}&sectionId=9&returnOrigin=http://localhost");
+        fixture.WaitReady(page);
+        var nickname = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Псевдоним");
+        await nickname.Find("input").InputAsync("Организация");
+        var nested = page.FindComponent<Requisites>();
+        await nested.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Краткое название")
+            .Find("input").InputAsync("ООО Организация");
+        await nested.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        ctx.Services.GetRequiredService<PersonTypeSelectionSession>().Initialize([5]);
+        await Ok(page).ClickAsync();
+        Assert.True(fixture.Persons.CommittedTransactions == 1, Field<string? , Juridical>(page, "_error") +
+            string.Join(" / ", fixture.Persons.CommandLog.Select(sql => sql[..Math.Min(45, sql.Length)])));
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(RequestA, call.Arguments[0]);
+        var value = System.Text.Json.JsonSerializer.SerializeToElement(call.Arguments[^1])[0];
+        Assert.Equal(7, value.GetProperty("value").GetInt32());
+        Assert.Equal(9, value.GetProperty("sectionId").GetInt32());
+        Assert.Equal("Организация", value.GetProperty("label").GetString());
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
     }
 }

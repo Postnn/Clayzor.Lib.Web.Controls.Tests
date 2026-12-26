@@ -1,3 +1,5 @@
+using Bunit;
+using MudBlazor.Services;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Persons;
@@ -113,5 +115,45 @@ public sealed class PersonLookupSelectDataSourceTests
         using var reader = new StringReader(sql);
         _ = new Microsoft.SqlServer.TransactSql.ScriptDom.TSql100Parser(true).Parse(reader, out var errors);
         Assert.Empty(errors);
+    }
+
+    /// <summary>Смена владельца при незавершённом GetById не возвращает контакт первого лица.</summary>
+    [Fact]
+    public async Task Pe009ContactOwnerChanged()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var a = new ScriptedConnection(new([new ScriptEntry
+        {
+            Rows = Contact(11).Rows, Started = started, Release = release, IgnoreCancellation = true,
+            SetReaderOutputs = _ => delivered.SetResult()
+        }]), false);
+        using var b = new ScriptedConnection(new([Script.Rows(Script.Row(("Id", 11), ("PersonId", 8),
+            ("TypeId", 20), ("Name", "Контакт Б")))]), false);
+        using var dbA = new DbManager("Server=fixture", null, () => a);
+        using var dbB = new DbManager("Server=fixture", null, () => b);
+        await using var ctx = new BunitContext();
+        ctx.Services.AddMudServices();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var page = ctx.Render<ClaySelect<PersonContactLookup, int?>>(args => args
+            .Add(x => x.Options, new ClaySelectOptions())
+            .Add(x => x.ValueSelector, x => (int?)x.Id).Add(x => x.TextSelector, x => x.Name)
+            .Add(x => x.DataSource, new PersonContactSelectDataSource(dbA, new(7))));
+        var first = page.InvokeAsync(() => page.Instance.SetParametersAsync(
+            Microsoft.AspNetCore.Components.ParameterView.FromDictionary(
+                new Dictionary<string, object?> { ["Value"] = (int?)11 })));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            page.Render(args => args.Add(x => x.DataSource, new PersonContactSelectDataSource(dbB, new(8))).Add(x => x.Value, 11));
+            page.WaitForAssertion(() => Assert.Equal("Контакт Б", page.Find("input").GetAttribute("value")));
+        }
+        finally { release.SetResult(); }
+        await delivered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Контакт Б", page.Find("input").GetAttribute("value"));
+        Assert.Equal(7, Assert.Single(a.ParameterLog)["PersonId"]);
+        Assert.Equal(8, Assert.Single(b.ParameterLog)["PersonId"]);
     }
 }

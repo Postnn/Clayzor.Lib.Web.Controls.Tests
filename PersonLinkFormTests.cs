@@ -332,4 +332,34 @@ public sealed class PersonLinkFormTests
         await pending.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal([8], received);
     }
+
+    internal static async Task DeliverEditedLinkAsync(string address, string requestId,
+        Func<System.Text.Json.JsonElement, Task> receive)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([
+            Types(), LinkRow(55), LinkRow(55), Type(1, 1, 2), Sides(7, 1, 8, 2), Write()
+        ]), false) { AllowTransactions = true };
+        var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(address, "requestId", requestId);
+        url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(url, "returnOrigin", "http://localhost");
+        await using var ctx = Render(out var page, users, persons, url);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        await page.Find("textarea").InputAsync("Изменено");
+        var delivery = ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true);
+        delivery.SetResult(false);
+        var ok = page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК");
+        await ok.ClickAsync();
+        var first = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(requestId, first.Arguments[0]);
+        await receive(System.Text.Json.JsonSerializer.SerializeToElement(first.Arguments[1]));
+        delivery.SetResult(true);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        var calls = ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"];
+        Assert.Equal(2, calls.Count);
+        Assert.Equal(requestId, calls[1].Arguments[0]);
+        await receive(System.Text.Json.JsonSerializer.SerializeToElement(calls[1].Arguments[1]));
+        await Invoke(page, "SaveAsync");
+        Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+    }
 }
