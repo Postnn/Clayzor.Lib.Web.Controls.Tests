@@ -30,6 +30,17 @@ public sealed class WorkplaceFormP27Tests
             Employee(), Script.Rows(Script.Row(("Value", 1))), Script.Rows(Script.Row(("Value", state)))
         ]), false);
         await using var ctx = new BunitContext();
+        Configure(ctx,connection);
+        var page = ctx.Render<Workplace>();
+        page.WaitForAssertion(() => Assert.True(page.Markup.Contains("Иванов"), page.Markup));
+        var access = connection.ParameterLog[connection.CommandLog.IndexOf(SQLQueries.SELECT_WorkplaceAccess)];
+        Assert.Equal(4, access["ActorId"]);
+        Assert.Equal(42, access["EmployeeId"]);
+        Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.SELECT_WorkplaceState));
+    }
+
+    private static void Configure(BunitContext ctx,ScriptedConnection connection)
+    {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
         ctx.Services.AddMudExtensions();
@@ -45,12 +56,54 @@ public sealed class WorkplaceFormP27Tests
         ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
         ctx.Services.AddSingleton(new Clayzor.Lib.Web.DBSelect.Locations.LocationSelectDataSource(
             new DbManager("Server=locations", errors, () => new ScriptedConnection(new(), false))) { AllOpen = true });
-        var page = ctx.Render<Workplace>();
-        page.WaitForAssertion(() => Assert.True(page.Markup.Contains("Иванов"), page.Markup));
-        var access = connection.ParameterLog[connection.CommandLog.IndexOf(SQLQueries.SELECT_WorkplaceAccess)];
-        Assert.Equal(4, access["ActorId"]);
-        Assert.Equal(42, access["EmployeeId"]);
-        Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.SELECT_WorkplaceState));
+    }
+
+    /// <summary>R04/R05. Временный отказ сброса и потеря ответа после одной записи рабочего места.</summary>
+    [Theory,InlineData(false),InlineData(true)]
+    public async Task FailedResetAndLostAck(bool apply)
+    {
+        await using var ctx=new BunitContext();
+        bool deny=false;
+        using var connection=new ScriptedConnection(new(),false){ Respond=cmd=>
+        {
+            if (cmd.CommandText==SQLQueries.SELECT_WorkplaceAccess) return Script.Rows(Script.Row(("Value",1)));
+            if (cmd.CommandText==SQLQueries.UPDATE_WorkplaceState) return Script.Scalar(1);
+            if (cmd.CommandText==SQLQueries.SELECT_WorkplaceState)
+                return deny?Script.Error(SqlExceptionFactory.Create(547,"read failed")):Script.Rows(Script.Row(("Value","<State><Employee>Иванов</Employee><PlaceType>1</PlaceType></State>")));
+            return Employee();
+        }};
+        Configure(ctx,connection);
+        var dialogs=ctx.Render<MudDialogProvider>();
+        var page=ctx.Render<Workplace>();
+        page.WaitForAssertion(()=>Assert.Contains("Иванов",page.Markup));
+        var field=page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<Clayzor.Lib.Entities.Inventory.LocationLookup,int?>>();
+        await page.InvokeAsync(()=>field.Instance.ValueChanged.InvokeAsync(17));
+        Task Click(string label)=>page.InvokeAsync(()=>page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()==label).ClickAsync());
+        deny=true;
+        var pending=Click("Отмена");
+        var dialog=dialogs.WaitForComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayEditorCancelDialog>();
+        await dialog.FindAll("button").Single(x=>x.TextContent.Contains("загрузить из БД")).ClickAsync();
+        await pending;
+        Assert.Equal(17,field.Instance.Value);
+        deny=false;
+        if (apply)
+        {
+            await Click("Применить");
+            await Click("Отмена");
+            Assert.Single(ctx.JSInterop.Invocations["window.close"]);
+            Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+            Assert.Single(connection.CommandLog,x=>x==SQLQueries.UPDATE_WorkplaceState);
+            return;
+        }
+        var lost=true;
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish",_=>lost).SetException(new JSException("lost ACK"));
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish",_=>!lost).SetResult(true);
+        await Click("OK");
+        page.WaitForAssertion(()=>Assert.Contains("Повторить возврат",page.Markup));
+        lost=false;
+        await Click("Повторить возврат");
+        Assert.Equal(2,ctx.JSInterop.Invocations["clayDialogResult.finish"].Count);
+        Assert.Single(connection.CommandLog,x=>x==SQLQueries.UPDATE_WorkplaceState);
     }
 
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),

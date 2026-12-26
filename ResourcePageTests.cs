@@ -68,6 +68,38 @@ public partial class ResourcePageTests
         Script.Row(("Id", id), ("Name", name), ("TextMatch", match), ("Parent", (object?)parent ?? DBNull.Value),
             ("Left", id), ("Right", parent.HasValue ? id + 1 : id + 10));
 
+    /// <summary>R06. Ошибка чтения деталей не заменяет открытую форму частичным снимком.</summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task DetailFailureKeepsEditor(bool rights)
+    {
+        await using var ctx=new BunitContext();
+        var rows=new List<ScriptEntry>();
+        var fail=Script.Error(SqlExceptionFactory.Create(547,"detail read failed"));
+        rows.Add(Script.Rows(Row(71,"Первый")));
+        if (rights) { rows.Add(Script.Scalar(0)); rows.Add(Script.Rows()); }
+        rows.Add(Script.Rows(Row(71,"Другой")));
+        if (rights) rows.Add(fail);
+        var db=Prepare(ctx,rows,"");
+        var nav=new FakeNavigationManager();
+        nav.NavigateTo("http://localhost/"+(rights?"ResUserList":"ResOrgList")+"?id=71");
+        ctx.Services.AddSingleton<NavigationManager>(nav);
+        var users=new ScriptedConnection(new([Actor(),Script.Rows(),Actor(),Script.Rows()]),false);
+        ctx.Services.AddKeyedSingleton("DS_user",new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>users));
+        var details=new ScriptedConnection(new([Script.Rows(),fail]),false);
+        ctx.Services.AddSingleton(new ResourceDetails(new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>details)));
+        ctx.Services.AddKeyedSingleton("DS_person",new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>new ScriptedConnection(new([Script.Scalar(0)]),false)));
+        ctx.Renderer.SetRendererInfo(new RendererInfo("Server",true));
+        var page=ctx.Render<ResourceLists>();
+        page.WaitForAssertion(()=>Assert.Contains("Первый",page.Markup));
+        object Child()=>rights?page.FindComponent<ResourcePermissions>().Instance:page.FindComponent<ResourcePeople>().Instance;
+        var before=Child();
+        await page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Обновить").ClickAsync();
+        Assert.Same(before,Child());
+        Assert.Contains("Первый",page.Markup);
+        Assert.DoesNotContain("Другой",page.Markup);
+        Assert.Equal(2,rights?db.ParameterLog.Count(x=>x.ContainsKey("RootCount")):details.CommandLog.Count);
+    }
+
     private static ScriptedConnection Prepare(BunitContext ctx, IEnumerable<ScriptEntry> resourceRows, string query, ScriptEntry? settings = null)
     {
         DapperColumnMapper.Initialize();

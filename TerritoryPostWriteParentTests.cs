@@ -37,6 +37,43 @@ public sealed class TerritoryPostWriteParentTests
         Code = "0010", TerritoryId = 42, Length = 2, TypeId = 0, Comment = "До", ChangedAt = Stamp,
     };
 
+    /// <summary>R07. В режиме конфликта на обеих панелях есть отдельная команда сверки без повторной записи.</summary>
+    [Theory,InlineData(false),InlineData(true)]
+    public async Task CompareCommandWhenDirty(bool phone)
+    {
+        var connection=new ScriptedConnection(new([Actor(),Roles(),Rights()]),false);
+        await using var context=CreateContext(connection);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(phone
+            ? "/TerritorialEntity/PhoneCodeEntity_form?id=0010" : "/TerritorialEntity/TerritorialEntity_form?id=42");
+        async Task Check<T>(IRenderedComponent<T> form,Func<Task> change) where T:class,IComponent
+        {
+            await form.InvokeAsync(change);
+            var parent=typeof(T).BaseType!.BaseType!;
+            parent.GetField("_baselineConflict",Hidden)!.SetValue(form.Instance,true);
+            parent.GetProperty("StorageBlocked",Hidden)!.SetValue(form.Instance,true);
+            form.Render();
+            var before=connection.CommandLog.Count;
+            await Click(form,"Обновить");
+            Assert.Equal(before,connection.CommandLog.Count);
+            var action=form.FindAll("button").Single(x=>x.TextContent.Trim()=="Сверить изменения");
+            Assert.False(action.HasAttribute("disabled"));
+            Assert.True(form.FindAll("button").Single(x=>x.TextContent.Trim()=="Применить").HasAttribute("disabled"));
+            Assert.Equal(0,CountWrites(connection));
+        }
+        if (phone)
+        {
+            var form=context.Render<LoadedPhone>();
+            form.WaitForAssertion(()=>Assert.Contains("0010",form.Markup));
+            await Check(form,form.Instance.ChangeComment);
+        }
+        else
+        {
+            var form=context.Render<LoadedTerritory>();
+            form.WaitForAssertion(()=>Assert.Contains("Область",form.Markup));
+            await Check(form,form.Instance.ChangeName);
+        }
+    }
+
     /// <summary>Родитель подтверждается либо его отказ остаётся видимым без повторного UPDATE/DELETE.</summary>
     [Theory]
     [InlineData("territory", false, "refused")]

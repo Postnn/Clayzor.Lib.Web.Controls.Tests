@@ -647,6 +647,30 @@ public sealed partial class EquipmentInsTests
         Assert.DoesNotContain(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
     }
 
+    /// <summary>R10. Повтор проверки прав не создаёт оборудование и не сбрасывает модель.</summary>
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task RetryCreationAccess(bool allowed)
+    {
+        var fixture=CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
+        await using var context=fixture.Context;
+        var page=context.Render<EquipmentIns>();
+        await page.WaitForElement("textarea").InputAsync("Моя правка");
+        page.WaitForAssertion(()=>Assert.False(FindButton(page,"Применить").HasAttribute("disabled")));
+        fixture.Service.TimeoutOnce=true;
+        await page.InvokeAsync(()=>FindButton(page,"Применить").ClickAsync());
+        Assert.True(FindButton(page,"Применить").HasAttribute("disabled"));
+        fixture.Service.AllowCreate=allowed;
+        await page.InvokeAsync(()=>FindButton(page,"Повторить восстановление").ClickAsync());
+        Assert.Equal("Моя правка",CurrentModel(page.Instance).Description);
+        Assert.Equal(0,fixture.Service.CreateCalls);
+        Assert.Equal(!allowed,FindButton(page,"Применить").HasAttribute("disabled"));
+        if (allowed)
+        {
+            await page.InvokeAsync(()=>FindButton(page,"Применить").ClickAsync());
+            Assert.Equal(1,fixture.Service.CreateCalls);
+        }
+    }
+
     /// <summary>Незаполненная форма без источника копирования закрывается без попытки записи.</summary>
     [Fact]
     public async Task UntouchedNewForm_ClosesWithoutCreatingEquipment()
@@ -1414,6 +1438,7 @@ public sealed partial class EquipmentInsTests
         public Action<EquipmentEntity>? BeforeCreateResult { get; set; }
         public bool AccountingAvailable { get; set; }
         public bool DeferredCopy { get; set; }
+        public bool TimeoutOnce { get; set; }
         public bool AllowCreate { get; set; } = true;
         public bool CopyAvailable { get; set; } = true;
         public string? CopyDescription { get; set; }
@@ -1455,6 +1480,7 @@ public sealed partial class EquipmentInsTests
         public override Task<Employee?> GetCurrentUserAsync(string? principal, CancellationToken ct)
         {
             IdentityChecks++;
+            if (TimeoutOnce) { TimeoutOnce=false; throw new TimeoutException(); }
             var employee = new Employee { Id = 4 };
             if (AllowCreate)
                 employee.SetRoleGrants([new EmployeeRoleGrant { RoleId = (int)Роли.Специалист_по_инвентаризации_оборудования }]);

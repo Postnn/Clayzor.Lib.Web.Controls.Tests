@@ -22,6 +22,7 @@ public sealed class SimFmtnParentDiagnosticTests
     [InlineData("delete", true)]
     [InlineData("rename", false)]
     [InlineData("rename", true)]
+    [InlineData("applyRename", true)]
     public async Task CompletionRefreshesCompatibleOpener(string outcome, bool parentContext)
     {
         await using var context = new BunitContext();
@@ -49,16 +50,17 @@ public sealed class SimFmtnParentDiagnosticTests
             type.GetProperty("Navigation", flags)!.SetValue(page, navigation);
             if (outcome != "delete")
                 type.GetField("_original", flags)!.SetValue(page,
-                    new SimFmtn { Prefix = outcome == "rename" ? replacement : existing });
+                    new SimFmtn { Prefix = outcome is "rename" or "applyRename" ? replacement : existing });
 
-            var method = outcome == "delete" ? "CompleteAsync" : "CompleteSaveAsync";
+            var method = outcome == "delete" ? "CompleteAsync" : outcome == "applyRename" ? "ApplyAndReloadAsync" : "CompleteSaveAsync";
             await (Task)type.GetMethod(method, flags)!.Invoke(page, null)!;
 
             var refresh = Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.refreshOpener"]);
             Assert.Equal(parentContext ? new object[] { true } : [], refresh.Arguments);
-            Assert.Equal(outcome == "rename" ? 0 : 1, context.JSInterop.Invocations["clayModelEquipmentForm.close"].Count);
-            if (outcome == "rename")
+            Assert.Equal(outcome is "rename" or "applyRename" ? 0 : 1, context.JSInterop.Invocations["clayModelEquipmentForm.close"].Count);
+            if (outcome is "rename" or "applyRename")
             {
+                Assert.Equal(outcome=="rename",type.GetField("_closeAfterNavigation",flags)!.GetValue(page));
                 var query = QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query);
                 Assert.Equal(replacement, query["id"].ToString());
                 if (parentContext) Assert.Equal("page-proof-absent", query["parentidp"].ToString());

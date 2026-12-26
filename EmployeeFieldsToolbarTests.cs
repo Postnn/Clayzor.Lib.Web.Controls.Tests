@@ -32,12 +32,13 @@ public sealed class EmployeeFieldsToolbarTests
     /// <summary>Возврат исходного значения снимает изменения. Применить перечитывает запись, ОК закрывает окно.</summary>
     [Theory]
     [InlineData(false, 1)]
+    [InlineData(false, 1, true, true)]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
     [InlineData(true, 0)]
     [InlineData(true, 0, false)]
     [InlineData(false, 0, false)]
-    public async Task ToolbarFollowsActualChanges(bool close, int affected, bool privileged = true)
+    public async Task ToolbarFollowsActualChanges(bool close, int affected, bool privileged = true, bool failRead = false)
     {
         DapperColumnMapper.Initialize();
         var commands = new Queue<ScriptEntry>();
@@ -51,6 +52,7 @@ public sealed class EmployeeFieldsToolbarTests
             Actor();
             commands.Enqueue(Script.Rows(Script.Row(("Id", 42), ("Status", 0), ("Login", "test"), ("Notes", notes))));
         }
+        if (failRead) commands.Enqueue(Script.Error(SqlExceptionFactory.Create(547,"initial read")));
         Load("Исходное");
         Actor();
         if (privileged) commands.Enqueue(Script.Scalar(affected));
@@ -84,6 +86,11 @@ public sealed class EmployeeFieldsToolbarTests
         const string selector = ".clay-entity-form-toolbar .clay-form-toolbar-button";
         const string notes = ".users-ext-wide input";
         bool Disabled() => page.FindAll(selector)[1].HasAttribute("disabled");
+        if (failRead)
+        {
+            page.WaitForElement(selector);
+            await page.FindAll(selector).Single(x=>x.TextContent.Trim()=="Обновить").ClickAsync();
+        }
         page.WaitForAssertion(() => Assert.Equal(6, page.FindAll(selector).Count));
         Assert.Equal("OK", page.FindAll(selector)[0].TextContent.Trim());
         Assert.Equal("Применить", page.FindAll(selector)[1].TextContent.Trim());

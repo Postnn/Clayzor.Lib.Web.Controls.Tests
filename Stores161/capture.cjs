@@ -186,6 +186,12 @@ async function run(){
    if(commands.join("|")!=="OK|Применить|Обновить|Отмена|Закрыть")throw Error("commands "+commands);
    const button=async title=>{await js("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(title)+").click()");await sleep(450)};
    const first=()=>js("document.querySelector('.store-plan-name').innerText.trim()");
+   await js("document.querySelector('#store-target').focus()");
+   await send("Input.insertText",{text:"05"});
+   await sleep(350);await button("Обновить");
+   await wait("document.activeElement===document.querySelector('#store-target') && document.activeElement.value==='05'");
+   await js("document.querySelector('#store-target').select()");
+   await key("Backspace",8);
    const original=await first();await button("Выше");const moved=await first();
    if(original===moved)throw Error("move failed");
    await button("Обновить");if(await first()!==moved || await js("!!document.querySelector('.mud-dialog')"))throw Error("lost order");

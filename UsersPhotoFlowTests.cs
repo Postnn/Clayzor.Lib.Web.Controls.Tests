@@ -330,6 +330,26 @@ public sealed class UsersPhotoFlowTests
         Assert.Contains("Дата фотографирования", page.Markup);
     }
 
+    /// <summary>R12. Обновление не отменяет чтение выбранной фотографии до ввода даты.</summary>
+    [Fact]
+    public async Task RefreshDuringPhotoRead()
+    {
+        await using var ctx=Context();
+        var check=ctx.JSInterop.Setup<PhotoChecks>("clayUsersFields.checkPhoto",_=>true);
+        var page=ctx.Render<PhotoUploadForm>(p=>p.Add(x=>x.EmployeeId,42));
+        var input=page.FindComponent<InputFile>();
+        var pending=Task.Run(()=>input.UploadFiles(InputFileContent.CreateFromBinary(UsersPhotoTests.Jpeg(300,400),"first.jpg")));
+        page.WaitForAssertion(()=>Assert.Single(check.Invocations));
+        try
+        {
+            await page.InvokeAsync(()=>page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Обновить").ClickAsync());
+        }
+        finally { check.SetResult(new PhotoChecks()); await pending; }
+        page.WaitForElement("img");
+        await page.InvokeAsync(()=>page.FindComponent<ClayDatePicker>().Instance.ValueChanged.InvokeAsync(new DateTime(2020,3,5)));
+        page.WaitForAssertion(()=>Assert.False(page.FindAll(".clay-form-toolbar-button")[1].HasAttribute("disabled")));
+    }
+
     /// <summary>Загрузка использует верхнюю панель редактора, пять условий и выбор файла перед датой.</summary>
     [Fact]
     public async Task ApplyRefreshesParentWithoutClosingEditor()

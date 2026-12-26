@@ -71,7 +71,49 @@ public sealed class UserFillingR2Tests
         Assert.Contains(connection.CommandLog, sql => sql == SQLQueries.SELECT_EmployeeReplacement);
     }
 
-    private static ScriptedConnection Configure(BunitContext ctx, string target, int access)
+    /// <summary>R05. Отказ чтения во время сброса оставляет правку в исходном окне.</summary>
+    [Fact]
+    public async Task ResetFailureKeepsNotes()
+    {
+        await using var ctx=new BunitContext();
+        var fail=false;
+        var db=Configure(ctx,"id=1",1,()=>fail);
+        var dialogs=ctx.Render<MudBlazor.MudDialogProvider>();
+        var page=ctx.Render<UserFilling>();
+        await page.WaitForElement("textarea").InputAsync("Поздняя правка");
+        async Task Reset()
+        {
+            var pending=page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Отмена").ClickAsync();
+            var dialog=dialogs.WaitForComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x=>x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending;
+        }
+        fail=true;
+        await Reset();
+        Assert.Equal("Поздняя правка",Field<EmployeeReplacement?>(page,"_row")!.Notes);
+        fail=false;
+        await Reset();
+        Assert.Equal("Маркер примечания",Field<EmployeeReplacement?>(page,"_row")!.Notes);
+        Assert.Equal(0,db.CommittedTransactions);
+    }
+
+    /// <summary>R04. После Apply отмена закрывает замещение без отправки значения.</summary>
+    [Fact]
+    public async Task CancelAfterApplyHasNoResult()
+    {
+        await using var b=new BunitContext();
+        var db=Configure(b,"id=1",1);
+        var page=b.Render<UserFilling>();
+        await page.WaitForElement("textarea").InputAsync("Правка");
+        Task Click(string label)=>page.InvokeAsync(()=>page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()==label).ClickAsync());
+        await Click("Применить");
+        Assert.Single(db.CommandLog,x=>x==SQLQueries.UPDATE_EmployeeReplacement);
+        await Click("Отмена");
+        Assert.Single(b.JSInterop.Invocations["window.close"]);
+        Assert.Empty(b.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
+    private static ScriptedConnection Configure(BunitContext ctx, string target, int access, Func<bool>? rejectRead=null)
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         ctx.Services.AddMudServices();
@@ -88,9 +130,12 @@ public sealed class UserFillingR2Tests
             Respond = command => command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal
                 ? Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
                     ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)))
-                : ReplacementResponse(command, access, requireActor: true)
+                : command.CommandText==SQLQueries.UPDATE_EmployeeReplacement ? Script.Scalar(1)
+                : command.CommandText==SQLQueries.SELECT_EmployeeReplacement && rejectRead?.Invoke()==true
+                    ? Script.Error(SqlExceptionFactory.Create(547,"read failed"))
+                    : ReplacementResponse(command, access, requireActor: true)
         };
-        var documents = new ScriptedConnection(new(), false);
+        var documents = new ScriptedConnection(new(), false){Respond=cmd=>cmd.CommandText==SQLQueries.SELECT_ReplacementDocument?Script.Rows(Script.Row(("Id",9))):Script.Rows()};
         var db = new DbManager("Server=fixture", null, () => connection);
         var documentDb = new DbManager("Server=documents", null, () => documents);
         ctx.Services.AddSingleton(db);

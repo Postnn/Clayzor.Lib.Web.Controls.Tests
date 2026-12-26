@@ -99,6 +99,30 @@ public sealed partial class DutyTests
         Assert.Contains("указать дату отгула", (draft with { TimeOff = DateOnly.MinValue }).Validate(true, false));
     }
 
+    /// <summary>ET-16. Применить с подтверждённым флагом закрывает дежурство, сохраняя окно.</summary>
+    [Fact]
+    public async Task DutyApplyClosesShift()
+    {
+        using var connection=new Probe();
+        var snapshot=JsonSerializer.Serialize(new { Original, Draft=ClosingDraft() });
+        var nav=new FakeNavigationManager();
+        nav.NavigateTo("http://localhost/Duty/duty_form?id=20261121");
+        await using var b=EditorContext(connection,new ClayDraftRestore("duty-apply",true,9,null,
+            new Dictionary<string,string>{{"main",snapshot}}),rawReady:true,navigation:nav);
+        b.JSInterop.Setup<ClayDraftStorageHealth>("clayDraftStore.getHealth",_=>true)
+            .SetResult(new ClayDraftStorageHealth(true,0,null,1,1));
+        var page=b.Render<DutyEditor>(p=>p.Add(x=>x.RouteId,"20261121"));
+        page.WaitForAssertion(()=>Assert.False(DutyAction(page,"Применить").HasAttribute("disabled")));
+        Assert.True(ReadDutyWorkingCopy(page).Close);
+        await page.InvokeAsync(()=>DutyAction(page,"Применить").ClickAsync(new MouseEventArgs()));
+        Assert.Equal(1,connection.ScheduleWrites);
+        Assert.Equal(1,connection.Commits);
+        Assert.Equal((byte)1,connection.Row!.Closed);
+        Assert.Equal(9,connection.InsertedFor);
+        Assert.Empty(b.JSInterop.Invocations["clayModelEquipmentForm.close"]);
+        Assert.Contains("id=20261121",nav.Uri);
+    }
+
     /// <summary>Перенос отгула удаляет интервал A и добавляет интервал B в одной транзакции.</summary>
     [Fact]
     public async Task EmployeeChangeTransfersOnlyMatchingOldInterval()
