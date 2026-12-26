@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Text.Json;
 using AngleSharp.Dom;
 using Bunit;
 using Clayzor.Lib.DALC;
@@ -46,6 +47,64 @@ public sealed class JuridicalFormR2Tests
         Assert.Equal(expected, fixture.Persons.ParameterLog[call]["Check"]);
     }
 
+    /// <summary>PE-016: после Issues обе команды 1/3 сохраняют Check=type, подтверждение разрешает только повтор.</summary>
+    [Theory]
+    [InlineData(11, 3, 0, false)]
+    [InlineData(11, 3, 1, true)]
+    [InlineData(0, 1, 0, false)]
+    [InlineData(0, 1, 1, true)]
+    public async Task Pe016RequisitesCheckAfterIssuesFollowsOperationType(
+        int cardId, int whatDo, int type, bool expectedCheck)
+    {
+        var fixture = new PersonsFixture { IssuesOnFirstSave = true };
+        await using var ctx = fixture.RenderRequisites(out var page,
+            $"http://localhost/Requisites.aspx?id={cardId}&personID=7&type={type}");
+        fixture.WaitReady(page);
+        if (cardId == 0)
+        {
+            var name = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
+            await name.Find("input").InputAsync("ООО Версия");
+        }
+        var pending = Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.Equal(1,
+            fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SP_PersonJuridicalCardSave)), TimeSpan.FromSeconds(5));
+        await ConfirmDuplicates(fixture);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var calls = fixture.Persons.CommandLog.Select((sql, index) => (sql, index))
+            .Where(item => item.sql == SQLQueries.SP_PersonJuridicalCardSave).Select(item => item.index).ToArray();
+        Assert.Equal(2, calls.Length);
+        Assert.All(calls, index =>
+        {
+            Assert.Equal(expectedCheck, fixture.Persons.ParameterLog[index]["Check"]);
+            Assert.Equal((byte)whatDo, fixture.Persons.ParameterLog[index]["WhatDo"]);
+        });
+        Assert.Equal(2, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonCardAccessSnapshot));
+        Assert.Equal(1, fixture.Persons.CommittedTransactions);
+        Assert.Equal(1, fixture.Persons.RolledBackTransactions);
+    }
+
+    /// <summary>PE-016: отмена совпадений не создаёт вторую команду.</summary>
+    [Fact]
+    public async Task Pe016RequisitesCancelAfterIssuesDoesNotRunSecondCommand()
+    {
+        var fixture = new PersonsFixture { IssuesOnFirstSave = true };
+        await using var ctx = fixture.RenderRequisites(out var page,
+            "http://localhost/Requisites.aspx?id=11&personID=7&type=0");
+        fixture.WaitReady(page);
+        var pending = Ok(page).ClickAsync();
+        fixture.DialogProvider.WaitForAssertion(() => Assert.Contains(fixture.DialogProvider.FindAll("button"),
+            button => button.TextContent.Trim() == "Вернуться к правке"), TimeSpan.FromSeconds(5));
+        var cancel = fixture.DialogProvider.FindAll("button").Single(button => button.TextContent.Trim() == "Вернуться к правке");
+        await fixture.DialogProvider.InvokeAsync(() => cancel.ClickAsync());
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var call = Assert.Single(fixture.Persons.CommandLog.Select((sql, index) => (sql, index)),
+            item => item.sql == SQLQueries.SP_PersonJuridicalCardSave);
+        Assert.Equal(false, fixture.Persons.ParameterLog[call.index]["Check"]);
+        Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonCardAccessSnapshot));
+        Assert.Equal(0, fixture.Persons.CommittedTransactions);
+        Assert.Equal(1, fixture.Persons.RolledBackTransactions);
+    }
+
     /// <summary>PE-013: локальные новые реквизиты возвращаются по Clay requestId, а не простым закрытием.</summary>
     [Fact]
     public async Task Pe013LocalRequisitesUseRequestId()
@@ -58,7 +117,11 @@ public sealed class JuridicalFormR2Tests
         var name = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
         await name.Find("input").InputAsync("ООО Новое");
         await Ok(page).ClickAsync();
-        Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        var invocation = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(invocation.Arguments[^1]));
+        Assert.Equal(JsonValueKind.Array, json.RootElement.ValueKind);
+        Assert.Equal(1, json.RootElement.GetArrayLength());
+        Assert.Equal("ООО Новое", json.RootElement[0].GetProperty("ShortNameRus").GetString());
         Assert.Empty(fixture.Persons.CommandLog.Where(sql => sql == SQLQueries.SP_PersonJuridicalCardSave));
     }
 
@@ -100,6 +163,83 @@ public sealed class JuridicalFormR2Tests
         await second.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_JuridicalCard));
         Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
+    }
+
+    /// <summary>PE-014: получение пользователя A после подтверждения не запускает DELETE реквизитов B.</summary>
+    [Fact]
+    public async Task Pe014RequisitesDeleteUserWaitCannotContinueOnAnotherCard()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderRequisites(out var page, RequisitesAddress(11, 7, RequestA));
+        fixture.WaitReady(page);
+        var pending = Delete(page).ClickAsync();
+        fixture.DelayUser = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await ConfirmDelete(fixture);
+        await fixture.DelayUserStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await SwitchRequisitesToB(ctx, fixture, page);
+        fixture.DelayUser.SetResult();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.DELETE_JuridicalCard);
+        Assert.DoesNotContain(fixture.PersonsB.CommandLog, sql => sql == SQLQueries.DELETE_JuridicalCard);
+        AssertCurrentRequisitesB(ctx, page);
+    }
+
+    /// <summary>PE-014: уже отправленный DELETE A реквизитов не доставляет сохранённый результат в B.</summary>
+    [Fact]
+    public async Task Pe014RequisitesInflightDeleteDoesNotReturnOrBlockAnotherCard()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderRequisites(out var page, RequisitesAddress(11, 7, RequestA));
+        fixture.WaitReady(page);
+        var pending = Delete(page).ClickAsync();
+        fixture.DelayDelete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await ConfirmDelete(fixture);
+        await fixture.DelayDeleteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await SwitchRequisitesToB(ctx, fixture, page);
+        fixture.DelayDelete.SetResult();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var index = Assert.Single(fixture.Persons.CommandLog.Select((sql, index) => (sql, index)),
+            item => item.sql == SQLQueries.DELETE_JuridicalCard);
+        Assert.Equal(11, fixture.Persons.ParameterLog[index.index]["CardId"]);
+        Assert.Equal(7, fixture.Persons.ParameterLog[index.index]["PersonId"]);
+        Assert.DoesNotContain(fixture.PersonsB.CommandLog, sql => sql == SQLQueries.DELETE_JuridicalCard);
+        AssertCurrentRequisitesB(ctx, page);
+    }
+
+    private const string RequestA = "0123456789abcdef0123456789abcdef";
+    private const string RequestB = "fedcba9876543210fedcba9876543210";
+
+    private static string RequisitesAddress(int id, int personId, string requestId) =>
+        $"http://localhost/Requisites.aspx?id={id}&personID={personId}&return=1&returnFormat=items" +
+        $"&requestId={requestId}&returnOrigin=http://localhost";
+
+    private static async Task SwitchRequisitesToB(BunitContext ctx, PersonsFixture fixture, IRenderedComponent<Requisites> page)
+    {
+        var errors = ctx.Services.GetRequiredService<ClayErrorService>();
+        var persons = new DbManager("Server=persons-b", errors, () => fixture.PersonsB);
+        var users = new DbManager("Server=users-b", errors, () => fixture.UsersB);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(RequisitesAddress(22, 8, RequestB));
+        SetMember(page, "Persons", persons);
+        SetMember(page, "Users", users);
+        SetMember(page, "FormData", new PersonFilterLookupDataSource(persons, PersonFilterLookupKind.IncorporationForm));
+        page.Render();
+        fixture.WaitReady(page);
+        await Task.CompletedTask;
+    }
+
+    private static void SetMember(IRenderedComponent<Requisites> page, string name, object value) =>
+        page.Instance.GetType().GetProperty(name, System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!.SetValue(page.Instance, value);
+
+    private static void AssertCurrentRequisitesB(BunitContext ctx, IRenderedComponent<Requisites> page)
+    {
+        Assert.Equal(22, Field<JuridicalCardForSave, Requisites>(page, "_card").КодКарточки);
+        Assert.Equal(8, Field<JuridicalCardForSave, Requisites>(page, "_card").КодЛица);
+        Assert.False(Field<bool, Requisites>(page, "_saveUncertain"));
+        Assert.Null(Field<object?, Requisites>(page, "_savedValue"));
+        Assert.False(Field<bool, Requisites>(page, "_busy"));
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
     }
 
     /// <summary>PE-015: в настоящей паре Juridical/Requisites отмена восстанавливает исходный черновик без SQL.</summary>
@@ -155,13 +295,19 @@ public sealed class JuridicalFormR2Tests
         var fixture = new PersonsFixture();
         await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
         fixture.WaitReady(page);
-        var bank = Field<JuridicalBankSession, Juridical>(page, "_bank");
-        bank.SetMode(Card(page), false, true);
+        var checkbox = page.FindComponents<ClayCheckbox>().Single(component => component.Instance.Label == "Банк");
+        var pending = checkbox.InvokeAsync(() => checkbox.Instance.StateChanged.InvokeAsync(false));
+        fixture.DialogProvider.WaitForAssertion(() => Assert.Contains(fixture.DialogProvider.FindAll("button"),
+            button => button.TextContent.Trim() == "Очистить"), TimeSpan.FromSeconds(5));
         ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/Juridical.aspx?idClient=8");
         page.Render();
         fixture.WaitReady(page);
-        bank = Field<JuridicalBankSession, Juridical>(page, "_bank");
+        var dialog = fixture.DialogProvider.FindComponent<ConfirmDialog>();
+        await dialog.InvokeAsync(() => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Очистить").ClickAsync());
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var bank = Field<JuridicalBankSession, Juridical>(page, "_bank");
         var save = bank.ForSave(Card(page));
+        Assert.True(Field<bool, Juridical>(page, "_bankMode"));
         Assert.Equal("B-044525001", save.БИК);
     }
 
@@ -193,23 +339,28 @@ public sealed class JuridicalFormR2Tests
 
     private sealed class PersonsFixture
     {
-        internal ScriptedConnection Users { get; } = new(new(), false);
+        internal ScriptedConnection Users { get; }
+        internal ScriptedConnection UsersB { get; }
         internal ScriptedConnection Persons { get; }
+        internal ScriptedConnection PersonsB { get; }
         internal TaskCompletionSource? DelayFirstSave { get; init; }
+        internal TaskCompletionSource? DelayUser { get; set; }
+        internal readonly TaskCompletionSource DelayUserStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayDelete { get; set; }
+        internal readonly TaskCompletionSource DelayDeleteStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal bool IssuesOnFirstSave { get; init; }
         internal readonly TaskCompletionSource FirstSaveStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal IRenderedComponent<MudDialogProvider> DialogProvider { get; private set; } = null!;
         private int _saveCalls;
+        private bool _userDelayed;
+        private bool _deleteDelayed;
 
         internal PersonsFixture()
         {
-            Users = new ScriptedConnection(new(), false)
-            {
-                Respond = command => command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal
-                    ? Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
-                        ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)))
-                    : Script.Rows()
-            };
+            Users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+            UsersB = new ScriptedConnection(new(), false) { Respond = UserResponse };
             Persons = new ScriptedConnection(new(), false) { AllowTransactions = true, Respond = PersonResponse };
+            PersonsB = new ScriptedConnection(new(), false) { AllowTransactions = true, Respond = PersonResponse };
         }
 
         internal BunitContext RenderRequisites(out IRenderedComponent<Requisites> page, string address, bool deliveryResult = true)
@@ -268,6 +419,19 @@ public sealed class JuridicalFormR2Tests
             page.Render();
         }
 
+        private ScriptEntry UserResponse(DbCommand command)
+        {
+            if (command.CommandText != SQLQueries.SELECT_ТекущийСотрудникПоPrincipal) return Script.Rows();
+            var row = Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+                ("Employee", "Operator"), ("КодЛицаЗаказчика", 1));
+            if (DelayUser is { } delay && !_userDelayed)
+            {
+                _userDelayed = true;
+                return new ScriptEntry { Rows = [row], Started = DelayUserStarted, Release = delay, IgnoreCancellation = true };
+            }
+            return Script.Rows(row);
+        }
+
         private ScriptEntry PersonResponse(DbCommand command)
         {
             if (command.CommandText == SQLQueries.SELECT_JuridicalCard)
@@ -297,10 +461,17 @@ public sealed class JuridicalFormR2Tests
             if (command.CommandText == SQLQueries.SP_PersonJuridicalCardSave)
             {
                 _saveCalls++;
+                if (_saveCalls == 1 && IssuesOnFirstSave)
+                    return new ScriptEntry { Rows = [Issue()], SetReaderOutputs = Saved(0).SetReaderOutputs };
                 if (_saveCalls == 1 && DelayFirstSave is { } delay)
                     return new ScriptEntry { Rows = [Issue()], SetReaderOutputs = Saved(0).SetReaderOutputs,
                         Started = FirstSaveStarted, Release = delay, IgnoreCancellation = true };
                 return Saved(7);
+            }
+            if (command.CommandText == SQLQueries.DELETE_JuridicalCard && DelayDelete is { } deleteDelay && !_deleteDelayed)
+            {
+                _deleteDelayed = true;
+                return new ScriptEntry { AffectedRows = 1, Started = DelayDeleteStarted, Release = deleteDelay, IgnoreCancellation = true };
             }
             if (command.CommandText == SQLQueries.DELETE_JuridicalCard || command.CommandText == SQLQueries.SP_PersonTypeWrite)
                 return new ScriptEntry { AffectedRows = 1 };

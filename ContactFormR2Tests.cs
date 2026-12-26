@@ -61,13 +61,15 @@ public sealed class ContactFormR2Tests
         page.WaitForAssertion(() => Assert.NotNull(Field<object?>(page, "_savedValue")));
         var invocation = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Equal("0123456789abcdef0123456789abcdef", invocation.Arguments[0]);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(invocation.Arguments[^1]));
+        Assert.Equal(JsonValueKind.Array, json.RootElement.ValueKind);
+        Assert.Equal(1, json.RootElement.GetArrayLength());
         if (docView)
         {
-            Assert.Contains("\u001f", Assert.IsType<string>(invocation.Arguments[^1]));
+            Assert.Contains("\u001f", json.RootElement[0].GetString());
         }
         else
         {
-            using var json = JsonDocument.Parse(JsonSerializer.Serialize(invocation.Arguments[^1]));
             Assert.Equal(9, json.RootElement[0].GetProperty("sectionId").GetInt32());
             Assert.Equal(13, json.RootElement[0].GetProperty("value").GetInt32());
         }
@@ -115,6 +117,98 @@ public sealed class ContactFormR2Tests
         await secondDelete.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_PersonContact));
         Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
+    }
+
+    /// <summary>PE-014: получение пользователя A после подтверждения не запускает DELETE и не применяет результат к B.</summary>
+    [Fact]
+    public async Task Pe014DeleteUserWaitCannotContinueOnAnotherContact()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var pending = Delete(page).ClickAsync();
+        fixture.DelayUser = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await ConfirmDelete(fixture);
+        await fixture.DelayUserStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await SwitchContactToB(ctx, fixture, page);
+        fixture.DelayUser.SetResult();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.DELETE_PersonContact);
+        Assert.DoesNotContain(fixture.PersonsB.CommandLog, sql => sql == SQLQueries.DELETE_PersonContact);
+        AssertCurrentB(ctx, page, 14, 43);
+    }
+
+    /// <summary>PE-014: уже отправленный DELETE A завершается один раз без возврата или блокировки B.</summary>
+    [Fact]
+    public async Task Pe014InflightDeleteDoesNotReturnOrBlockAnotherContact()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var pending = Delete(page).ClickAsync();
+        fixture.DelayDelete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await ConfirmDelete(fixture);
+        await fixture.DelayDeleteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await SwitchContactToB(ctx, fixture, page);
+        fixture.DelayDelete.SetResult();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var index = Assert.Single(fixture.Persons.CommandLog.Select((sql, index) => (sql, index)),
+            item => item.sql == SQLQueries.DELETE_PersonContact);
+        Assert.Equal(13, fixture.Persons.ParameterLog[index.index]["Id"]);
+        Assert.Equal(42, fixture.Persons.ParameterLog[index.index]["ContextPersonId"]);
+        Assert.DoesNotContain(fixture.PersonsB.CommandLog, sql => sql == SQLQueries.DELETE_PersonContact);
+        AssertCurrentB(ctx, page, 14, 43);
+    }
+
+    /// <summary>PE-014: позднее подтверждающее чтение A не блокирует сохранение B.</summary>
+    [Fact]
+    public async Task Pe014LateConfirmationReadDoesNotBlockAnotherContact()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        fixture.DelayRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = Ok(page).ClickAsync();
+        await fixture.DelayReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await SwitchContactToB(ctx, fixture, page);
+        fixture.DelayRead.SetResult();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.UPDATE_PersonContact));
+        Assert.DoesNotContain(fixture.PersonsB.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+        AssertCurrentB(ctx, page, 14, 43);
+    }
+
+    private const string RequestA = "0123456789abcdef0123456789abcdef";
+    private const string RequestB = "fedcba9876543210fedcba9876543210";
+
+    private static string ContactAddress(int id, int owner, string requestId) =>
+        $"http://localhost/Contact.aspx?id={id}&idClient={owner}&return=1&returnFormat=items" +
+        $"&requestId={requestId}&returnOrigin=http://localhost&personContactType=54";
+
+    private static async Task SwitchContactToB(BunitContext ctx, ContactFixture fixture, IRenderedComponent<Contact> page)
+    {
+        var errors = ctx.Services.GetRequiredService<ClayErrorService>();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(ContactAddress(14, 43, RequestB));
+        SetConnection(page, "Persons", new DbManager("Server=persons-b", errors, () => fixture.PersonsB));
+        SetConnection(page, "Users", new DbManager("Server=users-b", errors, () => fixture.UsersB));
+        page.Render();
+        fixture.WaitReady(page);
+        await Task.CompletedTask;
+    }
+
+    private static void SetConnection(IRenderedComponent<Contact> page, string name, DbManager db) =>
+        page.Instance.GetType().GetProperty(name, System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!.SetValue(page.Instance, db);
+
+    private static void AssertCurrentB(BunitContext ctx, IRenderedComponent<Contact> page, int id, int owner)
+    {
+        Assert.Equal(id, Model(page).Id);
+        Assert.Equal(owner, Model(page).OwnerPersonId);
+        Assert.False(Field<bool>(page, "_saveUncertain"));
+        Assert.Null(Field<object?>(page, "_savedValue"));
+        Assert.False(Field<bool>(page, "_busy"));
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
     }
 
     /// <summary>PE-023: изменение телефона во время нормализации запрещает запись прежнего расчёта.</summary>
@@ -183,16 +277,27 @@ public sealed class ContactFormR2Tests
         internal readonly TaskCompletionSource DelayPreviewStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? DelayPhone { get; set; }
         internal readonly TaskCompletionSource DelayPhoneStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayUser { get; set; }
+        internal readonly TaskCompletionSource DelayUserStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayDelete { get; set; }
+        internal readonly TaskCompletionSource DelayDeleteStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayRead { get; set; }
+        internal readonly TaskCompletionSource DelayReadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal ScriptedConnection Users { get; }
+        internal ScriptedConnection UsersB { get; }
         internal ScriptedConnection Persons { get; }
         internal ScriptedConnection PersonsB { get; }
         internal IRenderedComponent<MudDialogProvider> DialogProvider { get; private set; } = null!;
         private bool _previewDelayed;
         private bool _phoneDelayed;
+        private bool _userDelayed;
+        private bool _deleteDelayed;
+        private bool _readDelayed;
 
         internal ContactFixture()
         {
             Users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+            UsersB = new ScriptedConnection(new(), false) { Respond = UserResponse };
             Persons = new ScriptedConnection(new(), false) { Respond = PersonResponse };
             PersonsB = new ScriptedConnection(new(), false) { Respond = PersonResponse };
         }
@@ -234,8 +339,16 @@ public sealed class ContactFormR2Tests
         private ScriptEntry UserResponse(DbCommand command)
         {
             if (command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal)
-                return Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
-                    ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
+            {
+                var row = Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+                    ("Employee", "Operator"), ("КодЛицаЗаказчика", 1));
+                if (DelayUser is { } delay && !_userDelayed)
+                {
+                    _userDelayed = true;
+                    return new ScriptEntry { Rows = [row], Started = DelayUserStarted, Release = delay, IgnoreCancellation = true };
+                }
+                return Script.Rows(row);
+            }
             if (command.CommandText == SQLQueries.SELECT_PersonPhoneArea)
             {
                 if (DelayPhone is { } delay && !_phoneDelayed)
@@ -258,6 +371,11 @@ public sealed class ContactFormR2Tests
                 var owner = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "ContextPersonId").Value);
                 if (id == 1 && DelayFirstLoad is { } delay)
                     return new ScriptEntry { Rows = [Row(1, 41)], Started = DelayFirstLoadStarted, Release = delay, IgnoreCancellation = true };
+                if (DelayRead is { } readDelay && !_readDelayed)
+                {
+                    _readDelayed = true;
+                    return new ScriptEntry { Rows = [Row(id, owner)], Started = DelayReadStarted, Release = readDelay, IgnoreCancellation = true };
+                }
                 return Script.Rows(Row(id, owner));
             }
             if (command.CommandText == SQLQueries.SELECT_PersonContactText)
@@ -271,6 +389,11 @@ public sealed class ContactFormR2Tests
                         Release = delay, IgnoreCancellation = true };
                 }
                 return Script.Rows(Script.Row(("Value", text)));
+            }
+            if (command.CommandText == SQLQueries.DELETE_PersonContact && DelayDelete is { } deleteDelay && !_deleteDelayed)
+            {
+                _deleteDelayed = true;
+                return new ScriptEntry { AffectedRows = 1, Started = DelayDeleteStarted, Release = deleteDelay, IgnoreCancellation = true };
             }
             if (command.CommandText is SQLQueries.UPDATE_PersonContact or SQLQueries.DELETE_PersonContact)
                 return new ScriptEntry { AffectedRows = 1 };

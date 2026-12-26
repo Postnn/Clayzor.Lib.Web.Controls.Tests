@@ -29,7 +29,11 @@ public sealed class Issue159R2FollowupTests
         Assert.False(PersonCardSavePolicy.Check(card, employee, true, null, false));
         Assert.True(PersonCardSavePolicy.Check(card, employee, true, null, true));
         var confirmation = new PersonSaveConfirmation(7, "expected", "expected", []);
-        Assert.True(PersonCardSavePolicy.Check(card, employee, true, confirmation, false));
+        Assert.False(PersonCardSavePolicy.Check(card, employee, true, confirmation, false));
+        Assert.True(PersonCardSavePolicy.Check(card, employee, true, confirmation, true));
+        card.WhatDo = SaveAction.СоздатьКарточку;
+        Assert.False(PersonCardSavePolicy.Check(card, employee, true, confirmation, false));
+        Assert.True(PersonCardSavePolicy.Check(card, employee, true, confirmation, true));
     }
 
     /// <summary>PE-017: существующее ЮЛ без ответственных отклоняется до InsUpd.</summary>
@@ -44,17 +48,18 @@ public sealed class Issue159R2FollowupTests
         Assert.DoesNotContain(JuridicalBankSession.Validate(card, false, 1, 1), error => error.Contains("ответственного"));
     }
 
-    /// <summary>PE-019: первое действие 2 берёт изменённое другим окном примечание под блокировкой.</summary>
+    /// <summary>PE-019: первое действие 2 берёт изменённые другим окном скрытые поля и проект под блокировкой.</summary>
     [Fact]
     public async Task Pe019HistoricalAddressEditDoesNotRestoreHiddenPersonFields()
     {
-        using var users = new ScriptedConnection(new(), false) { Respond = command => UserResponse(command) };
+        using var users = new ScriptedConnection(new(), false) { Respond = command => UserResponse(command, projectRole: true) };
         using var persons = new ScriptedConnection(new(), false) { AllowTransactions = true, Respond = PersonResponse };
         var card = new IndividualCardForSave
         {
             WhatDo = SaveAction.РедактироватьКарточку, КодЛица = 7, КодКарточки = 11,
             Кличка = "Иванова", КодБизнесПроекта = 3, Проверено = false,
-            Примечание = "Старая версия", От = new DateTime(2020, 1, 1), До = new DateTime(2021, 1, 1)
+            Примечание = "Старая версия", АдресЮридический = "Новый адрес",
+            От = new DateTime(2020, 1, 1), До = new DateTime(2021, 1, 1)
         };
         var personDb = Db(persons);
         PersonHistoricalWriteGate.RegisterIsolated(personDb);
@@ -67,7 +72,10 @@ public sealed class Issue159R2FollowupTests
         Assert.Equal(2, calls.Length);
         Assert.Equal("Другое окно", persons.ParameterLog[calls[0].index]["Примечание"]);
         Assert.Equal("Старая версия", persons.ParameterLog[calls[1].index]["Примечание"]);
-        Assert.Equal(3, persons.ParameterLog[calls[0].index]["КодБизнесПроекта"]);
+        Assert.Equal(4, persons.ParameterLog[calls[0].index]["КодБизнесПроекта"]);
+        Assert.Equal(3, persons.ParameterLog[calls[1].index]["КодБизнесПроекта"]);
+        Assert.False(persons.ParameterLog[calls[0].index].ContainsKey("АдресЮридический"));
+        Assert.Equal("Новый адрес", persons.ParameterLog[calls[1].index]["АдресЮридический"]);
         Assert.Equal(false, persons.ParameterLog[calls[0].index]["Проверено"]);
     }
 
@@ -247,17 +255,19 @@ public sealed class Issue159R2FollowupTests
         if (command.CommandText == SQLQueries.SP_PersonIndividualCardSave) return Saved(7);
         if (command.CommandText.Contains("SELECT p.КодЛица AS PersonId", StringComparison.Ordinal))
             return Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2), ("Verified", false), ("PersonType", 2),
-                ("BusinessProjectId", 3), ("Nickname", "Иванова"), ("TerritoryId", 188), ("Inn", "001"),
+                ("BusinessProjectId", 4), ("Nickname", "Иванова"), ("TerritoryId", 188), ("Inn", "001"),
                 ("Ogrn", "002"), ("Okpo", "003"), ("Birthday", new DateTime(2000, 1, 2)),
                 ("Comment", "Другое окно"), ("IsStateOrganization", false), ("Bik", ""), ("CorrespondentAccount", ""),
                 ("RkcBik", ""), ("Swift", "")));
         return Script.Rows();
     }
 
-    private static ScriptEntry UserResponse(DbCommand command, int employeeId = 4) =>
+    private static ScriptEntry UserResponse(DbCommand command, int employeeId = 4, bool projectRole = false) =>
         command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal
             ? Employee(employeeId)
-            : Script.Rows();
+            : projectRole && command.CommandText == SQLQueries.SELECT_ТекущиеРолиДляСотрудника
+                ? Script.Rows(Script.Row(("RoleId", 71), ("PersonId", 0)))
+                : Script.Rows();
 
     private static void Check(Type owner, string name, Type[] signature, ICollection<string> failures)
     {
