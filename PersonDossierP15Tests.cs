@@ -95,6 +95,49 @@ public sealed class PersonDossierP15Tests
         Assert.Equal(before + 3, connection.CommandLog.Count);
     }
 
+    /// <summary>P40-C. Два досье не разделяют флаг и результаты обновления одной секции.</summary>
+    [Fact]
+    public async Task P40SeparateDossierWindowsApplySectionOnce()
+    {
+        BunitContext Window(bool hide, out IRenderedComponent<PersonDossierSections> page, out ScriptedConnection db)
+        {
+            var ctx = Render(out page, out db, true,
+                Access(7, 2), Script.Rows(Section(1, "Info"), Section(15, "Stores", "@store_person")),
+                Script.Rows(Row(10, 1, "", "Основное лицо"), Row(101, 15, "Счета", "До возврата", 7, "Организация")),
+                Access(7, 2), Script.Rows(Section(15, "Stores", "@store_person")),
+                Script.Rows(Row(101, 15, "Счета", "После возврата", 7, "Организация")));
+            page.Instance.HideOldVersion = Kesco.App.Web.Persons.Services.PersonDossierRequest.Parse(
+                new Uri("http://localhost/Dossier.aspx?id=7" + (hide ? "&hideOldVer=true" : ""))).HideOldVersion;
+            return ctx;
+        }
+
+        await using var first = Window(true, out var a, out var dbA);
+        await using var second = Window(false, out var b, out var dbB);
+        var openingA = a.Find("button[aria-label='Изменить запись']").ClickAsync();
+        var openingB = b.Find("button[aria-label='Изменить запись']").ClickAsync();
+        var callA = Assert.Single(first.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var callB = Assert.Single(second.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        Assert.Contains("hideOldVer=true", callA.Arguments[0]!.ToString());
+        Assert.DoesNotContain("hideOldVer", callB.Arguments[0]!.ToString());
+        var key = callA.Arguments[1]!.ToString()!;
+        var serviceA = first.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var serviceB = second.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":101,\"label\":\"Счёт\"}]").RootElement.Clone();
+        var beforeA = dbA.CommandLog.Count;
+        var beforeB = dbB.CommandLog.Count;
+        Assert.Equal("Stale", await serviceB.ApplyAsync(key, 1, value));
+        Assert.Equal("Accepted", await serviceA.ApplyAsync(key, 1, value));
+        await openingA.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Accepted", await serviceA.ApplyAsync(key, 1, value));
+        await serviceB.CancelAsync(callB.Arguments[1]!.ToString()!);
+        await openingB.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(beforeA + 3, dbA.CommandLog.Count);
+        Assert.Equal(beforeB, dbB.CommandLog.Count);
+        Assert.Contains("После возврата", a.Markup);
+        Assert.Contains("Основное лицо", a.Markup);
+        Assert.Contains("До возврата", b.Markup);
+    }
+
     private static async Task Start(IRenderedComponent<PersonDossierSections> page, PersonDossierContextRow row)
     {
         var definition = StateData(page, row.TabId).Definition;
