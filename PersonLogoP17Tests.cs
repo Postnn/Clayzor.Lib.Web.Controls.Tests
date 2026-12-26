@@ -55,7 +55,7 @@ public sealed class PersonLogoP17Tests
             using var image = SKBitmap.Decode(file.FileContents.ToArray());
             Assert.Equal(100, image.Width);
             Assert.Equal(133, image.Height);
-            var logotypeQuery = result.Sql.CommandLog.IndexOf(SQLQueries.SELECT_PersonInfoLogotype);
+            var logotypeQuery = result.Sql.CommandLog.IndexOf(SQLQueries.SELECT_PersonLogotypeEntry);
             Assert.Equal(9, result.Sql.ParameterLog[logotypeQuery]["PhotoId"]);
             Assert.Equal(7, result.Sql.ParameterLog[logotypeQuery]["PersonId"]);
         }
@@ -66,8 +66,16 @@ public sealed class PersonLogoP17Tests
         Assert.IsType<RedirectHttpResult>(missing.Result);
     }
 
+    /// <summary>P17-A/B: сегмент маршрута используется как id без query.</summary>
+    [Fact]
+    public async Task RouteIdWorksWithoutQuery()
+    {
+        var result = await RequestAsync("", Gif(Color.Red), routePersonId: 7);
+        Assert.IsType<FileContentHttpResult>(result.Result);
+    }
+
     private static async Task<(IResult Result, HttpResponse Response, ScriptedConnection Sql)> RequestAsync(
-        string query, byte[]? bytes, string? tag = null, bool allowed = true, int photoId = 0)
+        string query, byte[]? bytes, string? tag = null, bool allowed = true, int photoId = 0, int? routePersonId = null)
     {
         DapperColumnMapper.Initialize();
         var context = new DefaultHttpContext
@@ -75,13 +83,14 @@ public sealed class PersonLogoP17Tests
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "test")], "Windows"))
         };
         context.Request.QueryString = new QueryString(query);
+        if (routePersonId.HasValue) context.Request.RouteValues["id"] = routePersonId.Value;
         if (tag is not null) context.Request.Headers.IfNoneMatch = tag;
         var modified = new DateTime(2026, 12, 1);
         var sql = new ScriptedConnection(new(), false)
         {
             Respond = command =>
             {
-                if (command.CommandText == SQLQueries.SELECT_PersonInfoLogotype)
+                if (command.CommandText == SQLQueries.SELECT_PersonLogotypeEntry)
                 {
                     var requestedPhoto = Convert.ToInt32(command.Parameters.Cast<System.Data.Common.DbParameter>()
                         .Single(parameter => parameter.ParameterName == "PhotoId").Value is DBNull ? 0 :

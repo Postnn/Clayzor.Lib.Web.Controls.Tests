@@ -1,0 +1,122 @@
+using System.Data.Common;
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
+using Clayzor.Lib.Entities.MedicalTests;
+using Clayzor.Lib.Entities.Persons;
+using Kesco.App.Web.Persons.Services;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверки P39-C и неизвестного исхода: гонки Б → В → очистка и запрет повтора.</summary>
+public sealed class PersonDeleteSessionP39Tests
+{
+    private const string Procedure = "master.dbo.sp_Delete_Лицо";
+
+    /// <summary>Инициализирует сопоставления русских колонок.</summary>
+    public PersonDeleteSessionP39Tests() => DapperColumnMapper.Initialize();
+
+    /// <summary>P39-C: поздние ответы не возвращают прежнюю замену, очистка не вызывает удаление.</summary>
+    [Fact]
+    public async Task LateReplacementResponsesCannotRestoreSelection()
+    {
+        using var source = new ScriptedConnection(new(), false) { Respond = command => PersonResponse(command) };
+        Func<DbCommand, ScriptEntry> respond = null!;
+        using var replacement = new ScriptedConnection(new(), false) { Respond = command => respond(command) };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var sourceDb = Db(source);
+        using var replacementDb = Db(replacement);
+        using var usersDb = Db(users);
+        using var session = new PersonDeleteSession(sourceDb, replacementDb, usersDb);
+        var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var bRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        respond = command => ReplacementResponse(command, bStarted, bRelease);
+        var pendingB = session.SetReplacementAsync(42);
+        await bStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var pending43 = session.SetReplacementAsync(43);
+        Assert.Null(session.ReplacementPreview);
+        bRelease.SetResult();
+        await Task.WhenAll(pendingB, pending43).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(43, session.ReplacementPreview?.PersonId);
+
+        var vStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var vRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        respond = command => ReplacementResponse(command, vStarted, vRelease, secondStarted, secondRelease);
+        var pendingV = session.SetReplacementAsync(44);
+        await vStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var pendingSecond = session.SetReplacementAsync(45);
+        await session.SetReplacementAsync(null);
+        Assert.Null(session.ReplacementPreview);
+        Assert.False(session.CanExecute);
+        vRelease.SetResult();
+        secondRelease.SetResult();
+        await Task.WhenAll(pendingV, pendingSecond).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Null(session.ReplacementPreview);
+        Assert.DoesNotContain(users.CommandLog, sql => sql == Procedure);
+    }
+
+    /// <summary>P39-B: исключение после отправки запрещает второй вызов.</summary>
+    [Fact]
+    public async Task UnknownOutcomeBlocksSecondExecution()
+    {
+        using var persons = new ScriptedConnection(new(), false) { Respond = command => PersonResponse(command) };
+        var sent = 0;
+        using var users = new ScriptedConnection(new(), false)
+        {
+            Respond = command =>
+            {
+                if (command.CommandText != Procedure) return UserResponse(command);
+                sent++;
+                throw new InvalidOperationException("Потеря ответа");
+            }
+        };
+        using var personsDb = Db(persons);
+        using var usersDb = Db(users);
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
+        using var replacement = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        using var session = new PersonDeleteSession(personsDb, Db(replacement), usersDb, "DOMAIN\\operator");
+        await session.SetSourceAsync(7);
+        session.SetMode(PersonDeleteMode.WithoutReplacement);
+        Assert.Equal(PersonDeleteStatus.Conflict, (await session.ExecuteAsync()).Status);
+        Assert.True(session.Uncertain);
+        Assert.Equal(PersonDeleteStatus.Invalid, (await session.ExecuteAsync()).Status);
+        Assert.Equal(1, sent);
+    }
+
+    private static ScriptEntry ReplacementResponse(DbCommand command, TaskCompletionSource started,
+        TaskCompletionSource release, TaskCompletionSource? secondStarted = null, TaskCompletionSource? secondRelease = null)
+    {
+        var personId = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "PersonId").Value);
+        if (command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot && personId is 42 or 44)
+            return new ScriptEntry { Rows = [AccessRow(personId)], Started = started, Release = release, IgnoreCancellation = true };
+        if (command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot && personId == 45 && secondStarted is not null)
+            return new ScriptEntry { Rows = [AccessRow(personId)], Started = secondStarted, Release = secondRelease, IgnoreCancellation = true };
+        return PersonResponse(command);
+    }
+
+    private static ScriptEntry PersonResponse(DbCommand command)
+    {
+        if (command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot)
+        {
+            var personId = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "PersonId").Value);
+            return Script.Rows(AccessRow(personId));
+        }
+        if (command.CommandText == SQLQueries.SELECT_PersonInfo)
+        {
+            var personId = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "PersonId").Value);
+            return Script.Rows(Script.Row(("Id", personId), ("Name", $"Лицо {personId}"), ("CardType", personId == 7 ? 1 : 2)));
+        }
+        if (command.CommandText == Procedure) throw new InvalidOperationException("Потеря ответа");
+        return Script.Rows();
+    }
+
+    private static Dictionary<string, object?> AccessRow(int personId) => Script.Row(("PersonId", personId),
+        ("AccessLevel", 3), ("Verified", false), ("PersonType", personId == 7 ? 1 : 2), ("BusinessProjectId", null));
+
+    private static ScriptEntry UserResponse(DbCommand command) => command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal
+        ? Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)))
+        : command.CommandText == Procedure ? new ScriptEntry { AffectedRows = 1 } : Script.Rows();
+
+    private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+}
