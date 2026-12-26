@@ -67,10 +67,10 @@ async function go(route,ready,theme="classic:light",density="comfortable"){
  await js("document.fonts.ready.then(()=>true)");await sleep(350);
 }
 const scenarios=[
- ["card","/Store?id=42",".store-ok"],["bank","/Store?id=2",".store-ok"],
- ["search","/Search",".store-expand"],["plan","/StoreOrder?id=1&selected=2,4,7,9,10,12,16,19,21,24,28,30,31,34","tbody tr"],
+ ["card","/Store?id=42",".store-card-form .clay-form-toolbar-button"],["bank","/Store?id=2",".store-card-form .clay-form-toolbar-button"],
+ ["search","/Search",".clay-grid-search input"],["plan","/StoreOrder?id=1&selected=2,4,7,9,10,12,16,19,21,24,28,30,31,34","tbody tr"],
  ["print","/StorePerson?personId=7","[role=checkbox]"],
- ["new","/Store?id=0",".store-ok"],["bank1","/Store?id=1",".store-ok"],["bank8","/Store?id=8",".store-ok"],
+ ["new","/Store?id=0",".store-card-form .clay-form-toolbar-button"],["bank1","/Store?id=1",".store-card-form .clay-form-toolbar-button"],["bank8","/Store?id=8",".store-card-form .clay-form-toolbar-button"],
  ["denied","/Store?id=99",".mud-alert"],["planEmpty","/StoreOrder?id=1","tbody tr"],
  ["noAccounts","/StorePerson?personId=99","[role=checkbox]"]
 ];
@@ -118,12 +118,12 @@ async function capture(name,sizes,theme,density){
 async function extra(){
  await start();await size(1366,768);
  const snap=(name)=>capture(name,[[1366,768],[360,800]],"classic:light","comfortable");
- await go("/Search?StoreSrchManager=7,8&StoreSrchValid=20261226&StoreSrchName=Склад&return=1",".store-expand");
- await click(".clay-search-entry button");await wait("!!document.querySelector('.store-pick')");
- await click(".store-expand");await snap("choice");
- await size(1366,768);await go("/Search?Search=нет",".store-expand");await click(".clay-search-entry button");
+ await go("/Search?StoreSrchManager=7,8&StoreSrchValid=20261226&StoreSrchName=Склад&return=1",".clay-grid-search input");
+ await js("document.querySelector('.clay-grid-search input').focus()");await key("Enter",13);await wait("!!document.querySelector('.store-pick')");
+ await click(".clay-grid-filter-badge button");await snap("choice");
+ await size(1366,768);await go("/Search?Search=нет",".clay-grid-search input");await js("document.querySelector('.clay-grid-search input').focus()");await key("Enter",13);
  await wait("document.body.innerText.includes('Склады не найдены')");await snap("empty");
- await size(1366,768);await go("/Store?id=0&_StoreType=21&_StoreName="+encodeURIComponent("Демонстрационное название ".repeat(6))+"&_StoreDescription="+encodeURIComponent("Примечание по условиям приёмки. ".repeat(5)),".store-ok");
+ await size(1366,768);await go("/Store?id=0&_StoreType=21&_StoreName="+encodeURIComponent("Демонстрационное название ".repeat(6))+"&_StoreDescription="+encodeURIComponent("Примечание по условиям приёмки. ".repeat(5)),".store-card-form .clay-form-toolbar-button");
  await snap("long");
  await size(1366,768);await go("/StoreOrder?id=1&selected=2,4","tbody tr");
  await js("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Исключить').click()");
@@ -132,14 +132,14 @@ async function extra(){
 async function keys(){
  await start();await size(1366,768);
  const info={};
- await go("/Store?id=42",".store-ok");
+ await go("/Store?id=42",".store-card-form .clay-form-toolbar-button");
  info.card=await js(`({focus:document.activeElement.id,rows:[...document.querySelectorAll('.store-card label,.store-card input,.store-card textarea')].map(e=>[e.textContent.slice(0,30),e.tagName,e.offsetWidth,e.offsetHeight,Math.round(e.getBoundingClientRect().x),getComputedStyle(e).fontSize])})`);
  await key("Tab",9);info.tab=await js("document.activeElement.closest('.clay-field')?.innerText");
- await go("/Search",".store-expand");
- info.autoSearch=await js("document.activeElement.matches('.clay-search-input input')");
+ await go("/Search",".clay-grid-search input");
+ info.autoSearch=await js("document.activeElement.matches('.clay-grid-search input')");
  await key("Enter",13);await wait("!!document.querySelector('[data-store-id]')");
- await click(".store-expand");
- info.filter=await js(`[...document.querySelectorAll('[data-condition]')].map(e=>[e.dataset.condition,e.offsetWidth,e.offsetHeight,e.querySelector('.store-value')?.offsetWidth,e.querySelector('.store-mode')?.title,e.querySelector('.clay-checkbox-label')?.title])`);
+ await openEditor();
+ info.filter=await js("document.querySelector('.clay-filter-dialog').innerText");
  await go("/StorePerson?personId=7","[role=checkbox]");
  for(const i of [5,6,7,8]){await js("document.querySelectorAll('[role=checkbox]')["+i+"].click()");await sleep(230);info['print'+i]=await js(`[...document.querySelectorAll('[data-account]')].map(e=>[e.dataset.account,e.querySelector('[role=checkbox]').getAttribute('aria-checked'),e.querySelector('.store-bank')?.innerText])`)}
  info.sign=await js("document.querySelector('.store-signer')?.innerText");
@@ -157,23 +157,189 @@ async function keys(){
 async function reference(){
  await start();await size(1366,768);
  for(const [name,route,ready] of [
-   ["transit","/Store?id=3",".store-ok"],["warehouse","/Store?id=43",".store-ok"],
-   ["seven","/Search?StoreSrchFields=Valid,Type,Storage,Name,Keeper,Manager,Resource",".store-expand"],
+   ["transit","/Store?id=3",".store-card-form .clay-form-toolbar-button"],["warehouse","/Store?id=43",".store-card-form .clay-form-toolbar-button"],
+   ["seven","/Search?StoreSrchFields=Valid,Type,Storage,Name,Keeper,Manager,Resource",".clay-grid-search input"],
    ["reports","/StoreOrder?id=1","tbody tr"]]){
     await size(1366,768);await go(route,ready);
-    if(name==="seven"){
-      await click(".store-expand");await wait("!!document.querySelector('[data-condition=Valid]')");
-      console.log(await js("[...document.querySelectorAll('[data-condition]')].map(e=>e.dataset.condition)"));
-    }
     await capture(name,[[1920,1080],[1366,768],[360,800]],"classic:light","comfortable");
     if(name==="seven"){
-      await size(1366,768);await click(".clay-search-entry button");await wait("!!document.querySelector('[data-store-id]')");
-      if(await js("!!document.querySelector('.store-criteria,[aria-label=Фильтры]')"))await click(".store-expand");
+      await size(1366,768);await js("document.querySelector('.clay-grid-search input').focus()");await key("Enter",13);await wait("!!document.querySelector('[data-store-id]')");
+
       await capture("result",[[1920,1080],[1366,768]],"classic:light","comfortable");
     }
  }
 }
+async function openEditor(){
+ if(!await js("!!document.querySelector('.filter-tray-icon')"))await click(".clay-grid-filter-badge button");
+ await wait("!!document.querySelector('.filter-tray-icon')");
+ await js("document.querySelector('.filter-tray-icon').click()");
+ await wait("!!document.querySelector('.clay-filter-dialog')");
+ await sleep(350);
+}
 async function run(){
+ if(process.argv[3]==="feedback"){
+   await start();await size(1100,700);
+   await go("/Store?id=0","#store-name");
+   const button=async title=>{await js("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(title)+").click()");await sleep(550)};
+   for(const title of ["Применить","OK"]){
+     await js("document.querySelector('#store-name').focus()");
+     await send("Input.insertText",{text:"А"});
+     await sleep(350);await button(title);
+     await wait("!!document.querySelector('.store-required-summary') && document.activeElement===document.querySelector('.store-card .clay-select-input')");
+     console.log(title,await js("document.querySelector('.store-required-summary').innerText"));
+   }
+   await shot("validation");
+   await click(".store-card .clay-select-button");
+   await wait("!!document.querySelector('.clay-select-option')");
+   await js("[...document.querySelectorAll('.clay-select-option')].find(x=>x.textContent.trim()==='Склад').click()");
+   await wait("!document.querySelector('.store-required-summary') && document.body.innerText.includes('Место хранения')");
+   await shot("selected");
+   await button("Применить");
+   await wait("document.querySelector('.store-required-summary')?.innerText.includes('Место хранения')");
+   await button("Обновить");
+   await wait("document.body.innerText.includes('Уведомления обновлены') && document.querySelector('#store-name').value==='АА' && !document.querySelector('.mud-dialog')");
+   if(await js("!!document.querySelector('.store-required-summary')"))throw Error("unexpected validation on refresh");
+   await shot("notices");
+   await button("Отмена");
+   await button("Вернуть исходные значения");
+   await wait("document.querySelector('#store-name').value===''");
+   await go("/Store?id=42","#store-name");
+   await button("Обновить");
+   await wait("document.body.innerText.includes('Карточка обновлена')");
+   console.log("clean refresh confirmed");
+   return;
+ }
+ if(process.argv[3]==="cancel"){
+   await start();await size(1100,700);
+   await go("/Store?id=0","#store-name");
+   const button=async title=>{await js("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(title)+").click()");await sleep(450)};
+   const state=()=>js("[...document.querySelectorAll('.clay-form-toolbar-button')].map(b=>[b.textContent.trim(),b.disabled])");
+   console.log("initial",JSON.stringify(await state()));
+   await shot("empty");
+   await js("document.querySelector('#store-name').focus()");
+   await send("Input.insertText",{text:"Черновик"});
+   await sleep(350);console.log("modified",JSON.stringify(await state()));await button("Отмена");
+   await wait("!!document.querySelector('.clay-editor-cancel-dialog')");
+   await shot("cancel");
+   await sleep(600);
+   console.log("focus",await js("[document.activeElement.textContent,!!document.activeElement.closest('.clay-editor-cancel-dialog')]"));
+   await key("Escape",27);await sleep(550);
+   if(await js("!!document.querySelector('.clay-editor-cancel-dialog')")){
+     throw Error("Escape did not close dialog");
+   }
+   await wait("!document.querySelector('.clay-editor-cancel-dialog') && document.querySelector('#store-name').value==='Черновик'");
+   await button("Обновить");
+   if(!await js("!document.querySelector('.mud-dialog') && document.querySelector('#store-name').value==='Черновик'"))throw Error("refresh lost input");
+   await shot("refresh");
+   await button("Отмена");await wait("!!document.querySelector('.clay-editor-cancel-dialog')");
+   await button("Вернуть исходные значения");
+   await wait("!document.querySelector('.clay-editor-cancel-dialog') && document.querySelector('#store-name').value===''");
+   console.log("reset",JSON.stringify(await state()));
+   console.log("Refresh preserved input, cancel reset confirmed");
+   return;
+ }
+ if(process.argv[3]==="required"){
+   await start();await size(1100,700);
+   for(const theme of [process.argv[4]||"classic:light"]){
+     await go("/Store?id=0","#store-name",theme);
+     await sleep(450);
+     const state=()=>js(`(()=>{
+       const fields=[...document.querySelectorAll('.store-card .clay-select-input, #store-name')];
+       return {active:document.activeElement.tagName,focus:fields.indexOf(document.activeElement),colors:fields.map(i=>getComputedStyle(i.closest('.mud-input')||i).backgroundColor)};
+     })()`);
+     console.log(theme,JSON.stringify(await state()));
+     await shot(theme.endsWith("light")?"empty":"dark");
+     await js("[...document.querySelectorAll('.clay-form-toolbar-button')].find(x=>x.innerText.trim()==='Применить').click()");
+     await sleep(350);
+     console.log("apply",await js(`({disabled:[...document.querySelectorAll('.clay-form-toolbar-button')].map(x=>x.disabled),borders:[...document.querySelectorAll('.clay-select-input, #store-name')].map(x=>getComputedStyle(x.closest('.mud-input')?.querySelector('fieldset')||x).borderColor),errors:document.querySelectorAll('.mud-input-error,.clay-select-validation').length})`));
+     await shot(theme.endsWith("light")?"apply":"apply-dark");
+     await js("document.querySelector('#store-name').focus()");
+     await send("Input.insertText",{text:"Тест"});
+     await sleep(350);console.log("filled",JSON.stringify(await state()));
+     await js("document.querySelector('#store-name').select()");
+     await key("Backspace",8);
+     await sleep(350);console.log("clear",JSON.stringify(await state()));
+   }
+   return;
+ }
+ if(process.argv[3]==="cards"){
+   await start();await size(1536,864);
+   await go("/Search",".clay-grid-search input");
+   console.log("gap",await js("document.querySelector('.filter-tray').getBoundingClientRect().top-document.querySelector('.clay-grid-toolbar').getBoundingClientRect().bottom"));
+   for(const [name,selector] of [["create",".clay-grid-service-add,.toolbar-add-btn"],["edit",".store-edit"]]){
+     if(name==="edit"){
+       await send("Input.dispatchMouseEvent",{type:"mouseMoved",x:600,y:50});
+       await js("document.querySelector('.clay-grid-search input').focus()");
+       await key("Enter",13);
+       await wait("!!document.querySelector('[data-store-id]')");
+       await sleep(350);await shot("list");
+     }
+     const point=await js("(()=>{const b=document.querySelector("+JSON.stringify(selector)+").getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}})()");
+     await send("Input.dispatchMouseEvent",{type:"mouseMoved",...point});
+     await sleep(250);
+     for(const type of ["mousePressed","mouseReleased"])await send("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
+     await sleep(1500);
+     const target=(await send("Target.getTargets",{},null)).targetInfos.find(t=>t.url.startsWith(root+"/Store?"));
+     if(!target){console.log(name,"no child",await js("document.body.innerText.slice(-250)"));continue;}
+     const parent=sessionId;
+     sessionId=(await send("Target.attachToTarget",{targetId:target.targetId,flatten:true},null)).sessionId;
+     console.log(name,new URL(target.url).searchParams.get("id"),await js("document.body.innerText.slice(0,200)"));
+     await shot(name);
+     if(name==="create"){
+       await js("[...document.querySelectorAll('.clay-field')].find(x=>x.innerText.includes('Ресурс')).querySelector('.clay-select-button').click()");
+       await wait("!!document.querySelector('.clay-select-option')");
+       await shot("resources");
+       await click(".clay-select-option");
+       await wait("[...document.querySelectorAll('input')].some(x=>x.value.includes('Товары'))");
+       await shot("chosen");
+     }
+     sessionId=parent;
+     await send("Target.closeTarget",{targetId:target.targetId},null);
+     await sleep(700);
+   }
+   return;
+ }
+ if(process.argv[3]==="toolbar"){
+   await start();await size(1536,864);
+   await go("/Search",".clay-grid-search input");
+   await wait("document.querySelectorAll('thead .clay-column-menu').length===14");
+   console.log(await js(`({search:document.querySelectorAll('.clay-grid-search input').length,
+     focused:document.activeElement.matches('.clay-grid-search input'),
+     values:document.querySelectorAll('.clay-vf-icon').length,
+     menu:[...document.querySelectorAll('thead .clay-column-menu')].filter(x=>x.offsetWidth>0).length,
+     tray:!!document.querySelector('.filter-tray')})`));
+   await js("document.querySelector('.clay-grid-search input').focus()");
+   await key("Enter",13);
+   await wait("!!document.querySelector('[data-store-id]')");
+   await sleep(350);await shot("initial");
+   await send("Input.insertText",{text:"нет"});
+   await wait("document.body.innerText.includes('Склады не найдены')");
+   await send("Input.insertText",{text:"а"});
+   await wait("!!document.querySelector('[data-store-id]')");
+   await sleep(350);await shot("toolbar");
+   await js("document.querySelector('.toolbar-batch-btn button,button.toolbar-batch-btn').click()");
+   await wait("document.body.innerText.includes('Выгрузка в Excel')");
+   await sleep(350);await shot("batch");
+   return;
+ }
+ if(process.argv[3]==="grid"){
+   await start();await size(1366,768);
+   await go("/Search?StoreActual=20240229",".clay-grid-search input");
+   await js("document.querySelector('.clay-grid-search input').focus()");await key("Enter",13);
+   await wait("!!document.querySelector('[data-store-id]')");
+   await sleep(400);await shot("grid");
+   await openEditor();await shot("filter");
+   await js("[...document.querySelectorAll('.clay-filter-dialog button')].find(x=>x.textContent.includes('Доп. условие')).click()");
+   await wait("[...document.querySelectorAll('.mud-menu-item')].some(x=>x.textContent.includes('Указан IBAN'))");
+   await js("[...document.querySelectorAll('.mud-menu-item')].find(x=>x.textContent.includes('Указан IBAN')).click()");
+   await wait("document.querySelector('.clay-filter-dialog').innerText.includes('Указан IBAN')");
+   await sleep(350);await shot("choice");
+   await js("[...document.querySelectorAll('.clay-filter-dialog button')].find(x=>x.textContent.includes('Применить')).click()");
+   await wait("!document.querySelector('.clay-filter-dialog') && document.querySelector('.filter-tray')?.innerText.includes('Указан IBAN')");
+   await sleep(350);await shot("applied");
+   console.log(await js("document.querySelector('.filter-tray').innerText"));
+   return;
+ }
  if(process.argv[3]==="reference")return reference();
  if(process.argv[3]==="keys")return keys();
  if(process.argv[3]==="extra")return extra();
@@ -192,19 +358,14 @@ async function run(){
        const sizes=mode==="quick"?[[1366,768],[360,800]]:base?widths:[[1920,1080],[1366,768],[650,800],[360,800]];
        const snap=(state=name,ws=sizes)=>capture(state,ws,theme,density);
        if(name==="search"){
-         console.log("Search initial focus",await js("document.activeElement.matches('.clay-search-input input')"));
-         await js("document.querySelector('.clay-search-input input').focus()");
+         console.log("Search initial focus",await js("document.activeElement.matches('.clay-grid-search input')"));
+         await js("document.querySelector('.clay-grid-search input').focus()");
          await key("Enter",13);
          await wait("!!document.querySelector('[data-store-id]')");
          await snap("collapsed");
          await size(1366,768);
-         await click(".store-expand");
-         await wait("document.querySelectorAll('[data-condition]').length===15");
+         await openEditor();
          await snap();
-         if(base){
-           await size(1366,768);
-           await click(".store-setup");await wait("!!document.querySelector('.store-cancel')");await snap("setup",[[1366,768],[360,800]]);
-         }
        }else if(name==="print"){
          for(const i of [0,1,2,3,4,7,8])await js("document.querySelectorAll('[role=checkbox]')["+i+"].click()");
          await sleep(400);await wait("document.body.innerText.includes('Генеральный директор') && document.body.innerText.includes('Евро')");

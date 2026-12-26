@@ -1,3 +1,4 @@
+using Clayzor.Lib.Web.Controls.Components.Filter;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Stores;
@@ -25,7 +26,6 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
         return Script.Rows(ids.Skip(start-1).Take(2).Select(id=>Script.Row(("Id",id),("Name","D"+id),
             ("KeeperId",9),("Keeper","Keeper"),("Total",ids.Length))).ToArray());
     }};
-    private static string Check(string key)=>$"[data-condition='{key}'] [role=checkbox]";
     private void Capture(StoreStageScreen v,string tag)
     {
         trace.WriteLine("R2FORM "+System.Text.Json.JsonSerializer.Serialize(new{tag,sql=v.Persons.CommandLog.Last(),args=v.Persons.ParameterLog.Last()}));
@@ -39,22 +39,21 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
         var profile=new Dictionary<string,string>{{"StoreSrchResults","2"}};
         if(saved){profile["StoreSrchChecked"]="Query";profile["StoreSrchQuery"]="801,802";}
         await using var v=new StoreStageScreen("clid=11&"+query,Results(),profile:profile);
-        await v.Click(".store-expand");
         await v.Find();
         var ids=new List<int>();
         for(int i=0;i<(both?3:4);i++)
         {
             if(i!=0) await v.Next();
             Capture(v,both?"both":"single");
-            var grid=v.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
-            ids.AddRange(grid.Items.Select(x=>x.Id));
+            var grid=v.Page.FindComponent<ClayGrid<object>>().Instance;
+            ids.AddRange(grid.Items.Cast<Clayzor.Lib.Entities.Entity>().Select(x=>x.Id));
             Assert.Equal(both?5:7,grid.TotalCount);
         }
         Assert.Equal(both?new[]{12,15,20,22,29}:new[]{12,51,15,20,52,22,29},ids);
         var description=v.Page.Find(".store-description").TextContent;
         Assert.Equal(both,description.Contains("С IBAN"));
         Assert.Contains("С местом",description);
-        Assert.Equal("true",v.Page.Find(Check("Query")).GetAttribute("aria-checked"));
+        Assert.Empty(v.Page.FindAll(".store-expand"));
         var catalog=new StoreQueryCatalog(v.Services.GetRequiredKeyedService<DbManager>("DS_user"),
             v.Services.GetServices<StoreQueryRule>(),()=>Task.FromResult("fixture"));
         var parsed=StoreSearchEntry.Parse(new Uri("http://localhost/?"+query),profile,new(2028,2,29),catalog);
@@ -67,7 +66,7 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
     {
         await using var v=new StoreStageScreen("StoreSrchQuery=&_StoreSrchQuery=802",Results(),
             profile:new(){{"StoreSrchChecked","Query"},{"StoreSrchQuery","801,802"}});
-        Assert.Empty(v.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(v.Page.FindAll(Store146Screen.Form));
         Assert.Empty(v.Persons.CommandLog);
     }
 
@@ -77,13 +76,12 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
     {
         await using var v=new StoreStageScreen("StoreSrchQuery=801,802&StoreSrchResults=2",Results());
         await v.Find();
-        await v.Click(".store-sort");
-        var page=v.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.OnQueryChanged;
+        var page=v.Page.FindComponent<ClayGrid<object>>().Instance.OnQueryChanged;
         var buttons=v.Page.FindComponents<MudButton>();
         var link=buttons.First(b=>b.Markup.Contains("Keeper")).Instance.OnClick;
-        var sort=buttons.First(b=>b.Markup.Contains("data-sort")).Instance.OnClick;
+
         v.Offline=cause=="offline";v.Foreign=cause=="type";v.Allowed=cause!="rights";
-        await v.Click(".store-expand");
+        await v.Find();
         var calls=new List<string>();
         var cursor=v.JSInterop.Invocations.Count;
         var reads=v.Users.CommandLog.Count;
@@ -96,22 +94,22 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
         }
         await v.Page.InvokeAsync(()=>link.InvokeAsync(new MouseEventArgs()));
         Observe("link");
-        await v.Page.InvokeAsync(()=>sort.InvokeAsync(new MouseEventArgs()));
+        await v.Page.InvokeAsync(()=>page.InvokeAsync(new ClayDataQuery { PageSize=2,SortColumns=[new("Name",false)] }));
         Observe("sort");
         await v.Page.InvokeAsync(()=>page.InvokeAsync(new ClayDataQuery{PageNumber=2,PageSize=2}));
         Observe("page");
-        // После удаления грида MudBlazor асинхронно отключает popover. Других вызовов здесь быть не должно.
-        Assert.All(calls,identifier=>Assert.Equal("mudPopover.disconnect",identifier));
+        // После сброса строк меню колонок отключают свои обработчики MudBlazor.
+        Assert.All(calls,identifier=>Assert.True(identifier.StartsWith("mud") || identifier=="clayGridColumnDrag.init",identifier));
         Assert.DoesNotContain(v.JSInterop.Invocations,x=>x.Identifier=="clayFormWindow.open");
         Assert.Equal(reads,v.Users.CommandLog.Count);
         trace.WriteLine($"stale: windows=0 persons={v.Persons.CommandLog.Count} writes={v.Writes.Count}");
         Assert.Single(v.Persons.CommandLog);
         Assert.Empty(v.Writes);
-        Assert.Empty(v.Page.FindAll("#stores-search"));
-        Assert.Contains("Повтор",v.Page.Markup);
-        Assert.Equal("true",v.Page.Find(Check("Query")).GetAttribute("aria-checked"));
+        Assert.Empty(v.Page.FindAll("#stores-search [data-store-id]"));
+        Assert.True(v.Page.Markup.Contains("Повтор") || v.Page.Markup.Contains("недоступно"));
+        Assert.Empty(v.Page.FindAll(".store-expand"));
         v.Offline=v.Foreign=false;v.Allowed=true;
-        await v.Click(".store-retry");
+
         await v.Find();
         Assert.Equal(2,v.Persons.CommandLog.Count);
         Assert.Contains("s.IBAN IS NOT NULL",v.Persons.CommandLog.Last());
@@ -126,21 +124,19 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
         await using var v=new StoreStageScreen("StoreExcept=91&_StoreSrchQuery=802",Results());
         await v.Find();
         v.DelayCatalog=v.LateFailure=true;
-        var pending=v.Click(".store-expand");
+        var pending=v.Find();
         try
         {
             await v.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await v.Click(Check("Query"));
-            v.Page.Find(Store146Screen.Field).Input("B");
-            await v.Find();
+            await v.Page.Find(Store146Screen.Form).TriggerEventAsync("onreset",EventArgs.Empty);
+            await Store146Screen.Type(v.Page,"B");
             Assert.False(pending.IsCompleted);
-            Assert.Contains("B",v.Page.Find(".store-description").TextContent);
+            Assert.Equal("%B%",v.Persons.ParameterLog.Last()["Pattern"]);
         }
         finally {v.Release.TrySetResult();await pending;}
-        Assert.Contains("B",v.Page.Find(".store-description").TextContent);
+        Assert.Equal("%B%",v.Persons.ParameterLog.Last()["Pattern"]);
         Assert.NotEmpty(v.Page.FindAll(".store-person"));
-        v.Page.Find(Store146Screen.Field).Input("C");
-        await v.Find();
+        await Store146Screen.Type(v.Page,"C");
         Assert.Equal("%C%",v.Persons.ParameterLog.Last()["Pattern"]);
     }
 
@@ -158,22 +154,21 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
     {
         var clock=new Clock();
         var profile=new Dictionary<string,string>();
+        profile["StoreSrchChecked"]="Valid";
         if(mode!=0) profile["StoreSrchValidMode"]=mode.ToString();
         if(stored!=null) profile["StoreSrchValid"]=stored;
         var expected=mode==4||stored==""?(DateTime?)null:new DateTime(2028,2,stored==null?29:28);
         for(int i=0;i<2;i++)
         {
             await using var v=new StoreStageScreen("clid=11",Results(),profile:profile,clock:clock);
-            clock.Now=clock.Now.AddDays(1);
-            await v.Click(".store-expand");
-            if(i==0) await v.Click(Check("Valid"));
+            clock.Now=clock.Now.AddHours(1);
             await v.Find();
             Capture(v,"date"+mode);
-            Assert.Equal("true",v.Page.Find(Check("Valid")).GetAttribute("aria-checked"));
+            Assert.Empty(v.Writes);
             if(mode==4) Assert.Contains("От IS NULL AND До IS NULL",v.Persons.CommandLog.Single());
             else
             {
-                Assert.Equal(expected,v.Page.FindComponent<ClayDatePicker>().Instance.Value);
+
                 var values=v.Persons.ParameterLog.Single().Values.OfType<DateTime>();
                 if(expected==null) Assert.Empty(values);
                 else Assert.Equal(expected.Value.AddDays(mode==3?1:0),Assert.Single(values));
@@ -182,72 +177,53 @@ public sealed class StoreRepairTests(ITestOutputHelper trace)
         }
     }
 
-    private static async Task Pick(StoreStageScreen v,string key)
+    /// <summary>При очистке старого профиля каждое промежуточное состояние читается во втором окне.</summary>
+    [Theory,InlineData("Manager",false),InlineData("Manager",true),
+        InlineData("ManagerMode",false),InlineData("Checked",false),InlineData("Checked",true),
+        InlineData("Query",false),InlineData("Query",true)]
+    public async Task Partial(string fail,bool applied)
     {
-        var field=$"[data-condition='{key}']";
-        await v.Click(field+" .clay-select-button");
-        v.Page.WaitForElement(field+" .clay-select-option");
-        await v.Click(field+" .clay-select-option");
-    }
-
-    /// <summary>Каждый частичный профиль читается из второго окна даже при потере подтверждения.</summary>
-    [Theory,InlineData("Manager",false,false),InlineData("Manager",true,false),
-        InlineData("ManagerMode",false,true),InlineData("Checked",false,true),InlineData("Checked",true,true),
-        InlineData("Query",false,false),InlineData("Query",true,false),InlineData("Query",true,true),InlineData("Query",false,true)]
-    public async Task Partial(string fail,bool applied,bool replace)
-    {
-        var p=new Dictionary<string,string>();
-        if(replace){p["StoreSrchChecked"]="Query";p["StoreSrchQuery"]="802";}
-        await using var v=new StoreStageScreen("clid=11",Results(),profile:p);
-        await v.Click(".store-expand");
-        if(replace) await v.Click("[data-query='802'] [role=checkbox]");
-        if(fail=="Query" && !replace) await v.Click("[data-query='801'] [role=checkbox]");
-        else await Pick(v,"Manager");
-        v.FailKey="StoreSrch"+fail;v.AppliedBeforeFailure=applied;
+        var flag=fail=="Query" ? "Query" : "Manager";
+        var profile=new Dictionary<string,string>{{"StoreSrchChecked",flag},{"StoreSrch"+flag,flag=="Query"?"802":"71"}};
+        await using var v=new StoreStageScreen("clid=11",Results(),profile:profile);
+        await v.Page.Find(Store146Screen.Form).TriggerEventAsync("onreset",EventArgs.Empty);
+        v.FailKey="StoreSrch"+fail;
+        v.AppliedBeforeFailure=applied;
         var search=v.Find();
         try
         {
             await v.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(search.IsCompleted);
-            trace.WriteLine(string.Join(",",v.Writes));
-            await using var other=new StoreStageScreen("clid=11",Results(),profile:p);
-            Assert.NotEmpty(other.Page.FindAll(Store146Screen.Button));
+            await using var other=new StoreStageScreen("clid=11",Results(),profile:profile);
             await other.Find();
-            var active=p.GetValueOrDefault("StoreSrchChecked","");
-            Assert.Equal(!replace?"":fail=="Query" || fail=="Checked" && applied?"Manager":"Query",active);
-            Assert.Equal(active=="Manager",other.Persons.ParameterLog.Single().Values.Contains(71));
-            Assert.Equal(active=="Query",other.Persons.CommandLog.Single().Contains("s.КодМестаХранения IS NOT NULL"));
+            var active=fail=="Checked" && !applied;
+            Assert.Equal(active,other.Persons.ParameterLog.Single().Values.Contains(71));
+            Assert.DoesNotContain("s.КодМестаХранения IS NOT NULL",other.Persons.CommandLog.Single());
         }
         finally {v.Release.TrySetResult();await search;}
-        var count=v.Writes.Count;
         Assert.True(v.Errors.HasError);
+        var count=v.Writes.Count;
         await v.Find();
         Assert.Equal(count,v.Writes.Count);
-        await using var recovered=new StoreStageScreen("clid=11",Results(),profile:p);
-        await recovered.Click(".store-expand");
-        if(p.GetValueOrDefault("StoreSrchChecked")=="Query") await recovered.Click("[data-query='802'] [role=checkbox]");
-        if(!p.ContainsKey("StoreSrchManager")) await Pick(recovered,"Manager");
-        else if(p.GetValueOrDefault("StoreSrchChecked")!="Manager") await recovered.Click(Check("Manager"));
-        await recovered.Find();
-        Assert.Equal("Manager",p["StoreSrchChecked"]);
-        Assert.Equal("71",p["StoreSrchManager"]);
         Assert.All(v.Users.ParameterLog.Select((args,i)=>(args,i)).Where(x=>x.args.ContainsKey("Name")),
             x=>Assert.Contains("WindowsPrincipal",v.Users.ParameterLog[x.i-1].Keys));
     }
 
-    /// <summary>Смена родителя не снимает режим проверки наличия вне зависимости от старого ID.</summary>
+    /// <summary>Проверка наличия подразделения независима от значения распорядителя.</summary>
     [Theory,InlineData(3,true),InlineData(3,false),InlineData(4,true),InlineData(4,false)]
     public async Task Dependency(int mode,bool selected)
     {
         await using var v=new StoreStageScreen("",Results());
-        await v.Click(".store-expand");
-        await Pick(v,"Manager");
-        if(selected) await Pick(v,"MngrDpt");
-        var menu=v.Page.FindComponents<MudSelect<int>>()[9];
-        await menu.InvokeAsync(()=>menu.Instance.ValueChanged.InvokeAsync(mode));
-        await v.Click("[data-condition='Manager'] .store-selection button");
         await v.Find();
-        Assert.Contains("КодПодразделенияРаспорядителя IS "+(mode==3?"NOT ":"")+"NULL",v.Persons.CommandLog.Last());
-        Assert.DoesNotContain(80,v.Persons.ParameterLog.Last().Values);
+        var grid=v.Page.FindComponent<ClayGrid<object>>().Instance;
+        var filter=new ClayFilterGroupNode { Nodes=[new ColumnFilter { Column="ManagerDepartment",
+            Operator=mode==3 ? ColumnFilterOperator.IsNotNull : ColumnFilterOperator.IsNull }] };
+        if (selected) filter.Nodes.Add(new ColumnFilter { Column="Manager", Value="North" });
+        await v.Page.InvokeAsync(()=>grid.RestoreFilter(filter));
+        Assert.Equal(selected,v.Persons.ParameterLog.Last().Values.Contains("%North%"));
+        filter.Nodes.RemoveAll(x=>x is ColumnFilter { Column:"Manager" });
+        await v.Page.InvokeAsync(()=>grid.RestoreFilter(filter));
+        Assert.Contains("ManagerDepartment IS "+(mode==3?"NOT ":"")+"NULL",v.Persons.CommandLog.Last());
+        Assert.DoesNotContain("%North%",v.Persons.ParameterLog.Last().Values);
     }
 }

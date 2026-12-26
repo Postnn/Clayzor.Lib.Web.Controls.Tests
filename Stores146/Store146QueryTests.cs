@@ -130,7 +130,7 @@ public sealed class Store146QueryTests(ITestOutputHelper output)
         using var users=new ScriptedConnection(new([Store146Screen.Employee(54),Script.Rows()]),false);
         using var remote=Replies();
         await using var denied=new Store146Screen(mixed,users,remote);
-        Assert.Empty(denied.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(denied.Page.FindAll(Store146Screen.Form));
         Assert.Contains("Смешаны",denied.Page.Markup);
         Assert.Empty(remote.CommandLog);
         await Form("old","Search=pear&_Search=fig",0,saved);

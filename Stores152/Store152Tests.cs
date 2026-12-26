@@ -87,7 +87,7 @@ public sealed class Store152Tests(ITestOutputHelper trace)
         await using var view=new Store146Screen("Search=pear&StoreSrchText=plum",users,db);
         Assert.Empty(users.CommandLog);
         Assert.Empty(db.CommandLog);
-        Assert.Empty(view.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(view.Page.FindAll(Store146Screen.Form));
         Assert.Contains("Search",view.Page.Markup);
         Assert.Contains("StoreSrchText",view.Page.Markup);
         Assert.DoesNotContain("pear",view.Page.Markup);
@@ -106,7 +106,7 @@ public sealed class Store152Tests(ITestOutputHelper trace)
             Respond=cmd=>total==0?Script.Rows():Script.Rows(Script.Row(("Id",41),("Name","Only41"),("Total",1)))
         };
         await using var view=new Store146Screen(url,users,db);
-        Assert.NotEmpty(view.Page.FindAll(Store146Screen.Button));
+        Assert.NotEmpty(view.Page.FindAll(Store146Screen.Form));
         await view.BeginFind();
         await view.BeginFind();
         Assert.Equal(2,db.CommandLog.Count);
@@ -135,7 +135,7 @@ public sealed class Store152Tests(ITestOutputHelper trace)
             return Script.Rows(Script.Row(("Id",id),("Name","Item"+id),("Total",2)));
         }};
         await using var page=new Store146Screen("StoreManager=7&StoreSrchExceptions=42&StoreSize=1",users,db);
-        Assert.NotEmpty(page.Page.FindAll(Store146Screen.Button));
+        Assert.NotEmpty(page.Page.FindAll(Store146Screen.Form));
         await page.BeginFind();
         await page.Page.FindAll(".clay-grid-paginator button")[^2].ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Assert.Contains("Item45",page.Page.Markup);
@@ -150,7 +150,7 @@ public sealed class Store152Tests(ITestOutputHelper trace)
         using var users=Users();
         using var db=Empty();
         await using var page=new Store146Screen(query,users,db);
-        Assert.Empty(page.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(page.Page.FindAll(Store146Screen.Form));
         Assert.Empty(db.CommandLog);
     }
 
@@ -163,7 +163,14 @@ public sealed class Store152Tests(ITestOutputHelper trace)
         using var db=Empty();
         await using var view=new Store146Screen(query,users,db);
         await view.BeginFind();
-        var sent=Assert.Single(db.ParameterLog.Single().Values.OfType<DateTime>());
+        var dates=db.ParameterLog.Single().Values.OfType<DateTime>().ToArray();
+        Assert.Equal(query.StartsWith("StoreActual=") ? 2 : 1,dates.Length);
+        var sent=Assert.Single(dates.Distinct());
+        if (query.StartsWith("StoreActual="))
+        {
+            Assert.NotNull(view.Page.FindComponent<Clayzor.Lib.Web.Controls.Components.Grid.ClayGrid<object>>().Instance.ActiveCompositeFilter);
+            return;
+        }
         var day=query.EndsWith("=3")?sent.AddDays(-1):sent;
         Assert.Contains(day.ToString("dd.MM.yyyy"),view.Page.Markup);
     }

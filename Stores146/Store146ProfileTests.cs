@@ -86,7 +86,7 @@ public sealed class Store146ProfileTests(ITestOutputHelper output)
         {
             Assert.Equal("LOCAL",page.Text);
             page.Input("");
-            page.Find();
+            await page.BeginFind();
             Assert.DoesNotContain(" LIKE ",page.Persons.CommandLog.Single());
             Assert.Equal(last,page.Page.Markup.Contains("только в этом окне"));
         }
@@ -103,7 +103,7 @@ public sealed class Store146ProfileTests(ITestOutputHelper output)
         }
         p.Current=54;
         await using var choice=p.Open(11,true);
-        Assert.Empty(choice.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(choice.Page.FindAll(Store146Screen.Form));
         Assert.Empty(choice.Persons.CommandLog);
         using var users=p.Connection();
         using var db=new DbManager("Server=synthetic",new FakeSqlErrorHandler(),()=>users);
@@ -137,7 +137,7 @@ public sealed class Store146ProfileTests(ITestOutputHelper output)
             if (outcome=="changed") p.Current=87;
             page.Nav.NavigateTo("http://localhost/Search?clid=12");
             page.Page.Render();
-            Assert.Empty(page.Page.FindAll(Store146Screen.Button));
+            Assert.Empty(page.Page.FindAll(Store146Screen.Form));
             Assert.Equal(outcome=="changed"?1:2,p.Attempts.Count);
         }
         finally
@@ -149,7 +149,7 @@ public sealed class Store146ProfileTests(ITestOutputHelper output)
         {
             Assert.Equal("TWELVE",page.Text);
             page.Input("NEXT");
-            page.Find();
+            await page.BeginFind();
             Assert.Equal("NEXT",p.Table[(54,12,"StoreSrchText")]);
         }
         else

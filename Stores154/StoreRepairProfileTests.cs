@@ -11,7 +11,7 @@ public sealed class StoreRepairProfileTests
     {
         var profile=new Dictionary<string,string>{{"StoreSrchChecked",flag}};
         await using var v=new StoreStageScreen("clid=11",new(new(),false),profile:profile);
-        Assert.Empty(v.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(v.Page.FindAll(Store146Screen.Form));
         Assert.Empty(v.Persons.CommandLog);
         Assert.Empty(v.Writes);
         Assert.Single(profile);
@@ -23,11 +23,9 @@ public sealed class StoreRepairProfileTests
     {
         var profile=new Dictionary<string,string>{{"StoreSrchManager","71"}};
         await using var v=new StoreStageScreen("clid=11",new(new([Script.Rows()]),false),profile:profile);
-        await v.Click(".store-expand");
-        await v.Click("[data-condition='Manager'] [role=checkbox]");
         v.Actor=87;
-        await v.Find();
-        Assert.Empty(v.Page.FindAll(Store146Screen.Button));
+        await Store146Screen.Type(v.Page,"Проверка");
+        Assert.Empty(v.Page.FindAll(Store146Screen.Form));
         Assert.Empty(v.Writes);
         Assert.False(profile.ContainsKey("StoreSrchChecked"));
     }

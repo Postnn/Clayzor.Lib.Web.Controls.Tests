@@ -45,11 +45,40 @@ internal sealed class Store146Screen : BunitContext
         Page = Render<Search>();
     }
 
-    internal const string Button = ".clay-search-entry button";
-    internal const string Field = ".clay-search-input input";
+    internal static EventCallback SavedQuery(IRenderedComponent<IComponent> host)
+    {
+        var grid=host.FindComponent<Clayzor.Lib.Web.Controls.Components.Grid.ClayGrid<object>>().Instance;
+        var query=grid.OnQueryChanged;
+        return EventCallback.Factory.Create(grid,()=>query.InvokeAsync(new(){PageNumber=1,PageSize=50}));
+    }
+
+    internal const string Form = ".store-grid-form";
+    internal const string Field = ".clay-grid-search input";
     internal string? Text => Page.WaitForElement(Field).GetAttribute("value");
-    internal void Input(string value) => Page.WaitForElement(Field).Input(value);
-    internal void Find() => Page.WaitForElement(Button).Click();
-    internal Task BeginFind() => Page.WaitForElement(Button).ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+    private string? _typing;
+    internal void Input(string value) { _typing=value; Page.WaitForElement(Field).Input(value); }
+    internal void Find()
+    {
+        if (_typing is null) Page.WaitForElement(Form).Submit();
+        else { _typing=null; Page.Find(Field).Blur(); }
+    }
+    internal Task BeginFind()
+    {
+        if (_typing is not {} text) return Page.WaitForElement(Form).SubmitAsync();
+        _typing=null;
+        return AwaitSearch(Page,text);
+    }
+
+    // Встроенное поле само начинает запрос после паузы. Не отправлять второй клик.
+    internal static async Task AwaitSearch<T>(IRenderedComponent<T> host,string text) where T:class,IComponent
+    {
+        await host.Find(Field).BlurAsync(new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
+    }
+
+    internal static Task Type<T>(IRenderedComponent<T> host,string text) where T:class,IComponent
+    {
+        host.Find(Field).Input(text);
+        return AwaitSearch(host,text);
+    }
     internal static ScriptEntry Employee(int id) => Script.Rows(Script.Row(("КодСотрудника",id),("Сотрудник","Фикстура")));
 }

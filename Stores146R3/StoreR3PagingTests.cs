@@ -74,9 +74,9 @@ public sealed class StoreR3PagingTests(ITestOutputHelper trace)
         await using var view=new Store146Screen("StoreExcept=404",new(new([Store146Screen.Employee(54),Script.Rows()]),false),remote);
         void Check(int total,int first,int count)
         {
-            var grid=view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
+            var grid=view.Page.FindComponent<ClayGrid<object>>().Instance;
             Assert.Equal(total,grid.TotalCount);
-            Assert.Equal(Enumerable.Range(first,count),grid.Items.Select(x=>x.Id));
+            Assert.Equal(Enumerable.Range(first,count),grid.Items.Cast<Clayzor.Lib.Entities.Entity>().Select(x=>x.Id));
             var text=view.Page.Find(".clay-search-panel").TextContent;
             Assert.Equal(1,text.Split("Всего:").Length-1);
             Assert.Contains($"Всего: {total} записей",text);
@@ -88,7 +88,7 @@ public sealed class StoreR3PagingTests(ITestOutputHelper trace)
         Assert.Equal(new long[]{1,101,1,51},remote.ParameterLog.Select(p=>(long)p["Start"]!));
         if(vanishAgain)
         {
-            Assert.Empty(view.Page.FindAll("#stores-search"));
+            Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]"));
             Assert.Contains("Список снова изменился",view.Page.Markup);
             Assert.DoesNotContain("Всего:",view.Page.Markup);
         }

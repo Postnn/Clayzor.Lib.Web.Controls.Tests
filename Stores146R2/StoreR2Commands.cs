@@ -52,10 +52,10 @@ public sealed class StoreR2Commands(ITestOutputHelper output)
         for (var page=1; page<=7; page++)
         {
             if (page>1) view.Page.FindAll(".clay-grid-paginator button")[^2].Click();
-            var grid=view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
+            var grid=view.Page.FindComponent<ClayGrid<object>>().Instance;
             Assert.Equal(32,grid.TotalCount);
             Assert.Equal(page,grid.PageNumber);
-            union.AddRange(grid.Items.Select(x=>x.Id));
+            union.AddRange(grid.Items.Cast<Clayzor.Lib.Entities.Entity>().Select(x=>x.Id));
             var clause=expected+(explicitId?"":", КодСклада");
             Assert.Contains($"ROW_NUMBER() OVER(ORDER BY {clause})",db.CommandLog.Last());
             Assert.DoesNotContain("От DESC",db.CommandLog.Last());
@@ -149,7 +149,7 @@ public sealed class StoreR2Commands(ITestOutputHelper output)
         stored["StoreSrchChecked"]=target;
         using var denied=new ScriptedConnection(new(),false);
         await using var active=new Store146Screen("clid=11",Transport(),denied);
-        Assert.Empty(active.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(active.Page.FindAll(Store146Screen.Form));
         Assert.Empty(denied.CommandLog);
         Assert.True(active.Page.Markup.Contains("режим",StringComparison.OrdinalIgnoreCase) ||
                     active.Page.Markup.Contains("условие",StringComparison.OrdinalIgnoreCase));
@@ -168,7 +168,7 @@ public sealed class StoreR2Commands(ITestOutputHelper output)
         using var persons=new ScriptedConnection(new(),false);
         await using var view=new Store146Screen("return=1&clid=11",users,persons);
         Assert.Contains("Режим выбора склада пока недоступен",view.Page.Markup);
-        Assert.Empty(view.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(view.Page.FindAll(Store146Screen.Form));
         Assert.Empty(users.CommandLog);
         Assert.Empty(persons.CommandLog);
     }

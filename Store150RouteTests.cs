@@ -50,8 +50,8 @@ public sealed partial class Store150RouteTests(ITestOutputHelper trace)
         internal ClayErrorService Errors { get; } = new();
         internal readonly IRenderedComponent<Router> Host;
         internal readonly Search Original;
-        private const string InputSelector=".clay-search-input input";
-        private const string Button=".clay-search-entry button";
+        private const string InputSelector=".clay-grid-search input";
+        private const string Form=".store-grid-form";
 
         internal Circuit(string address="clid=11",bool delaySecond=false,string? failOnce=null,bool wait=true)
         {
@@ -144,13 +144,19 @@ public sealed partial class Store150RouteTests(ITestOutputHelper trace)
             Assert.EndsWith("?"+query,Nav.Uri);
         }
         internal string? Text=>Host.WaitForElement(InputSelector).GetAttribute("value");
-        internal void Input(string value)=>Host.WaitForElement(InputSelector).Input(value);
-        internal Task Find()=>Host.WaitForElement(Button).ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        internal EventCallback SavedClick=>Host.FindComponent<ClayButton>().Instance.OnClick;
+        private string? _typing;
+        internal void Input(string value) { _typing=value; Host.WaitForElement(InputSelector).Input(value); }
+        internal Task Find()
+        {
+            if (_typing is not {} text) return Host.WaitForElement(Form).SubmitAsync();
+            _typing=null;
+            return Store146Screen.AwaitSearch(Host,text);
+        }
+        internal EventCallback SavedClick=>Store146Screen.SavedQuery(Host);
         internal void Stopped()
         {
-            Assert.Empty(Host.FindAll(Button));
-            Assert.Empty(Host.FindAll("#stores-search"));
+            Assert.Empty(Host.FindAll(Form));
+            Assert.Empty(Host.FindAll("#stores-search [data-store-id]"));
             Assert.DoesNotContain("FOREIGN",Host.Markup);
         }
     }
@@ -165,7 +171,7 @@ public sealed partial class Store150RouteTests(ITestOutputHelper trace)
         Assert.Equal(5L,c.Persons.ParameterLog.Last()["Finish"]);
         await c.Go("clid=12");
         Assert.Equal("TWELVE",c.Text);
-        Assert.Empty(c.Host.FindAll("#stores-search"));
+        Assert.Empty(c.Host.FindAll("#stores-search [data-store-id]"));
         await c.Find();
         Assert.Equal("%TWELVE%",c.Persons.ParameterLog.Last()["Pattern"]);
         Assert.Equal(9L,c.Persons.ParameterLog.Last()["Finish"]);
@@ -213,7 +219,7 @@ public sealed partial class Store150RouteTests(ITestOutputHelper trace)
             Assert.Equal("ELEVEN",c.Text);
         }
         finally {c.Release.TrySetResult();await a;}
-        Assert.Empty(c.Host.FindAll("#stores-search"));
+        Assert.Empty(c.Host.FindAll("#stores-search [data-store-id]"));
         await c.Find();
         Assert.Equal(2,c.Persons.CommandLog.Count);
         Assert.Contains("result-%ELEVEN%",c.Host.Markup);
@@ -304,9 +310,9 @@ public sealed partial class Store150RouteTests(ITestOutputHelper trace)
             c.Input("B");
             next=c.Find();
             await c.Host.InvokeAsync(()=>{});
-            trace.WriteLine($"pending commands={c.Persons.CommandLog.Count}, rows={c.Host.FindAll("#stores-search").Count}");
+            trace.WriteLine($"pending commands={c.Persons.CommandLog.Count}, rows={c.Host.FindAll("#stores-search [data-store-id]").Count}");
             Assert.Equal("B",c.Text);
-            Assert.Empty(c.Host.FindAll("#stores-search"));
+            Assert.Empty(c.Host.FindAll("#stores-search [data-store-id]"));
             Assert.Single(c.Persons.CommandLog);
         }
         finally {c.Release.TrySetResult();await Task.WhenAll(first,next);}

@@ -62,9 +62,9 @@ public sealed class StoreActionTests
     [Fact]
     public async Task RoundTrip()
     {
-        await using var parent=new StoreStageScreen("clid=75&StoreSrchType=21&StoreSrchManager=7&StoreSrchKeeper=8&StoreSrchRsrc=4&StoreSrchStorage=3&StoreSrchName=Dock",
+        await using var parent=new StoreStageScreen("clid=75&StoreSrchType=21&StoreSrchManager=7&StoreSrchKeeper=8&StoreSrchRsrc=4&StoreSrchStorage=3&StoreSrchName=Seed",
             new(new([Script.Rows(Script.Row(("Id",42),("Name","Dock"),("Total",1)))]),false));
-        var pending=parent.Click(".store-add");
+        var pending=parent.Click(".clay-grid-service-add");
         var open=parent.JSInterop.VerifyInvoke("claySelectAdvancedSearch.open");
         var id=(string)open.Arguments[1]!;
         await using var b=new BunitContext();
@@ -80,7 +80,9 @@ public sealed class StoreActionTests
         Setup(b,nav,remote);
         var send=b.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue",_=>true);
         var page=b.Render<StoreEditor>();
-        var confirm=page.Find(".store-ok").ClickAsync(new MouseEventArgs());
+        Assert.All(page.FindAll(".clay-form-toolbar-button").Take(2),x=>Assert.True(x.HasAttribute("disabled")));
+        page.Find("#store-name").Input("Dock");
+        var confirm=page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="OK").ClickAsync(new MouseEventArgs());
         try
         {
             var call=b.JSInterop.VerifyInvoke("claySelectAdvancedSearch.returnValue");
@@ -108,7 +110,7 @@ public sealed class StoreActionTests
         const string send="claySelectAdvancedSearch.returnValue";
         b.JSInterop.Setup<bool>(send,_=>true).SetResult(true);
         var nav=new FakeNavigationManager();
-        nav.NavigateTo("http://localhost/Store?id=0&clid=75&_StoreType=21&_StoreManager=7&_StoreKeeper=8&_StoreResource=4&_StoreStorage=3&_StoreName=Dock&return=1&returnFormat=items&requestId="+Guid.NewGuid().ToString("N")+"&returnOrigin=http://localhost");
+        nav.NavigateTo("http://localhost/Store?id=0&clid=75&_StoreType=21&_StoreManager=7&_StoreKeeper=8&_StoreResource=4&_StoreStorage=3&_StoreName=Seed&return=1&returnFormat=items&requestId="+Guid.NewGuid().ToString("N")+"&returnOrigin=http://localhost");
         var remote=new ScriptedConnection(new(),false){AllowTransactions=true,Respond=cmd=>
         {
             if(cmd.CommandText=="sp_Лица_InsUpd_Склады") return StoreWriteTests.Result(42);
@@ -116,15 +118,19 @@ public sealed class StoreActionTests
             if(cmd.CommandText.Contains("КорневойРесурс")) return Script.Rows(Script.Row(("Id",21),("Root",4),("Name","Тип")));
             return Script.Rows();
         }};
-        Setup(b,nav,remote);
+        Setup(b,nav,remote,configure:services=>
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<IStoreWriteAccess>(services));
         var page=b.Render<StoreEditor>();
-        Assert.True(page.FindAll(".store-apply-card").Count>0,page.Markup);
-        await page.Find(".store-apply-card").ClickAsync(new MouseEventArgs());
+        Assert.All(page.FindAll(".clay-form-toolbar-button").Take(2),x=>Assert.True(x.HasAttribute("disabled")));
+        page.Find("#store-name").Input("Dock");
+        Assert.True(page.FindAll(".store-card-form .clay-form-toolbar-button").Any(x=>x.TextContent.Trim()=="Применить"),page.Markup);
+        await page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Применить").ClickAsync(new MouseEventArgs());
         Assert.True(remote.CommittedTransactions==1,string.Join("|",remote.CommandLog.Select(x=>x[..Math.Min(40,x.Length)]))+" "+page.Nodes[0].TextContent+" "+page.Markup[..Math.Min(500,page.Markup.Length)]);
         Assert.Contains("id=42",nav.Uri);
         Assert.Contains("clid=75",nav.Uri);
-        await page.Find(".store-ok").ClickAsync(new MouseEventArgs());
-        b.JSInterop.VerifyInvoke(send);
+        Assert.All(page.FindAll(".clay-form-toolbar-button").Take(2),x=>Assert.True(x.HasAttribute("disabled")));
+        Assert.Equal(2,remote.CommandLog.Count(x=>x.Contains("DATEADD")));
+        Assert.DoesNotContain(b.JSInterop.Invocations,x=>x.Identifier==send);
         Assert.Single(remote.CommandLog,x=>x=="sp_Лица_InsUpd_Склады");
     }
 }

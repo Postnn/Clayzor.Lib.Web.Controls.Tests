@@ -64,12 +64,13 @@ public sealed class StorePresenceTests(ITestOutputHelper trace)
         }
         await using var b=new BunitContext();
         var nav=new FakeNavigationManager();
-        nav.NavigateTo("http://localhost/Store?id=0&_StoreType=21&_StoreManager=7&_StoreKeeper=8&_StoreResource=4&_StoreStorage=3&_StoreName=Dock");
+        nav.NavigateTo("http://localhost/Store?id=0&_StoreType=21&_StoreManager=7&_StoreKeeper=8&_StoreResource=4&_StoreStorage=3&_StoreName=Seed");
         var circuit=await Connect(b,nav);
         var page=b.Render<StoreEditor>();
+        page.Find("#store-name").Input("Dock");
         Assert.Empty(await Members(42));
         Assert.DoesNotContain(page.FindComponents<ClayPresencePanel>(),p=>p.Instance.Target!=null);
-        await page.Find(".store-apply-card").ClickAsync(new MouseEventArgs());
+        await page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Применить").ClickAsync(new MouseEventArgs());
         Assert.Contains("id=42",nav.Uri);
         Assert.Equal(new[]{54},await Members(42));
         var target=page.FindComponent<ClayPresencePanel>().Instance.Target!;

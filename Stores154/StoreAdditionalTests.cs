@@ -31,10 +31,10 @@ public sealed class StoreAdditionalTests(ITestOutputHelper trace)
         for(int page=1;page<=3;page++)
         {
             if(page!=1) await view.Next();
-            var grid=view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
+            var grid=view.Page.FindComponent<ClayGrid<object>>().Instance;
             Assert.Equal(5,grid.TotalCount);
             Assert.Equal(page,grid.PageNumber);
-            ids.AddRange(grid.Items.Select(x=>x.Id));
+            ids.AddRange(grid.Items.Cast<Clayzor.Lib.Entities.Entity>().Select(x=>x.Id));
             var sql=view.Persons.CommandLog.Last();
             Assert.Contains("s.IBAN IS NOT NULL",sql);
             Assert.Contains("s.КодМестаХранения IS NOT NULL",sql);
@@ -58,10 +58,10 @@ public sealed class StoreAdditionalTests(ITestOutputHelper trace)
         view.Offline=state=="offline";
         if(state=="owner") view.Actor=87;
         await view.Next();
-        view.Page.WaitForAssertion(()=>Assert.Empty(view.Page.FindAll("#stores-search")));
+        view.Page.WaitForAssertion(()=>Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]")));
         Assert.Single(view.Persons.CommandLog);
         if(state=="offline") Assert.True(view.Errors.HasError);
-        if(state=="owner") { Assert.Empty(view.Page.FindAll(Store146Screen.Button)); return; }
+        if(state=="owner") { Assert.Empty(view.Page.FindAll(Store146Screen.Form)); return; }
         Assert.Contains("услови",view.Page.Markup);
         view.Foreign=view.Offline=false;
         view.Allowed=true;
@@ -74,8 +74,8 @@ public sealed class StoreAdditionalTests(ITestOutputHelper trace)
     public async Task Blocked(string id,bool mapped)
     {
         await using var view=new StoreStageScreen("StoreSrchQuery="+id,Catalog(),mapped);
-        if(view.Page.FindAll(Store146Screen.Button).Count>0) await view.Find();
+        if(view.Page.FindAll(Store146Screen.Form).Count>0) await view.Find();
         Assert.Empty(view.Persons.CommandLog);
-        Assert.Empty(view.Page.FindAll("#stores-search"));
+        Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]"));
     }
 }

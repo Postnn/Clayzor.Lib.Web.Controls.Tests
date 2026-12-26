@@ -28,7 +28,7 @@ public sealed class Store152MixedTests(ITestOutputHelper trace)
             (object)new { sql,args=channel.ParameterLog[i].ToDictionary(x=>x.Key,x=>x.Key=="WindowsPrincipal"?(object)"synthetic":x.Value) }).ToArray();
         trace.WriteLine("MIX "+JsonSerializer.Serialize(new{query,rejection,parsed=parsed?.Filter.Text,
             keys=parsed?.Conditions.Where(x=>x.Applied).Select(x=>x.Key),
-            input,mode,button=view.Page.FindAll(Store146Screen.Button).Count,users=Log(users),persons=Log(db)}));
+            input,mode,button=view.Page.FindAll(Store146Screen.Form).Count,users=Log(users),persons=Log(db)}));
         return (input,view.Page.Markup,users.CommandLog.Count,db.CommandLog.Count);
     }
 

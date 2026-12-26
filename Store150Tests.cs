@@ -86,7 +86,7 @@ public sealed class Store150Tests(ITestOutputHelper output)
         p.Values[(87,12,"StoreSrchText")]="FOREIGN";
         await using var view=p.Open(11);
         var context=view.Services.GetRequiredService<StoreUserContext>();
-        var click=view.Page.FindComponent<ClayButton>().Instance.OnClick;
+        var click=Store146Screen.SavedQuery(view.Page);
         view.Input("FIRST");
         var first=view.BeginFind();
         try
@@ -99,14 +99,14 @@ public sealed class Store150Tests(ITestOutputHelper output)
             {
                 view.Nav.NavigateTo("http://localhost/Search?clid=12");
                 view.Page.Render();
-                Assert.Empty(view.Page.FindAll(Store146Screen.Button));
+                Assert.Empty(view.Page.FindAll(Store146Screen.Form));
             }
         }
         finally { p.Resume.TrySetResult(); await first.WaitAsync(TimeSpan.FromSeconds(6)); }
         output.WriteLine($"actor={context.CurrentUser?.Id}, reads={string.Join(",",p.Reads)}, writes={string.Join(",",p.Writes)}");
         Assert.Null(context.CurrentUser);
-        Assert.Empty(view.Page.FindAll(Store146Screen.Button));
-        Assert.Empty(view.Page.FindAll("#stores-search"));
+        Assert.Empty(view.Page.FindAll(Store146Screen.Form));
+        Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]"));
         Assert.DoesNotContain("FOREIGN",view.Page.Markup);
         Assert.Contains("сотрудник",view.Page.Markup,StringComparison.OrdinalIgnoreCase);
         await view.Page.InvokeAsync(()=>click.InvokeAsync());
@@ -142,7 +142,7 @@ public sealed class Store150Tests(ITestOutputHelper output)
         await using(var page=p.Open(11,Directory(_=>51)))
         {
             page.Input("");
-            page.Find();
+            await page.BeginFind();
             Assert.Empty(p.Writes);
             await Resize(page,5);
             Assert.Equal(["54/11/StoreSrchResults=5"],p.Writes);
@@ -177,13 +177,17 @@ public sealed class Store150Tests(ITestOutputHelper output)
             Assert.Equal(mode==24,sql.Contains("NOT (Склад ="));
             Assert.Empty(p.Writes);
             page.Input("X");
-            if (!keepX) page.Input("");
-            page.Find();
+            await page.BeginFind();
+            if (!keepX)
+            {
+                page.Input("");
+                await page.BeginFind();
+            }
             Assert.Equal(keepX,page.Persons.CommandLog.Last().Contains(" LIKE "));
             Assert.DoesNotContain("Склад = @",page.Persons.CommandLog.Last());
             Assert.DoesNotContain(page.Page.FindAll("details"),x=>x.TextContent.Contains(mode.ToString()));
             Assert.Equal(keepX,p.Values.GetValueOrDefault((54,11,"StoreSrchChecked"))=="Text");
-            if(keepX) Assert.Contains(page.Page.FindAll("details"),x=>x.TextContent.Contains("11"));
+            if(keepX) Assert.Equal("%X%", page.Persons.ParameterLog.Last()["Pattern"]);
         }
         await using var reopened=p.Open(11);
         reopened.Find();
@@ -209,16 +213,16 @@ public sealed class Store150Tests(ITestOutputHelper output)
         await using var view=new Store146Screen("StoreExcept=202",new(new([Store146Screen.Employee(54),Script.Rows()]),false),
             Directory(i=>i==1?initial:remaining));
         view.Find();
-        var grid=view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>();
+        var grid=view.Page.FindComponent<ClayGrid<object>>();
         await grid.InvokeAsync(()=>grid.Instance.OnColumnDrop("Iban","Name",true));
         view.Page.FindAll(".clay-grid-paginator button").Last().Click();
         var last=Math.Max(1,(remaining+49)/50);
         Assert.Equal(last,grid.Instance.PageNumber);
         Assert.Equal(remaining,grid.Instance.TotalCount);
-        Assert.Equal(Enumerable.Range((last-1)*50+1,remaining-(last-1)*50),grid.Instance.Items.Select(x=>x.Id));
+        Assert.Equal(Enumerable.Range((last-1)*50+1,remaining-(last-1)*50),grid.Instance.Items.Cast<Clayzor.Lib.Entities.Entity>().Select(x=>x.Id));
         Assert.InRange(view.Persons.CommandLog.Count,3,4);
         Assert.All(view.Persons.ParameterLog,x=>Assert.Equal(202,x["Excluded1"]));
-        Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"],view.Page.FindAll("#stores-search thead [data-col-sql]").Select(x=>x.TextContent.Trim()));
+        Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия", "Код договора", "Код склада"],view.Page.FindAll("#stores-search thead [data-col-sql]").Select(x=>x.TextContent.Trim()));
         Assert.True(view.Page.Markup.Split("Всего:").Length<=2);
     }
 }

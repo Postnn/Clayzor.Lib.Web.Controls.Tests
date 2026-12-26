@@ -102,9 +102,9 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
     private static IRenderedComponent<MudTextField<string>> Note(IRenderedComponent<StoreEditor> page)
         =>page.FindComponents<MudTextField<string>>().Last();
     private static Task Apply(IRenderedComponent<StoreEditor> page)
-        =>page.Find(".store-apply-card").ClickAsync(new MouseEventArgs());
+        =>page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Применить").ClickAsync(new MouseEventArgs());
     private static Task Ok(IRenderedComponent<StoreEditor> page)
-        =>page.Find(".store-ok").ClickAsync(new MouseEventArgs());
+        =>page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="OK").ClickAsync(new MouseEventArgs());
     private static void Report(IRenderedComponent<StoreEditor> page)
         =>page.Find(".store-reports [role=checkbox]").Click();
 
@@ -117,7 +117,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         await using var parent=new StoreStageScreen($"clid=75&StoreSrchType={type}&StoreSrchManager=7&StoreSrchKeeper=8&StoreSrchRsrc=4&StoreSrchNameMode=10021",
             new(new([rows,rows]),false));
         if(!create)await parent.Find();
-        var pending=parent.Click(create?".store-add":".store-edit");
+        var pending=parent.Click(create?".clay-grid-service-add":".store-edit");
         var open=parent.JSInterop.VerifyInvoke("claySelectAdvancedSearch.open");
         var id=(string)open.Arguments[1]!;
         await using var b=new BunitContext();
@@ -126,6 +126,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         var receiver=parent.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
         var send=b.JSInterop.Setup<bool>(Send,_=>true);
         var page=b.Render<StoreEditor>();
+        Note(page).Find("textarea").Input("user change");
         var confirm=Ok(page);
         var accepted=false;
         try
@@ -152,7 +153,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
             if(!accepted)await receiver.CancelAsync(id);
             await pending.WaitAsync(TimeSpan.FromSeconds(5));
         }
-        Assert.Equal(create?1:0,model.Calls.Count);
+        Assert.Single(model.Calls);
         Assert.Equal(mark,model.Row.Name);
         Assert.Equal(mark,model.Row.Iban);
     }
@@ -210,7 +211,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         Setup(b,model,"id=42",state,true);
         var page=b.Render<StoreEditor>();
         Assert.Equal("draft text",Note(page).Find("textarea").TextContent);
-        var apply=page.FindComponents<MudButton>().Single(x=>x.Markup.Contains("store-apply-card"));
+        var apply=page.FindComponents<MudButton>().Single(x=>x.Markup.Contains("clay-form-toolbar-button") && x.Find("button").TextContent.Trim()=="Применить");
         await apply.InvokeAsync(()=>apply.Instance.OnClick.InvokeAsync(new MouseEventArgs()));
         trace.WriteLine($"SP={model.Calls.Count} DML={model.Dml.Count} name={model.Row.Name}");
         if(scenario is "same" or "intent")
@@ -222,7 +223,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         {
             Assert.Empty(model.Calls);
             Assert.Empty(model.Dml);
-            Assert.True(page.Find(".store-apply-card").HasAttribute("disabled"));
+            Assert.True(page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Применить").HasAttribute("disabled"));
             Assert.Contains("черновик",page.Markup,StringComparison.OrdinalIgnoreCase);
             Assert.Equal("draft text",Note(page).Find("textarea").TextContent);
             Assert.Equal(scenario=="membership"?"Dock":"New name",model.Row.Name);
@@ -273,6 +274,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
             ReturnQuery+Guid.NewGuid().ToString("N"));
         var send=b.JSInterop.Setup<bool>(Send,_=>true);
         var page=b.Render<StoreEditor>();
+        Note(page).Find("textarea").Input("user change");
         var confirm=Ok(page);
         bool locked;
         try
@@ -291,7 +293,7 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         Assert.Single(model.Calls);
         if(accepted)
         {
-            Assert.True(page.Find(".store-ok").HasAttribute("disabled"));
+            Assert.True(page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="OK").HasAttribute("disabled"));
             return;
         }
         Assert.Contains("не подтвердил",page.Markup);

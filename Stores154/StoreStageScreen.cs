@@ -22,6 +22,7 @@ internal sealed class StoreStageScreen : BunitContext
     internal readonly ScriptedConnection Persons, Users;
     internal readonly IRenderedComponent<Search> Page;
     internal readonly ClayErrorService Errors=new();
+    internal readonly IRenderedComponent<MudBlazor.MudPopoverProvider> Popovers;
     internal bool Allowed=true, Offline, Foreign, DelayCatalog, LateFailure;
     internal readonly TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal readonly TaskCompletionSource Release=new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -89,11 +90,11 @@ internal sealed class StoreStageScreen : BunitContext
         nav.NavigateTo("http://localhost/Search?"+query);
         Services.AddSingleton<NavigationManager>(nav);
         Renderer.SetRendererInfo(new RendererInfo("Server",true));
-        Render<MudBlazor.MudPopoverProvider>();
+        Popovers=Render<MudBlazor.MudPopoverProvider>();
         Page=Render<Search>();
     }
 
     internal Task Click(string selector)=>Page.Find(selector).ClickAsync(new MouseEventArgs());
-    internal Task Find()=>Click(Store146Screen.Button);
+    internal Task Find()=>Page.Find(Store146Screen.Form).SubmitAsync();
     internal Task Next()=>Page.FindAll(".clay-grid-paginator button")[^2].ClickAsync(new MouseEventArgs());
 }

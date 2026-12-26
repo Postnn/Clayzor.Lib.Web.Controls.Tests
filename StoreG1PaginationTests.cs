@@ -54,7 +54,7 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
         _ctx.Services.AddSingleton<NavigationManager>(nav);
         _ctx.Renderer.SetRendererInfo(new RendererInfo("Server", true));
         _page = _ctx.Render<Search>();
-        _page.WaitForElement(".clay-search-input input");
+        _page.WaitForElement(".clay-grid-search input");
         Assert.DoesNotContain("Всего:", PanelText);
     }
 
@@ -66,7 +66,7 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
     private async Task SearchAgain(int total, int size)
     {
         Supply(total, 1, size);
-        await _page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await _page.Find(".store-grid-form").SubmitAsync();
     }
 
     private async Task Resize(int size)
@@ -84,11 +84,11 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
         var rows = _page.FindAll("#stores-search tbody tr");
         Assert.Equal(Math.Min(size, total - start + 1), rows.Count);
         if (reordered)
-            Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"], _page.FindAll("#stores-search thead [data-col-sql]")
+            Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия", "Код договора", "Код склада"], _page.FindAll("#stores-search thead [data-col-sql]")
                 .Select(h => h.TextContent.Trim()));
         for (var i = 0; i < rows.Count; i++)
         {
-            var cells = rows[i].QuerySelectorAll("td").Select(c => c.TextContent.Trim()).ToArray();
+            var cells = rows[i].QuerySelectorAll("td:not(.clay-grid-service-cell)").Select(c => c.TextContent.Trim()).ToArray();
             Assert.Equal((start+i).ToString(), rows[i].QuerySelector("[data-store-id]")!.GetAttribute("data-store-id"));
             Assert.Equal($"IBAN-{start+i}!", cells[reordered ? 3 : 4]);
             Assert.Equal($"Склад-{start+i}!", cells[reordered ? 4 : 3]);
@@ -134,7 +134,7 @@ public sealed class StoreG1PaginationTests : IAsyncLifetime
     public async Task NineSingleRowsWithReorder()
     {
         await SearchAgain(51,50);
-        var grid = _page.FindComponent<ClayGrid<StoreDirectoryRow>>();
+        var grid = _page.FindComponent<ClayGrid<object>>();
         await grid.InvokeAsync(() => grid.Instance.OnColumnDrop("Iban","Name",true));
         await Resize(1);
         Check(51,1,1,true);

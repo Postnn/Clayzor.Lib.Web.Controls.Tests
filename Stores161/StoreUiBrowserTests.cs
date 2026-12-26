@@ -95,6 +95,8 @@ public sealed class StoreUiBrowserTests
             var i=p.Cast<DbParameter>().Any(x=>x.Value is 7)?7:8;
             return Script.Rows(Script.Row(("КодЛица",i),("Кличка",i==7?"Вектор":"Север")));
         }
+        if(sql.Contains("r.РесурсРус") && Id("Id")==0)
+            return Script.Rows(Script.Row(("Id",4),("Name","Товары")));
         if(p.Contains("Id"))return Script.Rows(Script.Row(("Id",Id("Id")),("Name",Id("Id") switch{3=>"Терминал № 2",4=>"Товары",90=>"Доллар США",5=>"Логистика",_=>"Договор поставки"})));
         return Script.Rows();
     }

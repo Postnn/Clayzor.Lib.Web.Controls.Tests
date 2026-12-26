@@ -15,8 +15,17 @@ public sealed class StoreEditorTests
     private static ScriptEntry Empty()=>Script.Rows();
     private static ScriptEntry Type()=>Script.Rows(Script.Row(("Id",21),("Root",4),("Name","Тип")));
     private static string Value(IRenderedComponent<StoreEditor> page)=>page.Find("#store-name").GetAttribute("value")??"";
-    private static void Button(IRenderedComponent<StoreEditor> page,string name)=>
-        page.FindAll("button").First(x=>x.TextContent.Trim()==name).Click();
+    internal static async Task ChooseAsync(IRenderedComponent<StoreEditor> page,
+        IRenderedComponent<MudBlazor.MudDialogProvider> dialogs,string command,string choice)
+    {
+        var pending=page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()==command)
+            .ClickAsync(new MouseEventArgs());
+        dialogs.WaitForElement(".clay-editor-cancel-dialog");
+        Assert.Empty(page.FindAll(".clay-editor-cancel-dialog"));
+        await dialogs.FindAll(".clay-editor-cancel-dialog button").Single(x=>x.TextContent.Trim()==choice)
+            .ClickAsync(new MouseEventArgs());
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+    }
 
     /// <summary>Флаг и место по отдельности участвуют в сравнении со снимком.</summary>
     [Theory,InlineData(8),InlineData(21)]
@@ -29,7 +38,7 @@ public sealed class StoreEditorTests
             Script.Rows(Script.Row(("Id",kind),("Root",183),("Name","Тип"))):Empty()};
         StoreActionTests.Setup(b,nav,remote);
         var page=b.Render<StoreEditor>();
-        bool Dirty()=>page.Find(".clay-entity-form-toolbar").TextContent.Contains('*');
+        bool Dirty()=>page.FindComponent<Microsoft.AspNetCore.Components.Routing.NavigationLock>().Instance.ConfirmExternalNavigation;
         Assert.False(Dirty());
         if(kind==8)
         {
@@ -61,20 +70,20 @@ public sealed class StoreEditorTests
         StoreActionTests.Setup(b,nav,remote,drafts:enabled);
         var state=JsonSerializer.Serialize(new{Card=StoreWriteTests.Card with{Name="draft"},Reports=Array.Empty<int>()});
         b.JSInterop.Setup<ClayDraftRestore>("clayDraftStore.register",_=>true).SetResult(new("only",true,1,state));
+        b.JSInterop.Setup<ClayDraftEditorCloseState>("clayDraftStore.readEditorCloseState",_=>true).SetResult(new(1,false,[]));
+        var dialogs=b.Render<MudBlazor.MudDialogProvider>();
         var page=b.Render<StoreEditor>();
         Assert.Equal(enabled?"draft":"Dock",Value(page));
         page.Find("#store-name").Input("edit");
-        Button(page,"Отмена");
-        Button(page,"Продолжить");
+        await ChooseAsync(page,dialogs,"Отмена","Продолжить редактирование");
         Assert.Equal("edit",Value(page));
-        Button(page,"Отмена");
-        Button(page,"Сбросить");
+        await ChooseAsync(page,dialogs,"Отмена","Отменить мои изменения и загрузить из БД");
         Assert.Equal("edit",Value(page));
         Assert.Contains("Не удалось перечитать",page.Markup);
-        Button(page,"Сбросить");
+        await ChooseAsync(page,dialogs,"Отмена","Отменить мои изменения и загрузить из БД");
         Assert.Equal("Dock",Value(page));
-        Button(page,"Отмена");
-        Button(page,"Закрыть без сохранения");
+        await page.FindAll(".clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Отмена").ClickAsync(new MouseEventArgs());
+        Assert.Empty(dialogs.FindAll(".clay-editor-cancel-dialog"));
         b.JSInterop.VerifyInvoke("storesWindow.close");
         Assert.Equal(enabled,b.JSInterop.Invocations.Any(x=>x.Identifier=="clayDraftStore.discard"));
         Assert.Equal(0,remote.CommittedTransactions);
@@ -114,7 +123,7 @@ public sealed class StoreEditorTests
     {
         await using var b=new BunitContext();
         var nav=new FakeNavigationManager();
-        nav.NavigateTo("http://localhost/Store?id=0&_StoreType=21&_StoreManager=7&_StoreKeeper=8&_StoreResource=4&_StoreStorage=3&_StoreName=Dock");
+        nav.NavigateTo("http://localhost/Store?id=0&_StoreType=21&_StoreManager=7&_StoreKeeper=8&_StoreResource=4&_StoreStorage=3&_StoreName=Seed");
         var gate=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int writes=0;
@@ -127,7 +136,8 @@ public sealed class StoreEditorTests
         }};
         StoreActionTests.Setup(b,nav,remote);
         var page=b.Render<StoreEditor>();
-        var first=page.Find(".store-apply-card").ClickAsync(new MouseEventArgs());
+        page.Find("#store-name").Input("Dock");
+        var first=page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="Применить").ClickAsync(new MouseEventArgs());
         try
         {
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -135,7 +145,7 @@ public sealed class StoreEditorTests
         }
         finally {gate.TrySetResult();await first;}
         Assert.Equal("next",Value(page));
-        await page.Find(".store-ok").ClickAsync(new MouseEventArgs());
+        await page.FindAll(".store-card-form .clay-form-toolbar-button").Single(x=>x.TextContent.Trim()=="OK").ClickAsync(new MouseEventArgs());
         var calls=remote.ParameterLog.Where(x=>x.ContainsKey("КодСклада")).ToArray();
         Assert.Equal(2,calls.Length);
         Assert.Equal(DBNull.Value,calls[0]["КодСклада"]);

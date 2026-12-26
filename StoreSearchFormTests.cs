@@ -34,7 +34,7 @@ public sealed class StoreSearchFormTests
 
         internal Screen(string query, params ScriptEntry[] entries) : this(query,null,entries) { }
 
-        internal Screen(string query, Queue<ScriptEntry>? userScript, ScriptEntry[] entries)
+        internal Screen(string query, Queue<ScriptEntry>? userScript, ScriptEntry[] entries, Func<System.Data.Common.DbCommand,ScriptEntry>? respond=null)
         {
             DapperColumnMapper.Initialize();
             JSInterop.Mode = JSRuntimeMode.Loose;
@@ -45,7 +45,7 @@ public sealed class StoreSearchFormTests
             Services.AddSingleton(new ClayAppSettings());
             Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-            Db = new ScriptedConnection(new(entries), false);
+            Db = new ScriptedConnection(new(entries), false){ Respond=respond };
             var users = Users = new ScriptedConnection(userScript ?? new([Script.Rows(Script.Row(("КодСотрудника", 3),
                 ("Сотрудник", "Тестов Оператор"))), Script.Rows(), Script.Rows(), Actor(), Script.NonQuery(), Actor(), Script.NonQuery(),
                 Actor(), Script.NonQuery(), Actor(), Script.NonQuery()]), false);
@@ -59,10 +59,10 @@ public sealed class StoreSearchFormTests
             Services.AddSingleton<NavigationManager>(nav);
             Renderer.SetRendererInfo(new RendererInfo("Server", true));
             Page = Render<Search>();
-            Page.WaitForElement(".clay-search-input input");
+            Page.WaitForElement(".clay-grid-search input");
         }
 
-        internal void FindStores() => Page.Find(".clay-search-entry button").Click();
+        internal void FindStores() => Page.Find(".store-grid-form").Submit();
         internal void Next()
         {
             var buttons = Page.FindAll(".clay-grid-paginator button");
@@ -78,7 +78,7 @@ public sealed class StoreSearchFormTests
 
         internal void Check(int number, int size, int total)
         {
-            var grid = Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
+            var grid = Page.FindComponent<ClayGrid<object>>().Instance;
             int State(string name) => (int)grid.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(grid)!;
             Assert.Equal(size, State("_pageSize"));
             Assert.Equal(number, State("_pageNumber"));
@@ -144,10 +144,10 @@ public sealed class StoreSearchFormTests
     public async Task SizeBoundary(int size)
     {
         await using var view = new Screen(Rows(11), Rows(11,1,size), Rows(9,1,size), Rows(9,size+1,size));
-        await view.Page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await view.Page.Find(".store-grid-form").SubmitAsync();
         await view.Resize(size);
         view.Check(1,size,11);
-        await view.Page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await view.Page.Find(".store-grid-form").SubmitAsync();
         view.Check(1,size,9);
         if (size < 9)
         {
@@ -201,10 +201,10 @@ public sealed class StoreSearchFormTests
         view.FindStores();
         string[] Headers() => view.Page.FindAll("#stores-search thead [data-col-sql][draggable=true]")
             .Select(h => h.TextContent.Trim()).ToArray();
-        Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "Название", "IBAN", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"], Headers());
-        var grid = view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>();
+        Assert.Equal(["Тип склада", "Место хранения", "Отделение/Филиал", "Название", "IBAN", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия", "Код договора", "Код склада"], Headers());
+        var grid = view.Page.FindComponent<ClayGrid<object>>();
         await grid.InvokeAsync(() => grid.Instance.OnColumnDrop("Iban", "Name", true));
-        string[] reordered = ["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия"];
+        string[] reordered = ["Тип склада", "Место хранения", "Отделение/Филиал", "IBAN", "Название", "Ресурс/Валюта", "Хранитель", "Распорядитель", "Подразделение распорядителя", "Примечание", "Начало действия", "Конец действия", "Код договора", "Код склада"];
         Assert.Equal(reordered, Headers());
         await view.Resize(20);
         view.Check(1,20,51);
@@ -264,11 +264,11 @@ public sealed class StoreSearchFormTests
             await started.Task.WaitAsync(timeout);
             Assert.Equal(fail ? 0 : 20, stale.Delivered);
             Assert.Equal(fail, view.Errors.HasError);
-            var grid = view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance;
+            var grid = view.Page.FindComponent<ClayGrid<object>>().Instance;
             Assert.True(grid.Loading);
             Assert.NotEmpty(view.Page.FindAll("[aria-label='Загрузка складов']"));
             Assert.Equal(51, grid.TotalCount);
-            Assert.Equal(Enumerable.Range(1, 50), grid.Items.Select(row => row.Id));
+            Assert.Equal(Enumerable.Range(1, 50), grid.Items.Cast<Clayzor.Lib.Entities.Entity>().Select(row => row.Id));
             Assert.Contains("Склад-50!", view.Page.Find("#stores-search tbody").TextContent);
             Assert.Equal(10, view.Page.FindComponent<MudNumericField<int>>().Instance.Value);
             Assert.Contains("Всего: 51", view.Page.Find(".clay-grid-paginator").TextContent);
@@ -281,7 +281,7 @@ public sealed class StoreSearchFormTests
         }
         view.Check(1,10,33);
         Assert.Contains("Всего: 33", view.Page.Find(".clay-grid-paginator").TextContent);
-        Assert.False(view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Loading);
+        Assert.False(view.Page.FindComponent<ClayGrid<object>>().Instance.Loading);
         Assert.Empty(view.Page.FindAll("[aria-label='Загрузка складов']"));
     }
 
@@ -306,9 +306,9 @@ public sealed class StoreSearchFormTests
     public async Task FilledHint()
     {
         await using var view = new Screen("Search=Москва");
-        var input = view.Page.Find(".clay-search-input input");
+        var input = view.Page.Find(".clay-grid-search input");
         Assert.Equal("Москва", input.GetAttribute("value"));
-        Assert.Equal("Склад, IBAN, филиал, примечание или код", input.Closest("[title]")?.GetAttribute("title"));
+        Assert.Equal("Поиск...",input.GetAttribute("placeholder"));
     }
 
     /// <summary>После ошибки чтения повторный запрос сохраняет ограничения и текст.</summary>
@@ -316,11 +316,10 @@ public sealed class StoreSearchFormTests
     public async Task RetryWithScope()
     {
         await using var view = new Screen(Rows(11), Script.Error(SqlExceptionFactory.Create(547,"fixture")), Rows(5));
-        view.Page.Find(".clay-search-input input").Input("А");
-        view.FindStores();
+        await Store146Screen.Type(view.Page,"А");
         view.FindStores();
         Assert.True(view.Errors.HasError);
-        Assert.Empty(view.Page.FindAll("#stores-search"));
+        Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]"));
         view.FindStores();
         view.Check(1,50,5);
         Assert.All(view.Db.ParameterLog, args =>
@@ -354,11 +353,9 @@ public sealed class StoreSearchFormTests
     {
         await using var view = new Screen("clid=11",Rows(1),Rows(1),Rows(1));
         Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
-        view.Page.Find(".clay-search-input input").Input("тест");
+        await Store146Screen.Type(view.Page,"тест");
         view.FindStores();
-        view.FindStores();
-        view.Page.Find(".clay-search-input input").Input("");
-        view.FindStores();
+        await Store146Screen.Type(view.Page,"");
         Assert.Equal(4,view.Users.CommandLog.Count(x=>x.Contains("INSERT")));
         var changes = view.Users.ParameterLog.Where(x=>Equals(x.GetValueOrDefault("Name"),"StoreSrchText")).ToArray();
         Assert.Equal(2,changes.Length);
@@ -373,29 +370,39 @@ public sealed class StoreSearchFormTests
     public async Task TextRoundTrip(bool fail)
     {
         var old = new DelayedReader(fail);
-        await using var view = new Screen("Search=A&StoreManager=7",Rows(51),
-            new ScriptEntry { ReaderFactory = () => old },Rows(3),Rows(4));
+        int requests=0;
+        await using var view = new Screen("Search=A&StoreManager=7",null,[],cmd=>
+        {
+            // Отменённый Б может не дойти до соединения, пока его занимает первый А.
+            var number=Interlocked.Increment(ref requests);
+            if (number==1) return Rows(51);
+            if (number==2) return new ScriptEntry { ReaderFactory=()=>old };
+            return cmd.Parameters["Pattern"].Value switch
+            {
+                "%B%" => Rows(2), "%A%" => Rows(3), "%C%" => Rows(4),
+                _ => throw new InvalidOperationException()
+            };
+        });
         view.FindStores();
         var pending = view.Resize(20);
+        Task latest=Task.CompletedTask, middle=Task.CompletedTask;
         try
         {
             await old.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            view.Page.Find(".clay-search-input input").Input("B");
+            middle=Store146Screen.Type(view.Page,"B");
             await old.Cancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.Empty(view.Page.FindAll("#stores-search"));
-            view.Page.Find(".clay-search-input input").Input("A");
+            view.Page.WaitForAssertion(()=>Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]")));
+            latest=Store146Screen.Type(view.Page,"A");
         }
         finally
         {
             old.Release.TrySetResult();
-            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.WhenAll(pending,middle,latest).WaitAsync(TimeSpan.FromSeconds(5));
         }
-        Assert.Empty(view.Page.FindAll("#stores-search"));
-        view.FindStores();
-        view.Check(1,50,3);
-        view.Page.Find(".clay-search-input input").Input("C");
-        view.FindStores();
-        view.Check(1,50,4);
+        Assert.Equal("%A%",view.Db.ParameterLog.Last()["Pattern"]);
+        view.Check(1,20,3);
+        await Store146Screen.Type(view.Page,"C");
+        view.Check(1,20,4);
         Assert.Equal("%C%",view.Db.ParameterLog.Last()["Pattern"]);
         Assert.All(view.Db.ParameterLog, args => Assert.Contains(7,args.Values));
         Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
@@ -409,8 +416,7 @@ public sealed class StoreSearchFormTests
             Script.Row(("Name","StoreSrchText"),("Value","PERSONAL"),("Inherited","COMMON")),
             Script.Row(("Name","StoreSrchChecked"),("Value","Text"),("Inherited","Text")))]);
         await using var view=new Screen("clid=11",users,[Rows(2)]);
-        view.Page.Find(".clay-search-input input").Input("");
-        view.FindStores();
+        await Store146Screen.Type(view.Page,"");
         Assert.Contains("только в этом окне",view.Page.Markup);
         Assert.DoesNotContain(view.Users.CommandLog,x=>x.Contains("INSERT"));
         Assert.DoesNotContain(" LIKE ",view.Db.CommandLog.Single());
@@ -486,10 +492,9 @@ public sealed class StoreSearchFormTests
         }
         await using (var view=Open(3,11))
         {
-            var field=view.Page.Find(".clay-search-input input");
+            var field=view.Page.Find(".clay-grid-search input");
             Assert.Equal("PERSONAL",field.GetAttribute("value"));
-            field.Input("");
-            view.FindStores();
+            await Store146Screen.Type(view.Page,"");
             Assert.DoesNotContain(" LIKE ",view.Db.CommandLog.Single());
             Assert.False(table.ContainsKey((3,11,"StoreSrchText")));
             Assert.Equal("Manager",table[(3,11,"StoreSrchChecked")]);
@@ -497,7 +502,7 @@ public sealed class StoreSearchFormTests
         foreach(var (user,client,expected) in new[]{(3,11,""),(3,12,"COMMON"),(4,11,"DEFAULT"),(3,11,"")})
         {
             await using var view=Open(user,client);
-            Assert.Equal(expected,view.Page.Find(".clay-search-input input").GetAttribute("value"));
+            Assert.Equal(expected,view.Page.Find(".clay-grid-search input").GetAttribute("value"));
             view.FindStores();
             Assert.Equal(expected!="",view.Db.CommandLog.Single().Contains(" LIKE "));
             Assert.Contains("КодРаспорядителя IN",view.Db.CommandLog.Single());
@@ -505,11 +510,10 @@ public sealed class StoreSearchFormTests
         }
         await using (var view=Open(3,11))
         {
-            view.Page.Find(".clay-search-input input").Input("B");
-            view.FindStores();
+            await Store146Screen.Type(view.Page,"B");
         }
         await using var restored=Open(3,11);
-        Assert.Equal("B",restored.Page.Find(".clay-search-input input").GetAttribute("value"));
+        Assert.Equal("B",restored.Page.Find(".clay-grid-search input").GetAttribute("value"));
         Assert.Equal("Manager,Text",table[(3,11,"StoreSrchChecked")]);
     }
 
@@ -524,10 +528,7 @@ public sealed class StoreSearchFormTests
         if (navigate) users.Enqueue(Script.Rows(Script.Row(("Name","StoreSrchChecked"),("Value","Text"))));
         for (int i=0;i<3;i++){ users.Enqueue(Actor()); users.Enqueue(Script.NonQuery()); }
         await using var view=new Screen("clid=11",users,[Rows(1),Rows(2),Rows(3)]);
-        void Input(string value) => view.Page.Find(".clay-search-input input").Input(value);
-        Task Click() => view.Page.Find(".clay-search-entry button").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        Input("A");
-        var first=Click();
+        var first=Store146Screen.Type(view.Page,"A");
         var next=Task.CompletedTask;
         try
         {
@@ -536,21 +537,19 @@ public sealed class StoreSearchFormTests
             {
                 ((FakeNavigationManager)view.Services.GetRequiredService<NavigationManager>()).NavigateTo("http://localhost/Search?clid=12");
                 view.Page.Render();
-                Assert.Empty(view.Page.FindAll(".clay-search-entry button"));
+                Assert.Empty(view.Page.FindAll(".store-grid-form"));
             }
             else
             {
-                Input("B");
-                next=Click();
+                next=Store146Screen.Type(view.Page,"B");
                 view.Page.WaitForAssertion(()=>Assert.Equal(2,view.Db.CommandLog.Count));
             }
             Assert.Single(view.Users.CommandLog,x=>x.Contains("INSERT"));
         }
         finally { release.TrySetResult(); await Task.WhenAll(first,next).WaitAsync(TimeSpan.FromSeconds(5)); }
-        view.Page.WaitForElement(".clay-search-input input");
+        view.Page.WaitForElement(".clay-grid-search input");
         if (!navigate) view.Check(1,50,2);
-        Input("C");
-        await Click();
+        await Store146Screen.Type(view.Page,"C");
         Assert.Equal("%C%",view.Db.ParameterLog.Last()["Pattern"]);
         var writes=view.Users.ParameterLog.Where(x=>x.ContainsKey("Name")).ToArray();
         Assert.Equal(fail ? 1 : navigate ? 2 : 3,writes.Length);

@@ -27,7 +27,7 @@ public sealed class Store152MixedModes
             Assert.DoesNotContain("pear",ex.Message);
             Assert.Empty(users.CommandLog);
             Assert.Empty(db.CommandLog);
-            Assert.Empty(view.Page.FindAll(Store146Screen.Button));
+            Assert.Empty(view.Page.FindAll(Store146Screen.Form));
             return;
         }
         var filter=Parse().Filter.Text!;

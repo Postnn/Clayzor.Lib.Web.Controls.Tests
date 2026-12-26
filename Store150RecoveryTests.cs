@@ -20,9 +20,9 @@ public sealed class Store150RecoveryTests(Xunit.Abstractions.ITestOutputHelper o
         await using var view = new Store146Screen("clid=11",users,remote);
         view.Find();
         view.Input("X");
-        view.Find();
+        await view.BeginFind();
         view.Input("");
-        view.Find();
+        await view.BeginFind();
         Assert.Equal(3,remote.CommandLog.Count);
         for (var i=0;i<3;i++)
             output.WriteLine("S150 "+System.Text.Json.JsonSerializer.Serialize(new{mode,i,sql=remote.CommandLog[i],args=remote.ParameterLog[i]}));
@@ -69,6 +69,7 @@ public sealed class Store150RecoveryTests(Xunit.Abstractions.ITestOutputHelper o
         await view.BeginFind();
         var read=view.Page.FindAll(".clay-grid-paginator button").Last().ClickAsync(new MouseEventArgs());
         var timeout=TimeSpan.FromSeconds(6);
+        Task next=Task.CompletedTask;
         try
         {
             await late.Started.Task.WaitAsync(timeout);
@@ -76,25 +77,33 @@ public sealed class Store150RecoveryTests(Xunit.Abstractions.ITestOutputHelper o
             if(outcome!="current")
             {
                 view.Input("B");
+                next=view.BeginFind();
                 if(outcome!="cancel") await late.Cancelled.Task.WaitAsync(timeout);
-                Assert.Empty(view.Page.FindAll("#stores-search"));
+                if (outcome!="cancel")
+                {
+                    Assert.False(next.IsCompleted);
+                    view.Page.WaitForAssertion(()=>Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]")));
+                }
                 if(outcome=="cancel") await read.WaitAsync(timeout);
             }
         }
         finally
         {
             late.Release.TrySetResult();
-            await read.WaitAsync(timeout);
+            await Task.WhenAll(read,next).WaitAsync(timeout);
         }
         Assert.Equal(outcome=="data"?7:0,late.Delivered);
-        Assert.Empty(view.Page.FindAll("#stores-search"));
         Assert.Empty(view.Page.FindAll("[aria-label='Загрузка складов']"));
-        await view.BeginFind();
-        Assert.Equal(401,Assert.Single(view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Items).Id);
+        if (outcome=="current")
+        {
+            Assert.Empty(view.Page.FindAll("#stores-search [data-store-id]"));
+            await view.BeginFind();
+        }
+        Assert.Equal(401,Assert.Single(view.Page.FindComponent<ClayGrid<object>>().Instance.Items.Cast<Clayzor.Lib.Entities.Entity>()).Id);
         Assert.Equal(outcome=="current"?"%A%":"%B%",remote.ParameterLog.Last()["Pattern"]);
         view.Input("C");
         await view.BeginFind();
-        Assert.Equal(402,Assert.Single(view.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Items).Id);
+        Assert.Equal(402,Assert.Single(view.Page.FindComponent<ClayGrid<object>>().Instance.Items.Cast<Clayzor.Lib.Entities.Entity>()).Id);
         Assert.All(remote.ParameterLog,x=>Assert.Equal(403,x["Excluded1"]));
         Assert.Equal(6,remote.CommandLog.Count);
     }

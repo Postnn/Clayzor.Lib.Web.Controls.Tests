@@ -34,7 +34,7 @@ public sealed class StoreSelectionTests
             new(new([Script.Rows()]),false));
         var service=v.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
         const string open="claySelectAdvancedSearch.open";
-        var first=v.Click(".store-add");
+        var first=v.Click(".clay-grid-service-add");
         var request=v.JSInterop.VerifyInvoke(open);
         var query=QueryHelpers.ParseQuery(new Uri((string)request.Arguments[0]!).Query);
         Assert.Equal("75",query["clid"]);
@@ -44,7 +44,7 @@ public sealed class StoreSelectionTests
         var old=(string)request.Arguments[1]!;
         await service.CancelAsync(old);
         await first.WaitAsync(TimeSpan.FromSeconds(4));
-        var second=v.Click(".store-add");
+        var second=v.Click(".clay-grid-service-add");
         var current=(string)v.JSInterop.Invocations.Last(x=>x.Identifier==open).Arguments[1]!;
         var data=JsonSerializer.SerializeToElement(new[]{new{value=42,label="Dock"}});
         Assert.Equal("Stale",await service.ApplyAsync(old,1,data));
@@ -61,7 +61,7 @@ public sealed class StoreSelectionTests
     {
         await using var v=new StoreStageScreen("return=1&returnFormat=items&requestId="+Guid.NewGuid().ToString("N")+
             "&returnOrigin=https://wrong.invalid",new(new(),false));
-        Assert.Empty(v.Page.FindAll(Store146Screen.Button));
+        Assert.Empty(v.Page.FindAll(Store146Screen.Form));
         Assert.Empty(v.Users.CommandLog);
     }
 }
