@@ -342,7 +342,7 @@ public sealed class UsersPhotoFlowTests
         var page = ctx.Render<PhotoUploadForm>(p => p.Add(x => x.EmployeeId, 42)
             .Add(x => x.Applied, () => applied++).Add(x => x.Saved, () => closed++));
         const string toolbar = ".clay-entity-form-toolbar button.clay-form-toolbar-button";
-        Assert.Equal(new[] { "ОК", "Применить", "Обновить", "Отмена" },
+        Assert.Equal(new[] { "OK", "Применить", "Обновить", "Отмена" },
             page.FindAll(toolbar).Select(b => b.TextContent.Trim()));
         Assert.Equal(5, page.FindAll(".users-photo-requirements li").Count);
         Assert.Equal("file", page.Find(".users-photo-upload input").GetAttribute("type"));

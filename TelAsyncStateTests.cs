@@ -1754,7 +1754,7 @@ public sealed class TelAsyncStateTests
         });
 
         internal Task ClickRawRetryAsync() => _page.InvokeAsync(() =>
-            _page.FindAll("button").Single(button => button.TextContent.Trim() == "Обновить").ClickAsync());
+            _page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить восстановление").ClickAsync());
 
         internal void SetupEditorRestore(string json, bool hasRaw, bool rawPending)
         {

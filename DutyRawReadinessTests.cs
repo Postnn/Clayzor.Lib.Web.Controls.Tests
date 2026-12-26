@@ -30,18 +30,18 @@ public sealed partial class DutyTests
 
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
         page.WaitForAssertion(() => Assert.Single(context.JSInterop.Invocations["clayDraftStore.applyRaw"]));
-        page.WaitForAssertion(() => Assert.True(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
         await page.InvokeAsync(() => page.FindComponent<ClaySelect<DutyEngineer, int?>>().Instance.ValueChanged.InvokeAsync(11));
 
         SetDutyRawReadiness(context, new(false, ["unrelated-scope"], []));
         if (!fails) retry.SetResult(new(["data:duty.time-off:0"], []));
-        page.WaitForAssertion(() => Assert.Equal(fails, DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.Equal(fails, DutyAction(page, "OK").HasAttribute("disabled")));
         Assert.DoesNotContain("Повторить восстановление", page.Markup);
 
         page.WaitForAssertion(() => Assert.Equal("main", Assert.Single(retry.Invocations).Arguments[1]));
         Assert.Single(context.JSInterop.Invocations["clayDraftStore.applyRaw"]);
         Assert.Equal(11, ReadDutyWorkingCopy(page).PlannedId);
-        Assert.Equal(fails, DutyAction(page, "Сохранить").HasAttribute("disabled"));
+        Assert.Equal(fails, DutyAction(page, "OK").HasAttribute("disabled"));
         AssertNoDutyExitWrite(db, context);
     }
 
@@ -58,7 +58,7 @@ public sealed partial class DutyTests
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
         var notice = page.WaitForElement("[data-testid='duty-input-readiness']");
         Assert.Contains(failed ? "Не удалось восстановить" : "ожидает восстановления", notice.TextContent);
-        Assert.True(DutyAction(page, "Сохранить").HasAttribute("disabled"));
+        Assert.True(DutyAction(page, "OK").HasAttribute("disabled"));
         Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Trim() == "Повторить восстановление");
         await page.InvokeAsync(() => InvokeDutySaveAsync(page.Instance));
 
@@ -76,14 +76,14 @@ public sealed partial class DutyTests
         context.JSInterop.Setup<ClayDraftStorageHealth>("clayDraftStore.getHealth", _ => true)
             .SetResult(new ClayDraftStorageHealth(true, 0, null, 1, 1));
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
         await page.InvokeAsync(() => page.FindComponent<ClaySelect<DutyEngineer, int?>>().Instance.ValueChanged.InvokeAsync(9));
 
         SetDutyRawReadiness(context, new(false, ["main"], []));
-        await page.InvokeAsync(() => DutyAction(page, "Сохранить").ClickAsync());
+        await page.InvokeAsync(() => DutyAction(page, "OK").ClickAsync());
 
         Assert.NotEmpty(page.FindAll("[data-testid='duty-input-readiness']"));
-        Assert.True(DutyAction(page, "Сохранить").HasAttribute("disabled"));
+        Assert.True(DutyAction(page, "OK").HasAttribute("disabled"));
         Assert.Equal(9, ReadDutyWorkingCopy(page).PlannedId);
         Assert.Equal(0, db.ScheduleWrites);
     }
@@ -99,10 +99,10 @@ public sealed partial class DutyTests
         context.JSInterop.Setup<ClayDraftRebaseState>("clayDraftStore.readRebaseState", _ => true)
             .SetResult(new ClayDraftRebaseState(12, []));
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
         await page.InvokeAsync(() => page.FindComponent<ClaySelect<DutyEngineer, int?>>().Instance.ValueChanged.InvokeAsync(9));
         db.Row = original with { PlannedId = 17, ChangedAt = original.ChangedAt.AddHours(1) };
-        await page.InvokeAsync(() => DutyAction(page, "Сохранить").ClickAsync());
+        await page.InvokeAsync(() => DutyAction(page, "OK").ClickAsync());
         await page.InvokeAsync(() => DutyAction(page, "Сверить состояние записи").ClickAsync());
         Assert.False(DutyAction(page, "Оставить моего инженера").HasAttribute("disabled"));
 
@@ -126,5 +126,5 @@ public sealed partial class DutyTests
 
     private static Task InvokeDutySaveAsync(DutyEditor editor) =>
         (Task)typeof(DutyEditor).GetMethod("SaveAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(editor, null)!;
+            .Invoke(editor, [true])!;
 }

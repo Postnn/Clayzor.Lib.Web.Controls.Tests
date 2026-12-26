@@ -54,7 +54,7 @@ public sealed partial class EquipmentInsTests
         await page.Find("textarea[data-draft-key='ins.notes']").InputAsync("Поздний текст");
         SetCreationReadiness(context, new(true, [], []));
 
-        await page.InvokeAsync(() => FindButton(page, "Обновить").ClickAsync());
+        await page.InvokeAsync(() => FindButton(page, "Повторить восстановление").ClickAsync());
 
         Assert.Equal("main", Assert.Single(retry.Invocations).Arguments[1]);
         Assert.Single(context.JSInterop.Invocations["clayDraftStore.applyRaw"]);
@@ -69,6 +69,9 @@ public sealed partial class EquipmentInsTests
         var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
         page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         SetCreationReadiness(context, new(false, [], ["main"]));
 
@@ -91,7 +94,7 @@ public sealed partial class EquipmentInsTests
         page.WaitForElement("[data-testid='ins-input-readiness']");
         SetCreationReadiness(context, new(true, [], []));
 
-        await page.InvokeAsync(() => FindButton(page, "Обновить").ClickAsync());
+        await page.InvokeAsync(() => FindButton(page, "Повторить восстановление").ClickAsync());
 
         Assert.Single(fixture.Service.CopyRequests);
         Assert.Single(context.JSInterop.Invocations["clayDraftStore.applyPendingRaw"]);

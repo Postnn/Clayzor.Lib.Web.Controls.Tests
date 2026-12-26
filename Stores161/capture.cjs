@@ -177,6 +177,29 @@ async function openEditor(){
  await sleep(350);
 }
 async function run(){
+ if(process.argv[3]==="editor-plan"){
+   await start();
+   const theme=process.argv[4]||"classic:light",density=process.argv[5]||"comfortable";
+   const label=theme.replace(":","-")+"-"+density;
+   await size(1366,768);await go("/StoreOrder?id=1&selected=2","tbody tr",theme,density);
+   const commands=await js("[...document.querySelectorAll('.clay-form-toolbar-button')].map(b=>b.textContent.trim())");
+   if(commands.join("|")!=="OK|Применить|Обновить|Отмена|Закрыть")throw Error("commands "+commands);
+   const button=async title=>{await js("[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==="+JSON.stringify(title)+").click()");await sleep(450)};
+   const first=()=>js("document.querySelector('.store-plan-name').innerText.trim()");
+   const original=await first();await button("Выше");const moved=await first();
+   if(original===moved)throw Error("move failed");
+   await button("Обновить");if(await first()!==moved || await js("!!document.querySelector('.mud-dialog')"))throw Error("lost order");
+   await shot(label);await size(390,844);await shot(label+"-narrow");
+   await button("Отмена");await wait("!!document.querySelector('.clay-editor-cancel-dialog')");
+   await key("Escape",27);await wait("!document.querySelector('.clay-editor-cancel-dialog')");
+   if(await first()!==moved)throw Error("lost after Escape");
+   await button("Отмена");await button("Отменить мои изменения и загрузить из БД");
+   if(await first()!==original)throw Error("reset failed");
+   await button("Обновить");
+   if(await first()!==original)throw Error("reload failed");
+   console.log(label,commands,original,moved,await first());
+   return;
+ }
  if(process.argv[3]==="feedback"){
    await start();await size(1100,700);
    await go("/Store?id=0","#store-name");

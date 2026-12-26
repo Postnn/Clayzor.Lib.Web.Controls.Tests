@@ -561,18 +561,23 @@ public sealed partial class EquipmentInsTests
         var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        Assert.Equal("Copy7", CurrentModel(page.Instance).Description);
+        await page.Find("textarea").InputAsync("Local copy");
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         Assert.All(page.FindAll(".clay-select-input"), input =>
             Assert.False(string.IsNullOrWhiteSpace(input.GetAttribute("placeholder"))));
 
-        await FindButton(page, "OK").ClickAsync();
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "OK").HasAttribute("disabled")));
+        await page.InvokeAsync(()=>FindButton(page, "OK").ClickAsync());
 
         page.WaitForAssertion(() => Assert.Equal(1, fixture.Service.CreateCalls), TimeSpan.FromSeconds(3));
         Assert.Equal(103, fixture.Service.Created!.EquipmentTypeId);
         Assert.Equal(945, fixture.Service.Created.ModelId);
         Assert.Equal(1, fixture.Service.Created.OwnerId);
         Assert.Equal(1, fixture.Service.Created.LocationId);
-        Assert.Equal("Copy7", fixture.Service.Created.Description);
+        Assert.Equal("Local copy", fixture.Service.Created.Description);
         Assert.Equal(DateTimeKind.Utc, fixture.Service.Created.ReceivedAtUtc.Kind);
         Assert.Contains(context.JSInterop.Invocations,
             call => call.Identifier == "clayGridTimeZone.localDateTimeToUtcMilliseconds");
@@ -630,7 +635,10 @@ public sealed partial class EquipmentInsTests
         fixture.Service.CreationResult = 0;
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
 
         await page.InvokeAsync(() => FindButton(page, "OK").ClickAsync());
 
@@ -649,7 +657,8 @@ public sealed partial class EquipmentInsTests
         page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
 
         Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
-        await FindButton(page, "OK").ClickAsync();
+        Assert.True(FindButton(page, "OK").HasAttribute("disabled"));
+        await FindButton(page, "Отмена").ClickAsync();
 
         Assert.Equal(0, fixture.Service.CreateCalls);
         Assert.Contains(context.JSInterop.Invocations, call => call.Identifier == "clayModelEquipmentForm.close");
@@ -830,7 +839,10 @@ public sealed partial class EquipmentInsTests
         fixture.Service.BeforeCreateResult = request => request.Id = 123;
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")));
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         context.JSInterop.Setup<ClayDraftEditorScopeState>("clayDraftStore.readEditorScope",
             call => call.Arguments.Count == 2).SetResult(new(13, true));
         context.JSInterop.Setup<ClayDraftEditorScopeState>("clayDraftStore.readEditorScope",
@@ -856,7 +868,10 @@ public sealed partial class EquipmentInsTests
         var fixture = CreateFixture(uri);
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")));
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         fixture.Service.BeforeCreateResult = request =>
         {
             request.Id = 123;
@@ -890,7 +905,10 @@ public sealed partial class EquipmentInsTests
         await using var context = fixture.Context;
         context.Services.AddSingleton(new Clayzor.Lib.Web.Settings.ClayDraftSettings { Enabled = false });
         var page = context.Render<EquipmentIns>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")));
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         fixture.Service.BeforeCreateResult = request =>
         {
             request.Id = 123;
@@ -920,8 +938,10 @@ public sealed partial class EquipmentInsTests
         var fixture = CreateFixture("http://localhost/Equipment/EquipmentIns?copyId=7");
         await using var context = fixture.Context;
         var page = context.Render<EquipmentIns>();
-        page.WaitForAssertion(() => Assert.Single(page.FindAll("textarea")), TimeSpan.FromSeconds(3));
-        Assert.False(FindButton(page, "Применить").HasAttribute("disabled"));
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
+        page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         await FindButton(page, "Применить").ClickAsync();
         Assert.Equal(1, fixture.Service.CreateCalls);
         Assert.EndsWith("/Equipment/EquipmentForm?id=123", fixture.Navigation.Uri);
@@ -1188,6 +1208,9 @@ public sealed partial class EquipmentInsTests
         context.JSInterop.Setup<bool>("clayDraftStore.replaceEditorScope", _ => true).SetResult(mode != "late");
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentIns>();
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
         page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         CurrentModel(page.Instance).Description = "Local copy";
         var cancel = page.InvokeAsync(() => FindButton(page, "Отмена").ClickAsync());
@@ -1224,6 +1247,9 @@ public sealed partial class EquipmentInsTests
             .SetResult(new ClayDraftEditorScopeState(17, true));
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<EquipmentIns>();
+        page.WaitForElement("textarea");
+        Assert.True(FindButton(page, "Применить").HasAttribute("disabled"));
+        await page.Find("textarea").InputAsync("Local copy");
         page.WaitForAssertion(() => Assert.False(FindButton(page, "Применить").HasAttribute("disabled")));
         fixture.Service.DeferredCopy = true;
         var cancel = page.InvokeAsync(() => FindButton(page, "Отмена").ClickAsync());

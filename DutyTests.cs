@@ -57,8 +57,8 @@ public sealed partial class DutyTests
             new ClayDraftRestore("missing-duty-date", false, 0, null, null), rawReady: true);
         var editor = context.Render<DutyEditor>();
         AngleSharp.Dom.IElement SaveButton() =>
-            editor.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить");
-        editor.WaitForAssertion(() => Assert.False(SaveButton().HasAttribute("disabled")));
+            editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
+        editor.WaitForAssertion(() => Assert.True(SaveButton().HasAttribute("disabled")));
         var picker = editor.FindComponent<Clayzor.Lib.Web.Controls.Components.Form.ClayDatePicker>();
         await editor.InvokeAsync(() => picker.Instance.ValueChanged.InvokeAsync(null));
         await SaveButton().ClickAsync(new MouseEventArgs());
@@ -237,7 +237,7 @@ public sealed partial class DutyTests
         var page = context.Render<DutyPage>();
         page.WaitForAssertion(() => Assert.Contains("Редактирование недоступно", page.Markup));
         Assert.Contains("25.11.2026", page.Markup);
-        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
         Assert.Equal(0, connection.ScheduleWrites);
     }
 
@@ -265,7 +265,7 @@ public sealed partial class DutyTests
         Assert.Contains("29.11.2026", editor.Markup);
         Assert.Contains("#9", editor.Markup);
         Assert.DoesNotContain(editor.FindAll("button"),
-            button => button.TextContent.Trim() == "Сохранить" && !button.HasAttribute("disabled"));
+            button => button.TextContent.Trim() == "OK" && !button.HasAttribute("disabled"));
         Assert.Equal(0, connection.ScheduleWrites);
         Assert.Empty(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"]);
         var recovered = editor.WaitForElement("[aria-label='Восстановленный ввод']");
@@ -386,7 +386,7 @@ public sealed partial class DutyTests
         Assert.NotNull(editor.Find("[aria-label='Локальный черновик']"));
         Assert.Equal(4, editor.FindAll("input[data-draft-key^='duty.']").Count);
         Assert.DoesNotContain(editor.FindAll("button"), button =>
-            button.TextContent.Trim() == "Сохранить" && !button.HasAttribute("disabled"));
+            button.TextContent.Trim() == "OK" && !button.HasAttribute("disabled"));
 
         connection.DenyRead = true;
         await editor.FindAll("button").Single(button => button.TextContent.Trim() == "Сверить состояние записи")
@@ -462,26 +462,29 @@ public sealed partial class DutyTests
         using var connection = new Probe { Row = plan };
         await using var context = EditorContext(connection,
             new ClayDraftRestore("conflict-test", false, 0, null, null), rawReady: true);
+        context.JSInterop.Setup<ClayDraftRebaseState>("clayDraftStore.readRebaseState", _ => true)
+            .SetResult(new ClayDraftRebaseState(7, []));
         context.JSInterop.Setup<ClayDraftStorageHealth>("clayDraftStore.getHealth", _ => true)
             .SetResult(new ClayDraftStorageHealth(true, 0, null, 1, 1));
 
         var editor = context.Render<DutyEditor>(parameters => parameters.Add(component => component.RouteId, "20261125"));
-        editor.WaitForAssertion(() => Assert.False(editor.FindAll("button").Single(b => b.TextContent.Trim() == "Сохранить").HasAttribute("disabled")));
+        editor.WaitForAssertion(() => Assert.True(editor.FindAll("button").Single(b => b.TextContent.Trim() == "OK").HasAttribute("disabled")));
+        await editor.InvokeAsync(() => editor.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<DutyEngineer, int?>>().Instance.ValueChanged.InvokeAsync(9));
         if (midnight) connection.ServerToday = Today.AddDays(1);
         else connection.Row = plan with { PlannedId = 17, ChangedAt = plan.ChangedAt.AddHours(1) };
 
-        await editor.FindAll("button").Single(b => b.TextContent.Trim() == "Сохранить").ClickAsync(new MouseEventArgs());
+        await editor.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new MouseEventArgs());
 
         Assert.Contains(midnight ? "Серверный день изменился" : "Дежурство изменилось", editor.Markup);
         Assert.Equal(0, connection.ScheduleWrites);
-        Assert.True(editor.FindAll("button").Single(b => b.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
+        Assert.True(editor.FindAll("button").Single(b => b.TextContent.Trim() == "OK").HasAttribute("disabled"));
         Assert.Empty(context.JSInterop.Invocations["clayDraftStore.discard"]);
         await editor.FindAll("button").Single(b => b.TextContent.Trim() == "Сверить состояние записи").ClickAsync(new MouseEventArgs());
 
-        Assert.Contains(midnight ? "26.11.2026" : "#17", editor.Markup);
+        Assert.Contains(midnight ? "26.11.2026" : "#17", editor.Find(".clay-entity-form-content").TextContent);
         Assert.Contains("Локальный черновик", editor.Markup);
         Assert.Equal(0, connection.ScheduleWrites);
-        Assert.True(editor.FindAll("button").Single(b => b.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
+        Assert.True(editor.FindAll("button").Single(b => b.TextContent.Trim() == "OK").HasAttribute("disabled"));
     }
 
     /// <summary>Подтверждённый конфликт плана можно сверить и принять свежую исходную версию без повторной записи.</summary>
@@ -504,13 +507,13 @@ public sealed partial class DutyTests
         context.JSInterop.Setup<bool>("clayDraftStore.rebaseScope", _ => true).SetResult(accepted);
 
         var editor = context.Render<DutyEditor>(parameters => parameters.Add(component => component.RouteId, "20261125"));
-        editor.WaitForAssertion(() => Assert.False(Button("Сохранить").HasAttribute("disabled")));
+        editor.WaitForAssertion(() => Assert.True(Button("OK").HasAttribute("disabled")));
         await editor.InvokeAsync(() => editor.FindComponent<ClaySelect<DutyEngineer, int?>>().Instance.ValueChanged.InvokeAsync(9));
         connection.Row = plan with { PlannedId = 17, ChangedAt = plan.ChangedAt.AddHours(1) };
 
-        await Button("Сохранить").ClickAsync(new MouseEventArgs());
+        await Button("OK").ClickAsync(new MouseEventArgs());
         await Button("Сверить состояние записи").ClickAsync(new MouseEventArgs());
-        Assert.True(Button("Сохранить").HasAttribute("disabled"));
+        Assert.True(Button("OK").HasAttribute("disabled"));
         Assert.Empty(context.JSInterop.Invocations["clayDraftStore.rebaseScope"]);
         var comparison = editor.Find("[aria-label='Сравнение планового инженера']");
         Assert.Contains("#8", comparison.TextContent);
@@ -527,7 +530,7 @@ public sealed partial class DutyTests
             connection.Row = plan with { PlannedId = 18, ChangedAt = plan.ChangedAt.AddHours(2) };
             await Button("Оставить моего инженера").ClickAsync(new MouseEventArgs());
             Assert.Contains("Данные или доступ изменились", editor.Markup);
-            Assert.True(Button("Сохранить").HasAttribute("disabled"));
+            Assert.True(Button("OK").HasAttribute("disabled"));
             Assert.Empty(context.JSInterop.Invocations["clayDraftStore.rebaseScope"]);
         }
         else
@@ -539,7 +542,7 @@ public sealed partial class DutyTests
             Assert.Equal(17, saved.RootElement.GetProperty("Original").GetProperty("PlannedId").GetInt32());
             Assert.Equal(9, saved.RootElement.GetProperty("Draft").GetProperty("PlannedId").GetInt32());
             Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<string>>(rebase.Arguments[4]));
-            Assert.Equal(!accepted, Button("Сохранить").HasAttribute("disabled"));
+            Assert.Equal(!accepted, Button("OK").HasAttribute("disabled"));
         }
 
         Assert.Equal(0, connection.ScheduleWrites);

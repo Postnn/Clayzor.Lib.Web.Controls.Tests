@@ -42,7 +42,7 @@ public sealed partial class EquipmentFormTests
         context.JSInterop.Setup<ClayDraftRestoreReadiness>(DraftReadiness, _ => true)
             .SetResult(new ClayDraftRestoreReadiness(false, ["child:unrelated:new:root"], []));
         await page.InvokeAsync(() => page.FindAll("button")
-            .Single(button => button.TextContent.Trim() == "Обновить").ClickAsync());
+            .Single(button => button.TextContent.Trim() == "Повторить восстановление").ClickAsync());
 
         page.WaitForAssertion(() => Assert.DoesNotContain(RestoreWarning, page.Markup));
         WaitForSn(page, "CLAY_TEST_NEWER");
@@ -69,7 +69,7 @@ public sealed partial class EquipmentFormTests
         fixture.Service.Roles.Remove((int)Роли.Специалист_по_инвентаризации_оборудования);
 
         await page.InvokeAsync(() => page.FindAll("button")
-            .Single(button => button.TextContent.Trim() == "Обновить").ClickAsync());
+            .Single(button => button.TextContent.Trim() == "Повторить восстановление").ClickAsync());
 
         Assert.Contains("Не удалось подтвердить доступ к восстановлению ввода", page.Markup);
         Assert.Contains(RestoreWarning, page.Markup);

@@ -69,9 +69,10 @@ public sealed class TerritoryPostWriteParentTests
             form.WaitForAssertion(() => Assert.Contains("0010", form.Markup));
             if (!deleting)
                 await form.InvokeAsync(form.Instance.ChangeComment);
+            form.Render();
             AddPhoneWrite(script, deleting);
             click = text => Click(form, text);
-            completion = click(deleting ? "Удалить" : "ОК");
+            completion = click(deleting ? "Удалить" : "OK");
             markup = () => form.Markup;
         }
         else
@@ -79,9 +80,10 @@ public sealed class TerritoryPostWriteParentTests
             var form = context.Render<LoadedTerritory>();
             form.WaitForAssertion(() => Assert.Contains("Область", form.Markup));
             await form.InvokeAsync(form.Instance.ChangeName);
+            form.Render();
             AddTerritoryWrite(script);
             click = text => Click(form, text);
-            completion = click("ОК");
+            completion = click("OK");
             markup = () => form.Markup;
         }
         if (deleting)
@@ -112,9 +114,7 @@ public sealed class TerritoryPostWriteParentTests
         Assert.Contains(deleting ? "Запись удалена" : "Запись сохранена", markup());
         Assert.Contains("родительский список не обновлён", markup());
         var commandsAfterWrite = connection.CommandLog.Count;
-        if (outcome == "late-error")
-            await click("ОК");
-        else
+        // Даже после ошибки доставки повтор не должен использовать сохранение чистой записи.
         {
             retrying = true;
             var retry = context.JSInterop.Setup<bool?>("clayModelEquipmentForm.refreshOpener", _ => retrying);

@@ -306,7 +306,7 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(1, fixture.Service.SyncCalls);
 
         fixture.Service.PhonePlanningError = null;
-        var apply = page.FindAll("button").Single(button => button.TextContent.Trim() == "Применить");
+        var apply = page.FindAll("button").Single(button => button.TextContent.Trim() == "Продолжить операцию");
         Assert.False(apply.HasAttribute("disabled"));
         await apply.ClickAsync();
         page.WaitForAssertion(() => Assert.Null(GetPrivate(page.Instance, "_pendingPhoneSync")));
@@ -334,7 +334,7 @@ public sealed partial class EquipmentFormTests
         Assert.NotNull(GetPrivate(page.Instance, "_pendingPhoneSync"));
         fixture.Service.PhonePlanningError = null;
 
-        var apply = page.FindAll("button").Single(item => item.TextContent.Trim() == "Применить");
+        var apply = page.FindAll("button").Single(item => item.TextContent.Trim() == "Продолжить операцию");
         Assert.False(apply.HasAttribute("disabled"));
         await apply.ClickAsync();
         page.WaitForAssertion(() => Assert.Null(GetPrivate(page.Instance, "_pendingPhoneSync")));
@@ -370,7 +370,7 @@ public sealed partial class EquipmentFormTests
         Assert.Equal(failed, Assert.Single(operations));
         fixture.Service.SyncResults = [];
 
-        var apply = page.FindAll("button").Single(item => item.TextContent.Trim() == "Применить");
+        var apply = page.FindAll("button").Single(item => item.TextContent.Trim() == "Продолжить операцию");
         Assert.False(apply.HasAttribute("disabled"));
         await apply.ClickAsync();
         page.WaitForAssertion(() => Assert.Null(GetPrivate(page.Instance, "_pendingPhoneSync")));
@@ -1643,6 +1643,31 @@ public sealed partial class EquipmentFormTests
         fixture.Service.Roles.Remove(102);
         await InvokeHandler(page, "LoadCurrentAsync", 7);
         Assert.Empty(page.FindAll("#equipment-accounts"));
+    }
+
+    /// <summary>Меню рендерится в первом слоте. Отключение требует подтверждения до отправки операции.</summary>
+    [Fact]
+    public async Task EditorToolbarNetworkMenu()
+    {
+        var fixture = CreateFixture(computer: true);
+        fixture.Service.Roles.Add(103);
+        await using var context = fixture.Context;
+        var popovers = context.Render<MudPopoverProvider>();
+        var dialogs = context.Render<MudDialogProvider>();
+        var page = context.Render<EquipmentForm>();
+        WaitForSn(page, "CLAY_TEST_7");
+        await page.InvokeAsync(()=>page.FindComponent<ClayEditorToolbar>().FindAll("button").First().ClickAsync());
+        popovers.WaitForAssertion(() => Assert.Contains("Подключить к локальной сети", popovers.Markup));
+        await page.InvokeAsync(() => typeof(EquipmentForm).GetField("_networkAttachmentCount",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(page.Instance, 1));
+        page.Render();
+        popovers.WaitForAssertion(() => Assert.Contains("Отключить от локальной сети", popovers.Markup));
+        var pending=popovers.FindAll(".mud-menu-item").Single(x=>x.TextContent.Contains("Отключить от локальной сети")).ClickAsync();
+        var dialog=dialogs.WaitForComponent<ConfirmDialog>();
+        Assert.Contains("отсоединить",dialog.Markup);
+        await dialog.FindAll("button").Single(x=>x.TextContent.Trim()=="Нет").ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(0,fixture.Service.UpdateCalls);
     }
 
     /// <summary>Команда рабочей сети находится в меню «Операции» и требует роль 103.</summary>

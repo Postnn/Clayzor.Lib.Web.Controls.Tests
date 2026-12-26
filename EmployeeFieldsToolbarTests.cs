@@ -85,9 +85,9 @@ public sealed class EmployeeFieldsToolbarTests
         const string notes = ".users-ext-wide input";
         bool Disabled() => page.FindAll(selector)[1].HasAttribute("disabled");
         page.WaitForAssertion(() => Assert.Equal(6, page.FindAll(selector).Count));
-        Assert.Equal("ОК", page.FindAll(selector)[0].TextContent.Trim());
+        Assert.Equal("OK", page.FindAll(selector)[0].TextContent.Trim());
         Assert.Equal("Применить", page.FindAll(selector)[1].TextContent.Trim());
-        Assert.False(page.FindAll(selector)[0].HasAttribute("disabled"));
+        Assert.True(page.FindAll(selector)[0].HasAttribute("disabled"));
         Assert.False(page.FindComponent<ClayDropDownList<string, int?>>().Instance.Options!.ReadOnly);
         Assert.False(page.FindComponent<ClayDropDownList<string, string>>().Instance.Options!.ReadOnly);
         Assert.Empty(page.FindAll(".users-ext .clay-text input[readonly], .users-ext .clay-select-input[readonly], .users-ext .clay-checkbox--disabled"));

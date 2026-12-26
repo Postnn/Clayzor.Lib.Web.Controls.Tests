@@ -85,7 +85,7 @@ public sealed partial class PhonePoolAttributeTests
         SetAttributeScopeRevision(context);
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<PhonePoolAttributeForm>();
-        page.WaitForAssertion(() => Assert.False(Button(page, "Применить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(Button(page, "Применить").HasAttribute("disabled")));
         await page.FindAll("input").Last().InputAsync("Черновик новой пары");
 
         await SelectAttributeCancellationAsync(page, dialogs, "reset");

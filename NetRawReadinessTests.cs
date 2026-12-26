@@ -21,7 +21,7 @@ public sealed partial class NetFormTests
         var page = context.Render<NetPage>();
         WaitForLoad(page);
         page.WaitForElement("[data-testid='net-input-notice']");
-        Assert.True(NetReadinessButton(page, "ОК").HasAttribute("disabled"));
+        Assert.True(NetReadinessButton(page, "OK").HasAttribute("disabled"));
         Assert.True(NetReadinessButton(page, "Применить").HasAttribute("disabled"));
         Assert.True(NetReadinessButton(page, "Перезапустить PoE").HasAttribute("disabled"));
         page.WaitForAssertion(() => Assert.Contains(failed ? "Не удалось восстановить" : "ещё не завершено",

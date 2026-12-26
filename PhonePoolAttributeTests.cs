@@ -100,15 +100,16 @@ public sealed partial class PhonePoolAttributeTests
         page.WaitForAssertion(() =>
         {
             Assert.Contains("Тестовый пул", page.Markup);
-            Assert.False(Button(page, "Применить").HasAttribute("disabled"));
+            Assert.True(Button(page, "Применить").HasAttribute("disabled"));
         });
 
-        await Button(page, "Применить").ClickAsync(new MouseEventArgs());
+        await Button(page, "Создать пустое значение").ClickAsync(new MouseEventArgs());
 
         Assert.Equal(["INSERT"], sql.Writes);
         Assert.Equal("", sql.Row!.Value);
         Assert.True(Button(page, "Применить").HasAttribute("disabled"));
-        await Button(page, "OK").ClickAsync(new MouseEventArgs());
+        Assert.True(Button(page, "OK").HasAttribute("disabled"));
+        await Button(page, "Отмена").ClickAsync(new MouseEventArgs());
         Assert.Single(sql.Writes);
         Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.close"]);
         Assert.Single(context.JSInterop.Invocations["clayModelEquipmentForm.refreshOpener"]);

@@ -82,7 +82,7 @@ public sealed class BeelineParamsNtfTests
         editor.WaitForComponent<MudAlert>();
         await editor.InvokeAsync(() => editor.Instance.EditAsync(timeZone, email));
         editor.Render();
-        var save = editor.FindAll("button").Single(item => item.TextContent.Trim() == "Сохранить");
+        var save = editor.FindAll("button").Single(item => item.TextContent.Trim() == "Применить");
         Assert.False(save.HasAttribute("disabled"));
         await save.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 

@@ -69,7 +69,7 @@ public sealed partial class DutyTests
         SetupDutyCancelScope(context, mode != "late");
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
         await page.InvokeAsync(() => page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<DutyEngineer, int?>>()
             .Instance.ValueChanged.InvokeAsync(9));
         Assert.Equal(9, ReadDutyWorkingCopy(page).PlannedId);
@@ -129,7 +129,7 @@ public sealed partial class DutyTests
         SetupDutyCancelScope(context);
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
         var moving = page.InvokeAsync(() => navigation.CanNavigateAsync("http://localhost/Duty/DutyForm?id=20261126"));
         dialogs.WaitForAssertion(() => Assert.Contains("Несохранённые изменения", dialogs.Markup));
         Assert.Single(page.FindAll("[data-draft-key='duty.planned']"));
@@ -150,7 +150,7 @@ public sealed partial class DutyTests
         SetupDutyCancelScope(context);
         var dialogs = context.Render<MudDialogProvider>();
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var auth = (DutyAuthentication)context.Services.GetRequiredService<AuthenticationStateProvider>();
@@ -187,7 +187,7 @@ public sealed partial class DutyTests
             return true;
         }).SetException(new JSException("Тестовый отказ удаления"));
         var page = context.Render<DutyEditor>();
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
 
         await page.InvokeAsync(() => DutyAction(page, "Отмена").ClickAsync());
         page.WaitForAssertion(() => Assert.Contains("Повторите закрытие", page.Markup));
@@ -209,8 +209,9 @@ public sealed partial class DutyTests
             .SetResult(new ClayDraftStorageHealth(true, 0, null, 1, 1));
         context.JSInterop.Setup<bool>("clayDraftStore.closeRam", call => call.Arguments.Count == 2).SetResult(false);
         var page = context.Render<DutyEditor>(p => p.Add(component => component.RouteId, "20261125"));
-        page.WaitForAssertion(() => Assert.False(DutyAction(page, "Сохранить").HasAttribute("disabled")));
-        await page.InvokeAsync(() => DutyAction(page, "Сохранить").ClickAsync());
+        page.WaitForAssertion(() => Assert.True(DutyAction(page, "OK").HasAttribute("disabled")));
+        await page.InvokeAsync(() => page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<DutyEngineer, int?>>().Instance.ValueChanged.InvokeAsync(9));
+        await page.InvokeAsync(() => DutyAction(page, "OK").ClickAsync());
 
         Assert.Equal(1, db.ScheduleWrites);
         Assert.Contains("Более поздний ввод остался", page.Markup);
