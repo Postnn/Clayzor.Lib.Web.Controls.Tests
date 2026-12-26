@@ -316,6 +316,63 @@ public sealed class PersonDossierP13Tests
             (await (Task<ClaySelectReturnDecision>)method.Invoke(page.Instance, [value, CancellationToken.None])!).ToString());
     }
 
+    /// <summary>P16. Отсутствие DS_Buh не блокирует данные других секций.</summary>
+    [Fact]
+    public async Task P16MissingAccountingKeepsResource()
+    {
+        await using var ctx = RenderSections(out var page, out _, "http://localhost/Resource", false,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(Resource(1, 19, 90)));
+        page.WaitForAssertion(() => Assert.Contains("Сведения о задолженности недоступны", page.Markup));
+        Assert.NotNull(page.Find("button[aria-label^='Открыть ресурс:']"));
+    }
+
+    /// <summary>P18. Кнопки вызывают разные получатели. Реквизиты открываются только для бизнес-проекта.</summary>
+    [Theory]
+    [InlineData("Печать", true)]
+    [InlineData("Реквизиты", true)]
+    [InlineData("Реквизиты", false)]
+    [InlineData("Документы", true)]
+    public async Task P18DocumentMenu(string command, bool project)
+    {
+        ScriptEntry Snapshot(bool hasProject) => Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2),
+            ("Verified", true), ("BusinessProjectId", hasProject ? 42 : null)));
+        var settings = new Dictionary<string, string?> { ["URI_store_person"] = "https://example.test/StorePerson.aspx" };
+        await using var ctx = BaseServices(out _, settings, Snapshot(true), Script.Rows(), Script.Rows(), Snapshot(project));
+        var archive = new PersonArchiveP18Tests.Client("0");
+        ctx.Services.AddSingleton<IPersonArchiveClient>(archive);
+        var popovers = ctx.Render<MudPopoverProvider>();
+        var page = ctx.Render<PersonDossierSections>(args => args.Add(x => x.PersonId, 7)
+            .Add(x => x.PersonType, 1).Add(x => x.CurrentUser, new Employee { Id = 4 }).Add(x => x.ShowMainMenu, true));
+        var menu = page.WaitForComponent<MudMenu>();
+        await menu.InvokeAsync(() => menu.Instance.OpenMenuAsync(new EventArgs(), false));
+        await popovers.FindAll(".mud-menu-item").Single(x => x.TextContent.Trim() == command).ClickAsync();
+        Assert.Equal(command == "Печать" ? 1 : 0, ctx.JSInterop.Invocations["window.print"].Count);
+        Assert.Equal(command == "Документы" ? 1 : 0, archive.Calls.Count);
+        var calls = ctx.JSInterop.Invocations["clayFormWindow.open"];
+        if (command == "Реквизиты" && project)
+        {
+            var call = Assert.Single(calls);
+            Assert.Equal("https://example.test/StorePerson.aspx?personId=7", call.Arguments[0]);
+            Assert.Equal("_storePerson7", call.Arguments[1]);
+        }
+        else Assert.Empty(calls);
+    }
+
+    /// <summary>P18. При появлении бизнес-проекта в текущем разделе появляется команда.</summary>
+    [Fact]
+    public async Task P18ProjectChangesDuringRefresh()
+    {
+        var project = Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2), ("Verified", true), ("BusinessProjectId", 4)));
+        await using var ctx = RenderSections(out var page, out _, null, true,
+            Access(7, 2), Script.Rows(Section(19)), Script.Rows(Resource(1, 19, 90)), Script.Rows(),
+            project, Script.Rows(Section(19)), Script.Rows(Resource(2, 19, 91)), Script.Rows());
+        var popovers = ctx.Render<MudPopoverProvider>();
+        await InvokeSection(page, "RefreshAsync", 19);
+        var menu = page.WaitForComponent<MudMenu>();
+        await menu.InvokeAsync(() => menu.Instance.OpenMenuAsync(new EventArgs(), false));
+        Assert.Contains("Реквизиты", popovers.Markup);
+    }
+
     private static BunitContext RenderSections(out IRenderedComponent<PersonDossierSections> page,
         out ScriptedConnection connection, string? resource, bool showMenu = false, params ScriptEntry[] scripts)
     {
