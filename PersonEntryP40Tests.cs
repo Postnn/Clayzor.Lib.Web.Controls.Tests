@@ -73,11 +73,12 @@ public sealed class PersonEntryP40Tests
                 endpoints.DataSources.Add(source);
         });
         var request = pipeline.Build();
-        foreach (var path in new[] { "/Test", "/Test.aspx", "/Test/Index", "/Default.aspx/Test", "/Usage",
+        foreach (var verb in new[] { "GET", "POST" })
+        foreach (var path in new[] { "/srv.asmx", "/Test", "/Test.aspx", "/Test/Index", "/Default.aspx/Test", "/Usage",
             "/PersonSelectUsage/Index", "/Scripts/Search", "/Person/CreateNewIndividual", "/Juridical/CreateNewJuridical" })
         {
             var probe = new DefaultHttpContext { RequestServices = app.Services };
-            probe.Request.Method = "GET";
+            probe.Request.Method = verb;
             probe.Request.Path = path;
             await request(probe);
             Assert.Equal(404, probe.Response.StatusCode);
