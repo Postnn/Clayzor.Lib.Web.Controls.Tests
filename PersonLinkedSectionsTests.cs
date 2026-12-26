@@ -460,6 +460,65 @@ public sealed class PersonLinkedSectionsTests
         out ScriptedConnection connection, bool edit, params ScriptEntry[] scripts) =>
         RenderCore(out page, out connection, edit, 1, scripts);
 
+    /// <summary>Период для ЮЛ адресуется в реквизиты в исходных границах.</summary>
+    [Fact]
+    public async Task Pe045JuridicalPeriod()
+    {
+        await using var ctx = RenderCore(out var page, out _, true, 1, Access(7, 2), Script.Rows(), Employee(), Script.Rows());
+        var item = new PersonMenuItem { Id = 9, FormUrl = "/Card.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 1, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var pending = await Start(page, "OpenChangeAsync", item, link);
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var card = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+        var period = JsonDocument.Parse("{\"personID\":7,\"from\":\"2024-02-29\",\"to\":\"2024-02-29\"}").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(card.Arguments[1]!.ToString()!, 1, period));
+        await pending;
+        var next = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][1];
+        var address = new Uri(next.Arguments[0]!.ToString()!);
+        Assert.EndsWith("/Requisites.aspx", address.AbsolutePath);
+        var request = JuridicalRequisitesRequest.Parse(address);
+        Assert.Equal(7, request.PersonId);
+        Assert.Equal(1, request.OperationTypeId);
+        Assert.Contains("from=2024-02-29", address.Query);
+        Assert.Contains("to=2024-02-29", address.Query);
+        await service.CancelAsync(next.Arguments[1]!.ToString()!);
+    }
+
+    /// <summary>Поздний результат обычного редактора того же лица не перезагружает досье.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe004StaleNaturalRequest(bool cardFirst)
+    {
+        await using var ctx = RenderForNatural(out var page, out var db, true, Access(7, 2), Script.Rows(),
+            Employee(), Script.Rows(), Employee(), Script.Rows(), Access(7, 2), Script.Rows());
+        var item = new PersonMenuItem { Id = 9, FormUrl = "/Natural.aspx" };
+        var link = PersonDossierLinks.Resolve(item, 7, 2, ctx.Services.GetRequiredService<IConfiguration>(),
+            new Uri(ctx.Services.GetRequiredService<NavigationManager>().BaseUri));
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var a = await Start(page, "OpenChangeAsync", item,
+            cardFirst ? new PersonDossierLink("http://localhost/Card.aspx?idclient=7", null) : link);
+        if (cardFirst)
+        {
+            var card = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0];
+            var period = JsonDocument.Parse("{\"personID\":7,\"from\":null,\"to\":null}").RootElement.Clone();
+            Assert.Equal("Accepted", await service.ApplyAsync(card.Arguments[1]!.ToString()!, 1, period));
+            await a;
+        }
+        var oldId = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1].Arguments[1]!.ToString()!;
+        var b = await Start(page, "OpenChangeAsync", item, link);
+        var newId = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][^1].Arguments[1]!.ToString()!;
+        var value = JsonDocument.Parse("[{\"value\":7,\"label\":\"А\",\"sectionId\":9}]").RootElement.Clone();
+        var reads = db.CommandLog.Count;
+        Assert.Equal("Stale", await service.ApplyAsync(oldId, 1, value));
+        Assert.Equal(reads, db.CommandLog.Count);
+        Assert.Equal("Accepted", await service.ApplyAsync(newId, 1, value));
+        await service.CancelAsync(oldId);
+        await Task.WhenAll(a, b).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(db.CommandLog.Count > reads);
+    }
+
     private static BunitContext RenderForNatural(out IRenderedComponent<PersonDossierSections> page,
         out ScriptedConnection connection, bool edit, params ScriptEntry[] scripts) =>
         RenderCore(out page, out connection, edit, 2, scripts);

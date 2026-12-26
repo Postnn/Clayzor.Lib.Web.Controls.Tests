@@ -216,4 +216,46 @@ public sealed class PersonDeleteSessionP39Tests
         : command.CommandText == Procedure ? new ScriptEntry { AffectedRows = 1 } : Script.Rows();
 
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Поздняя ошибка не убирает Б. Текущая ошибка разрешает повторное чтение того же ID.</summary>
+    [Fact]
+    public async Task Pe060LateErrorAndRetry()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = 0;
+        var error = SqlExceptionFactory.Create(207, "fixture");
+        using var source = new ScriptedConnection(new(), false) { Respond = PersonResponse };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var sourceDb = Db(source);
+        using var usersDb = Db(users);
+        DbManager Factory(DbManager _)
+        {
+            var n = ++attempts;
+            var db = new ScriptedConnection(new(), false)
+            {
+                Respond = command => n switch
+                {
+                    1 => new ScriptEntry { Started = started, Release = release, IgnoreCancellation = true, Exception = error },
+                    3 => Script.Error(error),
+                    _ => PersonResponse(command)
+                }
+            };
+            return Db(db);
+        }
+        using var session = new PersonDeleteSession(sourceDb, sourceDb, usersDb, replacementFactory: Factory);
+        await session.SetSourceAsync(7);
+        session.SetMode(PersonDeleteMode.WithReplacement);
+        var first = session.SetReplacementAsync(8);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try { await session.SetReplacementAsync(9); }
+        finally { release.SetResult(); }
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(9, session.ReplacementPreview?.PersonId);
+        await session.SetReplacementAsync(10);
+        Assert.Null(session.ReplacementPreview);
+        await session.SetReplacementAsync(10);
+        Assert.Equal(10, session.ReplacementPreview?.PersonId);
+        Assert.Empty(users.CommandLog);
+    }
 }

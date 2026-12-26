@@ -65,6 +65,7 @@ public sealed class PersonDeleteDialogP39Tests
         Assert.True(dialog.FindAll("button").Single(x => x.TextContent.Trim() == "Удалить").HasAttribute("disabled"));
         await session.SetReplacementAsync(42);
         dialog.Render();
+        Assert.Equal("Dossier.aspx?PersonMainMenu=false&id=42", dialog.Find("[data-preview=replacement] iframe").GetAttribute("src"));
         var request = provider.InvokeAsync(() => dialog.FindAll("button")
             .Single(button => button.TextContent.Trim() == "Удалить").ClickAsync());
         provider.WaitForAssertion(() =>
@@ -139,6 +140,7 @@ public sealed class PersonDeleteDialogP39Tests
         var dialog = provider.FindComponent<PersonDeleteDialog>();
         var session = Field(dialog, "_session");
         Assert.Equal(7, session.SourcePreview?.PersonId);
+        Assert.Equal("Dossier.aspx?PersonMainMenu=false&id=7", dialog.Find("[data-preview=source] iframe").GetAttribute("src"));
         await dialog.FindAll(".clay-checkbox")[1].ClickAsync();
         Assert.NotNull(dialog.Find("[data-preview=replacement]"));
         await dialog.FindAll(".clay-checkbox")[0].ClickAsync();

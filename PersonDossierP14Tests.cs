@@ -56,6 +56,12 @@ public sealed class PersonDossierP14Tests
         await Start(page, "EditPropsAsync", GetSection(page), GetRow(page, 20));
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
         Assert.Contains("id=20", call.Arguments[0]?.ToString());
+        var url = new Uri(call.Arguments[0]!.ToString()!);
+        Assert.EndsWith("/Requisites.aspx", url.AbsolutePath);
+        var request = Kesco.App.Web.Persons.Services.JuridicalRequisitesRequest.Parse(url);
+        Assert.Equal(20, request.CardId);
+        Assert.Equal(7, request.PersonId);
+        Assert.Equal(1, request.OperationTypeId);
         Assert.Contains("sectionId=9", call.Arguments[0]?.ToString());
     }
 

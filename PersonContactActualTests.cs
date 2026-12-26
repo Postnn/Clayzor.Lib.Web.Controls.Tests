@@ -184,4 +184,50 @@ public sealed class PersonContactActualTests
     private static Dictionary<string, object?> Actual(int author, DateTime date) => Script.Row(("PersonId", 7),
         ("ChangedBy", author), ("ChangedAt", date), ("ChangedByName", "Автор"));
     private static ScriptEntry Write() => new() { AffectedRows = 1 };
+
+    /// <summary>Обновление с исчезновением секции аннулирует уже показанное подтверждение.</summary>
+    [Fact]
+    public async Task Pe047SectionGone()
+    {
+        await using var ctx = Render(out var page, out var db, out var dialogs,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Контакт", 4)), Access(2), Script.Rows(),
+            Access(2), Script.Rows(), Script.Rows(), Access(2), Write(), Access(2), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Контакт", page.Markup));
+        var pending = await Start(page);
+        dialogs.WaitForElement(".mud-dialog");
+        await page.Find("button[aria-label='Обновить раздел']").ClickAsync();
+        await dialogs.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить")).ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(SQLQueries.INSERT_ContactActual, db.CommandLog);
+        Assert.Equal(0, db.CommittedTransactions);
+    }
+
+    /// <summary>JS07. Пока INSERT не завершился, обновления нет. Повторная команда не пишет дважды.</summary>
+    [Fact]
+    public async Task Pe047WaitForInsert()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var ctx = Render(out var page, out var db, out var dialogs,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Контакт", 4)), Access(2), Script.Rows(),
+            Script.Rows(), Access(2), new ScriptEntry { AffectedRows = 1, Started = started, Release = release },
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Новый", 4)), Access(2),
+            Script.Rows(Actual(4, new DateTime(2026, 12, 20))));
+        page.WaitForAssertion(() => Assert.Contains("Контакт", page.Markup));
+        var pending = page.FindAll("button").Single(b => b.TextContent.Contains("Подтвердить актуальность")).ClickAsync();
+        dialogs.WaitForElement(".mud-dialog");
+        var confirming = dialogs.FindAll("button").Single(b => b.TextContent.Contains("Подтвердить")).ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            await (await Start(page)).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(SQLQueries.INSERT_ContactActual, db.CommandLog.Last());
+            Assert.DoesNotContain("Подтвердил:", page.Markup);
+        }
+        finally { release.SetResult(); }
+        await Task.WhenAll(pending, confirming).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Contains("Новый", page.Markup);
+        Assert.Contains("Автор", page.Markup);
+        Assert.Single(db.CommandLog, sql => sql == SQLQueries.INSERT_ContactActual);
+    }
 }

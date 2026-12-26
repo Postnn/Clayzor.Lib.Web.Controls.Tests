@@ -567,4 +567,18 @@ public sealed class JuridicalFormR2Tests
         if (unavailable) Assert.Empty(selected);
         else Assert.Equal(2, Assert.Single(selected));
     }
+
+    /// <summary>Requisites применяет переданный период только к новой версии.</summary>
+    [Fact]
+    public async Task Pe045RequisitesDates()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderRequisites(out var page,
+            "http://localhost/Requisites.aspx?personID=7&type=1&from=2024-02-29&to=2024-02-29");
+        fixture.WaitReady(page);
+        var card = Field<JuridicalCardForSave, Requisites>(page, "_card");
+        Assert.Equal(new DateTime(2024, 2, 29), card.От);
+        Assert.Equal(card.От, card.До);
+        Assert.Equal(new DateTime(2024, 3, 1), JuridicalPersonRules.ForSave(card, true).До);
+    }
 }
