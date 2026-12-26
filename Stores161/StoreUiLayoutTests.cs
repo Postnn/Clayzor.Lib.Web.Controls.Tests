@@ -42,6 +42,18 @@ public sealed class StoreUiLayoutTests
         Assert.Single(page.FindAll(".store-period"));
     }
 
+    /// <summary>Размер страницы остаётся параметром грида. До выдачи нет дублирующих описаний.</summary>
+    [Theory,InlineData("clid=11"),InlineData("StoreSize=35")]
+    public async Task PageSize(string query)
+    {
+        await using var v=new StoreStageScreen(query,Source(),profile:new(){{"StoreSrchResults","35"}});
+        Assert.DoesNotContain("Размер страницы",v.Page.Markup);
+        Assert.DoesNotContain("Введите фрагмент названия",v.Page.Markup);
+        await v.Page.Find(".clay-search-input").KeyDownAsync(new KeyboardEventArgs{Key="Enter"});
+        Assert.Equal(35,v.Page.FindComponent<ClayGrid<StoreDirectoryRow>>().Instance.Options.PageSize);
+        Assert.DoesNotContain("Размер страницы (",v.Page.Markup);
+    }
+
     /// <summary>Один общий текст, все режимы и параметры выбора. Настройка с отменой не очищает ввод.</summary>
     [Fact]
     public async Task SearchLayout()

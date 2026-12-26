@@ -181,8 +181,9 @@ async function run(){
  const mode=process.argv[3]||"all";
  for(const theme of ["classic:light","classic:dark"])for(const density of ["comfortable","compact","extra-compact"]){
     const base=theme==="classic:light"&&density==="comfortable";
-    if(!base && mode!=="all" && mode!=="plan")continue;
+    if(!base && mode!=="all" && mode!=="plan" && mode!=="search")continue;
     for(const [name,route,ready] of scenarios){
+       if(mode==="search" && name!=="search")continue;
        if(mode==="plan"&&!["plan","planEmpty"].includes(name))continue;
        if(!base && !["card","bank","search","plan","print"].includes(name))continue;
        if(mode==="quick"&&!["card","bank","search","plan","print"].includes(name))continue;
