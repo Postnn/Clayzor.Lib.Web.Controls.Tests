@@ -145,16 +145,36 @@ async function keys(){
  info.sign=await js("document.querySelector('.store-signer')?.innerText");
  await go("/StoreOrder?id=1&selected=2,4","tbody tr");
  await js("document.querySelector('#store-target').focus()");await send("Input.insertText",{text:"0"});await sleep(250);await key("Enter",13);
- await wait("document.querySelector('tbody tr')?.innerText.includes('1 / 2')");
+ await wait("document.querySelector('tbody tr .store-plan-name')?.textContent.includes('02')");
  info.plan=await js("document.querySelector('tbody').innerText.slice(0,170)");
  await shot('plan-enter');
  // Снять локальную правку перед следующей навигацией, не обходя NavigationLock.
- await js("[...document.querySelectorAll('.store-plan-actions button')].find(x=>x.textContent.trim()==='Сбросить').click()");
- await wait("document.querySelector('tbody tr')?.innerText.includes('1 / 1')");
+ await js("[...document.querySelectorAll('.store-plan-form .clay-form-toolbar button')].find(x=>x.textContent.trim()==='Отмена').click()");
+ await wait("document.querySelector('tbody tr .store-plan-name')?.textContent.includes('01')");
  fs.writeFileSync(path.join(dir,"keyboard.json"),JSON.stringify(info,null,2));
  console.log(info.card,info.tab,info.autoSearch,info.plan,info.sign);
 }
+async function reference(){
+ await start();await size(1366,768);
+ for(const [name,route,ready] of [
+   ["transit","/Store?id=3",".store-ok"],["warehouse","/Store?id=43",".store-ok"],
+   ["seven","/Search?StoreSrchFields=Valid,Type,Storage,Name,Keeper,Manager,Resource",".store-expand"],
+   ["reports","/StoreOrder?id=1","tbody tr"]]){
+    await size(1366,768);await go(route,ready);
+    if(name==="seven"){
+      await click(".store-expand");await wait("!!document.querySelector('[data-condition=Valid]')");
+      console.log(await js("[...document.querySelectorAll('[data-condition]')].map(e=>e.dataset.condition)"));
+    }
+    await capture(name,[[1920,1080],[1366,768],[360,800]],"classic:light","comfortable");
+    if(name==="seven"){
+      await size(1366,768);await click(".clay-search-entry button");await wait("!!document.querySelector('[data-store-id]')");
+      if(await js("!!document.querySelector('.store-criteria,[aria-label=Фильтры]')"))await click(".store-expand");
+      await capture("result",[[1920,1080],[1366,768]],"classic:light","comfortable");
+    }
+ }
+}
 async function run(){
+ if(process.argv[3]==="reference")return reference();
  if(process.argv[3]==="keys")return keys();
  if(process.argv[3]==="extra")return extra();
  await start();

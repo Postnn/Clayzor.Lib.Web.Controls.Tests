@@ -72,6 +72,9 @@ public sealed class StoreUiBrowserTests
         if(p.Contains("Report"))return Script.Rows(Enumerable.Range(1,36).Select(i=>Script.Row(("Id",i),("Position",i),("Name",$"Склад № {i:00}"),
             ("Keeper","Север"),("KeeperId",8),("Manager","Вектор"),("ManagerId",7),("Kind","Склад"),("Resource","Товары"),
             ("Start",new DateTime(2025,1,1)))).ToArray());
+        if(sql.Contains("ТипыОтчётовПоСкладам") && Id("Id")==43)return Script.Rows();
+        if(sql.Contains("ТипыОтчётовПоСкладам") && Id("Id")==3)
+            return Script.Rows(Script.Row(("Id",1),("Name","Выписка по счетам"),("Included",true)));
         if(sql.Contains("ТипыОтчётовПоСкладам"))return Script.Rows(Script.Row(("Id",1),("Name","Остатки на складах"),("Included",true)),
             Script.Row(("Id",2),("Name","Движение товаров"),("Included",false)));
         if(sql.Contains("DATEADD") && p.Contains("Id"))
@@ -80,19 +83,19 @@ public sealed class StoreUiBrowserTests
             if(id==99)return Script.Rows();
             var bank=id<10;
             return Script.Rows(Script.Row(("Id",id),("Name",bank?"40702810000000000001":"Склад готовой продукции"),
-                ("Type",bank?id:21),("Iban",id==2?"DE00000000000000000001":""),("Keeper",8),("Manager",7),("Resource",4),
+                ("Type",bank?id:21),("Iban",id==2?"DE00000000000000000001":""),("Keeper",8),("Manager",7),("Resource",id==3?90:4),
                 ("Storage",3),("Department",5),("Branch","Центральное отделение"),("Note","Основной склад. Приёмка по рабочим дням."),
                 ("Start",new DateTime(2025,1,1)),("End",new DateTime(2030,12,31))));
         }
         if(sql.Contains("КорневойРесурс"))
-            return Script.Rows(new[]{1,2,8,21}.Where(i=>Id("Id")==0 || Id("Id")==i).Select(i=>Script.Row(("Id",i),("Root",4),
-                ("Name",i switch{1=>"Расчётный счёт",2=>"Валютный счёт",8=>"Специальный счёт",_=>"Склад"}))).ToArray());
+            return Script.Rows(new[]{1,2,3,8,21}.Where(i=>Id("Id")==0 || Id("Id")==i).Select(i=>Script.Row(("Id",i),("Root",4),
+                ("Name",i switch{1=>"Расчётный счёт",2=>"Валютный счёт",3=>"Валютный транзитный счёт",8=>"Специальный счёт",_=>"Склад"}))).ToArray());
         if(sql.Contains("КодЛица") && !sql.Contains("ПодразделенияЛиц") && !sql.Contains("Документы"))
         {
             var i=p.Cast<DbParameter>().Any(x=>x.Value is 7)?7:8;
             return Script.Rows(Script.Row(("КодЛица",i),("Кличка",i==7?"Вектор":"Север")));
         }
-        if(p.Contains("Id"))return Script.Rows(Script.Row(("Id",Id("Id")),("Name",Id("Id") switch{3=>"Терминал № 2",4=>"Товары",5=>"Логистика",_=>"Договор поставки"})));
+        if(p.Contains("Id"))return Script.Rows(Script.Row(("Id",Id("Id")),("Name",Id("Id") switch{3=>"Терминал № 2",4=>"Товары",90=>"Доллар США",5=>"Логистика",_=>"Договор поставки"})));
         return Script.Rows();
     }
 

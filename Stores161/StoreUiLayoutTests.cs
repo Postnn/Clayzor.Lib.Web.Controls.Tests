@@ -18,7 +18,7 @@ public sealed class StoreUiLayoutTests
     }
 
     /// <summary>Панель, период и поля для всех вариантов V4. Проверка повторного выбора типа.</summary>
-    [Theory,InlineData(1),InlineData(2),InlineData(8),InlineData(42)]
+    [Theory,InlineData(1),InlineData(2),InlineData(3),InlineData(8),InlineData(42)]
     public async Task Card(int id)
     {
         await using var b=new BunitContext();
@@ -52,6 +52,8 @@ public sealed class StoreUiLayoutTests
         Assert.Equal("Text Stores Valid Type Storage Name Iban Keeper Manager MngrDpt Agrmnt Rsrc Dprt Descr Query",
             string.Join(" ",v.Page.FindAll("[data-condition]").Select(x=>x.GetAttribute("data-condition"))));
         Assert.Single(v.Page.FindAll(".clay-search-input input"));
+        Assert.Single(v.Page.FindAll(".clay-search-controls [data-condition='Text']"));
+        Assert.Contains("Показать описание условий поиска",v.Page.Find(".store-expand").TextContent);
         Assert.Empty(v.Page.FindAll("[data-condition=Text] .store-value input"));
         Assert.Equal(14,v.Page.FindAll(".store-mode[title]").Count);
         Assert.Single(v.Page.FindAll("[data-condition=Valid] .store-value .clay-date"));
@@ -69,6 +71,8 @@ public sealed class StoreUiLayoutTests
         await using var b=new BunitContext();
         Setup(b,"StoreOrder?id=1&selected=2,4,6,8,10,12,14,16");
         var page=b.Render<StoreOrder>();
+        Assert.Equal("Selected Position Manager Resource Kind Keeper Name Start End",
+            string.Join(" ",page.FindAll("thead [data-col-sql]").Select(x=>x.GetAttribute("data-col-sql"))));
         var list=page.Find(".store-plan-names");
         Assert.Contains("Склад № 16",list.GetAttribute("title"));
         page.FindAll("button").First(x=>x.TextContent=="Исключить").Click();
@@ -80,6 +84,17 @@ public sealed class StoreUiLayoutTests
         var rows=page.FindComponent<ClayGrid<StorePosition>>().Instance.Items;
         Assert.Equal([2,4,6,8,10,12,14,16],rows.Take(8).Select(x=>x.Id));
         Assert.Equal(36,rows.Count());
+    }
+
+    /// <summary>Карточка без доступных отчётов начинается с периода, без пустой рамки участия.</summary>
+    [Fact]
+    public async Task WithoutReports()
+    {
+        await using var b=new BunitContext();
+        Setup(b,"Store?id=43");
+        var page=b.Render<StoreEditor>();
+        Assert.Empty(page.FindAll(".store-reports"));
+        Assert.True(page.Find(".store-card").Children.First().ClassList.Contains("store-period"));
     }
 
     /// <summary>Флажки, селекторы и подписи локализованы в своей строке. Без отправки отчёта.</summary>
