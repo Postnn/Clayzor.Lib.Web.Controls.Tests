@@ -26,12 +26,15 @@ public sealed class UsersAccessR2Tests
     public async Task Pe026EmployeeCommandsFollowActorPermissions(int access, bool visible)
     {
         await using var ctx = new BunitContext();
-        Configure(ctx, 42, access, out _);
+        Configure(ctx, 42, access, out var db);
         var page = ctx.Render<EmployeeDetails>();
         page.WaitForAssertion(() => Assert.Contains("Сотрудник 42", page.Markup), TimeSpan.FromSeconds(10));
         Assert.Equal(visible, page.Markup.Contains("Location.aspx?id=42", StringComparison.Ordinal));
         Assert.Equal(visible, page.Markup.Contains("replacements.aspx?id=42", StringComparison.Ordinal));
         Assert.Contains("Dossier.aspx?id=7", page.Markup);
+        Assert.DoesNotContain(SQLQueries.SP_PersonInfoEmployeeContacts, db.CommandLog);
+        Assert.DoesNotContain("ifrUser", page.Markup);
+        Assert.DoesNotContain("UserProxy", page.Markup);
     }
 
     /// <summary>PE-028: разрешённая история показывает существующий id и новый uid с примечанием.</summary>
