@@ -152,6 +152,35 @@ public sealed class PersonDeleteSessionP39Tests
         Assert.Equal(7, session.SourcePreview?.PersonId);
     }
 
+    /// <summary>Закрытие во время повторной проверки прав запрещает отправку удаления.</summary>
+    [Fact]
+    public async Task DisposeDuringRecheckStopsWrite()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var rechecking = false;
+        using var persons = new ScriptedConnection(new(), false)
+        {
+            Respond = command => command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot && rechecking
+                ? new ScriptEntry { Rows = [AccessRow(7)], Started = started, Release = release, IgnoreCancellation = true }
+                : PersonResponse(command)
+        };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var usersDb = Db(users);
+        using var personsDb = Db(persons);
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
+        using var session = new PersonDeleteSession(personsDb, personsDb, usersDb, "DOMAIN\\operator");
+        await session.SetSourceAsync(7);
+        session.SetMode(PersonDeleteMode.WithoutReplacement);
+        rechecking = true;
+        var pending = session.ExecuteAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Dispose();
+        release.SetResult();
+        Assert.NotEqual(PersonDeleteStatus.Ready, (await pending.WaitAsync(TimeSpan.FromSeconds(5))).Status);
+        Assert.DoesNotContain("master.dbo.sp_Delete_Лицо", users.CommandLog);
+    }
+
     private static ScriptEntry ReplacementResponse(DbCommand command, TaskCompletionSource started,
         TaskCompletionSource release, TaskCompletionSource? secondStarted = null, TaskCompletionSource? secondRelease = null)
     {

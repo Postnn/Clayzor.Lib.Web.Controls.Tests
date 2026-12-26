@@ -10,6 +10,23 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки P39 на изолированном транспорте: права, снимок, параметры и однократный вызов.</summary>
 public sealed class PersonDeleteDataP39Tests
 {
+    /// <summary>Неизвестный режим не даёт разрешения на удаление без замены.</summary>
+    [Fact]
+    public async Task UnknownModeCannotDelete()
+    {
+        using var persons = new ScriptedConnection(new(), false) { Respond = command => PersonResponse(command, () => false) };
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var personsDb = Db(persons);
+        using var usersDb = Db(users);
+        PersonDeleteWriteGate.RegisterIsolated(usersDb);
+        var preview = await PersonDeleteData.PreviewAsync(personsDb, 7, null, PersonDeleteMode.WithoutReplacement);
+        var invalid = preview.Preview!.Confirmation with { Mode = (PersonDeleteMode)99 };
+        var result = await PersonDeleteData.ExecuteConfirmedAsync(personsDb, usersDb, "DOMAIN\\operator", invalid);
+        Assert.DoesNotContain(Procedure, users.CommandLog);
+        Assert.Equal(PersonDeleteStatus.Invalid, result.Status);
+        Assert.Equal(PersonDeleteStatus.Invalid, (await PersonDeleteData.PreviewAsync(personsDb, 7, null, invalid.Mode)).Status);
+    }
+
     private const string Procedure = "master.dbo.sp_Delete_Лицо";
 
     /// <summary>Инициализирует сопоставления русских колонок.</summary>
