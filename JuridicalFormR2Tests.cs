@@ -401,7 +401,7 @@ public sealed class JuridicalFormR2Tests
             ctx.Services.AddSingleton(errors);
             ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
             ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
-                new Dictionary<string, string?> { ["URI_user_search"] = "http://localhost/Users/Search", ["URI_theme_search"] = "http://localhost/Themes/Search" }).Build());
+                new Dictionary<string, string?> { ["URI_user_search"] = "http://localhost/Users/Search", ["URI_theme_search"] = "http://localhost/Themes/Search", ["URI_bank_search"] = "http://localhost/Banks" }).Build());
             ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             ctx.Services.AddScoped<ClayFormWindowService>();
             var navigation = new FakeNavigationManager();
@@ -626,5 +626,66 @@ public sealed class JuridicalFormR2Tests
         Assert.Equal(9, value.GetProperty("sectionId").GetInt32());
         Assert.Equal("Организация", value.GetProperty("label").GetString());
         Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
+    }
+
+    /// <summary>Отключённый режим скрывает банковский ввод, повторное включение сохраняет его.</summary>
+    [Fact]
+    public async Task Pe046BankFields()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
+        fixture.WaitReady(page);
+        var box = page.FindComponents<ClayCheckbox>().Single(x => x.Instance.Label == "Банк");
+        var pending = box.Find("div").ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<ConfirmDialog>();
+        await dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Очистить").ClickAsync();
+        await pending;
+        var labels = new[] { "БИК", "SWIFT", "Корреспондентский счёт", "БИК РКЦ" };
+        Assert.DoesNotContain(page.FindComponents<ClayTextBox>(), x => labels.Contains(x.Instance.Options.Label));
+        var bank = Field<JuridicalBankSession, Juridical>(page, "_bank");
+        Assert.Equal("", bank.ForSave(Card(page)).БИК);
+        await page.FindComponents<ClayCheckbox>().Single(x => x.Instance.Label == "Банк").Find("div").ClickAsync();
+        Assert.Equal(4, page.FindComponents<ClayTextBox>().Count(x => labels.Contains(x.Instance.Options.Label)));
+        Assert.Equal("A-044525001", bank.ForSave(Card(page)).БИК);
+    }
+
+    /// <summary>После локального сохранения либо отмены фокус возвращается кнопке реквизитов.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe030ReturnFocus(bool accept)
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx");
+        fixture.WaitReady(page);
+        var button = page.Find("button[aria-label='Перейти к реквизитам']");
+        await button.ClickAsync();
+        var nested = page.FindComponent<Requisites>();
+        var title = nested.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Краткое название");
+        await title.Find("input").InputAsync("ООО Тест");
+        var before = ctx.JSInterop.Invocations.Count;
+        await nested.FindAll("button").Single(x => x.TextContent.Trim() == (accept ? "ОК" : "Отмена")).ClickAsync();
+        var calls = ctx.JSInterop.Invocations.Skip(before).Select(x => x.Identifier).ToArray();
+        Assert.True(calls.Any(x => x.EndsWith(".focus", StringComparison.OrdinalIgnoreCase)), string.Join(",", calls));
+        Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);
+        Assert.Equal(accept, Card(page).КраткоеНазваниеРус == "ООО Тест");
+    }
+
+    /// <summary>Ручной БИК имеет приоритет над ответом старого поиска.</summary>
+    [Fact]
+    public async Task Pe046BankLate()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
+        fixture.WaitReady(page);
+        var pending = page.Find("button[aria-label='Выбрать банк']").ClickAsync();
+        var key = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]).Arguments[1]!.ToString()!;
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "БИК").Find("input").InputAsync("00123");
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = System.Text.Json.JsonDocument.Parse("[{\"bik\":\"00999\",\"korschet\":\"002\"}]").RootElement.Clone();
+        Assert.Equal("Stale", await service.ApplyAsync(key, 1, value));
+        await service.CancelAsync(key);
+        await pending;
+        Assert.Equal("00123", Card(page).БИК);
     }
 }

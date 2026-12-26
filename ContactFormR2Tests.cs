@@ -313,7 +313,9 @@ public sealed class ContactFormR2Tests
             var errors = new ClayErrorService();
             ctx.Services.AddSingleton(errors);
             ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
-            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?> { ["URI_area_search"] = "https://example.test/Area.aspx?x=1" }).Build());
+            ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
             ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             var navigation = new FakeNavigationManager();
             navigation.NavigateTo(address);
@@ -349,6 +351,9 @@ public sealed class ContactFormR2Tests
                 }
                 return Script.Rows(row);
             }
+            if (command.CommandText == SQLQueries.SELECT_PersonPhoneCode)
+                return Script.Rows(Script.Row(("Value", Equals(1, command.Parameters.Cast<DbParameter>()
+                    .Single(p => p.ParameterName == "Full").Value) ? "7812" : "812")));
             if (command.CommandText == SQLQueries.SELECT_PersonPhoneArea)
             {
                 if (DelayPhone is { } delay && !_phoneDelayed)
@@ -356,7 +361,8 @@ public sealed class ContactFormR2Tests
                     _phoneDelayed = true;
                     return new ScriptEntry { Rows = [], Started = DelayPhoneStarted, Release = delay, IgnoreCancellation = true };
                 }
-                return Script.Rows();
+                return Script.Rows(Script.Row(("CountryCode", "7"), ("CityCode", "812"),
+                    ("CityCodeLength", 3), ("Direction", "Направление 812")));
             }
             return Script.Rows();
         }
@@ -476,5 +482,77 @@ public sealed class ContactFormR2Tests
         Assert.True(index > 0);
         Assert.Equal("017", fixture.Persons.ParameterLog[index]["PhoneNumberAdd"]);
         Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.UPDATE_PersonContact);
+    }
+
+    /// <summary>Принятие города и смена страны в ожидании выбора.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe055City(bool changeCountry)
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        var pending = page.Find("button[aria-label='Выбрать код города']").ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(call.Arguments[0]!.ToString()!).Query);
+        Assert.Equal("72", query["clid"].ToString());
+        Assert.Equal("27", query["TELCODECOUNTRY"].ToString());
+        Assert.Equal("1495", query["_TELCODEINCOUNTRY"].ToString());
+        if (changeCountry)
+            await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Код страны").Find("input").InputAsync("8");
+        var key = call.Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":42,\"label\":\"Город\"}]").RootElement.Clone();
+        var decision = await service.ApplyAsync(key, 1, value);
+        Assert.Equal(changeCountry ? "Stale" : "Accepted", decision);
+        if (changeCountry) await service.CancelAsync(key);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(changeCountry ? "495" : "812", Model(page).CityPhoneCode);
+        if (!changeCountry) Assert.Contains("Направление 812", page.Markup);
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Текст формируется автоматически по текущему вводу, без команды сохранения.</summary>
+    [Fact]
+    public async Task Pe055AutoPreview()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var other = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт");
+        await other.Find("input").InputAsync("Проверка");
+        page.WaitForAssertion(() => Assert.Equal("Проверка", Model(page).ContactText), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Без страны справочник возвращает полный код, разделённый при нормализации.</summary>
+    [Fact]
+    public async Task Pe055FullCode()
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        Task Change(string label, string value) =>
+            page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == label).Find("input").InputAsync(value);
+        await Change("Код страны", "");
+        await Change("Код города", "");
+        await Change("Номер", "001");
+        var pending = page.Find("button[aria-label='Выбрать код города']").ClickAsync();
+        var key = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]).Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":42,\"label\":\"Город\"}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(key, 1, value));
+        await pending;
+        Assert.Equal("7", Model(page).CountryPhoneCode);
+        Assert.Equal("812", Model(page).CityPhoneCode);
+        Assert.Equal("001", Model(page).PhoneNumber);
+        await Change("Добавочный", "017");
+        Assert.Contains("Направление 812", page.Markup);
+        await Change("Номер", "002");
+        page.WaitForAssertion(() => Assert.Contains("Направление 812", page.Markup), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
     }
 }
