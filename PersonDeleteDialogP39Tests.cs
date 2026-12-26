@@ -224,13 +224,13 @@ public sealed class PersonDeleteDialogP39Tests
             Assert.DoesNotContain(Procedure, users.CommandLog);
             Assert.Empty(provider.FindComponents<PersonDeleteDialog>());
             Assert.Empty(provider.FindComponents<ConfirmDialog>());
-            Assert.DoesNotContain(ctx.JSInterop.Invocations, x => x.Identifier == "clayDialogResult.finish");
+            Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
             return;
         }
         await confirmation.FindAll("button").Single(x => x.TextContent.Trim() == "Удалить").ClickAsync();
         await Task.WhenAll(open, request).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Single(users.CommandLog, sql => sql == Procedure);
-        var calls = ctx.JSInterop.Invocations.Where(x => x.Identifier == "clayDialogResult.finish");
+        var calls = ctx.JSInterop.Invocations["clayDialogResult.finish"];
         if (replacementId == 0)
         {
             Assert.Null(Assert.Single(calls).Arguments[0]);

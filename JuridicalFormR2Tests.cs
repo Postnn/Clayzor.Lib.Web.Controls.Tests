@@ -41,6 +41,8 @@ public sealed class JuridicalFormR2Tests
         await using var ctx = fixture.RenderRequisites(out var page,
             $"http://localhost/Requisites.aspx?id=11&personID=7&type={type}");
         fixture.WaitReady(page);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Краткое название")
+            .Find("input").InputAsync("ООО Версия");
         await Ok(page).ClickAsync();
         var call = fixture.Persons.CommandLog.IndexOf(SQLQueries.SP_PersonJuridicalCardSave);
         Assert.True(call >= 0, string.Join("\n", fixture.Persons.CommandLog));
@@ -60,7 +62,6 @@ public sealed class JuridicalFormR2Tests
         await using var ctx = fixture.RenderRequisites(out var page,
             $"http://localhost/Requisites.aspx?id={cardId}&personID=7&type={type}");
         fixture.WaitReady(page);
-        if (cardId == 0)
         {
             var name = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
             await name.Find("input").InputAsync("ООО Версия");
@@ -91,6 +92,8 @@ public sealed class JuridicalFormR2Tests
         await using var ctx = fixture.RenderRequisites(out var page,
             "http://localhost/Requisites.aspx?id=11&personID=7&type=0");
         fixture.WaitReady(page);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Краткое название")
+            .Find("input").InputAsync("ООО Версия");
         var pending = Ok(page).ClickAsync();
         fixture.DialogProvider.WaitForAssertion(() => Assert.Contains(fixture.DialogProvider.FindAll("button"),
             button => button.TextContent.Trim() == "Вернуться к правке"), TimeSpan.FromSeconds(5));
@@ -116,7 +119,7 @@ public sealed class JuridicalFormR2Tests
         fixture.WaitReady(page);
         var name = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
         await name.Find("input").InputAsync("ООО Новое");
-        await Ok(page).ClickAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
         var invocation = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(invocation.Arguments[^1]));
         Assert.Equal(JsonValueKind.Array, json.RootElement.ValueKind);
@@ -158,7 +161,7 @@ public sealed class JuridicalFormR2Tests
         await ConfirmDelete(fixture);
         await first.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_JuridicalCard));
-        var second = Delete(page).ClickAsync();
+        var second = page.FindAll("button").Single(x => x.TextContent.Trim() == "Повторить возврат").ClickAsync();
         if (fixture.DialogProvider.FindComponents<ConfirmDialog>().Count > 0) await ConfirmDelete(fixture);
         await second.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_JuridicalCard));
@@ -327,7 +330,7 @@ public sealed class JuridicalFormR2Tests
     }
 
     private static IElement Ok<T>(IRenderedComponent<T> page) where T : IComponent =>
-        page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "ОК")
+        page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "OK")
         ?? throw new InvalidOperationException(page.Markup);
     private static IElement Delete<T>(IRenderedComponent<T> page) where T : IComponent =>
         page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "Удалить")
@@ -663,10 +666,10 @@ public sealed class JuridicalFormR2Tests
         var nested = page.FindComponent<Requisites>();
         var title = nested.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Краткое название");
         await title.Find("input").InputAsync("ООО Тест");
-        var before = ctx.JSInterop.Invocations.Count;
+        var before = ctx.JSInterop.Invocations.Count(x => x.Identifier.EndsWith(".focus", StringComparison.OrdinalIgnoreCase));
         await nested.FindAll("button").Single(x => x.TextContent.Trim() == (accept ? "ОК" : "Отмена")).ClickAsync();
-        var calls = ctx.JSInterop.Invocations.Skip(before).Select(x => x.Identifier).ToArray();
-        Assert.True(calls.Any(x => x.EndsWith(".focus", StringComparison.OrdinalIgnoreCase)), string.Join(",", calls));
+        page.WaitForAssertion(() => Assert.True(ctx.JSInterop.Invocations.Count(x =>
+            x.Identifier.EndsWith(".focus", StringComparison.OrdinalIgnoreCase)) > before));
         Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);
         Assert.Equal(accept, Card(page).КраткоеНазваниеРус == "ООО Тест");
     }
@@ -687,5 +690,74 @@ public sealed class JuridicalFormR2Tests
         await service.CancelAsync(key);
         await pending;
         Assert.Equal("00123", Card(page).БИК);
+    }
+
+    /// <summary>Чистая форма не пишет. Обновление грязной формы сохраняет ввод, отмена предлагает продолжить.</summary>
+    [Fact]
+    public async Task Pe059Juridical()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
+        fixture.WaitReady(page);
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        Assert.Equal(["OK", "Применить", "Обновить", "Отмена"],
+            toolbar.FindAll("button").Select(x => x.TextContent.Trim()));
+        Assert.True(toolbar.FindAll("button")[0].HasAttribute("disabled"));
+        var field = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Псевдоним");
+        var original = field.Instance.Value;
+        await field.Find("input").InputAsync("Правка");
+        Assert.False(toolbar.FindAll("button")[1].HasAttribute("disabled"));
+        var reads = fixture.Persons.CommandLog.Count;
+        await toolbar.FindAll("button")[2].ClickAsync();
+        Assert.Equal(reads, fixture.Persons.CommandLog.Count);
+        Assert.Equal("Правка", Card(page).Кличка);
+        var pending = toolbar.FindAll("button")[3].ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+        await dialog.FindAll("button").First(x => x.TextContent.Contains("Продолжить")).ClickAsync();
+        await pending;
+        Assert.Equal("Правка", Card(page).Кличка);
+        await field.Find("input").InputAsync(original);
+        Assert.True(toolbar.FindAll("button")[0].HasAttribute("disabled"));
+        Assert.Equal(0, fixture.Persons.CommittedTransactions);
+    }
+
+    /// <summary>Применить перечитывает версию, не вызывает возврат и не дублирует запись.</summary>
+    [Fact]
+    public async Task Pe059Requisites()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderRequisites(out var page, RequisitesAddress(11, 7, RequestA));
+        fixture.WaitReady(page);
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        Assert.True(toolbar.FindAll("button")[0].HasAttribute("disabled"));
+        var field = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Краткое название");
+        await field.Find("input").InputAsync("ООО Изменено");
+        await toolbar.FindAll("button").Single(x => x.TextContent.Trim() == "Применить").ClickAsync();
+        Assert.Single(fixture.Persons.CommandLog, sql => sql == SQLQueries.SP_PersonJuridicalCardSave);
+        Assert.Equal(2, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_JuridicalCard));
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+    }
+
+    /// <summary>Черновик вложенных реквизитов защищён от обновления и закрытия родителем.</summary>
+    [Fact]
+    public async Task Pe059PendingNested()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx");
+        fixture.WaitReady(page);
+        var title = page.FindComponent<Requisites>().FindComponents<ClayTextBox>()
+            .Single(x => x.Instance.Options.Label == "Краткое название");
+        await title.Find("input").InputAsync("Не принято");
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        page.WaitForAssertion(() => Assert.True(toolbar.Instance.Modified));
+        Assert.True(toolbar.FindAll("button")[0].HasAttribute("disabled"));
+        await toolbar.FindAll("button")[2].ClickAsync();
+        Assert.Equal("Не принято", title.Instance.Value);
+        var pending = toolbar.FindAll("button")[3].ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+        await dialog.FindAll("button").First(x => x.TextContent.Contains("Продолжить")).ClickAsync();
+        await pending;
+        Assert.Equal("Не принято", title.Instance.Value);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
     }
 }
