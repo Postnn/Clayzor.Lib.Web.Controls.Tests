@@ -109,7 +109,33 @@ public sealed class PersonContactActualTests
         return pending;
     }
 
+    /// <summary>P44. Досье отделяет подпись от фактического номера и передаёт владельца.</summary>
+    [Fact]
+    public async Task P44DossierCommand()
+    {
+        var client = new PersonContactP44Tests.Client();
+        client.Ready.SetResult("+710002");
+        ScriptEntry Current() => Script.Rows(Script.Row(("Id", 20), ("OwnerPersonId", 7), ("AccessLevel", 2),
+            ("ContactTypeId", 20), ("ContactText", "101"), ("CountryPhoneCode", "7"),
+            ("CityPhoneCode", "10"), ("PhoneNumber", "002")));
+        await using var ctx = RenderWithClient(client, out var page, out _, out _,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "101\u001F+710002", 20)),
+            Access(2), Script.Rows(), Current(), Current());
+        Assert.Empty(client.Calls);
+        await page.Find("button[aria-label='Позвонить']").ClickAsync();
+        var result = Assert.Single(client.Calls);
+        Assert.Equal(20, result.Target.ContactId);
+        Assert.Equal(7, result.Target.PersonId);
+        Assert.Equal("101", result.Target.Text);
+        Assert.Equal("+710002", result.Address);
+    }
+
     private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, out IRenderedComponent<MudDialogProvider> provider, params ScriptEntry[] scripts) =>
+        RenderWithClient(null, out page, out connection, out provider, scripts);
+
+    private static BunitContext RenderWithClient(Kesco.App.Web.Persons.Services.IPersonContactClient? client,
+        out IRenderedComponent<PersonDossierSections> page,
         out ScriptedConnection connection, out IRenderedComponent<MudDialogProvider> provider, params ScriptEntry[] scripts)
     {
         connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), true) { AllowTransactions = true };
@@ -129,6 +155,9 @@ public sealed class PersonContactActualTests
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=users", errors, () => scripted));
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=persons", errors, () => scripted));
+        ctx.Services.AddKeyedSingleton("DS_Buh", new DbManager("Server=fixture", errors,
+            () => new ScriptedConnection(new(), false) { Respond = _ => Script.Rows() }));
+        if (client is not null) ctx.Services.AddSingleton(client);
         provider = ctx.Render<MudDialogProvider>();
         page = ctx.Render<PersonDossierSections>(parameters => parameters
             .Add(component => component.PersonId, 7)
