@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Security.Claims;
 using System.Text;
 using System.Xml.Linq;
+using System.Text.Json;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.MedicalTests;
@@ -539,10 +540,15 @@ public sealed partial class PersonSoapTests
     public async Task Address(string zip, string city, int country)
     {
         const string address = "Дом А & Б";
-        using var db = new ScriptedConnection(new([Script.Rows(Script.Row(("Value", address)))]), false);
+        // Независимые ответы двух функций. Эхо входного адреса недопустимо.
+        var formatted = zip == "001234" ? "001234, Город, Дом А & Б" : city == "Gorod" ? "Gorod, Дом А & Б" : "Адрес: Дом А & Б";
+        using var db = new ScriptedConnection(new([Script.Rows(Script.Row(("Value", formatted)))]), false);
         var xml = await Invoke("Contact", db, [("АдресИндекс", zip), ("АдресОбласть", ""), ("АдресГород", city),
             ("Адрес", address), ("КодСтраны", country)]);
-        Assert.Equal(address, (string?)xml!.Element(Ns + "ContactResult"));
+        Assert.Equal(formatted, (string?)xml!.Element(Ns + "ContactResult"));
+        Assert.NotEqual(address, formatted);
+        Assert.StartsWith("SELECT ", Assert.Single(db.CommandLog).TrimStart());
+        Assert.Equal(0, db.CommittedTransactions);
         Assert.Contains("fn_Контакт(@АдресИндекс, @АдресОбласть, @АдресГород, '', @Адрес, @КодСтраны, 0)", Assert.Single(db.CommandLog));
         var args = Assert.Single(db.ParameterLog);
         Assert.Equal(zip, args["АдресИндекс"]);
@@ -550,6 +556,7 @@ public sealed partial class PersonSoapTests
         Assert.Equal(city, args["АдресГород"]);
         Assert.Equal(country, args["КодСтраны"]);
         Assert.Equal("", args["АдресОбласть"]);
+        Assert.Equal(4, args["Actor"]);
         using var web = new ScriptedConnection(new([Script.Rows(Script.Row(("Value", "Город, " + address)))]), false);
         using var manager = new DbManager("Server=fixture", null, () => web);
         var value = await PersonContactData.ComputeTextAsync(manager, new PersonContact
@@ -557,8 +564,21 @@ public sealed partial class PersonSoapTests
             ContactTypeId = 13, Zip = zip, CountryId = country, CityName = city, CityNameRus = "Город", Address = address
         });
         Assert.Equal("Город, " + address, value);
-        Assert.Contains("fn_Лица_ФормированиеКонтакта", Assert.Single(web.CommandLog));
-        Assert.Equal("Город", Assert.Single(web.ParameterLog)["CityNameRus"]);
+        Assert.Contains("fn_Лица_ФормированиеКонтакта(@ContactTypeId,@Zip,@Region,@CityName,@CityNameRus,",
+            Assert.Single(web.CommandLog));
+        Assert.Contains("@Address,@CountryId,@CountryPhoneCode,@CityPhoneCode,@PhoneNumber,@PhoneNumberAdd,@OtherContact,@ViewKind)",
+            web.CommandLog[0]);
+        Assert.NotEqual(value, formatted);
+        var preview = Assert.Single(web.ParameterLog);
+        Assert.Equal("Город", preview["CityNameRus"]);
+        Assert.Equal(city, preview["CityName"]);
+        Assert.Equal(address, preview["Address"]);
+        Assert.Equal(zip, preview["Zip"]);
+        Assert.Equal(country, preview["CountryId"]);
+        Assert.Equal(13, preview["ContactTypeId"]);
+        Assert.Equal((byte)0, preview["ViewKind"]);
+        Assert.StartsWith("SELECT ", Assert.Single(web.CommandLog).TrimStart());
+        Assert.Equal(0, web.CommittedTransactions);
     }
 
     /// <summary>Пропущенный необязательный аргумент даты означает локальный день сервера.</summary>
@@ -571,5 +591,185 @@ public sealed partial class PersonSoapTests
         var before = DateTime.Today;
         await Invoke(method, db, [("id", 7)]);
         Assert.InRange((DateTime)Assert.Single(db.ParameterLog)["Day"]!, before, DateTime.Today);
+    }
+
+    /// <summary>Запускает исходный синхронный клиент Styles с заменой HTTP и DOM, без сетевого маршрута.</summary>
+    [Theory]
+    [InlineData("Search", true)]
+    [InlineData("SearchBIK", true)]
+    [InlineData("SearchSWIFT", true)]
+    [InlineData("RW_Search", true)]
+    [InlineData("Search", false)]
+    [InlineData("SearchBIK", false)]
+    [InlineData("SearchSWIFT", false)]
+    [InlineData("RW_Search", false)]
+    public async Task Audit070Client(string method, bool valid)
+    {
+        var bank = method is "SearchBIK" or "SearchSWIFT";
+        var args = !valid ? "header=А & Б" : bank ? "personcheck=1&persontype=1" : "header=А Б&footer=Ещё";
+        var text = method == "Search" && valid ? "А & Б" : "007";
+        var styles = Path.Combine(Environment.GetEnvironmentVariable("CLAYZOR_LEGACY") ?? "C:/CLAYZOR_LEGACY", "Styles", "script.js");
+        var client = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../PersonSoapP41.mjs"));
+        var start = new System.Diagnostics.ProcessStartInfo("node")
+        {
+            ArgumentList = { client, styles, "adapter" },
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8
+        };
+        using var js = System.Diagnostics.Process.Start(start)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var token = timeout.Token;
+        async Task<JsonElement> Receive()
+        {
+            var line = await js.StandardOutput.ReadLineAsync(token);
+            if (line is null) throw new InvalidOperationException(await js.StandardError.ReadToEndAsync(token));
+            return JsonSerializer.Deserialize<JsonElement>(line);
+        }
+        try
+        {
+            await js.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new
+            {
+                method, args = new[] { "searchText", text, "searchParams", args }
+            }));
+            var request = await Receive();
+            var headers = request.GetProperty("headers");
+            var body = request.GetProperty("body").GetString()!;
+            Assert.Contains("&amp;", body);
+            var expected = bank ? Script.Row(("Matches", 1), ("Id", 7))
+                : method == "Search" ? Face(7) : Script.Row(("Code", 7), ("Station", "Станция А & Б"), ("Road", "Путь"));
+            using var users = new ScriptedConnection(new(), false) { Respond = cmd => EmployeeResponse(cmd, 4) };
+            using var people = new ScriptedConnection(new([Script.Rows(expected)]), false);
+            using var documents = new ScriptedConnection(new(), false);
+            using var usersDb = new DbManager("Server=fixture", null, () => users);
+            using var peopleDb = new DbManager("Server=fixture", null, () => people);
+            using var docsDb = new DbManager("Server=fixture", null, () => documents);
+            using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+            var context = new DefaultHttpContext { RequestServices = services,
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "fixture")], "fixture")) };
+            context.Request.Method = "POST";
+            context.Request.PathBase = "/Persons";
+            context.Request.Path = "/srv.asmx";
+            context.Request.ContentType = headers.GetProperty("Content-Type").GetString();
+            context.Request.Headers["SOAPAction"] = headers.GetProperty("soapaction").GetString();
+            context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
+            context.Response.Body = new MemoryStream();
+            var response = await PersonSoapAdapter.HandleAsync(context, usersDb, peopleDb, docsDb, token);
+            await response.ExecuteAsync(context);
+            context.Response.Body.Position = 0;
+            var xml = new System.Xml.XmlDocument { XmlResolver = null };
+            xml.Load(context.Response.Body);
+            var result = xml.SelectSingleNode("*/*/*")!;
+            var children = result.ChildNodes.Cast<System.Xml.XmlElement>().ToArray();
+            Assert.All(children, field => Assert.Empty(field.ChildNodes.OfType<System.Xml.XmlElement>()));
+            var status = context.Response.StatusCode;
+            await js.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new
+            {
+                status, node = new { nodeName = result.Name,
+                    childNodes = children.Select(field => new { nodeName = field.Name, nodeTypedValue = field.InnerText }) }
+            }));
+            var reply = await Receive();
+            await js.WaitForExitAsync(token);
+            Assert.Equal(0, js.ExitCode);
+            Assert.Empty(documents.CommandLog);
+            Assert.Equal(valid ? 200 : 500, status);
+            Assert.Equal(valid ? 0 : 23, reply.GetProperty("error").GetInt32());
+            if (!valid)
+            {
+                Assert.Equal("soap:Client", children[0].InnerText);
+                Assert.Empty(people.CommandLog);
+                Assert.Empty(users.CommandLog);
+                return;
+            }
+            Assert.Single(people.CommandLog);
+            Assert.NotEmpty(users.CommandLog);
+            var value = reply.GetProperty("value").GetString();
+            Assert.Equal(value, reply.GetProperty(method + "Result").GetString());
+            if (bank)
+            {
+                Assert.Equal("1", value);
+                Assert.Equal("7", reply.GetProperty("id").GetString());
+                Assert.Equal(1, people.ParameterLog[0]["Verified"]);
+                Assert.Equal(1, people.ParameterLog[0]["Kind"]);
+            }
+            else
+            {
+                var search = XElement.Parse(value!);
+                Assert.Equal("А Б", (string?)search.Attribute("caption"));
+                Assert.Equal("Ещё", (string?)search.Attribute("advancedSearchRowCaption"));
+                var row = Assert.Single(search.Elements("Row"));
+                Assert.Equal("7", (string?)row.Attribute("ID"));
+                Assert.Contains("&", (string?)row.Attribute(method == "Search" ? "Name" : "StantsiyaZhD"));
+                if (method == "Search") Assert.Equal(text, people.ParameterLog[0]["Text"]);
+            }
+        }
+        finally
+        {
+            js.StandardInput.Close();
+            if (!js.HasExited) await js.WaitForExitAsync(token);
+        }
+    }
+
+    /// <summary>S09. Различимые версии на обеих сторонах даты перехода, без вызова SQL Server.</summary>
+    [Theory]
+    [InlineData(7, "20240228", "Компания", "001", "Старый адрес")]
+    [InlineData(7, "20240229", "New Ltd", "002", "New street")]
+    [InlineData(8, "20240228", "Физлицо", "003", "Дом 1")]
+    [InlineData(8, "20240229", "Физлицо", "004", "House 2")]
+    [InlineData(7, "20240101", "Псевдоним", "", "")]
+    [InlineData(8, "20240101", "Физлицо", "", "")]
+    [InlineData(9, "20240229", "#9", "", "")]
+    [InlineData(10, "20240229", "#10", "", "")]
+    public async Task Audit071InfoBoundary(int id, string date, string name, string kpp, string address)
+    {
+        var before = new DateTime(2024, 2, 1);
+        var boundary = new DateTime(2024, 2, 29);
+        var end = new DateTime(2024, 4, 1);
+        (int Owner, DateTime From, DateTime To, string Ru, string Lat, string Kpp, string Local, string Latin)[] versions =
+        {
+            (7, before, boundary, "Компания", "Old", "001", "Старый адрес", "Old street"),
+            (7, boundary, end, "", "New Ltd", "002", "", "New street"),
+            (8, before, boundary, "", "", "003", "Дом 1", "House 1"),
+            (8, boundary, end, "", "", "004", "", "House 2"),
+            (10, before, end, "Первая", "", "005", "Первая", ""),
+            (10, boundary, end, "Вторая", "", "006", "Вторая", "")
+        };
+        using var db = new ScriptedConnection(new(), false)
+        {
+            Respond = cmd =>
+            {
+                var day = (DateTime)cmd.Parameters["Day"].Value!;
+                var person = (int)cmd.Parameters["Id"].Value!;
+                if (person == 9) return Script.Rows();
+                var alias = person == 8 ? "Физлицо" : "Псевдоним";
+                var rows = versions.Where(v => v.Owner == person && v.From <= day && day < v.To)
+                    .DefaultIfEmpty().Select(v => Script.Row(
+                        ("FullName", person == 8 || v.Owner == 0 ? alias : v.Ru.Length > 0 ? v.Ru : v.Lat),
+                        ("Inn", "00101"), ("CorAccount", "0002"), ("Bik", "0003"), ("BProject", "5"),
+                        ("Kpp", v.Kpp ?? ""), ("JAddress", string.IsNullOrEmpty(v.Local) ? v.Latin ?? "" : v.Local)));
+                return Script.Rows(rows.ToArray());
+            }
+        };
+        var xml = await Invoke("GetInfo", db, [("id", id), ("date", date)]);
+        Assert.Equal(["fullName", "inn", "corAccount", "bik", "bProject", "kpp", "jAddress"],
+            xml!.Elements().Select(n => n.Name.LocalName));
+        string[] expected = id is 9 or 10 ? [name, "", "", "", "", "", ""]
+            : [name, "00101", "0002", "0003", "5", kpp, address];
+        Assert.Equal(expected, xml.Elements().Select(n => n.Value));
+        var sql = Assert.Single(db.CommandLog);
+        Assert.StartsWith("SELECT TOP (2)", sql.TrimStart());
+        Assert.Contains("CASE WHEN p.ТипЛица = 1 THEN j.КПП ELSE n.КПП END", sql);
+        Assert.Contains("CASE WHEN p.ТипЛица = 1 THEN ISNULL(NULLIF(j.АдресЮридический", sql);
+        Assert.Contains("ELSE ISNULL(NULLIF(n.АдресЮридический", sql);
+        Assert.Contains("LEFT JOIN Справочники.dbo.vwКарточкиЮрЛиц j ON p.КодЛица = j.КодЛица", sql);
+        Assert.Contains("LEFT JOIN Справочники.dbo.vwКарточкиФизЛиц n ON p.КодЛица = n.КодЛица", sql);
+        foreach (var table in new[] { "n", "j" })
+        {
+            Assert.Contains($"{table}.От <= @Day AND {table}.До > @Day", sql);
+            Assert.Contains($"NULLIF({table}.АдресЮридический,''),{table}.АдресЮридическийЛат", sql);
+        }
+        Assert.Contains("NULLIF(j.КраткоеНазваниеРус,''),j.КраткоеНазваниеЛат", sql);
+        Assert.Equal(id, db.ParameterLog[0]["Id"]);
+        Assert.Equal(DateTime.ParseExact(date, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture), db.ParameterLog[0]["Day"]);
     }
 }

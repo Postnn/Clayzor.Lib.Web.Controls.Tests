@@ -12,13 +12,14 @@ NS = "http://tempuri.org/"
 ENV = "http://schemas.xmlsoap.org/soap/envelope/"
 TEXT = "ООО <А> & Б"
 XML = '<SearchResult><Row ID="7" Name="А &amp; Б" /></SearchResult>'
-SEARCH = {"searchText": "007", "searchParams": "header=А & Б"}
+SEARCH = {"searchText": "007", "searchParams": "header=А Б&footer=Ещё"}
+BANK = {"searchText": "007", "searchParams": "personcheck=1&persontype=1"}
 ID = {"id": 7}
 DATED = dict(ID, date="20240229")
 CASES = [
     ("Search", SEARCH, XML, {}),
-    ("SearchBIK", SEARCH, 1, {"id": 7}),
-    ("SearchSWIFT", SEARCH, 1, {"id": 7}),
+    ("SearchBIK", BANK, 1, {"id": 7}),
+    ("SearchSWIFT", BANK, 1, {"id": 7}),
     ("GetCaption", ID, TEXT, {}),
     ("GetPersonID", {}, "7", {}),
     ("GetFullName", DATED, TEXT, {}),
@@ -32,7 +33,7 @@ CASES = [
     ("RW_GetFormatCaption", ID, "Тест(000007)", {}),
     ("RW_Search", SEARCH, XML, {}),
     ("IsCountryInCustomUnion", {"idCountry": 7}, 2, {}),
-    ("Contact", dict(АдресИндекс="001234", АдресОбласть="", АдресГород="Город", Адрес=TEXT, КодСтраны=7), TEXT, {}),
+    ("Contact", dict(АдресИндекс="001234", АдресОбласть="", АдресГород="Город", Адрес=TEXT, КодСтраны=7), "001234, Город, Дом", {}),
 ]
 
 

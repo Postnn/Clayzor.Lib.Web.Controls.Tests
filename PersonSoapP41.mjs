@@ -1,5 +1,5 @@
 // P41. Реальный клиент V2 с изолированной заменой MSXML и HTTP.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readSync, writeSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 
@@ -7,7 +7,18 @@ const script = readFileSync(process.argv[2], 'utf8');
 const start = script.indexOf('function wsdirect(');
 const end = script.indexOf('function wsdirectResult(', start);
 assert.ok(start >= 0 && end > start);
-const calls = JSON.parse(readFileSync(0, 'utf8'));
+// Режим adapter связывает синхронный wsdirect с тестом HandleAsync через два локальных потока.
+const adapter = process.argv[3] === 'adapter';
+function receive() {
+    const bytes = [];
+    const ch = Buffer.alloc(1);
+    while (readSync(0, ch, 0, 1, null) === 1) {
+        if (ch[0] === 10) return JSON.parse(Buffer.from(bytes).toString('utf8'));
+        bytes.push(ch[0]);
+    }
+    throw new Error('Нет ответа адаптера');
+}
+const calls = adapter ? [receive()] : JSON.parse(readFileSync(0, 'utf8'));
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 class Element {
@@ -29,7 +40,14 @@ for (const { response, method, args, outputs } of calls) {
         status: 200, headers: {},
         open(verb, url, async) { assert.deepEqual([verb, url, async], ['POST', '/Persons/srv.asmx', false]); },
         setRequestHeader(k, v) { this.headers[k] = v; },
-        send(body) { wire.push({ headers: this.headers, body }); },
+        send(body) {
+            const request = { headers: this.headers, body };
+            if (!adapter) { wire.push(request); return; }
+            writeSync(1, JSON.stringify(request) + '\n');
+            const reply = receive();
+            this.status = reply.status;
+            Object.assign(node, reply.node);
+        },
         responseXML: { selectSingleNode: path => { assert.equal(path, '*/*/*'); return node; } }
     };
     const scope = {
@@ -42,6 +60,10 @@ for (const { response, method, args, outputs } of calls) {
     };
     runInNewContext(script.slice(start, end), scope, { timeout: 1000 });
     const result = scope.wsdirect('/Persons/srv.asmx', method, args);
+    if (adapter) {
+        writeSync(1, JSON.stringify(result) + '\n');
+        continue;
+    }
     assert.equal(result.error, 0);
     assert.equal(result.value, outputs[0].nodeTypedValue);
     for (const field of outputs) assert.equal(result[field.nodeName], field.nodeTypedValue);
@@ -56,4 +78,4 @@ for (const { response, method, args, outputs } of calls) {
     http.status = 401;
     assert.equal(scope.wsdirectObj(http, method).error, 22);
 }
-process.stdout.write(JSON.stringify(wire));
+if (!adapter) process.stdout.write(JSON.stringify(wire));
