@@ -136,4 +136,28 @@ public sealed class PersonCardSaveTests
     private static Action<DbParameterCollection> ReturnId(int id) => parameters =>
         parameters.Cast<DbParameter>().Single(parameter => parameter.Direction == ParameterDirection.ReturnValue).Value = id;
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Прежнее согласие нельзя применить к изменённому ИНН.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe042ChangedCommand(bool changed)
+    {
+        var issue = Script.Row(("R", 1), ("КодЛица", 9), ("Кличка", "Похожее"),
+            ("Поле", "ИНН"), ("Значение", "001"), ("Доступ", true));
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([new ScriptEntry { Rows = [issue], SetReaderOutputs = ReturnId(0) }, Saved(7)]), false)
+            { AllowTransactions = true };
+        var card = Individual();
+        card.ИНН = "001";
+        var first = await PersonCardSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", card);
+        Assert.Equal(PersonSaveStatus.Issues, first.Status);
+        var snapshot = PersonDuplicatePolicy.Snapshot([card.ИНН]);
+        var confirmation = new PersonSaveConfirmation(0, snapshot, snapshot, first.Issues);
+        if (changed) card.ИНН = "002";
+        var result = await PersonCardSaveData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", card, confirmation);
+        Assert.Equal(changed ? PersonSaveStatus.Denied : PersonSaveStatus.Saved, result.Status);
+        Assert.Equal(changed ? 1 : 2, persons.CommandLog.Count);
+        Assert.Equal(changed ? 0 : 1, persons.CommittedTransactions);
+    }
 }

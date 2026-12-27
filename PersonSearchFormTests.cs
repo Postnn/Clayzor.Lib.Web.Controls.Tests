@@ -1104,6 +1104,58 @@ public class PersonSearchFormTests
         Assert.Equal(reads, persons.CommandLog.Count);
     }
 
+    /// <summary>Принудительный флаг подтипов переживает выключение и включение родительского фильтра.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe050Subthemes(bool forced)
+    {
+        var query = $"PersonSubThemes={(forced ? 1 : 0)}&_PersonSubThemes={(forced ? 0 : 1)}&_PersonThemes=7";
+        await using var ctx = RenderPage("http://localhost/Persons/Search?" + query, out var page, out _);
+        var filters = page.WaitForComponent<PersonSearchFilters>();
+        for (var i = 0; i < 3; i++)
+        {
+            await filters.FindComponents<ClayCheckbox>().Single(x => x.Instance.Label == "Типы лиц").Find("div").ClickAsync();
+            Assert.Equal(forced, filters.Instance.Search.Query.SubThemes);
+        }
+    }
+
+    /// <summary>Фактические команды вызывают правильную область настроек.</summary>
+    [Theory]
+    [InlineData("Типы лиц", "8")]
+    [InlineData("Ответственные сотрудники", "1")]
+    public async Task Pe051Client(string label, string expected)
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search", out var page, out _);
+        var filters = page.WaitForComponent<PersonSearchFilters>();
+        var box = filters.FindComponents<ClayCheckbox>().Single(x => x.Instance.Label == label);
+        if (box.Instance.State != true) await box.Find("div").ClickAsync();
+        var button = filters.FindComponents<ClayButton>().Single(x => x.Instance.Text.StartsWith("Добавить") &&
+            x.Instance.Text.Contains(expected == "1" ? "ответственных" : "тип", StringComparison.OrdinalIgnoreCase));
+        var pending = button.Find("button").ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var url = new Uri(call.Arguments[0]!.ToString()!);
+        await ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>().CancelAsync(call.Arguments[1]!.ToString()!);
+        await pending;
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url.Query);
+        Assert.Equal(expected, query["clid"].ToString());
+        if (expected == "1")
+        {
+            Assert.Equal("true", query["UserOur"].ToString());
+            Assert.Equal("true", query["UserStaffMembers"].ToString());
+        }
+    }
+
+    /// <summary>Поиск только организаций не разрешает создание физлица для возврата.</summary>
+    [Fact]
+    public async Task Pe052ForcedKind()
+    {
+        await using var ctx = RenderPage("http://localhost/Persons/Search?PersonType=1", out var page, out _);
+        page.WaitForAssertion(() => Assert.True(page.FindAll("button")
+            .Single(button => button.TextContent.Contains("Создание физического лица")).HasAttribute("disabled")));
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+    }
+
     internal static BunitContext RenderPageAtBase(string url, string baseUri, out IRenderedComponent<PersonHome> page,
         out ScriptedConnection personConnection) =>
         RenderPageCore(url, out page, out personConnection, out _, [30], false, [], baseUri: baseUri);
@@ -1194,7 +1246,8 @@ public class PersonSearchFormTests
         ctx.Services.AddSingleton(new ClayAppSettings());
         ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
         ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> { ["URI_user_form"] = "http://localhost/Users/user" }).Build());
+            new Dictionary<string, string?> { ["URI_user_form"] = "http://localhost/Users/user",
+                ["URI_user_search"] = "http://localhost/Users/Search", ["URI_theme_search"] = "http://localhost/Themes/Search" }).Build());
         var persons = personConnection;
         ctx.Services.AddSingleton(new DbManager("Server=persons", errors, () => persons));
         var usersManager = new DbManager("Server=users", errors, () => users);

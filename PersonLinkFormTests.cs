@@ -98,7 +98,10 @@ public sealed class PersonLinkFormTests
         ]), false) { AllowTransactions = true };
         await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
         page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
-        Set(page, "_description", "Изменено");
+        var description = page.FindComponent<ClayTextArea>();
+        Assert.Equal(Field<string>(page, "_description"), description.Instance.Value);
+        await description.Find("textarea").InputAsync("Изменено");
+        Assert.Equal("Изменено", Field<string>(page, "_description"));
         ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
         await Invoke(page, "SaveAsync");
         Assert.Equal(1, persons.CommittedTransactions);
@@ -132,12 +135,12 @@ public sealed class PersonLinkFormTests
         var dialogs = ctx.Render<MudDialogProvider>();
         page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
         ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
-        var deleting = Start(page, "DeleteAsync");
+        var deleting = page.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
         dialogs.WaitForAssertion(() => Assert.Contains("Удаление связи", dialogs.Markup));
         await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
         await deleting;
         Assert.Equal(1, persons.CommittedTransactions);
-        await Invoke(page, "DeleteAsync");
+        await page.FindAll("button").Single(x => x.TextContent.Trim() == "Повторить возврат").ClickAsync();
         Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
         Assert.Single(persons.CommandLog, sql => sql == SQLQueries.COUNT_PersonLinkContacts);
         Assert.Equal(2, ctx.JSInterop.Invocations["clayDialogResult.finish"].Count);
@@ -278,4 +281,203 @@ public sealed class PersonLinkFormTests
         ("StorageFrom", new DateTime(1980, 1, 1)), ("StorageTo", new DateTime(2050, 1, 1)),
         ("Description", description), ("Parameter", 0), ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)),
         ("ParentName", "Лицо 7"), ("ChildName", "Работник"), ("ParentType", 1), ("ChildType", 2)));
+
+    /// <summary>Переход между связями во время вопроса не разрешает удалить следующую связь.</summary>
+    [Fact]
+    public async Task Pe033DeleteCannotFollowNavigation()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), Types(), LinkRow(56), LinkRow(56),
+            Script.Scalar(0), Write()]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        var deleting = Start(page, "DeleteAsync");
+        dialogs.WaitForAssertion(() => Assert.Contains("Удаление связи", dialogs.Markup));
+        await page.InvokeAsync(() => ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/Link.aspx?id=56"));
+        page.Render();
+        page.WaitForAssertion(() => Assert.True(persons.CommandLog.Count >= 4));
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        await deleting.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(SQLQueries.SP_PersonLinkWrite, persons.CommandLog);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
+    /// <summary>Неподходящий ID и сбой до применения не мешают следующему корректному ответу окна.</summary>
+    [Fact]
+    public async Task Pe052LinkRechecksBeforeApplication()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Types(), Side(7, 1)]), false);
+        await using var ctx = Render(out var page, users, persons);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        using var lookup = new ScriptedConnection(new([Script.Rows(), Script.Error(SqlExceptionFactory.Create(207, "fixture")),
+            Script.Rows(Script.Row(("Id", 8), ("Name", "Работник")))]), false);
+        var source = new PersonSimpleSelectDataSource(new DbManager("Server=fixture", null, () => lookup), new() { PersonTypes = [2] });
+        Set(page, "_childSource", source);
+        var received = new List<int>();
+        var context = new ClaySelectAdvancedSearchContext
+        {
+            ApplyResult = (Func<ClaySelectExternalResult<PersonLookup, int?>, CancellationToken, Task<ClaySelectReturnDecision>>)
+                ((item, _) => { received.Add(item.Item!.Id); return Task.FromResult(ClaySelectReturnDecision.Accepted); })
+        };
+        var open = typeof(Link).GetMethod("OpenChildSearchAsync", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!;
+        var pending = page.InvokeAsync(() => (Task)open.Invoke(page.Instance, [context])!);
+        var key = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]).Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var wrong = System.Text.Json.JsonDocument.Parse("[{\"value\":9,\"label\":\"ЮЛ\"}]").RootElement.Clone();
+        var correct = System.Text.Json.JsonDocument.Parse("[{\"value\":8,\"label\":\"ФЛ\"}]").RootElement.Clone();
+        Assert.Equal("Rejected", await service.ApplyAsync(key, 1, wrong));
+        Assert.Equal("Rejected", await service.ApplyAsync(key, 2, correct));
+        Assert.Empty(received);
+        Assert.Equal("Accepted", await service.ApplyAsync(key, 3, correct));
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal([8], received);
+    }
+
+    internal static async Task DeliverEditedLinkAsync(string address, string requestId,
+        Func<System.Text.Json.JsonElement, Task> receive)
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([
+            Types(), LinkRow(55), LinkRow(55), Type(1, 1, 2), Sides(7, 1, 8, 2), Write()
+        ]), false) { AllowTransactions = true };
+        var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(address, "requestId", requestId);
+        url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(url, "returnOrigin", "http://localhost");
+        await using var ctx = Render(out var page, users, persons, url);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        await page.Find("textarea").InputAsync("Изменено");
+        var delivery = ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true);
+        delivery.SetResult(false);
+        var ok = page.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
+        await ok.ClickAsync();
+        var first = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(requestId, first.Arguments[0]);
+        await receive(System.Text.Json.JsonSerializer.SerializeToElement(first.Arguments[1]));
+        delivery.SetResult(true);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить возврат").ClickAsync();
+        var calls = ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"];
+        Assert.Equal(2, calls.Count);
+        Assert.Equal(requestId, calls[1].Arguments[0]);
+        await receive(System.Text.Json.JsonSerializer.SerializeToElement(calls[1].Arguments[1]));
+        await Invoke(page, "SaveAsync");
+        Assert.Equal(2, ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonLinkWrite);
+    }
+
+    /// <summary>Чистая связь закрывается без записи. Обновление с изменениями не сбрасывает описание.</summary>
+    [Fact]
+    public async Task Pe059Link()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55)]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        Assert.True(toolbar.FindAll("button").First().HasAttribute("disabled"));
+        var reads = persons.CommandLog.Count;
+        await page.Find("textarea").InputAsync("Изменено");
+        await toolbar.FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.Equal("Изменено", Field<string>(page, "_description"));
+        Assert.Equal(reads, persons.CommandLog.Count);
+    }
+
+    /// <summary>Ручная ошибка после корректной даты исключает сохранение старой даты.</summary>
+    [Fact]
+    public async Task Pe059InvalidDate()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), LinkRow(55), Type(1,1,2), Sides(7,1,8,2), Write()]), false)
+            { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        var input = page.FindAll("input").First(x => x.GetAttribute("type") == "text" && !x.HasAttribute("readonly"));
+        await input.ChangeAsync("01.02.2026");
+        Assert.Equal(new DateTime(2026, 2, 1), Field<DateTime?>(page, "_from"));
+        await page.FindAll("input").First(x => x.GetAttribute("type") == "text" && !x.HasAttribute("readonly")).ChangeAsync("31.02.2026");
+        await page.Find("textarea").InputAsync("Изменено");
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button")[0].ClickAsync();
+        Assert.DoesNotContain(SQLQueries.SP_PersonLinkWrite, persons.CommandLog);
+        Assert.Contains("дат", page.Markup);
+    }
+
+    /// <summary>Создание и следующее изменение используют постоянный код связи, а не новый INSERT.</summary>
+    [Fact]
+    public async Task Pe059CreateAndEditLink()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([Types(), Side(7, 1),
+            Type(1, 1, 2), Sides(7, 1, 8, 2), Script.Rows(), Write(), Script.Rows(Script.Row(("Id", 55))),
+            Types(), LinkRow(55), LinkRow(55), Type(1, 1, 2), Sides(7, 1, 8, 2), Write()]), false)
+            { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons);
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        Set(page, "_childId", 8);
+        Set(page, "_childItem", new PersonLookup { Id = 8, Name = "Работник" });
+        await page.Find("textarea").InputAsync("Исходное");
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button")[1].ClickAsync();
+        var url = ctx.Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.Contains("id=55", url);
+        Assert.DoesNotContain("PersonLinkParent", url);
+        Assert.Contains("callbackKey=k", url);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        page.WaitForAssertion(() => Assert.True(page.FindComponent<ClayEditorToolbar>().FindAll("button")[0].HasAttribute("disabled")));
+        await page.Find("textarea").InputAsync("Изменено");
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button")[0].ClickAsync();
+        Assert.Equal(2, persons.CommittedTransactions);
+        var writes = persons.CommandLog.Select((sql, index) => (sql, index)).Where(x => x.sql == SQLQueries.SP_PersonLinkWrite)
+            .Select(x => persons.ParameterLog[x.index]).ToArray();
+        Assert.Equal([0, 1], writes.Select(x => Convert.ToInt32(x["WhatDo"])));
+        Assert.Equal([0, 55], writes.Select(x => Convert.ToInt32(x["КодСвязиЛиц"])));
+        Assert.Single(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
+    /// <summary>Сбой перечитывания через диалог отмены сохраняет ввод до успешного повтора.</summary>
+    [Fact]
+    public async Task Audit059Link()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), Script.Error(SqlExceptionFactory.Create(-2,"timeout")), Types(), LinkRow(55)]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForElement("textarea");
+        await page.Find("textarea").InputAsync("Правка");
+        async Task ResetDraft()
+        {
+            var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+            var dialog = dialogs.WaitForComponent<ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x => x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.Equal("Правка", Field<string>(page, "_description"));
+        Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
+        Assert.NotEqual("Правка", Field<string>(page, "_description"));
+        Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+    }
+
+    /// <summary>Без владельца после удаления остаётся досье исходного лица, не удалённая связь.</summary>
+    [Fact]
+    public async Task Audit069Exit()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()]), false)
+            { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        var pending = page.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        dialogs.WaitForElement(".mud-dialog");
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        await pending;
+        Assert.Equal("http://localhost/Dossier.aspx?id=8", ctx.Services.GetRequiredService<NavigationManager>().Uri);
+        var index = Assert.Single(persons.CommandLog.Select((sql, i) => (sql, i)), x => x.sql == SQLQueries.SP_PersonLinkWrite).i;
+        Assert.Equal(2, Convert.ToInt32(persons.ParameterLog[index]["WhatDo"]));
+        Assert.Equal(1, persons.CommittedTransactions);
+        Assert.Empty(page.FindAll("textarea"));
+    }
 }

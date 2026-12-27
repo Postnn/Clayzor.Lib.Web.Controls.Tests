@@ -98,4 +98,15 @@ public sealed class PersonContactRulesTests
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
         ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Один недопустимый получатель отклоняет весь список.</summary>
+    [Theory]
+    [InlineData("bad@x..test")]
+    [InlineData("bad@x,.test")]
+    public void Pe054InvalidHost(string address)
+    {
+        var email = Contact(40);
+        email.ContactText = "first@example.test;" + address;
+        Assert.Contains(PersonContactRules.Validate(email), error => error.Contains(address));
+    }
 }

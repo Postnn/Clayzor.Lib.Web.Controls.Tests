@@ -45,14 +45,16 @@ public sealed class PersonCompositeSaveTests
         Assert.Equal(2, persons.CommittedTransactions);
     }
 
-    /// <summary>P25: отказ действия 3 откатывает уже выполненное действие 2 без commit и повторной записи.</summary>
-    [Fact]
-    public async Task VersionFailureRollsBackPersonUpdate()
+    /// <summary>P25: отказ действия 1 или 3 откатывает уже выполненное действие 2 без commit и повторной записи.</summary>
+    [Theory]
+    [InlineData(SaveAction.РедактироватьКарточку)]
+    [InlineData(SaveAction.СоздатьКарточку)]
+    public async Task VersionFailureRollsBackPersonUpdate(SaveAction action)
     {
         var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), Saved(0)]), false)
             { AllowTransactions = true };
-        var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
+        var request = Request(Individual(7, action)) with
         { UpdatePersonFirst = true, RequisitesOperation = true };
         var personDb = Db(persons);
         PersonHistoricalWriteGate.RegisterIsolated(personDb);
@@ -66,7 +68,7 @@ public sealed class PersonCompositeSaveTests
             .Where(item => item.sql == SQLQueries.SP_PersonIndividualCardSave).ToArray();
         Assert.Equal(2, calls.Length);
         Assert.Equal((byte)2, persons.ParameterLog[calls[0].index]["WhatDo"]);
-        Assert.Equal((byte)3, persons.ParameterLog[calls[1].index]["WhatDo"]);
+        Assert.Equal((byte)action, persons.ParameterLog[calls[1].index]["WhatDo"]);
         Assert.Equal(2, persons.CommandLog.Count(sql => sql == SQLQueries.SP_PersonIndividualCardSave));
     }
 
@@ -280,4 +282,90 @@ public sealed class PersonCompositeSaveTests
         Script.Row(("PersonId", 42), ("Name", "Работник"), ("PersonType", 2)));
     private static ScriptEntry Write() => new() { AffectedRows = 1 };
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Согласие из второго шага не превращается в новую команду при смене действия.</summary>
+    [Fact]
+    public async Task Pe042ChangedSecondStep()
+    {
+        var issue = new ScriptEntry
+        {
+            Rows = [Script.Row(("R", 1), ("КодЛица", 9), ("Кличка", "Другое"), ("Доступ", true))],
+            SetReaderOutputs = Saved(0).SetReaderOutputs
+        };
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Access(7, 2), Saved(7), Access(7, 2), issue,
+            Access(7, 2), Saved(7), Access(7, 2), Saved(7)]), false) { AllowTransactions = true };
+        var request = Request(Individual(7, SaveAction.РедактироватьКарточку)) with
+        { UpdatePersonFirst = true, RequisitesOperation = true };
+        var personDb = Db(persons);
+        PersonHistoricalWriteGate.RegisterIsolated(personDb);
+        var first = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", request,
+            cancellationToken: default, allowHistoricalWrites: true);
+        Assert.Equal(PersonSaveStatus.Issues, first.Status);
+        Assert.Equal(1, persons.RolledBackTransactions);
+        var snapshot = PersonDuplicatePolicy.Snapshot(["7"]);
+        var changed = request with { Card = Individual(7, SaveAction.СоздатьКарточку),
+            Confirmation = new PersonSaveConfirmation(7, snapshot, snapshot, first.Issues) };
+        var second = await PersonCompositeSaveData.SaveIsolatedAsync(personDb, Db(users), "DOMAIN\\operator", changed,
+            cancellationToken: default, allowHistoricalWrites: true);
+        Assert.Equal(PersonSaveStatus.Denied, second.Status);
+        Assert.Equal(2, persons.CommandLog.Count(x => x == SQLQueries.SP_PersonIndividualCardSave));
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
+
+    /// <summary>Состав при создании проверяется по свежим ролям до первой записи обоих видов лиц.</summary>
+    [Theory]
+    [InlineData(true,0, "4", true)]
+    [InlineData(true,0, "9", false)]
+    [InlineData(true,0, "4,9", false)]
+    [InlineData(true,0, "", false)]
+    [InlineData(true,11, "9", true)]
+    [InlineData(true,12, "9", true)]
+    [InlineData(true,12, "", false)]
+    [InlineData(true,11, "9,9", false)]
+    [InlineData(false,0, "4", true)]
+    [InlineData(false,0, "9", false)]
+    [InlineData(false,0, "4,9", false)]
+    [InlineData(false,0, "", false)]
+    [InlineData(false,11, "9", true)]
+    [InlineData(false,12, "9", true)]
+    public async Task Audit063Responsible(bool natural, int role, string ids, bool allowed)
+    {
+        var desired = ids.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+        var users = new ScriptedConnection(new([Employee(), role == 0 ? Script.Rows() :
+            Script.Rows(Script.Row(("RoleId", role), ("PersonId", 7)))]), false);
+        var persons = new ScriptedConnection(new([Saved(42), Script.Rows(), Access(42, 4),
+            AllowedEmployee(desired.FirstOrDefault()), Write()]), false) { AllowTransactions = true };
+        PersonCardForSave card = natural ? Individual(0, SaveAction.СоздатьЛицо)
+            : new JuridicalCardForSave { WhatDo = SaveAction.СоздатьЛицо, Кличка = "Лицо", КодТерритории = 188, От = new DateTime(2026, 4, 1), До = new DateTime(2026, 4, 2) };
+        var request = Request(card) with { ResponsibleEmployees = new(0, 999, [], desired) };
+        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "operator", request);
+        if (!allowed)
+        {
+            Assert.Empty(persons.CommandLog);
+            Assert.Equal(PersonSaveStatus.Denied, result.Status);
+        }
+        else
+        {
+            Assert.Equal(PersonSaveStatus.Saved, result.Status);
+            Assert.Single(persons.CommandLog, x => x == SQLQueries.INSERT_ResponsibleEmployee);
+            Assert.Equal(1, persons.CommittedTransactions);
+        }
+    }
+
+    /// <summary>Полученное ранее разрешение не заменяет чтение ролей перед записью.</summary>
+    [Fact]
+    public async Task Audit063RoleRevoked()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(Script.Row(("RoleId", 12), ("PersonId", 0))),
+            Employee(), Script.Rows()]), false);
+        var userDb = Db(users);
+        var actor = await Clayzor.Lib.Entities.Inventory.Employee.GetCurrentWithRolesAsync(userDb, "operator", default);
+        Assert.True(PersonAccessPolicy.CanAssignOnCreate(actor));
+        var persons = new ScriptedConnection(new(), false);
+        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), userDb, "operator",
+            new(Individual(0, SaveAction.СоздатьЛицо)) { ResponsibleEmployees = new(0, 4, [], [9]) });
+        Assert.Equal(PersonSaveStatus.Denied, result.Status);
+        Assert.Empty(persons.CommandLog);
+    }
 }

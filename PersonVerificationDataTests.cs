@@ -106,4 +106,26 @@ public sealed class PersonVerificationDataTests
     private static ScriptEntry Saved(int id) => new() { Rows = [], SetReaderOutputs = parameters =>
         parameters.Cast<DbParameter>().Single(parameter => parameter.Direction == ParameterDirection.ReturnValue).Value = id };
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Повторное чтение обнаруживает изменение лица при том же флаге проверки.</summary>
+    [Fact]
+    public async Task Pe042VerificationChanged()
+    {
+        var issue = new ScriptEntry
+        {
+            Rows = [Script.Row(("R", 1), ("КодЛица", 9), ("Кличка", "Другое"), ("Доступ", true))],
+            SetReaderOutputs = Saved(0).SetReaderOutputs
+        };
+        var persons = new ScriptedConnection(new([CurrentNatural(4, false), Access(4, false), issue,
+            CurrentNatural(4, false, "Изменено"), Access(4, false), Saved(7)]), false) { AllowTransactions = true };
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var first = await PersonVerificationData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", 7, 2, false, true);
+        Assert.Equal(PersonSaveStatus.Issues, first.Status);
+        var key = PersonDuplicatePolicy.Snapshot(["7"]);
+        var result = await PersonVerificationData.SaveAsync(Db(persons), Db(users), "DOMAIN\\operator", 7, 2, false, true,
+            default, new PersonSaveConfirmation(7, key, key, first.Issues));
+        Assert.NotEqual(PersonSaveStatus.Saved, result.Status);
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        Assert.Equal(0, persons.CommittedTransactions);
+    }
 }

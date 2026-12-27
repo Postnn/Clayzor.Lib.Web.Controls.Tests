@@ -159,4 +159,95 @@ public sealed class WorkplaceFormP27Tests
 
     private static ScriptEntry Employee() => Script.Rows(Script.Row(("КодСотрудника", 4),
         ("Сотрудник", "Оператор"), ("Employee", "Operator"), ("КодЛицаЗаказчика", 1)));
+
+    /// <summary>Проверка рабочего места для Persons не допускает произвольный открытый узел.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Pe056WorkplaceConstraint(int kind)
+    {
+        await using var parent = new BunitContext();
+        parent.JSInterop.Mode = JSRuntimeMode.Loose;
+        parent.Services.AddMudServices();
+        parent.Services.AddScoped<ClaySelectAdvancedSearchService>();
+        parent.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        using var owner = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("Value", 1))), Script.Rows(Script.Row(("Value", "<State><Employee>Иванов</Employee></State>"))),
+            Script.Rows(Script.Row(("Value", 1))), Script.Rows(Script.Row(("Value", "<State><Employee>Иванов</Employee><Place><Id>17</Id></Place></State>")))
+        ]), false);
+        parent.Services.AddKeyedSingleton("DS_user", new DbManager("Server=fixture", null, () => owner));
+        var summary = parent.Render<Kesco.App.Web.Persons.Components.PersonWorkplaceSummary>(args =>
+            args.Add(x => x.EmployeeId, 42).Add(x => x.ActorId, 4)
+                .Add(x => x.EmployeeUrl, "http://localhost/Users/user?id=42"));
+        Assert.DoesNotContain("Место №17", summary.Markup);
+        var pending = summary.Find("button").ClickAsync();
+        var opening = Assert.Single(parent.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var key = opening.Arguments[1]!.ToString()!;
+        var url = opening.Arguments[0]!.ToString()!;
+        Assert.Contains("/Users/Location.aspx?id=42", url);
+        Assert.Contains("workPlace=1", url);
+        var service = parent.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var state = $"<State><Employee>Иванов</Employee><PlaceType>{kind}</PlaceType></State>";
+        using var db = new ScriptedConnection(new(), false)
+        {
+            Respond = cmd => cmd.CommandText switch
+            {
+                SQLQueries.SELECT_ТекущийСотрудникПоPrincipal => Employee(),
+                SQLQueries.SELECT_WorkplaceAccess => Script.Rows(Script.Row(("Value", 1))),
+                SQLQueries.SELECT_WorkplaceState => Script.Rows(Script.Row(("Value", state))),
+                SQLQueries.UPDATE_WorkplaceState => new ScriptEntry { Scalar = 1 },
+                _ => Script.Rows()
+            }
+        };
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        ctx.Services.AddMudServices();
+        ctx.Services.AddMudExtensions();
+        var errors = new ClayErrorService();
+        ctx.Services.AddSingleton(errors);
+        ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
+        ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        var navigation = new FakeNavigationManager();
+        navigation.NavigateTo($"{url}&returnOrigin=http://localhost&requestId={key}");
+        ctx.Services.AddSingleton<NavigationManager>(navigation);
+        var manager = new DbManager("Server=fixture", errors, () => db);
+        ctx.Services.AddSingleton(manager);
+        ctx.Services.AddSingleton(new ClayFormWindowService(ctx.JSInterop.JSRuntime));
+        ctx.Services.AddSingleton(new Clayzor.Lib.Web.DBSelect.Locations.LocationSelectDataSource(manager) { AllOpen = true });
+        var page = ctx.Render<Workplace>();
+        page.WaitForAssertion(() => Assert.Contains("Иванов", page.Markup));
+        var select = page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<Clayzor.Lib.Entities.Inventory.LocationLookup, int?>>();
+        await select.Instance.DataSource!.SearchAsync(new() { SearchText = "А", Limit = 9 });
+        Assert.Contains(db.CommandLog, sql => sql.Contains("РабочееМесто = 1") && sql.Contains("Закрыто = 0"));
+        await select.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(17));
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
+        var reads = db.CommandLog.Select((sql, i) => (sql, i)).Where(x => x.sql == SQLQueries.SELECT_WorkplaceAccess).ToArray();
+        Assert.NotEmpty(reads);
+        Assert.All(reads, read => Assert.Equal(true, db.ParameterLog[read.i]["FromPersons"]));
+        Assert.Contains("target.Состояние", SQLQueries.SELECT_WorkplaceAccess);
+        Assert.Contains("s.Состояние", SQLQueries.UPDATE_WorkplaceState);
+        Assert.Equal(kind, db.CommandLog.Count(sql => sql == SQLQueries.UPDATE_WorkplaceState));
+        var calls = ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"];
+        if (kind == 1)
+        {
+            var call = Assert.Single(calls);
+            Assert.Equal(key, call.Arguments[0]);
+            var payload = System.Text.Json.JsonSerializer.SerializeToElement(call.Arguments[1]);
+            Assert.Equal(42, payload[0].GetProperty("value").GetInt32());
+            Assert.Equal("Accepted", await service.ApplyAsync(key, 1, payload));
+            Assert.Equal("Accepted", await service.ApplyAsync(key, 1, payload));
+            await pending;
+            Assert.Contains("Место №17", summary.Markup);
+            Assert.Equal(4, owner.CommandLog.Count);
+        }
+        else
+        {
+            Assert.Empty(calls);
+            await service.CancelAsync(key);
+            await pending;
+            Assert.Equal(2, owner.CommandLog.Count);
+        }
+    }
 }

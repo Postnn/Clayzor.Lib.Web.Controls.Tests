@@ -65,6 +65,29 @@ public sealed class JuridicalPersonRulesTests
         Assert.Equal("Ромашка", JuridicalPersonRules.ChangeAutomaticPrefix("ООО Ромашка", "ООО ", null));
     }
 
+    /// <summary>При редактировании версии нельзя подменить страну, владельца или защищённые поля.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(185)]
+    [InlineData(840)]
+    public void ExistingVersionProtectsForeignValues(int territory)
+    {
+        var original = Card(territory);
+        original.WhatDo = SaveAction.РедактироватьКарточку;
+        original.КодКарточки = 22;
+        var draft = JuridicalPersonRules.Clone(original);
+        draft.КПП = "";
+        Assert.NotEmpty(JuridicalPersonRules.ValidateVersion(draft, original));
+        draft.КПП = original.КПП;
+        draft.ПолноеНазвание = "Изменено";
+        Assert.Equal(territory == 185, JuridicalPersonRules.ValidateVersion(draft, original).Count == 0);
+        draft.КодТерритории = 188;
+        Assert.NotEmpty(JuridicalPersonRules.ValidateVersion(draft, original));
+        draft.КодТерритории = territory;
+        draft.КодЛица++;
+        Assert.NotEmpty(JuridicalPersonRules.ValidateVersion(draft, original));
+    }
+
     private static JuridicalCardForSave Card(int territory) => new()
     {
         WhatDo = SaveAction.СоздатьКарточку, КодЛица = 7, КодТерритории = territory,

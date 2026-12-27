@@ -502,4 +502,102 @@ public sealed class PersonSelectionP09Tests
     private static PersonInfo? CurrentInfo(IRenderedComponent<PersonInfoHint> hint) =>
         typeof(PersonInfoHint).GetField("_info", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(hint.Instance) as PersonInfo;
+
+    /// <summary>Повторный фокус и наведение заново проверяют доступ к тому же лицу.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe048RecheckSamePerson(bool keyboard)
+    {
+        using var db = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2), ("Verified", false))),
+            Script.Rows(Script.Row(("Id", 7), ("Name", "Видимое"), ("CardType", 1))),
+            Script.Rows(), Script.Scalar(0),
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 0), ("Verified", false)))]), false);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var manager = new DbManager("Server=fixture", null, () => db);
+        ctx.Services.AddSingleton(manager);
+        ctx.Services.AddKeyedSingleton("DS_user", manager);
+        var hint = ctx.Render<PersonInfoHint>(args => args.Add(x => x.PersonId, 7)
+            .AddChildContent("<a href='/Dossier?id=7'>Лицо</a>"));
+        Task Open() => keyboard
+            ? hint.Find("a").TriggerEventAsync("onfocusin", new Microsoft.AspNetCore.Components.Web.FocusEventArgs())
+            : hint.Find("span").MouseEnterAsync();
+        await Open();
+        Assert.Equal("Видимое", CurrentInfo(hint)?.Name);
+        await Open();
+        Assert.Null(CurrentInfo(hint));
+        Assert.Equal(5, db.CommandLog.Count);
+    }
+
+    /// <summary>Повторный фокус вытесняет незавершённое наведение на то же лицо.</summary>
+    [Fact]
+    public async Task Pe048FocusDuringHover()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var db = new ScriptedConnection(new([
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2), ("Verified", false))),
+            Script.Rows(Script.Row(("Id", 7), ("Name", "Старое"), ("CardType", 1))),
+            Script.Rows(Script.Row(("КодТипаКонтакта", 20), ("Контакт", "Закрытый телефон"))),
+            new ScriptEntry { Scalar = 0, Started = started, Release = release, IgnoreCancellation = true },
+            Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 0), ("Verified", false)))]), false);
+        await using var ctx = new BunitContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.AddMudServices();
+        var manager = new DbManager("Server=fixture", null, () => db);
+        ctx.Services.AddSingleton(manager);
+        ctx.Services.AddKeyedSingleton("DS_user", manager);
+        var popovers = ctx.Render<MudPopoverProvider>();
+        var hint = ctx.Render<PersonInfoHint>(args => args.Add(x => x.PersonId, 7)
+            .AddChildContent("<a href='/Dossier?id=7'>Лицо</a>"));
+        var first = hint.Find("span").MouseEnterAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var second = hint.Find("a").TriggerEventAsync("onfocusin", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
+        release.SetResult();
+        await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5));
+        var tooltip = hint.FindComponent<MudTooltip>();
+        await tooltip.InvokeAsync(() => tooltip.Instance.SetParametersAsync(ParameterView.FromDictionary(
+            new Dictionary<string, object?> { [nameof(MudTooltip.Visible)] = true })));
+        popovers.WaitForAssertion(() => Assert.Contains("Сведения недоступны", popovers.Markup));
+        Assert.DoesNotContain("Закрытый телефон", popovers.Markup);
+        Assert.Equal(5, db.CommandLog.Count);
+    }
+
+    /// <summary>Проверяет ID одноимённых лица, территории и сотрудника на штатном контроле.</summary>
+    [Fact]
+    public void Pe062KeyboardSelection()
+    {
+        Check(new PersonLookup[] { new() { Id = 7, Name = "Лицо" }, new() { Id = 8, Name = "Лицо" } },
+            x => x.Id, x => x.Name);
+        Check(new PersonFilterLookup[] { new() { Id = 7, Name = "Страна" }, new() { Id = 8, Name = "Страна" } },
+            x => x.Id, x => x.Name);
+        Check(new EmployeeSearchName[] { new() { Id = 7, Name = "Сотрудник" }, new() { Id = 8, Name = "Сотрудник" } },
+            x => x.Id, x => x.Name);
+
+        static void Check<T>(T[] items, Func<T, int?> id, Func<T, string> name) where T : class
+        {
+            using var ctx = new BunitContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.Services.AddMudServices();
+            var cut = ctx.Render<ClaySelect<T, int?>>(args => args.Add(x => x.Items, items)
+                .Add(x => x.ValueSelector, id).Add(x => x.TextSelector, name)
+                .Add(x => x.Options, new ClaySelectOptions()));
+            cut.Find(".clay-select-button").Click();
+            cut.FindAll(".clay-select-option")[1].Click();
+            Assert.Equal(8, cut.Instance.Value);
+            cut.Find("input").Input("Не выбран");
+            Assert.Null(cut.Instance.Value);
+            cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+            Assert.Equal(8, cut.Instance.Value);
+            Assert.Equal(name(items[1]), cut.Find("input").GetAttribute("value"));
+            cut.Find(".clay-select-button").Click();
+            cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowDown" });
+            cut.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+            Assert.NotNull(cut.Instance.Value);
+            Assert.Empty(cut.FindAll(".clay-select-popup"));
+        }
+    }
 }

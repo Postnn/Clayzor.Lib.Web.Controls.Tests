@@ -266,4 +266,27 @@ public sealed class PersonCardPeriodTests
 
     private static PersonCardPeriodRow Row(int id, int valid, DateTime? from, DateTime? to) =>
         new() { PersonId = id, Valid = valid, From = from, To = to };
+
+    /// <summary>Смена только канала запрещает передачу периода старого владельца.</summary>
+    [Fact]
+    public async Task Pe044ChangedReturnChannel()
+    {
+        const string url = "http://localhost/Card.aspx?idclient=7&return=1&requestId=";
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ScriptEntry Access() => Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2), ("Verified", true)));
+        var row = Script.Row(("PersonId", 7), ("Valid", 1), ("From", new DateTime(2024, 4, 3)), ("To", new DateTime(2024, 4, 5)));
+        await using var ctx = RenderAt(url + "old", out var page, out _, Access(),
+            new ScriptEntry { Rows = [row], Started = started, Release = release, IgnoreCancellation = true }, Access(), Script.Rows(row));
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        var pending = page.FindAll("button").Single(button => button.TextContent.Contains("Создать")).ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(url + "new");
+        page.Render();
+        release.SetResult();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        await page.FindAll("button").Single(button => button.TextContent.Contains("Создать")).ClickAsync();
+        Assert.Equal("new", Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]).Arguments[0]);
+    }
 }

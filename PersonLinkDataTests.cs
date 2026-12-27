@@ -38,6 +38,8 @@ public sealed class PersonLinkDataTests
         using var users = Users(new());
         using var persons = Persons(new());
         var equal = NewRequest(1) with { From = new DateTime(2026, 1, 2), To = new DateTime(2026, 1, 2) };
+        var overflow = NewRequest(1) with { To = DateTime.MaxValue.Date };
+        Assert.Equal(PersonLinkWriteStatus.Denied, (await PersonLinkData.SaveAsync(persons, users, "DOMAIN\\operator", overflow)).Status);
         var longText = NewRequest(1) with { Description = new string('x', 301) };
         var parameter = NewRequest(1) with { Parameter = 3 };
         Assert.Equal(PersonLinkWriteStatus.Denied, (await PersonLinkData.SaveAsync(persons, users, "DOMAIN\\operator", equal)).Status);

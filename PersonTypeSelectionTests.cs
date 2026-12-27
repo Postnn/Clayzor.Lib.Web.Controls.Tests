@@ -117,7 +117,7 @@ public sealed class PersonTypeSelectionTests
         Assert.Contains("vwТипыЛицСотрудника", connection.CommandLog[0]);
     }
 
-    private static ScriptEntry TypedRows(params Dictionary<string, object?>[] rows)
+    internal static ScriptEntry TypedRows(params Dictionary<string, object?>[] rows)
     {
         var table = new System.Data.DataTable();
         foreach (var name in rows[0].Keys)

@@ -38,6 +38,7 @@ public sealed class ContactFormR2Tests
         await using var ctx = fixture.Render(out var page,
             "http://localhost/Contact.aspx?id=13&idClient=42&return=1&control=p&callbackUrl=/wrong&personContactType=54");
         fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Правка");
         var previews = fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonContactText);
         await Ok(page).ClickAsync();
         Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
@@ -57,6 +58,7 @@ public sealed class ContactFormR2Tests
             "http://localhost/Contact.aspx?id=13&idClient=42&return=1&returnFormat=items" +
             "&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=9&personContactType=54" + suffix);
         fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Правка");
         await Ok(page).ClickAsync();
         page.WaitForAssertion(() => Assert.NotNull(Field<object?>(page, "_savedValue")));
         var invocation = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
@@ -112,7 +114,7 @@ public sealed class ContactFormR2Tests
         await firstDelete.WaitAsync(TimeSpan.FromSeconds(5));
         page.WaitForAssertion(() => Assert.NotNull(Field<object?>(page, "_savedValue")));
         Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_PersonContact));
-        var secondDelete = Delete(page).ClickAsync();
+        var secondDelete = page.FindAll("button").Single(x => x.TextContent.Trim() == "Повторить возврат").ClickAsync();
         if (fixture.DialogProvider.FindComponents<ConfirmDialog>().Count > 0) await ConfirmDelete(fixture);
         await secondDelete.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_PersonContact));
@@ -167,6 +169,7 @@ public sealed class ContactFormR2Tests
         var fixture = new ContactFixture();
         await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
         fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Правка");
         fixture.DelayRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = Ok(page).ClickAsync();
         await fixture.DelayReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -219,6 +222,7 @@ public sealed class ContactFormR2Tests
         await using var ctx = fixture.Render(out var page,
             "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
         fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Правка");
         fixture.DelayPhone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = Ok(page).ClickAsync();
         await fixture.DelayPhoneStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -258,25 +262,37 @@ public sealed class ContactFormR2Tests
     }
 
     private static IElement Ok(IRenderedComponent<Contact> page) =>
-        page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "ОК")
+        page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "OK")
         ?? throw new InvalidOperationException(page.Markup);
     private static IElement Delete(IRenderedComponent<Contact> page) =>
         page.FindAll("button").FirstOrDefault(button => button.TextContent.Trim() == "Удалить")
         ?? throw new InvalidOperationException(page.Markup);
     private static PersonContact Model(IRenderedComponent<Contact> page) => Field<PersonContact>(page, "_model");
+    private static bool CanWrite(IRenderedComponent<Contact> page) =>
+        (bool)page.Instance.GetType().GetProperty("CanWrite", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!;
     private static T Field<T>(IRenderedComponent<Contact> page, string name) =>
         (T)page.Instance.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(page.Instance)!;
 
     private sealed class ContactFixture
     {
+        internal int Level = 4;
+        internal int EmployeeId = 4;
+        internal int Author = 4;
+        internal bool Granted = true;
+        internal bool Linked;
+        internal bool FailPreview;
         internal int Type { get; init; } = 54;
+        internal bool FailConfirmRead { get; set; }
         internal TaskCompletionSource? DelayFirstLoad { get; init; }
         internal readonly TaskCompletionSource DelayFirstLoadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? DelayPreview { get; set; }
         internal readonly TaskCompletionSource DelayPreviewStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? DelayPhone { get; set; }
         internal readonly TaskCompletionSource DelayPhoneStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource? DelayResetPhone { get; set; }
+        internal readonly TaskCompletionSource DelayResetPhoneStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? DelayUser { get; set; }
         internal readonly TaskCompletionSource DelayUserStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? DelayDelete { get; set; }
@@ -313,7 +329,9 @@ public sealed class ContactFormR2Tests
             var errors = new ClayErrorService();
             ctx.Services.AddSingleton(errors);
             ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
-            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+            ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?> { ["URI_area_search"] = "https://example.test/Area.aspx?x=1" }).Build());
+            ctx.Services.AddScoped<ClaySelectAdvancedSearchService>();
             ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             var navigation = new FakeNavigationManager();
             navigation.NavigateTo(address);
@@ -340,7 +358,7 @@ public sealed class ContactFormR2Tests
         {
             if (command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal)
             {
-                var row = Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
+                var row = Script.Row(("КодСотрудника", EmployeeId), ("Сотрудник", "Оператор"),
                     ("Employee", "Operator"), ("КодЛицаЗаказчика", 1));
                 if (DelayUser is { } delay && !_userDelayed)
                 {
@@ -349,26 +367,55 @@ public sealed class ContactFormR2Tests
                 }
                 return Script.Rows(row);
             }
+            if (command.CommandText == SQLQueries.SELECT_PersonPhoneCode)
+                return Script.Rows(Script.Row(("Value", Equals(1, command.Parameters.Cast<DbParameter>()
+                    .Single(p => p.ParameterName == "Full").Value) ? "7812" : "812")));
             if (command.CommandText == SQLQueries.SELECT_PersonPhoneArea)
             {
+                if (FailNextPhoneRead && Convert.ToString(command.Parameters.Cast<DbParameter>()
+                    .Single(parameter => parameter.ParameterName == "Phone").Value) == "12345")
+                {
+                    FailNextPhoneRead = false;
+                    return new ScriptEntry
+                    {
+                        Exception = SqlExceptionFactory.Create(-2, "timeout"), Started = DelayResetPhoneStarted,
+                        Release = DelayResetPhone, IgnoreCancellation = true
+                    };
+                }
                 if (DelayPhone is { } delay && !_phoneDelayed)
                 {
                     _phoneDelayed = true;
                     return new ScriptEntry { Rows = [], Started = DelayPhoneStarted, Release = delay, IgnoreCancellation = true };
                 }
-                return Script.Rows();
+                return Script.Rows(Script.Row(("CountryCode", "7"), ("CityCode", "812"),
+                    ("CityCodeLength", 3), ("Direction", "Направление 812")));
             }
             return Script.Rows();
         }
 
+        internal bool FailNextPhoneRead;
+        internal bool FailNextContactRead;
         private ScriptEntry PersonResponse(DbCommand command)
         {
+            if (FailNextContactRead && command.CommandText == SQLQueries.SELECT_PersonContact)
+            {
+                FailNextContactRead = false;
+                return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
+            }
+            if (command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot)
+                return Script.Rows(Script.Row(("PersonId", 42), ("PersonType", 1), ("AccessLevel", Level), ("Verified", false)));
             if (command.CommandText == SQLQueries.SELECT_PersonContactTypes)
                 return Script.Rows(Script.Row(("Id", Type), ("Name", "Контакт"), ("Category", 1)));
             if (command.CommandText == SQLQueries.SELECT_PersonContact)
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "Id").Value);
                 var owner = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "ContextPersonId").Value);
+                if (FailConfirmRead)
+                {
+                    FailConfirmRead = false;
+                    return Script.Error(SqlExceptionFactory.Create(207, "fixture"));
+                }
+                if (id == 98) return Script.Rows();
                 if (id == 1 && DelayFirstLoad is { } delay)
                     return new ScriptEntry { Rows = [Row(1, 41)], Started = DelayFirstLoadStarted, Release = delay, IgnoreCancellation = true };
                 if (DelayRead is { } readDelay && !_readDelayed)
@@ -376,10 +423,24 @@ public sealed class ContactFormR2Tests
                     _readDelayed = true;
                     return new ScriptEntry { Rows = [Row(id, owner)], Started = DelayReadStarted, Release = readDelay, IgnoreCancellation = true };
                 }
-                return Script.Rows(Row(id, owner));
+                if (Linked && owner == 0)
+                    owner = command.CommandText.Contains("WHEN @ContextPersonId=0 THEN l.КодЛицаРодителя") ? 7 : 42;
+                if (Linked && owner is not (7 or 42)) return Script.Rows();
+                var row = Row(id, owner);
+                row["ChangedBy"] = Author;
+                row["SectionGranted"] = Granted;
+                row["AccessLevel"] = Level;
+                if (Linked)
+                {
+                    row["PersonId"] = null;
+                    row["PersonLinkId"] = 5;
+                    row["OwnerPersonType"] = owner == 7 ? 1 : 2;
+                }
+                return Script.Rows(row);
             }
             if (command.CommandText == SQLQueries.SELECT_PersonContactText)
             {
+                if (FailPreview) return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
                 var text = Type == 20 ? "74950012345" :
                     Convert.ToString(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "OtherContact").Value) ?? "";
                 if (DelayPreview is { } delay && !_previewDelayed)
@@ -408,6 +469,366 @@ public sealed class ContactFormR2Tests
             ("CountryPhoneCode", "7"), ("CityPhoneCode", "495"), ("PhoneNumber", "0012345"),
             ("PhoneNumberAdd", "009"), ("PhoneNumberCorporative", ""), ("OtherContact", "A"), ("Comment", ""),
             ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)), ("OwnerPersonId", owner),
-            ("OwnerPersonType", 2), ("AccessLevel", 4));
+            ("OwnerPersonType", 2), ("AccessLevel", 4), ("SectionGranted", true));
+    }
+
+    /// <summary>Отказ следующей загрузки не оставляет доступной предыдущую карточку.</summary>
+    [Fact]
+    public async Task Pe035MissingContactClearsPrevious()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(ContactAddress(98, 42, RequestB));
+        page.Render();
+        page.WaitForAssertion(() => Assert.Contains("не найден", Field<string>(page, "_error")));
+        Assert.False(Field<bool>(page, "_ready"));
+        Assert.Null(Field<object?>(page, "_model"));
+    }
+
+    /// <summary>Поля появляются после отложенного чтения без ручного Render.</summary>
+    [Fact]
+    public async Task Pe038InitialContact()
+    {
+        var fixture = new ContactFixture { DelayFirstLoad = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var ctx = fixture.Render(out var page, ContactAddress(1, 41, RequestA));
+        await fixture.DelayFirstLoadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        fixture.DelayFirstLoad.SetResult();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("input")), TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>Отмена подтверждения не вызывает изменение или доставку.</summary>
+    [Fact]
+    public async Task Pe008CancelDelete()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var deleting = Delete(page).ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<Clayzor.Lib.Web.Controls.Components.ConfirmDialog>();
+        await dialog.FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+        await deleting.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain(SQLQueries.DELETE_PersonContact, fixture.Persons.CommandLog);
+        Assert.Equal(0, fixture.Persons.CommittedTransactions);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(13, Model(page).Id);
+    }
+
+    /// <summary>Ввод добавочного до окончания нормализации не теряется.</summary>
+    [Fact]
+    public async Task Pe009ExtensionDuringWait()
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Правка");
+        fixture.DelayPhone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var save = Ok(page).ClickAsync();
+        await fixture.DelayPhoneStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var extension = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Добавочный");
+        try { await extension.Find("input").InputAsync("017"); }
+        finally { fixture.DelayPhone.SetResult(); }
+        await save.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("017", Model(page).PhoneNumberAdd);
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        await Ok(page).ClickAsync();
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        Assert.True(index > 0);
+        Assert.Equal("017", fixture.Persons.ParameterLog[index]["PhoneNumberAdd"]);
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.UPDATE_PersonContact);
+    }
+
+    /// <summary>Принятие города и смена страны в ожидании выбора.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe055City(bool changeCountry)
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        var pending = page.Find("button[aria-label='Выбрать код города']").ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(call.Arguments[0]!.ToString()!).Query);
+        Assert.Equal("72", query["clid"].ToString());
+        Assert.Equal("27", query["TELCODECOUNTRY"].ToString());
+        Assert.Equal("1495", query["_TELCODEINCOUNTRY"].ToString());
+        if (changeCountry)
+            await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Код страны").Find("input").InputAsync("8");
+        var key = call.Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":42,\"label\":\"Город\"}]").RootElement.Clone();
+        var decision = await service.ApplyAsync(key, 1, value);
+        Assert.Equal(changeCountry ? "Stale" : "Accepted", decision);
+        if (changeCountry) await service.CancelAsync(key);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(changeCountry ? "495" : "812", Model(page).CityPhoneCode);
+        if (!changeCountry) Assert.Contains("Направление 812", page.Markup);
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Текст формируется автоматически по текущему вводу, без команды сохранения.</summary>
+    [Fact]
+    public async Task Pe055AutoPreview()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var other = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт");
+        await other.Find("input").InputAsync("Проверка");
+        page.WaitForAssertion(() => Assert.Equal("Проверка", Model(page).ContactText), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Без страны справочник возвращает полный код, разделённый при нормализации.</summary>
+    [Fact]
+    public async Task Pe055FullCode()
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        Task Change(string label, string value) =>
+            page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == label).Find("input").InputAsync(value);
+        await Change("Код страны", "");
+        await Change("Код города", "");
+        await Change("Номер", "001");
+        var pending = page.Find("button[aria-label='Выбрать код города']").ClickAsync();
+        var key = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]).Arguments[1]!.ToString()!;
+        var service = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var value = JsonDocument.Parse("[{\"value\":42,\"label\":\"Город\"}]").RootElement.Clone();
+        Assert.Equal("Accepted", await service.ApplyAsync(key, 1, value));
+        await pending;
+        Assert.Equal("7", Model(page).CountryPhoneCode);
+        Assert.Equal("812", Model(page).CityPhoneCode);
+        Assert.Equal("001", Model(page).PhoneNumber);
+        await Change("Добавочный", "017");
+        Assert.Contains("Направление 812", page.Markup);
+        await Change("Номер", "002");
+        page.WaitForAssertion(() => Assert.Contains("Направление 812", page.Markup), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Отмена контакта сохраняет ввод до решения пользователя. Обновление не читает данные.</summary>
+    [Fact]
+    public async Task Pe059Contact()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        Assert.True(toolbar.FindAll("button")[0].HasAttribute("disabled"));
+        var other = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт");
+        await other.Find("input").InputAsync("Правка");
+        var reads = fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact);
+        await toolbar.FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.Equal(reads, fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact));
+        Assert.Equal("Правка", Model(page).OtherContact);
+        var pending = toolbar.FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+        await dialog.FindAll("button").First(x => x.TextContent.Contains("Продолжить")).ClickAsync();
+        await pending;
+        Assert.Equal("Правка", Model(page).OtherContact);
+        Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
+    /// <summary>Возврат к исходному значению до автопредпросмотра снимает признак изменения.</summary>
+    [Fact]
+    public async Task Pe059RestoredInput()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        var other = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт");
+        await other.Find("input").InputAsync("Изменение");
+        page.WaitForAssertion(() => Assert.Equal("Изменение", Model(page).ContactText), TimeSpan.FromSeconds(3));
+        await other.Find("input").InputAsync("A");
+        Assert.True(page.FindComponent<ClayEditorToolbar>().FindAll("button")[0].HasAttribute("disabled"));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>После подтверждённого INSERT повторное чтение выполняется по постоянному ID без второй записи.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe059RetryContactRead(bool close)
+    {
+        var fixture = new ContactFixture { FailConfirmRead = true };
+        await using var ctx = fixture.Render(out var page, ContactAddress(0, 42, RequestA));
+        fixture.WaitReady(page);
+        var other = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт");
+        await other.Find("input").InputAsync("Ввод");
+        await page.FindAll("button").Single(x => x.TextContent.Trim() == (close ? "OK" : "Применить")).ClickAsync();
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.INSERT_PersonContact);
+        Assert.True(Ok(page).HasAttribute("disabled"));
+        await page.FindAll("button").Single(x => x.TextContent.Trim() == "Повторить чтение").ClickAsync();
+        page.WaitForAssertion(() => Assert.Equal(13, Model(page).Id));
+        Assert.Contains("id=13", ctx.Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.INSERT_PersonContact);
+        Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        var retry = page.FindAll("button").Single(button => button.TextContent.Trim() == "Вернуть сохранённый контакт");
+        await retry.ClickAsync();
+        var delivery = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.Equal(RequestA, delivery.Arguments[0]);
+        Assert.Equal(13, JsonSerializer.SerializeToElement(delivery.Arguments[^1])[0].GetProperty("value").GetInt32());
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.INSERT_PersonContact);
+    }
+
+    /// <summary>Ошибка назначена чтению при сбросе и не может быть потреблена отложенным предпросмотром.</summary>
+    [Fact]
+    public async Task Audit059Contact()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Find("input").InputAsync("Правка");
+        var reads = fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact);
+        async Task ResetDraft(bool fail)
+        {
+            fixture.FailNextContactRead = fail;
+            var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+            var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x => x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        await ResetDraft(true);
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.False(fixture.FailNextContactRead);
+        Assert.Equal(reads + 1, fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact));
+        Assert.Equal("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
+        Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        await ResetDraft(false);
+        page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
+        Assert.Equal(reads + 2, fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact));
+        Assert.NotEqual("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
+        Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+    }
+
+    /// <summary>Новый уровень доступа действует до нормализации; временная ошибка не возвращает прежние права или ввод.</summary>
+    [Theory]
+    [InlineData(4, 4, true)]
+    [InlineData(1, 4, false)]
+    [InlineData(0, 4, false)]
+    [InlineData(4, 5, false)]
+    public async Task Audit059ContactAccessBeforeNormalization(int level, int employeeId, bool sameEditor)
+    {
+        var fixture = new ContactFixture { Type = 20 };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?idClient=42&personContactType=20&personContactText=12345");
+        fixture.WaitReady(page);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Номер").Find("input").InputAsync("7777777");
+        fixture.Level = level;
+        fixture.EmployeeId = employeeId;
+        fixture.DelayResetPhone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.FailNextPhoneRead = true;
+        var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+        await dialog.FindAll("button").Single(x => x.TextContent.Contains("Вернуть исходные значения")).ClickAsync();
+        try
+        {
+            await fixture.DelayResetPhoneStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(level, Model(page).AccessLevel);
+            if (level < 2) Assert.False(CanWrite(page));
+        }
+        finally
+        {
+            fixture.DelayResetPhone.SetResult();
+        }
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.False(fixture.FailNextPhoneRead);
+        Assert.Equal(sameEditor, Field<bool>(page, "_ready"));
+        Assert.Equal(sameEditor, CanWrite(page));
+        if (sameEditor)
+        {
+            Assert.Equal("7777777", Model(page).PhoneNumber);
+            Assert.Equal("7777777", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Номер").Instance.Value);
+            Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        }
+        else
+        {
+            Assert.Empty(page.FindComponents<ClayTextBox>());
+            Assert.True(Ok(page).HasAttribute("disabled"));
+            await Ok(page).ClickAsync();
+            await page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+            page.WaitForAssertion(() => Assert.False(Field<bool>(page, "_busy")));
+            Assert.Equal(level >= 2, CanWrite(page));
+            Assert.Equal("7", Model(page).CountryPhoneCode);
+            Assert.NotEqual("7777777", Model(page).PhoneNumber);
+        }
+        Assert.DoesNotContain(fixture.Persons.CommandLog, x => x is SQLQueries.INSERT_PersonContact or SQLQueries.UPDATE_PersonContact or SQLQueries.DELETE_PersonContact);
+    }
+
+    /// <summary>Прямая ссылка не даёт прав через подставленный sectionId.</summary>
+    [Theory]
+    [InlineData(2, 9, false, false)]
+    [InlineData(3, 9, true, true)]
+    [InlineData(1, 4, false, true)]
+    [InlineData(2, 4, false, true)]
+    [InlineData(1, 9, true, false)]
+    public async Task Audit064Direct(int level, int author, bool granted, bool allowed)
+    {
+        var fixture = new ContactFixture { Level = level, Author = author, Granted = granted };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idclient=42&sectionId=777");
+        fixture.WaitReady(page);
+        Assert.Equal(!allowed, page.Find("[data-clay-edit-scope]").HasAttribute("inert"));
+        Assert.Equal(level >= 2 && granted, page.FindAll("button").Any(b => b.TextContent.Trim() == "Удалить"));
+    }
+
+    /// <summary>При снятии связи редактор передаёт выбранного владельца в запись прямого контакта.</summary>
+    [Theory]
+    [InlineData(0, 7, 1)]
+    [InlineData(7, 7, 1)]
+    [InlineData(42, 42, 2)]
+    public async Task Audit065Detach(int context, int expected, int type)
+    {
+        var fixture = new ContactFixture { Linked = true };
+        var address = ContactAddress(13, context, RequestA);
+        if (context == 0) address = System.Text.RegularExpressions.Regex.Replace(address, "&idclient=0", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        await using var ctx = fixture.Render(out var page, address);
+        fixture.WaitReady(page);
+        Assert.Equal(expected, Model(page).OwnerPersonId);
+        var select = page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<PersonLinkLookup, int?>>();
+        await select.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(null));
+        Assert.Equal(expected, Model(page).PersonId);
+        await Ok(page).ClickAsync();
+        var index = Assert.Single(fixture.Persons.CommandLog.Select((sql, i) => (sql, i)),
+            x => x.sql == SQLQueries.UPDATE_PersonContact).i;
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(expected, parameters["PersonId"]);
+        Assert.Equal(expected, parameters["ContextPersonId"]);
+        Assert.Equal(type, parameters["OwnerType"]);
+        Assert.True(parameters["PersonLinkId"] is null or DBNull);
+    }
+
+    /// <summary>Успешная проверка отзыва прав важнее сбоя последующего предпросмотра.</summary>
+    [Fact]
+    public async Task Audit064RevokedBeforePreview()
+    {
+        var fixture = new ContactFixture { Author = 9, Level = 3 };
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        fixture.Level = 2;
+        fixture.Granted = false;
+        fixture.FailPreview = true;
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.Empty(page.FindAll("[data-clay-edit-scope]:not([inert])"));
+        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Удалить");
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Сторонний адресат не получает связанную запись или доступ к командам записи.</summary>
+    [Fact]
+    public async Task Audit065ForeignContext()
+    {
+        var fixture = new ContactFixture { Linked = true };
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 99, RequestA));
+        page.WaitForAssertion(() => Assert.Contains("не найден либо недоступен", page.Markup));
+        Assert.Empty(page.FindComponents<ClayTextBox>());
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        Assert.Contains("l.КодЛицаРодителя<>l.КодЛицаПотомка", SQLQueries.SELECT_PersonContact);
+        Assert.Contains("dbo.fn_Лица_УровеньДоступа(owner.КодЛица)>0", SQLQueries.SELECT_PersonContact);
     }
 }

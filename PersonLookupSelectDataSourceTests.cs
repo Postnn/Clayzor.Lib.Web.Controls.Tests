@@ -1,3 +1,5 @@
+using Bunit;
+using MudBlazor.Services;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Persons;
@@ -79,6 +81,7 @@ public sealed class PersonLookupSelectDataSourceTests
         var result = await source.GetByIdAsync(11);
         Assert.NotNull(result);
         Assert.Equal(5, result.LinkId);
+        Assert.Equal(42, result.PersonId);
         Assert.Equal(2, connection.ParameterLog[0]["OwnerType"]);
         Assert.Contains("КодЛицаПотомка=@PersonId", connection.CommandLog[0]);
         Assert.Contains("КодТипаСвязиЛиц=1", SQLQueries.INSERT_PersonContact);
@@ -88,4 +91,69 @@ public sealed class PersonLookupSelectDataSourceTests
         ("ParentId", 7), ("ChildId", 42), ("ParentName", "Работа"), ("ChildName", "Работник")));
     private static ScriptEntry Contact(int id) => Script.Rows(Script.Row(("Id", id), ("PersonId", 7),
         ("TypeId", 20), ("LinkId", 5), ("Name", "contact@example.test")));
+
+    /// <summary>Каждое слово может совпасть на любой стороне до сортировки и границ страницы.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pe029WordsAcrossSides(bool starts)
+    {
+        using var connection = new ScriptedConnection(new([Link()]), false);
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        var rows = await PersonLookupSelectionData.SearchLinksAsync(db, "Работа Работник", starts, 7, 42, [1], 3, 10);
+        var sql = Assert.Single(connection.CommandLog);
+        Assert.Contains("fn_SplitWords", sql);
+        Assert.Contains("NOT EXISTS (SELECT 1 FROM @Words", sql);
+        Assert.Contains("p.КличкаRL", sql);
+        Assert.Contains("c.КличкаRL", sql);
+        var args = Assert.Single(connection.ParameterLog);
+        Assert.Equal(starts, args["StartsWith"]);
+        Assert.Equal("Работа Работник", args["Search"]);
+        Assert.Equal(3, args["StartFrom"]);
+        Assert.Equal(10, args["LimitPlusOne"]);
+        Assert.Equal(5, Assert.Single(rows).Id);
+        using var reader = new StringReader(sql);
+        _ = new Microsoft.SqlServer.TransactSql.ScriptDom.TSql100Parser(true).Parse(reader, out var errors);
+        Assert.Empty(errors);
+    }
+
+    /// <summary>Смена владельца при незавершённом GetById не возвращает контакт первого лица.</summary>
+    [Fact]
+    public async Task Pe009ContactOwnerChanged()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var a = new ScriptedConnection(new([new ScriptEntry
+        {
+            Rows = Contact(11).Rows, Started = started, Release = release, IgnoreCancellation = true,
+            SetReaderOutputs = _ => delivered.SetResult()
+        }]), false);
+        using var b = new ScriptedConnection(new([Script.Rows(Script.Row(("Id", 11), ("PersonId", 8),
+            ("TypeId", 20), ("Name", "Контакт Б")))]), false);
+        using var dbA = new DbManager("Server=fixture", null, () => a);
+        using var dbB = new DbManager("Server=fixture", null, () => b);
+        await using var ctx = new BunitContext();
+        ctx.Services.AddMudServices();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var page = ctx.Render<ClaySelect<PersonContactLookup, int?>>(args => args
+            .Add(x => x.Options, new ClaySelectOptions())
+            .Add(x => x.ValueSelector, x => (int?)x.Id).Add(x => x.TextSelector, x => x.Name)
+            .Add(x => x.DataSource, new PersonContactSelectDataSource(dbA, new(7))));
+        var first = page.InvokeAsync(() => page.Instance.SetParametersAsync(
+            Microsoft.AspNetCore.Components.ParameterView.FromDictionary(
+                new Dictionary<string, object?> { ["Value"] = (int?)11 })));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            page.Render(args => args.Add(x => x.DataSource, new PersonContactSelectDataSource(dbB, new(8))).Add(x => x.Value, 11));
+            page.WaitForAssertion(() => Assert.Equal("Контакт Б", page.Find("input").GetAttribute("value")));
+        }
+        finally { release.SetResult(); }
+        await delivered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Контакт Б", page.Find("input").GetAttribute("value"));
+        Assert.Equal(7, Assert.Single(a.ParameterLog)["PersonId"]);
+        Assert.Equal(8, Assert.Single(b.ParameterLog)["PersonId"]);
+    }
 }

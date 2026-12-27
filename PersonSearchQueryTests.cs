@@ -154,4 +154,35 @@ public class PersonSearchQueryTests
         Assert.Throws<FormatException>(() => PersonSearchRequest.Parse(new Uri("http://localhost/Search"))
             .WithDefaults(new PersonSearchQuery { PersonType = 8 }));
     }
+
+    /// <summary>Отложенные ограничения и параметры SQL не расширяют область из-за усечения.</summary>
+    [Theory]
+    [InlineData("_PersonType=8")]
+    [InlineData("_PersonAllBProject=2")]
+    [InlineData("PersonValidAt=1752-12-31")]
+    [InlineData("PersonThemes=11111,22222,33333,44444,55555,66666,77777,88888,99999")]
+    public void Pe050InvalidParameter(string query) =>
+        Assert.Throws<FormatException>(() => PersonSearchRequest.Parse(new Uri("http://localhost/Search?" + query)));
+
+    /// <summary>Текст на границе длины не усечён.</summary>
+    [Fact]
+    public void Pe050TextBoundary()
+    {
+        _ = new PersonSearchQuery { Search = new string('Я', 200), ValidAt = new DateTime(1753, 1, 1) }.ToParameters();
+        Assert.Throws<FormatException>(() => new PersonSearchQuery { Search = new string('Я', 201) }.ToParameters());
+    }
+
+    /// <summary>Оба списка ограничены по фактической строке, включая разделители.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Pe050ListBoundary(bool users)
+    {
+        var ids = Enumerable.Range(11111, 8).Append(99).ToArray();
+        PersonSearchQuery Make() => users ? new() { ResponsibleEmployees = ids } : new() { Themes = ids };
+        Assert.Equal(50, string.Join(",", ids).Length);
+        _ = Make().ToParameters();
+        ids[^1] = 999;
+        Assert.Throws<FormatException>(() => Make().ToParameters());
+    }
 }

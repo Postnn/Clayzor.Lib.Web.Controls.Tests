@@ -86,7 +86,7 @@ public sealed class PersonResponsibleP21Tests
         Assert.Contains("Будут сняты: 4", provider.Markup);
         await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить изменение")).ClickAsync();
         Assert.Equal(ClaySelectReturnDecision.Accepted, await clearing);
-        page.WaitForAssertion(() => Assert.Contains("Нет данных.", page.Markup));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-section-id='12']")));
         Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
         var after = connection.CommandLog.Count;
         Assert.Equal(ClaySelectReturnDecision.Stale, await Apply(page, [4], "[]", version));
@@ -113,6 +113,10 @@ public sealed class PersonResponsibleP21Tests
         page.WaitForAssertion(() => Assert.Contains("Сотрудник 9", page.Markup));
         var delete = connection.CommandLog.FindIndex(sql => sql == SQLQueries.DELETE_ResponsibleEmployee);
         var insert = connection.CommandLog.FindIndex(sql => sql == SQLQueries.INSERT_ResponsibleEmployee);
+        var allowed = connection.CommandLog.FindIndex(sql => sql.Contains("Инвентаризация.dbo.Сотрудники"));
+        Assert.True(allowed >= 0);
+        Assert.Contains("dbo.vwЛица", connection.CommandLog[allowed]);
+        Assert.Equal(7, connection.ParameterLog[allowed]["PersonId"]);
         Assert.Equal(8, connection.ParameterLog[delete]["EmployeeId"]);
         Assert.Equal(9, connection.ParameterLog[insert]["EmployeeId"]);
         Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));

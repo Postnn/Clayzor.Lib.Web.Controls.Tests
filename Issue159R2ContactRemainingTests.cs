@@ -66,7 +66,7 @@ public sealed class Issue159R2ContactRemainingTests
     public void Pe022AndPe028ChangedSqlPassesScriptDom()
     {
         foreach (var sql in new[] { SQLQueries.SELECT_PersonContactLookupById, SQLQueries.SELECT_PersonContact,
-                     SQLQueries.SELECT_EmployeeReplacement })
+                     SQLQueries.UPDATE_PersonContact, SQLQueries.DELETE_PersonContact, SQLQueries.SELECT_EmployeeReplacement })
         {
             using var reader = new StringReader(sql);
             _ = new TSql100Parser(initialQuotedIdentifiers: true).Parse(reader, out var errors);
@@ -135,4 +135,39 @@ public sealed class Issue159R2ContactRemainingTests
             : Script.Rows();
 
     private static DbManager Db(ScriptedConnection connection) => new("Server=fixture", null, () => connection);
+
+    /// <summary>Та же версия строки после отзыва прав. Модель проверяет параметры и защиту самой SQL-команды.</summary>
+    [Theory]
+    [InlineData(3, false, 9, true)]
+    [InlineData(2, false, 9, false)]
+    [InlineData(3, true, 9, false)]
+    [InlineData(4, true, 9, true)]
+    [InlineData(1, true, 4, true)]
+    [InlineData(0, false, 4, false)]
+    public async Task Audit064Threshold(int level, bool verified, int author, bool allowed)
+    {
+        using var users = new ScriptedConnection(new(), false) { Respond = UserResponse };
+        using var persons = new ScriptedConnection(new(), false)
+        {
+            Respond = command =>
+            {
+                Assert.Equal(SQLQueries.UPDATE_PersonContact, command.CommandText);
+                Assert.Equal(42, Parameter(command, "ContextPersonId"));
+                Assert.Equal(4, Parameter(command, "CurrentEmployeeId"));
+                var guarded = command.CommandText.Contains("ПунктыМенюЛиц") &&
+                    command.CommandText.Contains("MinДоступ_Проверено") && command.CommandText.Contains("MinДоступ_НеПроверено") &&
+                    command.CommandText.Contains("owner.Проверено") && command.CommandText.Contains("c.Изменил=@CurrentEmployeeId");
+                var granted = !guarded || level >= (verified ? 4 : 3);
+                var pass = level >= 2 && granted || level > 0 && author == 4;
+                return new ScriptEntry { AffectedRows = pass ? 1 : 0 };
+            }
+        };
+        var model = new PersonContact { Id = 13, ContactTypeId = 54, PersonId = 42, OwnerPersonId = 42, OwnerPersonType = 2,
+            OtherContact = "Правка", ChangedBy = 4, ChangedAt = new DateTime(2026, 12, 1), AccessLevel = 3 };
+        var result = await PersonContactData.SaveAsync(Db(persons), Db(users), "operator", 42, model);
+        Assert.Equal(allowed, result.Status == PersonSaveStatus.Saved);
+        Assert.Contains("ПунктыМенюЛиц", SQLQueries.SELECT_PersonContact);
+        Assert.Contains("ПунктыМенюЛиц", SQLQueries.DELETE_PersonContact);
+        Assert.DoesNotContain("c.Изменил=@CurrentEmployeeId", SQLQueries.DELETE_PersonContact);
+    }
 }

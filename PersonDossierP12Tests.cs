@@ -67,18 +67,35 @@ public sealed class PersonDossierP12Tests
         Assert.Contains("известное</", page.Markup);
     }
 
+    /// <summary>Скрыты пустые разделы, в том числе вторая вкладка с общим набором связей.</summary>
+    [Fact]
+    public async Task EmptyTabsAreOmittedAfterRowFiltering()
+    {
+        await using var ctx = Render(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7, "Info"), Section(8, "Props"), Section(9, "Stores"),
+                Section(11, "LinksEmpls"), Section(12, "LinksEmpls"), Section(13, "Contacts")),
+            Script.Rows(Context(1, 11, "Работник")), Access(7, 2), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Работник", page.Markup));
+        Assert.Equal("11", Assert.Single(page.FindAll("[data-section-id]")).GetAttribute("data-section-id"));
+        Assert.DoesNotContain("Нет данных.", page.Markup);
+    }
+
     /// <summary>Обновление удаляет последнюю строку только своей секции и сохраняет соседнюю.</summary>
     [Fact]
     public async Task RefreshKeepsOtherSections()
     {
         await using var ctx = Render(out var page, out _,
             Access(7, 2), Script.Rows(Section(7), Section(8)), Script.Rows(Context(1, 7, "старая"), Context(2, 8, "соседняя")),
-            Access(7, 2), Script.Rows(Section(7)), Script.Rows());
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(3, 7, "новая")));
         page.WaitForAssertion(() => Assert.Contains("соседняя", page.Markup));
         await Invoke(page, "RefreshAsync", 7);
-        page.WaitForAssertion(() => Assert.Contains("Нет данных.", page.Markup));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-section-id='7']")));
         Assert.DoesNotContain("старая", page.Markup);
         Assert.Contains("соседняя", page.Markup);
+        await Invoke(page, "RefreshAsync", 7);
+        Assert.Contains("новая", page.Find("[data-section-id='7']").TextContent);
+        Assert.Contains("соседняя", page.Find("[data-section-id='8']").TextContent);
     }
 
     /// <summary>Обновление применяет новые пороги и Verified, не сохраняя закрытые строки.</summary>
@@ -363,4 +380,45 @@ public sealed class PersonDossierP12Tests
         ("MinLevelChecked", min), ("MinLevelNotChecked", min));
     private static Dictionary<string, object?> Context(int id, int tab, string text) => Script.Row(
         ("Код", id), ("Надпись", "Поле"), ("Поле", text), ("КодВкладки", tab), ("Порядок", id));
+
+    /// <summary>S7. Даже при игнорировании отмены следующий режим остаётся владельцем раскрытия.</summary>
+    [Fact]
+    public async Task Pe062LateHistoryThenExpand()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delayed = new ScriptEntry { Rows = Script.Rows(Context(2, 7, "прежняя история")).Rows,
+            Started = started, Release = release, IgnoreCancellation = true };
+        await using var ctx = Render(out var page, out var db,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "начальная")),
+            Access(7, 2), Script.Rows(Section(7)), delayed,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(3, 7, "режим два")),
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(4, 7, "финальная")));
+        page.WaitForAssertion(() => Assert.Contains("начальная", page.Markup));
+        var first = Invoke(page, "ChangeHistoryAsync", 1);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var second = Invoke(page, "ChangeHistoryAsync", 2);
+        try
+        {
+            await page.InvokeAsync(() => { });
+            Assert.False(second.IsCompleted);
+            Assert.DoesNotContain("прежняя история", page.Markup);
+        }
+        finally { release.SetResult(); }
+        await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.Contains("режим два", page.Markup));
+        Assert.DoesNotContain("прежняя история", page.Markup);
+        Assert.Equal(2, Convert.ToInt32(db.ParameterLog.Last(x => x.ContainsKey("DateOld"))["DateOld"]));
+        await page.Find("button[aria-label='Показать или скрыть раздел']").ClickAsync();
+        Assert.DoesNotContain("режим два", page.Markup);
+        await page.Find("button[aria-label='Показать или скрыть раздел']").ClickAsync();
+        Assert.Contains("режим два", page.Markup);
+        await Invoke(page, "ChangeHistoryAsync", 0);
+        page.WaitForAssertion(() => Assert.Contains("финальная", page.Markup));
+        await page.Find("button[aria-label='Показать или скрыть раздел']").ClickAsync();
+        Assert.DoesNotContain("финальная", page.Markup);
+        await page.Find("button[aria-label='Показать или скрыть раздел']").ClickAsync();
+        Assert.Contains("финальная", page.Markup);
+        Assert.DoesNotContain("прежняя история", page.Markup);
+    }
 }
