@@ -33,7 +33,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task CreateUsesP28DependenciesAndReturnsNewIdOnce()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(),
             Script.Rows(), Saved(42),
@@ -133,7 +133,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task EmployerFailureRollsBackAndDoesNotReturn()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), Saved(42),
             Script.Rows(), Access(42, 4),
@@ -187,7 +187,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task K1ExternalClayCreateReturnsScalarId()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), Saved(42),
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
@@ -264,7 +264,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task K7RetryDeliveryKeepsOriginalSnapshot()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), Saved(42),
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
@@ -299,7 +299,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task R26ConcurrentAcceptSharesOneDeliveryAndRetriesSnapshot()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), Saved(42),
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
@@ -378,7 +378,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task K7UnknownCommitBlocksRetry()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), Saved(42),
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
@@ -408,7 +408,7 @@ public sealed class NaturalPersonFormTests
     public async Task K9ReloadRejectsPendingResponsibleChoice()
     {
         var users = new ScriptedConnection(new([
-            Employee(), Script.Rows(), Employee(), Script.Rows()
+            Employee(), Script.Rows(Script.Row(("RoleId", 11), ("PersonId", 7))), Employee(), Script.Rows(Script.Row(("RoleId", 11), ("PersonId", 7)))
         ]), false);
         var persons = new ScriptedConnection(new([Forms(), Forms()]), false);
         await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx");
@@ -446,7 +446,7 @@ public sealed class NaturalPersonFormTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var nickname = new ScriptEntry { Rows = [], Started = started, Release = release, IgnoreCancellation = true };
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(Script.Row(("RoleId", 11), ("PersonId", 7))), Employee(), Script.Rows(Script.Row(("RoleId", 11), ("PersonId", 7)))]), false);
         var persons = new ScriptedConnection(new([
             Forms(), nickname, Saved(42),
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
@@ -524,7 +524,7 @@ public sealed class NaturalPersonFormTests
     {
         var issue = Script.Row(("R", 0), ("КодЛица", 9), ("Кличка", "Существующее лицо"),
             ("Поле", "ИНН"), ("Значение", "001"), ("Доступ", true));
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), new ScriptEntry { Rows = [issue], SetReaderOutputs = ReturnId(0) }
         ]), false) { AllowTransactions = true };
@@ -612,7 +612,7 @@ public sealed class NaturalPersonFormTests
     [Fact]
     public async Task R25RemovingFormClearsHiddenRegistrationParameters()
     {
-        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows()]), false);
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
         var persons = new ScriptedConnection(new([
             Forms(), Script.Rows(), Saved(42),
             Script.Rows(), Access(42, 4), AllowedType(5), Write(),
@@ -961,5 +961,48 @@ public sealed class NaturalPersonFormTests
         Assert.Single(persons.CommandLog, x => x == SQLQueries.SP_PersonIndividualCardSave);
         page.WaitForAssertion(() => Assert.True(Field<IndividualCardForSave?>(page, "_card")?.КодЛица == 7,
             Field<string?>(page, "_error") + string.Join(" / ", persons.CommandLog.Select(x => x[..Math.Min(40, x.Length)]))));
+    }
+
+    /// <summary>Сбой перечитывания через диалог отмены сохраняет ввод до успешного повтора.</summary>
+    [Fact]
+    public async Task Audit059Natural()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Country(), Employee(), Script.Rows(), Employee(), Script.Rows(), Country()]), false);
+        var persons = new ScriptedConnection(new([
+            Person(), Script.Rows(Script.Row(("Value", 91))), Script.Rows(), Script.Rows(Script.Row(("Id", 5))), Forms(),
+            Script.Error(SqlExceptionFactory.Create(-2,"timeout")),
+            Person(), Script.Rows(Script.Row(("Value", 91))), Script.Rows(), Script.Rows(Script.Row(("Id", 5))), Forms()
+        ]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx?personID=7");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        WaitReady(ctx, page, users, persons);
+        await page.Find("textarea").InputAsync("Правка");
+        async Task ResetDraft()
+        {
+            var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+            var dialog = dialogs.WaitForComponent<ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x => x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.Equal("Правка", Field<IndividualCardForSave>(page, "_card").Примечание);
+        Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
+        Assert.NotEqual("Правка", Field<IndividualCardForSave>(page, "_card").Примечание);
+        Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+    }
+
+    /// <summary>Обычный сотрудник остаётся ответственным без команды изменения состава.</summary>
+    [Fact]
+    public async Task Audit063Natural()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Forms()]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Natural.aspx");
+        WaitReady(ctx, page, users, persons);
+        Assert.Empty(page.FindAll("button[aria-label='Выбрать ответственных'],button[aria-label='Удалить ответственного']"));
+        Assert.Equal([4], Field<int[]>(page, "_responsibleIds"));
     }
 }

@@ -372,8 +372,14 @@ public sealed class ContactFormR2Tests
             return Script.Rows();
         }
 
+        internal bool FailNextRead;
         private ScriptEntry PersonResponse(DbCommand command)
         {
+            if (FailNextRead)
+            {
+                FailNextRead = false;
+                return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
+            }
             if (command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot)
                 return Script.Rows(Script.Row(("PersonId", 42), ("PersonType", 1), ("AccessLevel", 4), ("Verified", false)));
             if (command.CommandText == SQLQueries.SELECT_PersonContactTypes)
@@ -632,5 +638,31 @@ public sealed class ContactFormR2Tests
         Assert.Equal(RequestA, delivery.Arguments[0]);
         Assert.Equal(13, JsonSerializer.SerializeToElement(delivery.Arguments[^1])[0].GetProperty("value").GetInt32());
         Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.INSERT_PersonContact);
+    }
+
+    /// <summary>Сбой перечитывания через диалог отмены сохраняет ввод до успешного повтора.</summary>
+    [Fact]
+    public async Task Audit059Contact()
+    {
+        var fixture = new ContactFixture();
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        fixture.FailNextRead = true;
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Find("input").InputAsync("Правка");
+        async Task ResetDraft()
+        {
+            var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+            var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x => x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.Equal("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
+        Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
+        Assert.NotEqual("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
+        Assert.DoesNotContain("Не удалось загрузить", page.Markup);
     }
 }

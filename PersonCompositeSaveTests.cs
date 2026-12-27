@@ -312,4 +312,60 @@ public sealed class PersonCompositeSaveTests
         Assert.Equal(2, persons.CommandLog.Count(x => x == SQLQueries.SP_PersonIndividualCardSave));
         Assert.Equal(0, persons.CommittedTransactions);
     }
+
+    /// <summary>Состав при создании проверяется по свежим ролям до первой записи обоих видов лиц.</summary>
+    [Theory]
+    [InlineData(true,0, "4", true)]
+    [InlineData(true,0, "9", false)]
+    [InlineData(true,0, "4,9", false)]
+    [InlineData(true,0, "", false)]
+    [InlineData(true,11, "9", true)]
+    [InlineData(true,12, "9", true)]
+    [InlineData(true,12, "", false)]
+    [InlineData(true,11, "9,9", false)]
+    [InlineData(false,0, "4", true)]
+    [InlineData(false,0, "9", false)]
+    [InlineData(false,0, "4,9", false)]
+    [InlineData(false,0, "", false)]
+    [InlineData(false,11, "9", true)]
+    [InlineData(false,12, "9", true)]
+    public async Task Audit063Responsible(bool natural, int role, string ids, bool allowed)
+    {
+        var desired = ids.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+        var users = new ScriptedConnection(new([Employee(), role == 0 ? Script.Rows() :
+            Script.Rows(Script.Row(("RoleId", role), ("PersonId", 7)))]), false);
+        var persons = new ScriptedConnection(new([Saved(42), Script.Rows(), Access(42, 4),
+            AllowedEmployee(desired.FirstOrDefault()), Write()]), false) { AllowTransactions = true };
+        PersonCardForSave card = natural ? Individual(0, SaveAction.СоздатьЛицо)
+            : new JuridicalCardForSave { WhatDo = SaveAction.СоздатьЛицо, Кличка = "Лицо", КодТерритории = 188, От = new DateTime(2026, 4, 1), До = new DateTime(2026, 4, 2) };
+        var request = Request(card) with { ResponsibleEmployees = new(0, 999, [], desired) };
+        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), Db(users), "operator", request);
+        if (!allowed)
+        {
+            Assert.Empty(persons.CommandLog);
+            Assert.Equal(PersonSaveStatus.Denied, result.Status);
+        }
+        else
+        {
+            Assert.Equal(PersonSaveStatus.Saved, result.Status);
+            Assert.Single(persons.CommandLog, x => x == SQLQueries.INSERT_ResponsibleEmployee);
+            Assert.Equal(1, persons.CommittedTransactions);
+        }
+    }
+
+    /// <summary>Полученное ранее разрешение не заменяет чтение ролей перед записью.</summary>
+    [Fact]
+    public async Task Audit063RoleRevoked()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(Script.Row(("RoleId", 12), ("PersonId", 0))),
+            Employee(), Script.Rows()]), false);
+        var userDb = Db(users);
+        var actor = await Clayzor.Lib.Entities.Inventory.Employee.GetCurrentWithRolesAsync(userDb, "operator", default);
+        Assert.True(PersonAccessPolicy.CanAssignOnCreate(actor));
+        var persons = new ScriptedConnection(new(), false);
+        var result = await PersonCompositeSaveData.SaveAsync(Db(persons), userDb, "operator",
+            new(Individual(0, SaveAction.СоздатьЛицо)) { ResponsibleEmployees = new(0, 4, [], [9]) });
+        Assert.Equal(PersonSaveStatus.Denied, result.Status);
+        Assert.Empty(persons.CommandLog);
+    }
 }

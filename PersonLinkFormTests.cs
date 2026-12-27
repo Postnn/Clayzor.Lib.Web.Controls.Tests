@@ -429,4 +429,31 @@ public sealed class PersonLinkFormTests
         Assert.Equal([0, 55], writes.Select(x => Convert.ToInt32(x["КодСвязиЛиц"])));
         Assert.Single(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
     }
+
+    /// <summary>Сбой перечитывания через диалог отмены сохраняет ввод до успешного повтора.</summary>
+    [Fact]
+    public async Task Audit059Link()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee(), Script.Rows(), Employee(), Script.Rows()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), Script.Error(SqlExceptionFactory.Create(-2,"timeout")), Types(), LinkRow(55)]), false);
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForElement("textarea");
+        await page.Find("textarea").InputAsync("Правка");
+        async Task ResetDraft()
+        {
+            var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+            var dialog = dialogs.WaitForComponent<ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x => x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.Equal("Правка", Field<string>(page, "_description"));
+        Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
+        Assert.NotEqual("Правка", Field<string>(page, "_description"));
+        Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+    }
 }
