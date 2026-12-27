@@ -95,8 +95,8 @@ public sealed class StoreSettingsAfterMergeTests
             Assert.Contains("С IBAN",view.Page.Find(".filter-chip--composite").TextContent);
             var pending=Open();
             Assert.Contains("С IBAN",dialogs.WaitForElement(".clay-filter-leaf").TextContent);
-            dialogs.Find(".clay-filter-leaf button").Click();
-            Assert.Empty(dialogs.FindAll(".clay-filter-leaf"));
+            await dialogs.Find(".clay-filter-leaf button").ClickAsync(new MouseEventArgs());
+            dialogs.WaitForAssertion(() => Assert.Empty(dialogs.FindAll(".clay-filter-leaf")));
             await Close(pending,"Отмена");
             Assert.Equal(reads,view.Persons.CommandLog.Count);
             Assert.Equal(writes,view.Writes.Count);
