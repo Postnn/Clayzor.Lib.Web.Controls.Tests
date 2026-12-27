@@ -86,7 +86,7 @@ public sealed class PersonResponsibleP21Tests
         Assert.Contains("Будут сняты: 4", provider.Markup);
         await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить изменение")).ClickAsync();
         Assert.Equal(ClaySelectReturnDecision.Accepted, await clearing);
-        page.WaitForAssertion(() => Assert.Contains("Нет данных.", page.Markup));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[data-section-id='12']")));
         Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
         var after = connection.CommandLog.Count;
         Assert.Equal(ClaySelectReturnDecision.Stale, await Apply(page, [4], "[]", version));

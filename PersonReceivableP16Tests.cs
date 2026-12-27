@@ -84,7 +84,8 @@ public sealed class PersonReceivableP16Tests
         if (configured) Assert.Contains("Старая сумма", page.Markup);
         page.Render(args => args.Add(x => x.Access, Access(8)));
         Assert.DoesNotContain("Старая сумма", page.Markup);
-        Assert.Contains("Сведения о задолженности недоступны", page.Markup);
+        if (configured) Assert.Contains("Сведения о задолженности недоступны", page.Markup);
+        else Assert.Empty(page.FindAll(".mud-alert"));
         Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
     }
 

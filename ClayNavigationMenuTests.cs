@@ -106,6 +106,44 @@ public sealed class ClayNavigationMenuTests
         Assert.Contains("is-active", dot.ClassList);
     }
 
+    /// <summary>Команда закрывает меню до окончания работы и допускает следующую команду.</summary>
+    [Fact]
+    public async Task MenuClosesWhileCommandWaitsAndKeepsNextPanel()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var items = new ClayNavigationMenuItem[]
+        {
+            new()
+            {
+                Text = "Вид",
+                Children =
+                [
+                    new() { Text = "История", IsChecked = true, OnActivate = () => { calls++; return completion.Task; } },
+                    new() { Text = "Архив", Disabled = true, Title = "Нет доступа", OnActivate = () => { calls++; return Task.CompletedTask; } }
+                ]
+            }
+        };
+        var cut = context.Render<ClayNavigationMenu>(args => args.Add(menu => menu.Items, items));
+        var root = "[role=menubar] button[title='Вид']";
+        await cut.Find(root).ClickAsync();
+        var denied = cut.Find("button[title='Нет доступа']");
+        Assert.True(denied.HasAttribute("disabled"));
+        await cut.InvokeAsync(() => cut.Instance.ActivateAsync(items[0].Children[1]));
+        Assert.Equal(0, calls);
+        var pending = cut.Find("button[role=menuitemcheckbox][aria-checked=true]").ClickAsync();
+        cut.WaitForAssertion(() => Assert.Equal(1, calls));
+        Assert.Empty(cut.FindAll("[role=menu]"));
+        await cut.Find(root).ClickAsync();
+        completion.SetResult();
+        await pending;
+        Assert.Single(cut.FindAll("[role=menu]"));
+        Assert.Equal(1, calls);
+    }
+
     private static IReadOnlyList<ClayNavigationMenuItem> Items(int count) =>
     [
         new ClayNavigationMenuItem

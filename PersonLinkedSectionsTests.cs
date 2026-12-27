@@ -73,6 +73,8 @@ public sealed class PersonLinkedSectionsTests
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
         var address = call.Arguments[0]?.ToString();
         Assert.Contains("id=7", address);
+        Assert.DoesNotContain("PersonLinkParent", address);
+        Assert.DoesNotContain("PersonLinkType", address);
         Assert.DoesNotContain("id=8", address);
         Assert.Contains("sectionId=12", address);
         var requestId = call.Arguments[1]!.ToString()!;
@@ -620,7 +622,7 @@ public sealed class PersonLinkedSectionsTests
     private static ScriptEntry Access(int id, int level) => Script.Rows(Script.Row(("PersonId", id), ("AccessLevel", level), ("Verified", true)));
     private static Dictionary<string, object?> Section(int id, string view) => Script.Row(("Id", id), ("PersonType", 1),
         ("ViewName", view), ("Caption", $"Раздел {id}"), ("MinLevelChecked", 0), ("MinLevelNotChecked", 0),
-        ("FormUrl", "@link_form"));
+        ("FormUrl", "@link_form"), ("UrlParameters", "@link_p1_Params"));
     private static Dictionary<string, object?> Row(int id, int tab, int link, string linkText, string field, int order = 0) =>
         Script.Row(("Код", id), ("КодВкладки", tab), ("Ссылка", link), ("ТекстСсылки", linkText),
             ("Поле", field), ("Порядок", order));

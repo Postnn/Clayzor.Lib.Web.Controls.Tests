@@ -162,7 +162,7 @@ public sealed class PersonsGoalP21P12RegressionTests
         page.WaitForAssertion(() => Assert.Contains("Лицо недоступно.", page.Markup));
         Assert.DoesNotContain("Досье организации", page.Markup);
         Assert.Empty(page.FindComponents<PersonDossierSections>());
-        Assert.Empty(page.FindComponents<ClayMenu>());
+        Assert.Empty(page.FindAll("[role=menubar] > li > [role=menuitem]"));
         Assert.Equal(1, persons.CommandLog.Count(sql => sql == SQLQueries.DELETE_ResponsibleEmployee));
         var delete = persons.CommandLog.FindIndex(sql => sql == SQLQueries.DELETE_ResponsibleEmployee);
         Assert.Equal(4, persons.ParameterLog[delete]["EmployeeId"]);
@@ -181,7 +181,7 @@ public sealed class PersonsGoalP21P12RegressionTests
             Script.Rows(Script.Row(("Id", 2), ("Caption", "Новая команда"), ("RolesAccess", "11"))),
             Access(7, 2), Script.Rows(Section(7)), Script.Rows(Row(7, "без роли")), CurrentEmployee(), Script.Rows(),
             Script.Rows(Script.Row(("Id", 2), ("Caption", "Новая команда"), ("RolesAccess", "11"))));
-        page.WaitForAssertion(() => Assert.Equal(2, page.FindComponents<ClayMenu>().Count));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("[role=menubar] > li > [role=menuitem]").Count));
         await Invoke(page, "ReloadAsync");
         Assert.Contains(SQLQueries.SELECT_ТекущиеРолиДляСотрудника, connection.CommandLog);
         var grants = (IEnumerable<EmployeeRoleGrant>)typeof(Employee).GetField("_roleGrants",
@@ -190,13 +190,11 @@ public sealed class PersonsGoalP21P12RegressionTests
         Assert.Equal(11, grant.RoleId);
         Assert.Equal(7, grant.PersonId);
         Assert.True(page.Instance.CurrentUser.HasRole(Роли.Администратор_Лиц, EmployeeRoleScope.PersonOrGlobal, 7));
-        page.WaitForAssertion(() => Assert.Equal(3, page.FindComponents<ClayMenu>().Count));
-        var popovers = ctx.Render<MudPopoverProvider>();
-        var add = page.FindComponents<MudMenu>()[1];
-        await add.InvokeAsync(() => add.Instance.OpenMenuAsync(new EventArgs(), false));
-        Assert.Contains("Новая команда", popovers.Markup);
+        page.WaitForAssertion(() => Assert.Equal(3, page.FindAll("[role=menubar] > li > [role=menuitem]").Count));
+        await page.WaitForElement("[role=menubar] button[title='Добавить к лицу']").ClickAsync();
+        Assert.Contains("Новая команда", page.Markup);
         await Invoke(page, "ReloadAsync");
-        page.WaitForAssertion(() => Assert.Equal(2, page.FindComponents<ClayMenu>().Count));
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("[role=menubar] > li > [role=menuitem]").Count));
     }
 
     /// <summary>Начальные отсутствие лица и отказ очищают досье и не запускают меню.</summary>
@@ -207,13 +205,13 @@ public sealed class PersonsGoalP21P12RegressionTests
             Script.Rows());
         missing.WaitForAssertion(() => Assert.Equal("Лицо не найдено.", Assert.Single(missingMessages)));
         Assert.Single(missingConnection.CommandLog);
-        Assert.Empty(missing.FindComponents<ClayMenu>());
+        Assert.Empty(missing.FindAll("[role=menubar]"));
 
         await using var deniedCtx = RenderSections(out var denied, out var deniedConnection, out _, out var deniedMessages, true, true,
             Access(7, 0));
         denied.WaitForAssertion(() => Assert.Equal("Лицо недоступно.", Assert.Single(deniedMessages)));
         Assert.Single(deniedConnection.CommandLog);
-        Assert.Empty(denied.FindComponents<ClayMenu>());
+        Assert.Empty(denied.FindAll("[role=menubar]"));
     }
 
     /// <summary>Частичный Refresh при отзыве доступа очищает всё досье без связанного чтения меню.</summary>
@@ -227,7 +225,7 @@ public sealed class PersonsGoalP21P12RegressionTests
         await Invoke(page, "RefreshAsync", 7);
         Assert.Equal("Лицо недоступно.", Assert.Single(unavailable));
         Assert.DoesNotContain("прежние данные", page.Markup);
-        Assert.Empty(page.FindComponents<ClayMenu>());
+        Assert.Empty(page.FindAll("[role=menubar] > li > [role=menuitem]"));
         Assert.Equal(5, connection.CommandLog.Count);
     }
 
@@ -240,7 +238,7 @@ public sealed class PersonsGoalP21P12RegressionTests
             Script.Error(SqlExceptionFactory.Create(50000, "menu")));
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить меню", page.Markup));
         Assert.Contains("доступные данные", page.Markup);
-        Assert.Equal(2, page.FindComponents<ClayMenu>().Count);
+        Assert.Equal(2, page.FindAll("[role=menubar] > li > [role=menuitem]").Count);
     }
 
     /// <summary>Дубликаты ID отклоняются до транзакции вместо молчаливой нормализации.</summary>
@@ -267,7 +265,7 @@ public sealed class PersonsGoalP21P12RegressionTests
         await Invoke(page, "ReloadAsync");
         Assert.Equal("Лицо недоступно.", Assert.Single(unavailable));
         Assert.DoesNotContain("закрытое содержимое", page.Markup);
-        Assert.Empty(page.FindComponents<ClayMenu>());
+        Assert.Empty(page.FindAll("[role=menubar] > li > [role=menuitem]"));
         Assert.Equal(5, connection.CommandLog.Count);
     }
 

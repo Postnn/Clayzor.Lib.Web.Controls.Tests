@@ -48,6 +48,23 @@ public sealed class PersonContactActualTests
         Assert.Equal(1, connection.CommittedTransactions);
     }
 
+    /// <summary>После исчезновения последнего контакта условная вставка затрагивает ноль строк.</summary>
+    [Fact]
+    public async Task LastContactGoneDoesNotCommit()
+    {
+        using var connection = new ScriptedConnection(new([Access(2), new ScriptEntry { AffectedRows = 0 }]), false)
+            { AllowTransactions = true };
+        using var db = new DbManager("Server=fixture", null, () => connection);
+        Assert.False(await ContactActualData.ConfirmAsync(db, 7, 4));
+        var sql = connection.CommandLog.Last();
+        Assert.Contains("WHERE EXISTS", sql);
+        Assert.Contains("dbo.vwКонтакты", sql);
+        Assert.Contains("КодЛицаРодителя=@PersonId", sql);
+        Assert.Contains("КодЛицаПотомка=@PersonId", sql);
+        Assert.Equal(0, connection.CommittedTransactions);
+        Assert.Equal(1, connection.RolledBackTransactions);
+    }
+
     /// <summary>Ошибка вставки откатывает транзакцию и не может быть принята как успех.</summary>
     [Fact]
     public async Task InsertFailureRollsBackWithoutSuccess()
@@ -60,13 +77,50 @@ public sealed class PersonContactActualTests
         Assert.Equal(1, connection.RolledBackTransactions);
     }
 
+    /// <summary>Карандаш передаёт локальному редактору код контакта и владельца, отмена сохраняет раздел.</summary>
+    [Fact]
+    public async Task EditContactUsesRowAndOwner()
+    {
+        await using var ctx = Render(out var page, out var db, out _,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Контакт", 4)), Access(2), Script.Rows());
+        var edit = page.WaitForElement("button[aria-label='Изменить контакт']");
+        var reads = db.CommandLog.Count;
+        var pending = edit.ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var url = new Uri(call.Arguments[0]!.ToString()!);
+        Assert.EndsWith("/Contact.aspx", url.AbsolutePath);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url.Query);
+        Assert.Equal("20", query["id"].ToString());
+        Assert.Equal("7", query["idclient"].ToString());
+        Assert.Equal("13", query["sectionId"].ToString());
+        await ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>().CancelAsync(call.Arguments[1]!.ToString()!);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(reads, db.CommandLog.Count);
+        Assert.Single(page.FindAll("button[aria-label='Изменить контакт']"));
+    }
+
+    /// <summary>Старая отметка без самих контактов не даёт нового подтверждения.</summary>
+    [Fact]
+    public async Task EmptyContactsRejectConfirmation()
+    {
+        await using var ctx = Render(out var page, out var db, out var dialogs,
+            Access(2), Script.Rows(Section(13)), Script.Rows(), Access(2), Script.Rows(Actual(4, DateTime.UtcNow)));
+        page.WaitForAssertion(() => Assert.NotNull(StateData(page).ActualContact));
+        Assert.Empty(page.FindAll("[data-section-id='13']"));
+        var reads = db.CommandLog.Count;
+        var pending = await Start(page);
+        Assert.Empty(dialogs.FindAll(".mud-dialog"));
+        await pending.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(reads, db.CommandLog.Count);
+    }
+
     /// <summary>Отмена не создаёт запись и не запускает обновление секции.</summary>
     [Fact]
     public async Task CancelDoesNotInsertOrRefresh()
     {
         await using var ctx = Render(out var page, out var connection, out var provider,
-            Access(2), Script.Rows(Section(13)), Script.Rows(), Access(2), Script.Rows());
-        page.WaitForAssertion(() => Assert.Contains("Подтвердить актуальность контактов", page.Markup));
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Контакт", 4)), Access(2), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Актуальность проверена", page.Markup));
         var before = connection.CommandLog.Count;
         var pending = await Start(page);
         provider.WaitForElement(".mud-dialog");
@@ -214,7 +268,7 @@ public sealed class PersonContactActualTests
             Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Новый", 4)), Access(2),
             Script.Rows(Actual(4, new DateTime(2026, 12, 20))));
         page.WaitForAssertion(() => Assert.Contains("Контакт", page.Markup));
-        var pending = page.FindAll("button").Single(b => b.TextContent.Contains("Подтвердить актуальность")).ClickAsync();
+        var pending = page.Find("button[aria-label='Подтвердить актуальность контактов']").ClickAsync();
         dialogs.WaitForElement(".mud-dialog");
         var confirming = dialogs.FindAll("button").Single(b => b.TextContent.Contains("Подтвердить")).ClickAsync();
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -222,7 +276,7 @@ public sealed class PersonContactActualTests
         {
             await (await Start(page)).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(SQLQueries.INSERT_ContactActual, db.CommandLog.Last());
-            Assert.DoesNotContain("Подтвердил:", page.Markup);
+            Assert.Contains("не проверялась", page.Markup);
         }
         finally { release.SetResult(); }
         await Task.WhenAll(pending, confirming).WaitAsync(TimeSpan.FromSeconds(5));

@@ -200,15 +200,14 @@ public sealed class PersonDeleteDialogP39Tests
         var nav = ctx.Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("Dossier?id=7&callbackkey=owner");
         var provider = ctx.Render<MudDialogProvider>();
-        var popovers = ctx.Render<MudPopoverProvider>();
         var page = ctx.Render<PersonDossierSections>(args => args
             .Add(x => x.PersonId, 7).Add(x => x.PersonType, 1)
             .Add(x => x.CurrentUser, new Employee { Id = 4 }).Add(x => x.ShowMainMenu, true));
-        var menu = page.WaitForComponent<MudMenu>();
-        await menu.InvokeAsync(() => menu.Instance.OpenMenuAsync(new EventArgs(), false));
-        var item = popovers.FindAll(".mud-menu-item").Single(x => x.TextContent.Trim() == "Удалить");
+        await page.WaitForElement("[role=menubar] button[title='Лицо']").ClickAsync();
+        var item = page.FindAll("[role=menu] button").Single(x => x.TextContent.Trim() == "Удалить");
         var open = item.ClickAsync();
         var dialog = provider.WaitForComponent<PersonDeleteDialog>();
+        Assert.Empty(page.FindAll("[role=menu]"));
         await dialog.FindAll(".clay-checkbox")[replacementId <= 0 ? 0 : 1].ClickAsync();
         if (replacementId > 0)
             await dialog.InvokeAsync(() => dialog.FindComponents<ClaySelect<PersonLookup, int?>>()[1]

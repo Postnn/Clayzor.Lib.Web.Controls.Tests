@@ -179,15 +179,19 @@ public sealed class PersonDossierP11Tests
         var navigation = new FakeNavigationManager();
         navigation.NavigateTo("http://localhost/Dossier.aspx?id=7&PersonMainMenu=false");
         ctx.Services.AddSingleton<NavigationManager>(navigation);
+        var head = ctx.Render<Microsoft.AspNetCore.Components.Web.HeadOutlet>();
         var page = ctx.Render<Dossier>();
         await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await page.InvokeAsync(() => navigation.NavigateTo("http://localhost/Dossier.aspx?id=8&PersonMainMenu=false"));
-        page.WaitForAssertion(() => Assert.Contains("Новое лицо", page.Markup));
+        head.WaitForAssertion(() => Assert.Contains("Новое лицо", head.Find("title").TextContent));
+        Assert.DoesNotContain("Прежнее лицо", head.Markup);
+        Assert.Empty(page.FindAll("h1, .clay-page-title"));
         Assert.DoesNotContain("Прежнее лицо", page.Markup);
         release.TrySetCanceled();
         await page.InvokeAsync(() => navigation.NavigateTo("http://localhost/Dossier.aspx?id=bad"));
         page.WaitForAssertion(() => Assert.Contains("Неверный параметр id.", page.Markup));
         Assert.DoesNotContain("Новое лицо", page.Markup);
+        head.WaitForAssertion(() => Assert.DoesNotContain("Новое лицо", head.Markup));
         await ctx.DisposeAsync();
     }
 

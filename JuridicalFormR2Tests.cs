@@ -125,7 +125,7 @@ public sealed class JuridicalFormR2Tests
         Assert.Equal(JsonValueKind.Array, json.RootElement.ValueKind);
         Assert.Equal(1, json.RootElement.GetArrayLength());
         Assert.Equal("ООО Новое", json.RootElement[0].GetProperty("ShortNameRus").GetString());
-        Assert.Empty(fixture.Persons.CommandLog.Where(sql => sql == SQLQueries.SP_PersonJuridicalCardSave));
+        Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);
     }
 
     /// <summary>PE-014: подтверждение DELETE A после перехода к B не удаляет B.</summary>
@@ -342,6 +342,7 @@ public sealed class JuridicalFormR2Tests
 
     private sealed class PersonsFixture
     {
+        internal int? Territory { get; init; } = 188;
         internal ScriptedConnection Users { get; }
         internal ScriptedConnection UsersB { get; }
         internal ScriptedConnection Persons { get; }
@@ -472,13 +473,13 @@ public sealed class JuridicalFormR2Tests
                     return new ScriptEntry { Started = InitialStarted, Release = InitialRead, Rows = [] };
                 return Script.Rows(Script.Row(("CardId", id), ("PersonId", id == 11 ? 7 : 8),
                     ("StorageFrom", new DateTime(2020, 1, 1)), ("StorageTo", new DateTime(2021, 1, 1)),
-                    ("IncorporationFormId", 11), ("ShortNameRus", "ООО Карточка"), ("FullName", "Полное название"), ("CardCount", 2)));
+                    ("IncorporationFormId", 11), ("Kpp", "001234567"), ("ShortNameRus", "ООО Карточка"), ("FullName", "Полное название"), ("CardCount", 2)));
             }
             if (command.CommandText == SQLQueries.SELECT_JuridicalPerson)
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "PersonId").Value);
                 return Script.Rows(Script.Row(("PersonId", id), ("Nickname", $"Организация {id}"), ("BusinessProjectId", null),
-                    ("TerritoryId", 188), ("IsStateOrganization", false), ("Bik", id == 7 ? CurrentBik : "B-044525001"),
+                    ("TerritoryId", Territory), ("IsStateOrganization", false), ("Bik", id == 7 ? CurrentBik : "B-044525001"),
                     ("Inn", "001"), ("Ogrn", "002"), ("Okpo", "003"), ("CorrespondentAccount", CurrentAccount),
                     ("RkcBik", CurrentRkc), ("Swift", CurrentSwift), ("Comment", ""), ("Verified", false), ("AccessLevel", 2),
                     ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1))));
@@ -741,6 +742,34 @@ public sealed class JuridicalFormR2Tests
         await field.Find("input").InputAsync(original);
         Assert.True(toolbar.FindAll("button")[0].HasAttribute("disabled"));
         Assert.Equal(0, fixture.Persons.CommittedTransactions);
+    }
+
+    /// <summary>Изменение только даты сохраняет прочитанные реквизиты даже при отсутствии страны у лица.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(185)]
+    [InlineData(840)]
+    [InlineData(188)]
+    public async Task RequisitesDateKeepsOriginalRegistration(int? territory)
+    {
+        var fixture = new PersonsFixture { Territory = territory };
+        await using var ctx = fixture.RenderRequisites(out var page, RequisitesAddress(11, 7, RequestA));
+        fixture.WaitReady(page);
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        await page.Find("#persons-requisites-to").ChangeAsync("31.12.2026");
+        await toolbar.FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.DoesNotContain("только для России", page.Markup);
+        Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);
+        await toolbar.FindAll("button").Single(x => x.TextContent.Trim() == "Применить").ClickAsync();
+        var index = Assert.Single(fixture.Persons.CommandLog.Select((sql, i) => (sql, i)),
+            x => x.sql == SQLQueries.SP_PersonJuridicalCardSave).i;
+        var args = fixture.Persons.ParameterLog[index];
+        Assert.Equal("001234567", args["КПП"]);
+        Assert.Equal("Полное название", args["ПолноеНазвание"]);
+        Assert.Equal(11, args["КодОргПравФормы"]);
+        Assert.Equal(new DateTime(2027, 1, 1), args["До"]);
+        Assert.Equal(2, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_JuridicalCard));
     }
 
     /// <summary>Применить перечитывает версию, не вызывает возврат и не дублирует запись.</summary>

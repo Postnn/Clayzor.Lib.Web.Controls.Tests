@@ -98,7 +98,10 @@ public sealed class PersonLinkFormTests
         ]), false) { AllowTransactions = true };
         await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55&return=1&callbackKey=k&callbackUrl=DialogResult.ashx%3Fcontrol%3Dp");
         page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
-        Set(page, "_description", "Изменено");
+        var description = page.FindComponent<ClayTextArea>();
+        Assert.Equal(Field<string>(page, "_description"), description.Instance.Value);
+        await description.Find("textarea").InputAsync("Изменено");
+        Assert.Equal("Изменено", Field<string>(page, "_description"));
         ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => true).SetResult(false);
         await Invoke(page, "SaveAsync");
         Assert.Equal(1, persons.CommittedTransactions);

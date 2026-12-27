@@ -599,7 +599,9 @@ public sealed class NaturalPersonFormTests
         card.Кличка = "Ivanova";
         card.Пол = 'М';
         Types(page).Initialize([5]);
-        var input = page.FindComponents<ClayConfirmedDateInput>().Single(component => component.Instance.Label == label);
+        var id = page.FindAll("label[for]").Single(item => item.TextContent.Trim() == label).GetAttribute("for");
+        var input = page.FindComponents<ClayConfirmedDateInput>().Single(component => component.Instance.InputId == id);
+        Assert.Equal(id, input.Find("input").Id);
         await input.Find("input").ChangeAsync("31.02.2024");
         await ShowFixtureChanges(page);
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
