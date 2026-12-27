@@ -456,4 +456,25 @@ public sealed class PersonLinkFormTests
         Assert.NotEqual("Правка", Field<string>(page, "_description"));
         Assert.DoesNotContain("Не удалось загрузить", page.Markup);
     }
+
+    /// <summary>Без владельца после удаления остаётся досье исходного лица, не удалённая связь.</summary>
+    [Fact]
+    public async Task Audit069Exit()
+    {
+        var users = new ScriptedConnection(new([Employee(), Script.Rows(), Employee()]), false);
+        var persons = new ScriptedConnection(new([Types(), LinkRow(55), LinkRow(55), Script.Scalar(0), Write()]), false)
+            { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons, "http://localhost/Link.aspx?id=55");
+        var dialogs = ctx.Render<MudDialogProvider>();
+        page.WaitForAssertion(() => Assert.Contains("Место работы", page.Markup));
+        var pending = page.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        dialogs.WaitForElement(".mud-dialog");
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Удалить").ClickAsync();
+        await pending;
+        Assert.Equal("http://localhost/Dossier.aspx?id=8", ctx.Services.GetRequiredService<NavigationManager>().Uri);
+        var index = Assert.Single(persons.CommandLog.Select((sql, i) => (sql, i)), x => x.sql == SQLQueries.SP_PersonLinkWrite).i;
+        Assert.Equal(2, Convert.ToInt32(persons.ParameterLog[index]["WhatDo"]));
+        Assert.Equal(1, persons.CommittedTransactions);
+        Assert.Empty(page.FindAll("textarea"));
+    }
 }

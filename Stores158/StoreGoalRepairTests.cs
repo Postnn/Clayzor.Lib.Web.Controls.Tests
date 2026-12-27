@@ -303,4 +303,33 @@ public sealed class StoreGoalRepairTests(ITestOutputHelper trace)
         Assert.Equal(new[]{0,42},model.Calls.Select(x=>x.Id));
         Assert.Equal("after denial",model.Row.Note);
     }
+
+    /// <summary>Пропускает адрес родителя через штатный редактор и отдаёт фактический ответ принимающей форме.</summary>
+    internal static async Task RoundTripFromDossier(Uri address, string id, Func<JsonElement, Task<string>> receive)
+    {
+        await using var b = new BunitContext();
+        var model = new Model(Dock with { Id = 42, Type = 1, Name = StoreRules.UnknownNumber, Iban = StoreRules.UnknownNumber, Storage = null });
+        Setup(b, model, address.Query.TrimStart('?') + "&returnOrigin=http://localhost&returnAck=1&requestId=" + id);
+        var send = b.JSInterop.Setup<bool>(Send, _ => true);
+        var page = b.Render<StoreEditor>();
+        Note(page).Find("textarea").Input("Правка из досье");
+        var confirm = Ok(page);
+        var accepted = false;
+        try
+        {
+            var call = b.JSInterop.VerifyInvoke(Send);
+            Assert.Equal(id, call.Arguments[0]);
+            var payload = JsonSerializer.SerializeToElement(call.Arguments[1]);
+            Assert.Equal(42, payload[0].GetProperty("value").GetInt32());
+            Assert.False(payload[0].TryGetProperty("sectionId", out _));
+            accepted = await receive(payload) == "Accepted";
+        }
+        finally
+        {
+            send.SetResult(accepted);
+            await confirm.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        Assert.True(accepted);
+        Assert.Equal(42, Assert.Single(model.Calls).Id);
+    }
 }

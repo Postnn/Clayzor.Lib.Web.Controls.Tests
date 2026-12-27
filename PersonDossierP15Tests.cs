@@ -83,13 +83,16 @@ public sealed class PersonDossierP15Tests
             Script.Rows(Row(101, 15, "Счета", "После возврата", 7, "Организация")));
         page.WaitForAssertion(() => Assert.Contains("До возврата", page.Markup));
         var before = connection.CommandLog.Count;
+        var pending = page.Find("button[aria-label='Изменить запись']").ClickAsync();
+        var key = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0].Arguments[1]!.ToString()!;
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
         var markup = page.Markup;
-        Assert.Equal(ClaySelectReturnDecision.Rejected, await Apply(page, 15, "[]"));
+        Assert.Equal("Rejected", await receiver.ApplyAsync(key, 1, JsonDocument.Parse("[]").RootElement));
         Assert.Equal(before, connection.CommandLog.Count);
         Assert.Equal(markup, page.Markup);
-
-        Assert.Equal(ClaySelectReturnDecision.Accepted, await Apply(page, 15,
-            "[{\"value\":101,\"label\":\"Счёт\"}]"));
+        Assert.Equal("Accepted", await receiver.ApplyAsync(key, 2,
+            JsonDocument.Parse("[{\"value\":101,\"label\":\"Счёт\"}]").RootElement));
+        await pending;
         page.WaitForAssertion(() => Assert.Contains("После возврата", page.Markup));
         Assert.Contains("Основное лицо", page.Markup);
         Assert.Equal(before + 3, connection.CommandLog.Count);
@@ -144,15 +147,6 @@ public sealed class PersonDossierP15Tests
         var method = page.Instance.GetType().GetMethod("EditExternalAsync",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         await page.InvokeAsync(() => { _ = (Task)method.Invoke(page.Instance, [definition, row])!; });
-    }
-
-    private static async Task<ClaySelectReturnDecision> Apply(IRenderedComponent<PersonDossierSections> page,
-        int sectionId, string json)
-    {
-        var method = page.Instance.GetType().GetMethod("ApplySectionChangeAsync",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-        return await page.InvokeAsync(async () => await (Task<ClaySelectReturnDecision>)method.Invoke(page.Instance,
-            [sectionId, JsonDocument.Parse(json).RootElement.Clone(), CancellationToken.None])!);
     }
 
     private static PersonDossierContextRow GetRow(IRenderedComponent<PersonDossierSections> page, int id)
@@ -212,4 +206,161 @@ public sealed class PersonDossierP15Tests
         int link = 0, string? linkText = null, string? author = null, DateTime? changed = null) => Script.Row(
         ("Код", id), ("Надпись", caption), ("Поле", value), ("КодВкладки", tab), ("Порядок", id),
         ("Sprt", 0), ("Ссылка", link), ("ТекстСсылки", linkText), ("Изменил", author), ("Изменено", changed));
+
+    /// <summary>Редактор Stores получает один ключ и ровно один канал, данные лица не повреждены.</summary>
+    [Theory]
+    [InlineData("personId=@id&id=@id")]
+    [InlineData("ID=77&personId=@id")]
+    [InlineData("personId=@id&return=0&RETURNFORMAT=legacy&sectionId=777&mvc=1&callbackUrl=old&requestId=bad")]
+    public async Task Audit067Keys(string parameters)
+    {
+        var section = Section(15, "Stores", "@store_person");
+        section["UrlParameters"] = parameters + "&idclient=7&clid=12&label=А%20%26%20Б";
+        await using var ctx = Render(out var page, out _, true, Access(7, 2), Script.Rows(section),
+            Script.Rows(Row(101, 15, "Счета", "Один"), Row(201, 15, "Склады", "Два")));
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("button[aria-label='Изменить запись']").Count));
+        foreach (var (index, key) in new[] { (0, 101), (1, 201) })
+        {
+            var pending = page.FindAll("button[aria-label='Изменить запись']")[index].ClickAsync();
+            var call = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][index];
+            var url = new Uri(call.Arguments[0]!.ToString()!);
+            var card = Kesco.App.Web.Stores.Services.StoreCardEntry.Parse(url);
+            Assert.Equal(key, card.Id);
+            Assert.Equal(15, card.SectionId);
+            Assert.Equal(12, card.ClientId);
+            var query = new Kesco.App.Web.Stores.Services.StoreParameters(url);
+            Assert.Equal("7", query.Read("personId"));
+            Assert.Equal("7", query.Read("idclient"));
+            Assert.Equal("А & Б", query.Read("label"));
+            Assert.Equal("items", query.Read("returnFormat"));
+            Assert.Null(query.Read("requestId"));
+            Assert.Null(query.Read("callbackUrl"));
+            await receiver.CancelAsync(call.Arguments[1]!.ToString()!);
+            await pending;
+        }
+    }
+
+    /// <summary>Ответ для чужой записи или секции и массив из двух элементов не вызывают чтения.</summary>
+    [Theory]
+    [InlineData("[{\"value\":201}]")]
+    [InlineData("[{\"value\":101,\"sectionId\":777}]")]
+    [InlineData("[{\"value\":201},{\"value\":101}]")]
+    [InlineData("[{\"value\":101,\"value\":101}]")]
+    public async Task Audit068Invalid(string json)
+    {
+        await using var ctx = Render(out var page, out var db, true, Access(7, 2),
+            Script.Rows(Section(15, "Stores", "@store_person")), Script.Rows(Row(101, 15, "Счета", "Один")),
+            Access(7, 2), Script.Rows(Section(15, "Stores", "@store_person")), Script.Rows(Row(101, 15, "Счета", "Два")));
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var pending = page.WaitForElement("button[aria-label='Изменить запись']").ClickAsync();
+        var key = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0].Arguments[1]!.ToString()!;
+        var count = db.CommandLog.Count;
+        var bad = await receiver.ApplyAsync(key, 1, JsonDocument.Parse(json).RootElement);
+        Assert.Equal("Rejected", bad);
+        Assert.Equal(count, db.CommandLog.Count);
+        var value = JsonDocument.Parse("[{\"value\":101,\"sectionId\":15}]").RootElement;
+        Assert.Equal("Accepted", await receiver.ApplyAsync(key, 2, value));
+        await pending;
+        Assert.Contains("Два", page.Markup);
+        Assert.Equal("Accepted", await receiver.ApplyAsync(key, 2, value));
+        Assert.Equal(count + 3, db.CommandLog.Count);
+    }
+
+    /// <summary>Чтение до записи завершается первым. Новое чтение применяется только после него.</summary>
+    [Fact]
+    public async Task Audit068Busy()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var block = new ScriptEntry { Started = started, Release = release, Rows = [Row(101, 15, "Счета", "Старый")] };
+        await using var ctx = Render(out var page, out var db, true, Access(7, 2),
+            Script.Rows(Section(15, "Stores", "@store_person")), Script.Rows(Row(101, 15, "Счета", "Один")),
+            Access(7, 2), Script.Rows(Section(15, "Stores", "@store_person")), block,
+            Access(7, 2), Script.Rows(Section(15, "Stores", "@store_person")), Script.Rows(Row(101, 15, "Счета", "Новый")));
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var pending = page.WaitForElement("button[aria-label='Изменить запись']").ClickAsync();
+        var key = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0].Arguments[1]!.ToString()!;
+        var reading = page.Find("button[aria-label='Обновить раздел']").ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            var value = JsonDocument.Parse("[{\"value\":101}]").RootElement;
+            Assert.Equal("Accepted", await receiver.ApplyAsync(key, 1, value).WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(6, db.CommandLog.Count);
+        }
+        finally { release.SetResult(); }
+        await Task.WhenAll(reading, pending).WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.Contains("Новый", page.Markup));
+        Assert.DoesNotContain("Старый", page.Markup);
+        Assert.Equal(9, db.CommandLog.Count);
+    }
+
+    /// <summary>Настоящий StoreEditor получает ACK даже при ошибке чтения. Повторяется только чтение в досье.</summary>
+    [Fact]
+    public async Task Audit068StoreEditorAndReadRetry()
+    {
+        var section = Section(15, "Stores", "@store_person");
+        section["UrlParameters"] = "personId=@id&ID=77&sectionId=999&mvc=1&returnFormat=legacy&callbackUrl=old";
+        await using var ctx = Render(out var page, out var db, true, Access(7, 2), Script.Rows(section),
+            Script.Rows(Row(42, 15, "Счета", "Один")), Script.Error(SqlExceptionFactory.Create(-2, "timeout")),
+            Access(7, 2), Script.Rows(section), Script.Rows(Row(42, 15, "Счета", "Сохранено")));
+        var pending = page.WaitForElement("button[aria-label='Изменить запись']").ClickAsync();
+        var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+        var key = call.Arguments[1]!.ToString()!;
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        var url = new Uri(call.Arguments[0]!.ToString()!);
+        Assert.Equal(42, Kesco.App.Web.Stores.Services.StoreCardEntry.Parse(url).Id);
+        await StoreGoalRepairTests.RoundTripFromDossier(url, key, payload =>
+            page.InvokeAsync(() => receiver.ApplyAsync(key, 1, payload)));
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Contains("Не удалось обновить раздел", page.Markup);
+        await page.Find("button[aria-label='Обновить раздел']").ClickAsync();
+        Assert.Contains("Сохранено", page.Markup);
+        Assert.Equal(7, db.CommandLog.Count);
+        Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]);
+    }
+
+    /// <summary>Смена объекта до возврата исключает применение. Отзыв доступа во время чтения убирает содержимое.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Audit068OwnerAndRevocation(bool change)
+    {
+        await using var ctx = Render(out var page, out var db, true, Access(7, 2),
+            Script.Rows(Section(15, "Stores", "@store_person")), Script.Rows(Row(101, 15, "Счета", "Старая строка")),
+            change ? Access(8, 2) : Access(7, 0), Script.Rows());
+        var pending = page.WaitForElement("button[aria-label='Изменить запись']").ClickAsync();
+        var key = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0].Arguments[1]!.ToString()!;
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        if (change) page.Render(args => args.Add(x => x.PersonId, 8));
+        var payload = JsonSerializer.SerializeToElement(new[] { new { value = 101, label = "Счёт" } });
+        var result = await page.InvokeAsync(() => receiver.ApplyAsync(key, 1, payload));
+        Assert.Equal(change ? "Stale" : "Accepted", result);
+        if (change) await receiver.CancelAsync(key);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.DoesNotContain("Старая строка", page.Markup);
+        Assert.Equal(change ? 5 : 4, db.CommandLog.Count);
+    }
+
+    /// <summary>Одинаковые номера секции и строки у другого вида редактора не подтверждают владельца.</summary>
+    [Fact]
+    public async Task Audit068ReplacedSection()
+    {
+        await using var ctx = Render(out var page, out var db, true, Access(7, 2),
+            Script.Rows(Section(15, "Stores", "@store_person")), Script.Rows(Row(101, 15, "Счета", "Счёт")),
+            Access(7, 2), Script.Rows(Section(15, "CertificateNP", "@store_person")), Script.Rows(Row(101, 15, "НП", "Свидетельство")),
+            Access(7, 2), Script.Rows(), Script.Rows());
+        var pending = page.WaitForElement("button[aria-label='Изменить запись']").ClickAsync();
+        var key = ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"][0].Arguments[1]!.ToString()!;
+        var receiver = ctx.Services.GetRequiredService<ClaySelectAdvancedSearchService>();
+        await page.Find("button[aria-label='Обновить раздел']").ClickAsync();
+        Assert.Contains("Свидетельство", page.Markup);
+        var value = JsonSerializer.SerializeToElement(new[] { new { value = 101 } });
+        var result = await page.InvokeAsync(() => receiver.ApplyAsync(key, 1, value));
+        await receiver.CancelAsync(key);
+        await pending;
+        Assert.Equal("Stale", result);
+        Assert.Equal(6, db.CommandLog.Count);
+    }
 }
