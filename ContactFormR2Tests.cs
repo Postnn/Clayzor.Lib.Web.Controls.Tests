@@ -274,6 +274,11 @@ public sealed class ContactFormR2Tests
 
     private sealed class ContactFixture
     {
+        internal int Level = 4;
+        internal int Author = 4;
+        internal bool Granted = true;
+        internal bool Linked;
+        internal bool FailPreview;
         internal int Type { get; init; } = 54;
         internal bool FailConfirmRead { get; set; }
         internal TaskCompletionSource? DelayFirstLoad { get; init; }
@@ -401,10 +406,24 @@ public sealed class ContactFormR2Tests
                     _readDelayed = true;
                     return new ScriptEntry { Rows = [Row(id, owner)], Started = DelayReadStarted, Release = readDelay, IgnoreCancellation = true };
                 }
-                return Script.Rows(Row(id, owner));
+                if (Linked && owner == 0)
+                    owner = command.CommandText.Contains("WHEN @ContextPersonId=0 THEN l.КодЛицаРодителя") ? 7 : 42;
+                if (Linked && owner is not (7 or 42)) return Script.Rows();
+                var row = Row(id, owner);
+                row["ChangedBy"] = Author;
+                row["SectionGranted"] = Granted;
+                row["AccessLevel"] = Level;
+                if (Linked)
+                {
+                    row["PersonId"] = null;
+                    row["PersonLinkId"] = 5;
+                    row["OwnerPersonType"] = owner == 7 ? 1 : 2;
+                }
+                return Script.Rows(row);
             }
             if (command.CommandText == SQLQueries.SELECT_PersonContactText)
             {
+                if (FailPreview) return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
                 var text = Type == 20 ? "74950012345" :
                     Convert.ToString(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "OtherContact").Value) ?? "";
                 if (DelayPreview is { } delay && !_previewDelayed)
@@ -433,7 +452,7 @@ public sealed class ContactFormR2Tests
             ("CountryPhoneCode", "7"), ("CityPhoneCode", "495"), ("PhoneNumber", "0012345"),
             ("PhoneNumberAdd", "009"), ("PhoneNumberCorporative", ""), ("OtherContact", "A"), ("Comment", ""),
             ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1)), ("OwnerPersonId", owner),
-            ("OwnerPersonType", 2), ("AccessLevel", 4));
+            ("OwnerPersonType", 2), ("AccessLevel", 4), ("SectionGranted", true));
     }
 
     /// <summary>Отказ следующей загрузки не оставляет доступной предыдущую карточку.</summary>
@@ -664,5 +683,76 @@ public sealed class ContactFormR2Tests
         page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
         Assert.NotEqual("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
         Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+    }
+
+    /// <summary>Прямая ссылка не даёт прав через подставленный sectionId.</summary>
+    [Theory]
+    [InlineData(2, 9, false, false)]
+    [InlineData(3, 9, true, true)]
+    [InlineData(1, 4, false, true)]
+    [InlineData(2, 4, false, true)]
+    [InlineData(1, 9, true, false)]
+    public async Task Audit064Direct(int level, int author, bool granted, bool allowed)
+    {
+        var fixture = new ContactFixture { Level = level, Author = author, Granted = granted };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idclient=42&sectionId=777");
+        fixture.WaitReady(page);
+        Assert.Equal(!allowed, page.Find("[data-clay-edit-scope]").HasAttribute("inert"));
+        Assert.Equal(level >= 2 && granted, page.FindAll("button").Any(b => b.TextContent.Trim() == "Удалить"));
+    }
+
+    /// <summary>При снятии связи редактор передаёт выбранного владельца в запись прямого контакта.</summary>
+    [Theory]
+    [InlineData(0, 7, 1)]
+    [InlineData(7, 7, 1)]
+    [InlineData(42, 42, 2)]
+    public async Task Audit065Detach(int context, int expected, int type)
+    {
+        var fixture = new ContactFixture { Linked = true };
+        var address = ContactAddress(13, context, RequestA);
+        if (context == 0) address = System.Text.RegularExpressions.Regex.Replace(address, "&idclient=0", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        await using var ctx = fixture.Render(out var page, address);
+        fixture.WaitReady(page);
+        Assert.Equal(expected, Model(page).OwnerPersonId);
+        var select = page.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<PersonLinkLookup, int?>>();
+        await select.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(null));
+        Assert.Equal(expected, Model(page).PersonId);
+        await Ok(page).ClickAsync();
+        var index = Assert.Single(fixture.Persons.CommandLog.Select((sql, i) => (sql, i)),
+            x => x.sql == SQLQueries.UPDATE_PersonContact).i;
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(expected, parameters["PersonId"]);
+        Assert.Equal(expected, parameters["ContextPersonId"]);
+        Assert.Equal(type, parameters["OwnerType"]);
+        Assert.True(parameters["PersonLinkId"] is null or DBNull);
+    }
+
+    /// <summary>Успешная проверка отзыва прав важнее сбоя последующего предпросмотра.</summary>
+    [Fact]
+    public async Task Audit064RevokedBeforePreview()
+    {
+        var fixture = new ContactFixture { Author = 9, Level = 3 };
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
+        fixture.WaitReady(page);
+        fixture.Level = 2;
+        fixture.Granted = false;
+        fixture.FailPreview = true;
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.Empty(page.FindAll("[data-clay-edit-scope]:not([inert])"));
+        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Удалить");
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Сторонний адресат не получает связанную запись или доступ к командам записи.</summary>
+    [Fact]
+    public async Task Audit065ForeignContext()
+    {
+        var fixture = new ContactFixture { Linked = true };
+        await using var ctx = fixture.Render(out var page, ContactAddress(13, 99, RequestA));
+        page.WaitForAssertion(() => Assert.Contains("не найден либо недоступен", page.Markup));
+        Assert.Empty(page.FindComponents<ClayTextBox>());
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        Assert.Contains("l.КодЛицаРодителя<>l.КодЛицаПотомка", SQLQueries.SELECT_PersonContact);
+        Assert.Contains("dbo.fn_Лица_УровеньДоступа(owner.КодЛица)>0", SQLQueries.SELECT_PersonContact);
     }
 }

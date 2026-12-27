@@ -440,6 +440,10 @@ public sealed class JuridicalFormR2Tests
             return Script.Rows(row);
         }
 
+        internal string CurrentBik = "A-044525001";
+        internal string CurrentSwift = "";
+        internal string CurrentAccount = "";
+        internal string CurrentRkc = "";
         internal int AssignmentRole;
         internal bool FailNextRead;
         internal bool DenyRead;
@@ -474,9 +478,9 @@ public sealed class JuridicalFormR2Tests
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "PersonId").Value);
                 return Script.Rows(Script.Row(("PersonId", id), ("Nickname", $"Организация {id}"), ("BusinessProjectId", null),
-                    ("TerritoryId", 188), ("IsStateOrganization", false), ("Bik", id == 7 ? "A-044525001" : "B-044525001"),
-                    ("Inn", "001"), ("Ogrn", "002"), ("Okpo", "003"), ("CorrespondentAccount", ""),
-                    ("RkcBik", ""), ("Swift", ""), ("Comment", ""), ("Verified", false), ("AccessLevel", 2),
+                    ("TerritoryId", 188), ("IsStateOrganization", false), ("Bik", id == 7 ? CurrentBik : "B-044525001"),
+                    ("Inn", "001"), ("Ogrn", "002"), ("Okpo", "003"), ("CorrespondentAccount", CurrentAccount),
+                    ("RkcBik", CurrentRkc), ("Swift", CurrentSwift), ("Comment", ""), ("Verified", false), ("AccessLevel", 2),
                     ("ChangedBy", 4), ("ChangedAt", new DateTime(2026, 1, 1))));
             }
             if (command.CommandText == SQLQueries.SELECT_NaturalResponsibleIds) return Script.Rows(Script.Row(("Value", 4)));
@@ -485,7 +489,8 @@ public sealed class JuridicalFormR2Tests
                 return Script.Rows(Script.Row(("Id", 11), ("Name", "ООО"), ("PersonKind", 1)));
             if (command.CommandText.Contains("SELECT p.КодЛица AS PersonId", StringComparison.Ordinal))
                 return Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 4), ("Verified", false),
-                    ("PersonType", 1), ("BusinessProjectId", null)));
+                    ("PersonType", 1), ("BusinessProjectId", null), ("Bik", CurrentBik),
+                    ("Swift", CurrentSwift), ("CorrespondentAccount", CurrentAccount), ("RkcBik", CurrentRkc)));
             if (command.CommandText.Contains("Инвентаризация.dbo.Сотрудники e") && command.CommandText.Contains("КодСотрудника IN"))
                 return Script.Rows(Script.Row(("Id", 4)));
             if (command.CommandText == SQLQueries.INSERT_ResponsibleEmployee) return new ScriptEntry { AffectedRows = 1 };
@@ -855,6 +860,7 @@ public sealed class JuridicalFormR2Tests
         page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
         var buttons = page.FindComponent<ClayEditorToolbar>().FindAll("button");
         Assert.True(buttons.Single(x => x.TextContent.Trim() == "Применить").HasAttribute("disabled"));
+        Assert.DoesNotContain("Повторить возврат", page.Markup);
         await buttons.Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
         Assert.DoesNotContain("Не удалось загрузить", page.Markup);
         Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
@@ -872,5 +878,71 @@ public sealed class JuridicalFormR2Tests
         await page.InvokeAsync(() => page.Instance.GetType().GetMethod("RemoveResponsible",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, [4]));
         Assert.Equal([4], Field<int[], Juridical>(page, "_responsibleIds"));
+    }
+
+    /// <summary>Банковская правка между чтением и сохранением примечания не теряется.</summary>
+    [Theory]
+    [InlineData("БИК", false)]
+    [InlineData("SWIFT", false)]
+    [InlineData("КорСчет", false)]
+    [InlineData("БИКРКЦ", false)]
+    [InlineData("БИК", true)]
+    public async Task Audit066BankConflict(string field, bool retry)
+    {
+        var fixture = new PersonsFixture { CurrentBik = "", IssuesOnFirstSave = retry };
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?personID=7");
+        fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Комментарий Б");
+        void OtherWindow()
+        {
+            switch (field)
+            {
+                case "БИК": fixture.CurrentBik = "0042"; break;
+                case "SWIFT": fixture.CurrentSwift = "NEW"; break;
+                case "КорСчет": fixture.CurrentAccount = "000900"; break;
+                case "БИКРКЦ": fixture.CurrentRkc = "0077"; break;
+            }
+        }
+        if (!retry) OtherWindow();
+        var pending = Ok(page).ClickAsync();
+        if (retry)
+        {
+            fixture.DialogProvider.WaitForElement(".mud-dialog");
+            OtherWindow();
+            await ConfirmDuplicates(fixture);
+        }
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var calls = fixture.Persons.CommandLog.Select((sql, index) => (sql, index))
+            .Where(x => x.sql == SQLQueries.SP_PersonJuridicalCardSave).ToArray();
+        Assert.True(calls.Length == (retry ? 1 : 0), calls.Length == 0 ? "Нет первой попытки" :
+            $"Лишняя команда с устаревшим полем {field} = «{fixture.Persons.ParameterLog[calls[^1].index][field]}»");
+        Assert.Contains("изменились", page.Markup);
+        Assert.Equal("Комментарий Б", Card(page).Примечание);
+        Assert.Equal(0, fixture.Persons.CommittedTransactions);
+    }
+
+    /// <summary>Только явное подтверждение очищает реквизиты банка в параметрах процедуры.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Audit066Clear(bool clear)
+    {
+        var fixture = new PersonsFixture { CurrentSwift = "SWIFT", CurrentAccount = "000123", CurrentRkc = "0042" };
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?personID=7");
+        fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("Сохранить примечание");
+        var toggle = page.FindComponents<ClayCheckbox>().Single(x => x.Instance.Label == "Банк").Find("div").ClickAsync();
+        var dialog = fixture.DialogProvider.WaitForComponent<ConfirmDialog>();
+        await dialog.FindAll("button").Single(button => button.TextContent.Trim() == (clear ? "Очистить" : "Отмена")).ClickAsync();
+        await toggle;
+        await Ok(page).ClickAsync();
+        var call = Assert.Single(fixture.Persons.CommandLog.Select((sql, index) => (sql, index)),
+            x => x.sql == SQLQueries.SP_PersonJuridicalCardSave);
+        var args = fixture.Persons.ParameterLog[call.index];
+        Assert.Equal(clear ? "" : "A-044525001", args["БИК"]);
+        Assert.Equal(clear ? "" : "000123", args["КорСчет"]);
+        Assert.Equal(clear ? "" : "0042", args["БИКРКЦ"]);
+        Assert.Equal(clear ? "" : "SWIFT", args["SWIFT"]);
+        Assert.False(args.ContainsKey("OriginalBank"));
     }
 }
