@@ -151,7 +151,36 @@ public sealed class PersonContactActualTests
         await pending;
         Assert.Equal(1, connection.CommandLog.Count(sql => sql == SQLQueries.INSERT_ContactActual));
         Assert.Contains("Автор", page.Markup);
+        var notice = Assert.Single(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+        Assert.Equal(Severity.Success, notice.Severity);
+        Assert.Equal("Актуальность контактов подтверждена.", notice.Message);
         Assert.Equal(0, page.FindAll(".mud-alert").Count);
+    }
+
+    /// <summary>PE-072: отказ условной вставки обновляет досье и выдаёт нейтральное предупреждение без повтора.</summary>
+    [Fact]
+    public async Task LastContactGoneRefreshesDossierWithoutRetry()
+    {
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Телефон 101", 20)), Access(2), Script.Rows(),
+            Script.Rows(), Access(2), new ScriptEntry { AffectedRows = 0 },
+            Access(2), Script.Rows(Section(13)), Script.Rows(), Access(2), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Телефон 101", page.Markup));
+        var pending = page.Find("button[aria-label='Подтвердить актуальность контактов']").ClickAsync();
+        provider.WaitForElement(".mud-dialog");
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить")).ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(connection.CommandLog, sql => sql == SQLQueries.INSERT_ContactActual);
+        Assert.Equal(0, connection.CommittedTransactions);
+        Assert.Equal(1, connection.RolledBackTransactions);
+        var warning = Assert.Single(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+        Assert.Equal(Severity.Warning, warning.Severity);
+        Assert.Equal("Актуальность контактов не подтверждена. Раздел обновлён.", warning.Message);
+        Assert.DoesNotContain("Телефон 101", page.Markup);
+        var reads = connection.CommandLog.Count;
+        await (await Start(page)).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(reads, connection.CommandLog.Count);
+        Assert.Single(connection.CommandLog, sql => sql == SQLQueries.INSERT_ContactActual);
     }
 
     private static async Task<Task> Start(IRenderedComponent<PersonDossierSections> page)
@@ -275,6 +304,11 @@ public sealed class PersonContactActualTests
         try
         {
             await (await Start(page)).WaitAsync(TimeSpan.FromSeconds(5));
+            var refresh = page.Find("button[aria-label='Обновить раздел']");
+            Assert.True(refresh.HasAttribute("disabled"));
+            var reads = db.CommandLog.Count;
+            await refresh.ClickAsync();
+            Assert.Equal(reads, db.CommandLog.Count);
             Assert.Equal(SQLQueries.INSERT_ContactActual, db.CommandLog.Last());
             Assert.Contains("не проверялась", page.Markup);
         }
@@ -283,5 +317,74 @@ public sealed class PersonContactActualTests
         Assert.Contains("Новый", page.Markup);
         Assert.Contains("Автор", page.Markup);
         Assert.Single(db.CommandLog, sql => sql == SQLQueries.INSERT_ContactActual);
+    }
+
+    /// <summary>PE-072: ошибка чтения после false не выдаёт сообщение об успешном обновлении.</summary>
+    [Fact]
+    public async Task LastContactGoneRefreshFailureHasNoNotice()
+    {
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Телефон 101", 20)), Access(2), Script.Rows(),
+            Script.Rows(), Access(2), new ScriptEntry { AffectedRows = 0 },
+            Script.Error(SqlExceptionFactory.Create(-2, "refresh")));
+        var pending = page.Find("button[aria-label='Подтвердить актуальность контактов']").ClickAsync();
+        provider.WaitForElement(".mud-dialog");
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить")).ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.Contains("Не удалось обновить раздел", page.Markup));
+        Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+        Assert.Single(connection.CommandLog, sql => sql == SQLQueries.INSERT_ContactActual);
+        Assert.Equal(1, connection.RolledBackTransactions);
+    }
+
+    /// <summary>PE-072: отзыв доступа при обновлении закрывает старое досье без сообщения об отказе записи.</summary>
+    [Fact]
+    public async Task LastContactGoneRevokedDoesNotNotify()
+    {
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Телефон 101", 20)), Access(2), Script.Rows(),
+            Script.Rows(), Access(2), new ScriptEntry { AffectedRows = 0 }, Access(0));
+        var pending = page.Find("button[aria-label='Подтвердить актуальность контактов']").ClickAsync();
+        provider.WaitForElement(".mud-dialog");
+        await provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить")).ClickAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.DoesNotContain("Телефон 101", page.Markup));
+        Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+        Assert.Single(connection.CommandLog, sql => sql == SQLQueries.INSERT_ContactActual);
+        Assert.Equal(1, connection.RolledBackTransactions);
+    }
+
+    /// <summary>PE-072: поздний false не обновляет следующее досье и не создаёт вторую операцию.</summary>
+    [Fact]
+    public async Task LastContactGoneLateResultIgnoresNextOwner()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var ctx = Render(out var page, out var connection, out var provider,
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Телефон 101", 20)), Access(2), Script.Rows(),
+            Script.Rows(), Access(2), new ScriptEntry { AffectedRows = 0, Started = started, Release = release, IgnoreCancellation = true },
+            Access(2), Script.Rows(Section(13)), Script.Rows(Row(20, 13, "Лицо 8", 5)), Access(2), Script.Rows());
+        var pending = page.Find("button[aria-label='Подтвердить актуальность контактов']").ClickAsync();
+        provider.WaitForElement(".mud-dialog");
+        var confirming = provider.FindAll("button").Single(button => button.TextContent.Contains("Подтвердить")).ClickAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        try
+        {
+            await page.InvokeAsync(() => page.Instance.SetParametersAsync(ParameterView.FromDictionary(
+                new Dictionary<string, object>
+                {
+                    [nameof(PersonDossierSections.PersonId)] = 8,
+                    [nameof(PersonDossierSections.CurrentUser)] = new Employee { Id = 5, Language = "ru" }
+                })));
+        }
+        finally { release.SetResult(); }
+        await Task.WhenAll(pending, confirming).WaitAsync(TimeSpan.FromSeconds(5));
+        page.WaitForAssertion(() => Assert.Contains("Лицо 8", page.Markup));
+        Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+        var write = Assert.Single(connection.CommandLog.Select((sql, index) => (sql, index)),
+            item => item.sql == SQLQueries.INSERT_ContactActual);
+        Assert.Equal(7, connection.ParameterLog[write.index]["PersonId"]);
+        Assert.Equal(4, connection.ParameterLog[write.index]["CurrentEmployeeId"]);
+        Assert.Equal(1, connection.RolledBackTransactions);
     }
 }

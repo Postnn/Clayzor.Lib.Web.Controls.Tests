@@ -102,6 +102,7 @@ public sealed class StoreSettingsAfterMergeTests
             Assert.Equal(writes,view.Writes.Count);
         }
         await view.Find();
+        Assert.True(view.Persons.CommandLog.Count > reads);
         Assert.Contains("Iban IS NOT NULL",view.Persons.CommandLog.Last());
         Assert.Equal(91,view.Persons.ParameterLog.Last()["Excluded1"]);
         Assert.Contains("С IBAN",view.Page.Find(".filter-chip--composite").TextContent);

@@ -21,6 +21,8 @@ public sealed class EmployeeReplacementHistoryTests
         using var db = new DbManager("Server=fixture", null, () => connection);
         var history = await EmployeeReplacementHistory.ReadAsync(db, 42);
         Assert.Equal(4, history.Count);
+        Assert.Equal(rows.Select(row => (DateTime)row["StartDate"]!), history.Select(row => row.StartDate));
+        Assert.Equal(rows.Select(row => (DateTime)row["ReturnDate"]!), history.Select(row => row.ReturnDate));
         Assert.Equal([1, 2], EmployeeReplacementHistory.ReplacedByOthers(history, 42).Select(row => row.Id));
         Assert.Equal([3], EmployeeReplacementHistory.ReplacesOthers(history, 42).Select(row => row.Id));
         Assert.Empty(EmployeeReplacementHistory.ReplacedByOthers(history, 42).Where(row => row.DeputyId == 42));
