@@ -428,8 +428,17 @@ public sealed class JuridicalFormR2Tests
 
         private ScriptEntry UserResponse(DbCommand command)
         {
-            if (command.CommandText == SQLQueries.SELECT_ТекущиеРолиДляСотрудника && AssignmentRole > 0)
-                return Script.Rows(Script.Row(("RoleId", AssignmentRole), ("PersonId", 7)));
+            if (command.CommandText == SQLQueries.SELECT_ТекущиеРолиДляСотрудника)
+            {
+                if (FailNextRolesRead || FailRolesAfterSave && _saveCalls > 0)
+                {
+                    FailNextRolesRead = false;
+                    FailRolesAfterSave = false;
+                    return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
+                }
+                if (AssignmentRole > 0)
+                    return Script.Rows(Script.Row(("RoleId", AssignmentRole), ("PersonId", 7)));
+            }
             if (command.CommandText != SQLQueries.SELECT_ТекущийСотрудникПоPrincipal) return Script.Rows();
             var row = Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"),
                 ("Employee", "Operator"), ("КодЛицаЗаказчика", 1));
@@ -446,6 +455,8 @@ public sealed class JuridicalFormR2Tests
         internal string CurrentAccount = "";
         internal string CurrentRkc = "";
         internal int AssignmentRole;
+        internal bool FailNextRolesRead;
+        internal bool FailRolesAfterSave;
         internal bool FailNextRead;
         internal bool DenyRead;
         internal bool FailAfterSave;
@@ -861,6 +872,71 @@ public sealed class JuridicalFormR2Tests
         await ResetDraft();
         page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
         Assert.NotEqual("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Псевдоним").Instance.Value);
+        Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+    }
+
+    /// <summary>Таймаут ролей скрывает редактор, сохраняет черновик и позволяет восстановить его обычным обновлением.</summary>
+    [Fact]
+    public async Task Audit059JuridicalRolesTimeout()
+    {
+        var fixture = new PersonsFixture();
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
+        fixture.WaitReady(page);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Псевдоним").Find("input").InputAsync("Правка");
+        async Task ResetDraft()
+        {
+            var pending = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+            var dialog = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+            await dialog.FindAll("button").Single(x => x.TextContent.Contains("загрузить из БД")).ClickAsync();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        fixture.FailNextRolesRead = true;
+        await ResetDraft();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.False(fixture.FailNextRolesRead);
+        Assert.False(Field<bool, Juridical>(page, "_ready"));
+        Assert.Empty(page.FindComponents<ClayTextBox>());
+        Assert.Equal("Правка", Card(page).Кличка);
+        Assert.True(page.FindComponent<Microsoft.AspNetCore.Components.Routing.NavigationLock>().Instance.ConfirmExternalNavigation);
+        Assert.True(Ok(page).HasAttribute("disabled"));
+        await Ok(page).ClickAsync();
+        Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);
+        var cancel = page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Отмена").ClickAsync();
+        var guard = fixture.DialogProvider.WaitForComponent<ClayEditorCancelDialog>();
+        await guard.FindAll("button").Single(x => x.TextContent.Contains("Продолжить")).ClickAsync();
+        await cancel.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Правка", Card(page).Кличка);
+        var roleReads = fixture.Users.CommandLog.Count(x => x == SQLQueries.SELECT_ТекущиеРолиДляСотрудника);
+        var personReads = fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_JuridicalPerson);
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.Equal(roleReads + 1, fixture.Users.CommandLog.Count(x => x == SQLQueries.SELECT_ТекущиеРолиДляСотрудника));
+        Assert.Equal(personReads + 1, fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_JuridicalPerson));
+        Assert.Equal("Правка", Card(page).Кличка);
+        Assert.Equal("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Псевдоним").Instance.Value);
+        Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        Assert.True(page.FindComponent<Microsoft.AspNetCore.Components.Routing.NavigationLock>().Instance.ConfirmExternalNavigation);
+        await ResetDraft();
+        Assert.NotEqual("Правка", Card(page).Кличка);
+        Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>Ошибка ролей при перечитывании после Apply не разрешает вторую запись.</summary>
+    [Fact]
+    public async Task Audit059JuridicalAppliedOnceAfterRolesTimeout()
+    {
+        var fixture = new PersonsFixture { FailRolesAfterSave = true };
+        await using var ctx = fixture.RenderJuridical(out var page, "http://localhost/Juridical.aspx?idClient=7");
+        fixture.WaitReady(page);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Псевдоним").Find("input").InputAsync("Правка");
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Применить").ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains("Не удалось загрузить", page.Markup));
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
+        Assert.False(Field<bool, Juridical>(page, "_ready"));
+        await Ok(page).ClickAsync();
+        await page.FindComponent<ClayEditorToolbar>().FindAll("button").Single(x => x.TextContent.Trim() == "Обновить").ClickAsync();
+        page.WaitForAssertion(() => Assert.True(Field<bool, Juridical>(page, "_ready")));
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
         Assert.DoesNotContain("Не удалось загрузить", page.Markup);
     }
 
