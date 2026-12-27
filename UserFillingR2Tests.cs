@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text.Json;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
@@ -284,6 +285,32 @@ public sealed class UserFillingR2Tests
         Assert.Contains("Не указан первый день", page.Markup);
         Assert.DoesNotContain(db.CommandLog, sql => sql.Contains("INSERT dbo."));
         Assert.Empty(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+    }
+
+    /// <summary>P45: повторная доставка после подтверждённой записи не создаёт второй UPDATE.</summary>
+    [Fact]
+    public async Task Pe057RetryDeliveryWithoutSecondWrite()
+    {
+        await using var ctx = new BunitContext();
+        var db = Configure(ctx, "id=1&return=1", 1);
+        var lost = true;
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => lost).SetResult(false);
+        ctx.JSInterop.Setup<bool>("clayDialogResult.finish", _ => !lost).SetResult(true);
+        var page = ctx.Render<UserFilling>();
+        await page.WaitForElement("textarea").InputAsync("Правка");
+        await page.Find("textarea").BlurAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains("Повторить возврат", page.Markup));
+        Assert.Single(db.CommandLog, sql => sql == SQLQueries.UPDATE_EmployeeReplacement);
+        Assert.Single(ctx.JSInterop.Invocations["clayDialogResult.finish"]);
+        lost = false;
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить возврат").ClickAsync();
+        await page.InvokeAsync(() => Task.CompletedTask);
+        var deliveries = ctx.JSInterop.Invocations["clayDialogResult.finish"].ToArray();
+        Assert.Equal(2, deliveries.Length);
+        Assert.All(deliveries, invocation => Assert.Equal("1", JsonSerializer.SerializeToElement(
+            invocation.Arguments[4])[0].GetProperty("value").GetString()));
+        Assert.Single(db.CommandLog, sql => sql == SQLQueries.UPDATE_EmployeeReplacement);
     }
 
     /// <summary>При потере ACK поздняя отмена не передаёт нулевой ответ.</summary>
