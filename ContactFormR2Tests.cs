@@ -255,6 +255,32 @@ public sealed class ContactFormR2Tests
         Assert.NotEqual("A", Model(page).ContactText);
     }
 
+    /// <summary>B04-03 R5: предпросмотр после 20→54 использует текущий тип и не возвращает телефон.</summary>
+    [Fact]
+    public async Task B0403PreviewUsesCurrentTypeAfterDelayedPhoneToTextChange()
+    {
+        var fixture = new ContactFixture { Type = 20, TypeIds = [20, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        Assert.Equal("74950012345", Model(page).ContactText);
+        fixture.DelayPreview = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        var transition = page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
+        await fixture.DelayPreviewStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(54, Model(page).ContactTypeId);
+        page.WaitForAssertion(() => Assert.Contains("Другой контакт", page.Markup), TimeSpan.FromSeconds(3));
+        var other = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Другой контакт");
+        await other.Find("input").InputAsync("новый контакт");
+        fixture.DelayPreview.SetResult();
+        await transition;
+        Assert.Equal("новый контакт", Model(page).OtherContact);
+        Assert.DoesNotContain("74950012345", Model(page).ContactText);
+        var previewButton = page.FindComponents<ClayButton>().Single(component => component.Instance.Text == "Обновить текст контакта");
+        await previewButton.Find("button").ClickAsync();
+        Assert.Equal("новый контакт", Model(page).ContactText);
+        Assert.DoesNotContain("74950012345", Model(page).ContactText);
+    }
+
     private static async Task ConfirmDelete(ContactFixture fixture)
     {
         var dialog = fixture.DialogProvider.FindComponent<ConfirmDialog>();
@@ -524,6 +550,117 @@ public sealed class ContactFormR2Tests
         Assert.Single(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
     }
 
+    /// <summary>B04-03 R5: типы одной текстовой группы не разделяют черновики.</summary>
+    [Fact]
+    public async Task B0403SameTextGroupRestoresOnlySelectedTypeDraft()
+    {
+        var fixture = new ContactFixture { Type = 54, TypeIds = [40, 41, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        IElement Input() => page.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == "Текст контакта").Find("input");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(40));
+        await Input().InputAsync("a@example.test");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("", Model(page).ContactText);
+        Assert.False(Ok(page).HasAttribute("disabled"));
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.False(Field<bool>(page, "_busy")), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        await Input().InputAsync("b@example.test");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(40));
+        Assert.Equal("a@example.test", Model(page).ContactText);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("b@example.test", Model(page).ContactText);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(40));
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(40, parameters["ContactTypeId"]);
+        Assert.Equal("a@example.test", parameters["OtherContact"]);
+        var secondFixture = new ContactFixture { Type = 54, TypeIds = [40, 41, 54] };
+        await using var secondCtx = secondFixture.Render(out var secondPage, "http://localhost/Contact.aspx?id=13&idClient=42");
+        secondFixture.WaitReady(secondPage);
+        var secondSelector = secondPage.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        await secondPage.InvokeAsync(() => secondSelector.Instance.ValueChanged.InvokeAsync(41));
+        await secondPage.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Текст контакта")
+            .Find("input").InputAsync("b@example.test");
+        await secondPage.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync();
+        secondPage.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, secondFixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var secondIndex = secondFixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        parameters = secondFixture.Persons.ParameterLog[secondIndex];
+        Assert.Equal(41, parameters["ContactTypeId"]);
+        Assert.Equal("b@example.test", parameters["OtherContact"]);
+        Assert.Single(secondFixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+    }
+
+    /// <summary>B04-03 R5: типы телефона восстанавливают только собственные поля.</summary>
+    [Fact]
+    public async Task B0403SamePhoneGroupRestoresOnlySelectedTypeDraft()
+    {
+        var fixture = new ContactFixture { Type = 54, TypeIds = [20, 21, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        async Task Fill(string label, string value) => await page.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == label).Find("input").InputAsync(value);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(20));
+        await Fill("Код страны", "7");
+        await Fill("Код города", "921");
+        await Fill("Номер", "1234567");
+        await Fill("Добавочный", "018");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(21));
+        Assert.Equal("", Model(page).CountryPhoneCode);
+        Assert.Equal("", Model(page).CityPhoneCode);
+        Assert.Equal("", Model(page).PhoneNumber);
+        Assert.False(Ok(page).HasAttribute("disabled"));
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.False(Field<bool>(page, "_busy")), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        await Fill("Код страны", "7");
+        await Fill("Код города", "812");
+        await Fill("Номер", "7654321");
+        await Fill("Добавочный", "019");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(20));
+        Assert.Equal("921", Model(page).CityPhoneCode);
+        Assert.Equal("1234567", Model(page).PhoneNumber);
+        Assert.Equal("018", Model(page).PhoneNumberAdd);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(21));
+        Assert.Equal("812", Model(page).CityPhoneCode);
+        Assert.Equal("7654321", Model(page).PhoneNumber);
+        Assert.Equal("019", Model(page).PhoneNumberAdd);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(21, parameters["ContactTypeId"]);
+        Assert.Equal("812", parameters["CityPhoneCode"]);
+        Assert.Equal("7654321", parameters["PhoneNumber"]);
+        Assert.Equal("019", parameters["PhoneNumberAdd"]);
+        var secondFixture = new ContactFixture { Type = 54, TypeIds = [20, 21, 54] };
+        await using var secondCtx = secondFixture.Render(out var secondPage, "http://localhost/Contact.aspx?id=13&idClient=42");
+        secondFixture.WaitReady(secondPage);
+        var secondSelector = secondPage.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        await secondPage.InvokeAsync(() => secondSelector.Instance.ValueChanged.InvokeAsync(20));
+        async Task FillSecond(string label, string value) => await secondPage.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == label).Find("input").InputAsync(value);
+        await FillSecond("Код страны", "7");
+        await FillSecond("Код города", "921");
+        await FillSecond("Номер", "1234567");
+        await FillSecond("Добавочный", "018");
+        await secondPage.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync();
+        secondPage.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, secondFixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var secondIndex = secondFixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        parameters = secondFixture.Persons.ParameterLog[secondIndex];
+        Assert.Equal(20, parameters["ContactTypeId"]);
+        Assert.Equal("921", parameters["CityPhoneCode"]);
+        Assert.Equal("1234567", parameters["PhoneNumber"]);
+        Assert.Equal("018", parameters["PhoneNumberAdd"]);
+        Assert.Single(secondFixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+    }
+
     /// <summary>B04-03: Обновить при невыбранном типе не требует страну скрытого адреса и сохраняет ввод.</summary>
     [Fact]
     public async Task B0403RefreshWithoutTypeSkipsHiddenAddressValidation()
@@ -741,7 +878,9 @@ public sealed class ContactFormR2Tests
             if (command.CommandText == SQLQueries.SELECT_PersonContactText)
             {
                 if (FailPreview) return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
-                var text = Type == 20 ? "74950012345" :
+                var contactType = Convert.ToInt32(command.Parameters.Cast<DbParameter>()
+                    .Single(parameter => parameter.ParameterName == "ContactTypeId").Value);
+                var text = contactType == 20 ? "74950012345" :
                     Convert.ToString(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "OtherContact").Value) ?? "";
                 if (DelayPreview is { } delay && !_previewDelayed)
                 {
@@ -980,9 +1119,13 @@ public sealed class ContactFormR2Tests
     [Fact]
     public async Task Audit059Contact()
     {
-        var fixture = new ContactFixture();
+        var fixture = new ContactFixture { TypeIds = [41, 54] };
         await using var ctx = fixture.Render(out var page, ContactAddress(13, 42, RequestA));
         fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Текст контакта").Find("input").InputAsync("отменено");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
         await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Find("input").InputAsync("Правка");
         var reads = fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact);
         async Task ResetDraft(bool fail)
@@ -999,11 +1142,24 @@ public sealed class ContactFormR2Tests
         Assert.Equal(reads + 1, fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact));
         Assert.Equal("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
         Assert.True(page.FindComponent<ClayEditorToolbar>().Instance.Modified);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("отменено", Model(page).ContactText);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
         await ResetDraft(false);
         page.WaitForAssertion(() => Assert.False(page.FindComponent<ClayEditorToolbar>().Instance.Modified));
         Assert.Equal(reads + 2, fixture.Persons.CommandLog.Count(x => x == SQLQueries.SELECT_PersonContact));
         Assert.NotEqual("Правка", page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Другой контакт").Instance.Value);
         Assert.DoesNotContain("Не удалось загрузить", page.Markup);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("", Model(page).ContactText);
+        await page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Текст контакта").Find("input").InputAsync("после сброса");
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(41, parameters["ContactTypeId"]);
+        Assert.Equal("после сброса", parameters["OtherContact"]);
+        Assert.NotEqual("отменено", parameters["OtherContact"]);
     }
 
     /// <summary>Новый уровень доступа действует до нормализации; временная ошибка не возвращает прежние права или ввод.</summary>

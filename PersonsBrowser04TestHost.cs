@@ -154,6 +154,16 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             await next();
         });
         app.UseAuthorization();
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/__browser04"))
+            {
+                await next();
+                return;
+            }
+            using var operation = host.Isolation.TrackBackgroundOperation();
+            await next();
+        });
         app.MapGet("/__browser04/isolation", (string token) => token == host.Token
             ? Results.Json(host.Isolation.Snapshot())
             : Results.StatusCode(StatusCodes.Status403Forbidden));
@@ -237,6 +247,7 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         Isolation.ConnectionFactories.AddOrUpdate(name, 1, (_, value) => value + 1);
         var connection = new ScriptedConnection(new(), false)
         {
+            TrackOperation = () => Isolation.TrackBackgroundOperation(),
             Respond = command =>
             {
                 Isolation.RecordCommand(name, command);
@@ -323,6 +334,7 @@ internal sealed class Browser04IsolationState
     private bool _recipientPolicyConfirmed;
     private bool _sealed;
     private bool _postflightCompleted;
+    private int _backgroundOperationsPending;
     private readonly ConcurrentDictionary<Browser04GuardedConnection, byte> _connections = new();
     private IReadOnlyList<string> _loggingProviders = [];
 
@@ -436,6 +448,13 @@ internal sealed class Browser04IsolationState
     internal void TrackConnection(Browser04GuardedConnection connection) => _connections.TryAdd(connection, 0);
     internal void UntrackConnection(Browser04GuardedConnection connection) => _connections.TryRemove(connection, out _);
 
+    /// <summary>Отслеживает незавершённую серверную операцию до её фактического окончания.</summary>
+    public IDisposable TrackBackgroundOperation()
+    {
+        Interlocked.Increment(ref _backgroundOperationsPending);
+        return new BackgroundOperation(this);
+    }
+
     /// <summary>Пломбирует сценарий без закрытия и сохраняет исходное число подключений.</summary>
     public object SealPostflight()
     {
@@ -450,7 +469,7 @@ internal sealed class Browser04IsolationState
         _sealed = true;
         _forcedConnectionCloses += _openConnections;
         foreach (var connection in _connections.Keys) connection.Close();
-        _postflightCompleted = _openConnections == 0 && _connections.IsEmpty;
+        _postflightCompleted = true;
         return Snapshot();
     }
 
@@ -458,7 +477,7 @@ internal sealed class Browser04IsolationState
     public object Snapshot() => new
     {
         isolated = _requiredTransportsConfirmed && _recipientPolicyConfirmed && BlockedTransports.IsEmpty && UnknownCommands.IsEmpty,
-        postflightCompleted = _postflightCompleted && _openConnections == 0,
+        postflightCompleted = _postflightCompleted && _openConnections == 0 && _backgroundOperationsPending == 0,
         requiredTransports = _requiredTransportsConfirmed,
         transport = "Browser04GuardedConnection(ScriptedConnection)",
         transportTypes = GuardedTransports.Keys.Select(_ => typeof(Browser04GuardedConnection).Name).Distinct().ToArray(),
@@ -466,6 +485,7 @@ internal sealed class Browser04IsolationState
         recipientPolicy = _recipientPolicyConfirmed ? "loopback-only" : "unconfirmed",
         serverSettings = _preferencesConfirmed ? "in-memory" : "unconfirmed",
         backgroundOperations = GuardedTransports.OrderBy(item => item.Key).Select(item => item.Key).ToArray(),
+        backgroundOperationsPending = _backgroundOperationsPending,
         loggingProviders = _loggingProviders,
         syntheticWrites = SyntheticWrites,
         connectionAttempts = _connectionAttempts,
@@ -479,6 +499,16 @@ internal sealed class Browser04IsolationState
         unknownCommands = UnknownCommands.ToArray(),
         blockedTransports = BlockedTransports.ToArray()
     };
+
+    private sealed class BackgroundOperation(Browser04IsolationState state) : IDisposable
+    {
+        private Browser04IsolationState? _state = state;
+        public void Dispose()
+        {
+            var owner = Interlocked.Exchange(ref _state, null);
+            if (owner is not null) Interlocked.Decrement(ref owner._backgroundOperationsPending);
+        }
+    }
 }
 
 /// <summary>Делегирует только фиктивное подключение и измеряет его жизненный цикл.</summary>

@@ -123,6 +123,18 @@ test('A to B leaves one root and real afterprint dispatch cleans it', () => {
     assert.equal(h.calls.length, 2);
 });
 
+test('cancel clears an active session without native print or afterprint', () => {
+    const h = createHarness();
+    assert.equal(h.window.print('<section>A</section>'), true);
+    h.window.personsDossierPrint.cancel();
+    assert.equal(h.children.size, 0);
+    assert.equal(h.classes.size, 0);
+    assert.equal(h.listeners.size, 0);
+    assert.equal(h.calls.length, 1);
+    h.dispatch();
+    assert.equal(h.calls.length, 1);
+});
+
 test('cancel and explicit repeat call native print once per command', () => {
     const h = createHarness();
     h.window.print('<section>A</section>');

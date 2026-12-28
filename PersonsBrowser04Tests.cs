@@ -9,48 +9,53 @@ public sealed class PersonsBrowser04Tests
     /// <summary>B04-01: команда печати формирует читаемый A4 PDF с коротким и длинным досье.</summary>
     [ChromeFixtureFact]
     public Task B0401DossierPrintContainsSectionsAndAllRows() =>
-        RunAsync("b0401-print", "Dossier.aspx?id=2", "browser04-r4-print.json", includeHidden: true);
+        RunAsync("b0401-print", "Dossier.aspx?id=2", "browser04-r5-print.json", includeHidden: true);
 
     /// <summary>B04-01: короткое досье печатается на одном непустом листе A4.</summary>
     [ChromeFixtureFact]
     public Task B0401ShortDossierPrintIsSingleReadablePage() =>
-        RunAsync("b0401-print-short", "Dossier.aspx?id=1", "browser04-r4-print-short.json");
+        RunAsync("b0401-print-short", "Dossier.aspx?id=1", "browser04-r5-print-short.json");
 
     /// <summary>B04-01: свёрнутые на экране доступные секции входят в печать тёмной темы без фоновой графики.</summary>
     [ChromeFixtureFact]
     public Task B0401CollapsedSectionsPrintOnWhiteBackground() =>
-        RunAsync("b0401-print-collapsed", "Dossier.aspx?id=2", "browser04-r4-print-collapsed.json", collapsed: true);
+        RunAsync("b0401-print-collapsed", "Dossier.aspx?id=2", "browser04-r5-print-collapsed.json", collapsed: true);
 
     /// <summary>B04-01: повторная печать удаляет старый root и не даёт старому callback очистить новый.</summary>
     [ChromeFixtureFact]
     public Task B0401RepeatedPrintReplacesOnlyActiveRoot() =>
-        RunAsync("b0401-print-repeat", "Dossier.aspx?id=2", "browser04-r4-print-repeat.json");
+        RunAsync("b0401-print-repeat", "Dossier.aspx?id=2", "browser04-r5-print-repeat.json");
+
+    /// <summary>B04-01 R5: смена лица по SPA отменяет A до печати B без переноса содержимого.</summary>
+    [ChromeFixtureFact]
+    public Task B0401PersonChangeCancelsActivePrintBeforeNextPrint() =>
+        RunAsync("b0401-print-lifecycle", "Dossier.aspx?id=1", "browser04-r5-print-lifecycle.json");
 
     /// <summary>B04-01: исключение native print очищает подписку и допускает явный повтор.</summary>
     [ChromeFixtureFact]
     public Task B0401NativePrintFailureCleansAndRetries() =>
-        RunAsync("b0401-print-failure", "Dossier.aspx?id=1", "browser04-r4-print-failure.json");
+        RunAsync("b0401-print-failure", "Dossier.aspx?id=1", "browser04-r5-print-failure.json");
 
     /// <summary>B04-01: пустое досье не вызывает системную печать и не создаёт root.</summary>
     [ChromeFixtureFact]
     public Task B0401EmptyDossierDoesNotPrint() =>
-        RunAsync("b0401-print-empty", "Dossier.aspx?id=1", "browser04-r4-print-empty.json", emptyDossier: true);
+        RunAsync("b0401-print-empty", "Dossier.aspx?id=1", "browser04-r5-print-empty.json", emptyDossier: true);
 
     /// <summary>B04-02: достоверный Enter активирует нативную кнопку и меню ровно один раз.</summary>
     [ChromeFixtureFact]
     public Task B0402NativeEnterOpensMenuOnce() =>
-        RunAsync("b0402-enter", "Dossier.aspx?id=1", "browser04-r4-enter.json");
+        RunAsync("b0402-enter", "Dossier.aspx?id=1", "browser04-r5-enter.json");
 
     /// <summary>B04-03: пустой справочник не создает фиктивный адрес и оставляет сохранение недоступным.</summary>
     [ChromeFixtureFact]
     public Task B0403EmptyTypesDoNotCreateAddressOrAllowSave() =>
         RunAsync("b0403-contact-empty", "Contact.aspx?id=0&idClient=42&personContactType=54",
-            "browser04-r4-contact-empty.json", emptyTypes: true);
+            "browser04-r5-contact-empty.json", emptyTypes: true);
 
     /// <summary>B04-04: мобильные фильтры имеют собственную прокрутку и не перекрывают результаты.</summary>
     [ChromeFixtureFact]
     public Task B0404MobileFiltersDoNotOverlapResults() =>
-        RunAsync("b0404-search-mobile", "Search.aspx?execute=1", "browser04-r4-search-mobile.json");
+        RunAsync("b0404-search-mobile", "Search.aspx?execute=1", "browser04-r5-search-mobile.json");
 
     private static async Task RunAsync(string name, string relativeUrl, string scenario, bool emptyTypes = false,
         bool collapsed = false, bool includeHidden = false, bool emptyDossier = false)
@@ -63,14 +68,14 @@ public sealed class PersonsBrowser04Tests
         host.Fixture.CollapseDossierSections = collapsed;
         host.Fixture.IncludePrintHiddenRows = includeHidden;
         host.Fixture.EmptyDossier = emptyDossier;
-        var output = Path.Combine(Path.GetTempPath(), "clayzor-persons-browser04-r4", $"{name}-{Guid.NewGuid():N}");
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-persons-browser04-r5", $"{name}-{Guid.NewGuid():N}");
         var start = new ProcessStartInfo("node")
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        start.ArgumentList.Add(Path.Combine(root, "promts", "Persons_Clayzor_Migration", "evidence", "browser04-r4.mjs"));
+        start.ArgumentList.Add(Path.Combine(root, "promts", "Persons_Clayzor_Migration", "evidence", "browser04-r5.mjs"));
         start.ArgumentList.Add($"{host.BaseAddress}/{relativeUrl}");
         start.ArgumentList.Add(name);
         start.ArgumentList.Add(Path.Combine(root, "promts", "Persons_Clayzor_Migration", "evidence", scenario));

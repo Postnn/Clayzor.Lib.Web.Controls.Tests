@@ -125,6 +125,46 @@ public sealed class PersonsBrowser04IsolationTests
         Assert.NotEqual(0, snapshot.GetProperty("blockedTransports").GetArrayLength());
     }
 
+    /// <summary>Postflight ждёт не только выдачу ScriptEntry, но и фактическое завершение SQL-команды.</summary>
+    [Fact]
+    public async Task DelayedSqlCommandKeepsOperationPendingUntilReaderCompletes()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var isolation = new Browser04IsolationState();
+        await using var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            new ScriptEntry { Rows = [], Started = started, Release = release }
+        ]), false) { TrackOperation = () => isolation.TrackBackgroundOperation() };
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT 1";
+        var pending = command.ExecuteReaderAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var inFlight = JsonSerializer.SerializeToDocument(isolation.CompletePostflight()).RootElement;
+        Assert.Equal(1, inFlight.GetProperty("backgroundOperationsPending").GetInt32());
+        Assert.False(inFlight.GetProperty("postflightCompleted").GetBoolean());
+        release.SetResult();
+        await pending;
+        var completed = JsonSerializer.SerializeToDocument(isolation.Snapshot()).RootElement;
+        Assert.Equal(0, completed.GetProperty("backgroundOperationsPending").GetInt32());
+        Assert.True(completed.GetProperty("postflightCompleted").GetBoolean());
+    }
+
+    /// <summary>Postflight требует фактического завершения отслеженной серверной операции.</summary>
+    [Fact]
+    public void BackgroundOperationMustFinishBeforePostflightCompletes()
+    {
+        var isolation = new Browser04IsolationState();
+        var operation = isolation.TrackBackgroundOperation();
+        var pending = JsonSerializer.SerializeToDocument(isolation.Snapshot()).RootElement;
+        Assert.Equal(1, pending.GetProperty("backgroundOperationsPending").GetInt32());
+        Assert.False(JsonSerializer.SerializeToDocument(isolation.CompletePostflight()).RootElement.GetProperty("postflightCompleted").GetBoolean());
+        operation.Dispose();
+        operation.Dispose();
+        var completed = JsonSerializer.SerializeToDocument(isolation.Snapshot()).RootElement;
+        Assert.Equal(0, completed.GetProperty("backgroundOperationsPending").GetInt32());
+        Assert.True(completed.GetProperty("postflightCompleted").GetBoolean());
+    }
+
     private sealed class CountingConnection : DbConnection
     {
         private ConnectionState _state;

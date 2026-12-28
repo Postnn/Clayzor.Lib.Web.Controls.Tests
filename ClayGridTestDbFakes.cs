@@ -128,6 +128,7 @@ internal sealed class ScriptedCommand : DbCommand
 
     public override int ExecuteNonQuery()
     {
+        using var operation = _owner.TrackOperation?.Invoke();
         var e = GetEntry();
         CommandLog.Add(CommandText);
         _owner.ExecutionLog.Add("ExecuteNonQuery");
@@ -138,6 +139,7 @@ internal sealed class ScriptedCommand : DbCommand
 
     public override object? ExecuteScalar()
     {
+        using var operation = _owner.TrackOperation?.Invoke();
         var e = GetEntry();
         CommandLog.Add(CommandText);
         if (e.Exception is not null) throw e.Exception;
@@ -146,6 +148,7 @@ internal sealed class ScriptedCommand : DbCommand
 
     protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior)
     {
+        using var operation = _owner.TrackOperation?.Invoke();
         var e = GetEntry();
         CommandLog.Add(CommandText);
         _owner.ParameterLog.Add(DbParameterCollection.Cast<DbParameter>()
@@ -157,6 +160,7 @@ internal sealed class ScriptedCommand : DbCommand
 
     public override async Task<int> ExecuteNonQueryAsync(CancellationToken ct)
     {
+        using var operation = _owner.TrackOperation?.Invoke();
         var e = GetEntry();
         CommandLog.Add(CommandText);
         _owner.ExecutionLog.Add("ExecuteNonQueryAsync");
@@ -176,6 +180,7 @@ internal sealed class ScriptedCommand : DbCommand
 
     public override async Task<object?> ExecuteScalarAsync(CancellationToken ct)
     {
+        using var operation = _owner.TrackOperation?.Invoke();
         var e = GetEntry();
         CommandLog.Add(CommandText);
         _owner.ParameterLog.Add(DbParameterCollection.Cast<DbParameter>()
@@ -189,6 +194,7 @@ internal sealed class ScriptedCommand : DbCommand
 
     protected override async Task<DbDataReader> ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken ct)
     {
+        using var operation = _owner.TrackOperation?.Invoke();
         if (_owner.EmulateEquipmentIdentity &&
             CommandText.Contains("SID = SUSER_SID() AND @WindowsPrincipal = SUSER_SNAME()", StringComparison.Ordinal))
             return new ScriptedDataReader([Script.Row(
@@ -219,6 +225,7 @@ internal sealed class ScriptedConnection : DbConnection
 
     /// <summary>Необязательный ответ по фактической команде. Без него используется прежняя очередь.</summary>
     internal Func<DbCommand, ScriptEntry>? Respond { get; init; }
+    internal Func<IDisposable>? TrackOperation { get; init; }
 
     private ConnectionState _state;
     public List<string> CommandLog { get; } = [];

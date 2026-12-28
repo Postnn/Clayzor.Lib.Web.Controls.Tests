@@ -400,6 +400,40 @@ public sealed class PersonDossierP12Tests
         Assert.DoesNotContain("hidden-positive-props", html);
     }
 
+    /// <summary>Печать Links и LinksEmpls не раскрывает Caption, которого нет на экране.</summary>
+    [Theory]
+    [InlineData("Links")]
+    [InlineData("LinksEmpls")]
+    public async Task PrintOmitsHiddenCaptionInLinks(string view)
+    {
+        await using var ctx = RenderWithMenu(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7, view)),
+            Script.Rows(Script.Row(("Код", 1), ("Надпись", "Скрытая подпись"), ("Поле", "row-visible"), ("КодВкладки", 7),
+                ("Ссылка", 42), ("ТекстСсылки", "visible-link"), ("Порядок", 1), ("КодСотрудникаКтоИзменил", null))),
+            Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("row-visible", page.Markup));
+        Assert.DoesNotContain("Скрытая подпись", page.Markup);
+        await Invoke(page, "PrintAsync");
+        var html = Assert.Single(ctx.JSInterop.Invocations["window.print"]).Arguments[0]?.ToString();
+        Assert.NotNull(html);
+        Assert.Contains("visible-link", html);
+        Assert.Contains("row-visible", html);
+        Assert.DoesNotContain("Скрытая подпись", html);
+    }
+
+    /// <summary>Удаление досье отменяет активную печатную сессию перед сменой лица.</summary>
+    [Fact]
+    public async Task DisposeCancelsActivePrintSession()
+    {
+        var ctx = RenderWithMenu(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "начальная")), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("начальная", page.Markup));
+        await Invoke(page, "PrintAsync");
+        Assert.Single(ctx.JSInterop.Invocations["window.print"]);
+        await ctx.DisposeAsync();
+        Assert.Single(ctx.JSInterop.Invocations["personsDossierPrint.cancel"]);
+    }
+
     /// <summary>Отсутствие печатаемых строк не вызывает системную печать пустого листа.</summary>
     [Fact]
     public async Task PrintSkipsEmptyDossier()

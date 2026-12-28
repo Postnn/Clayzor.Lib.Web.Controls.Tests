@@ -98,7 +98,8 @@ internal static class Browser04SyntheticData
         return [main,
             Definition(8, "UnknownView", "PRINT-UNKNOWN-SECTION", 0),
             Definition(9, "Props", "PRINT-DENIED-SECTION", 5),
-            Definition(10, "Stores", "SECTION-LINKS", 0)];
+            Definition(10, "Stores", "SECTION-LINKS", 0),
+            Definition(11, "Links", "SECTION-EMPLOYEE-LINKS", 0)];
     }
 
     private static ScriptEntry DossierRows(DbCommand command, Browser04FixtureState fixture)
@@ -127,6 +128,10 @@ internal static class Browser04SyntheticData
         rows.Add(Script.Row(("Код", 102), ("Надпись", "Поле"), ("Поле", "row-positive"),
             ("КодВкладки", 10), ("Ссылка", 42), ("ТекстСсылки", "visible-link"), ("Порядок", 2),
             ("Sort", 2d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 104), ("Надпись", "hidden-links-caption"), ("Поле", "links-visible-field"),
+            ("КодВкладки", 11), ("Ссылка", 43), ("ТекстСсылки", "links-visible-text"), ("Порядок", 1),
+            ("Sort", 1d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
             ("Изменено", null), ("Icon", null)));
         rows.Add(Script.Row(("Код", 200), ("Надпись", "hidden-caption"), ("Поле", "secret-unknown"),
             ("КодВкладки", 8), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 1),
