@@ -1,0 +1,2 @@
+@page "/test/users/filling"
+<Kesco.App.Web.Users.Components.Pages.UserFilling />

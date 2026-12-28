@@ -1,0 +1,2 @@
+@page "/test/users/search"
+<Kesco.App.Web.Users.Components.Pages.Search />

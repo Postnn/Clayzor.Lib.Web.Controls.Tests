@@ -1,0 +1,10 @@
+@page "/test/persons/Search"
+@using Clayzor.Lib.Web.DBSelect.Persons
+@inject PersonSelectDataSource Source
+<ClaySelect TItem="PersonLookup" TValue="int?" DataSource="Source" Options="_options" @bind-Value="_person"
+            ValueSelector="@(x=>(int?)x.Id)" TextSelector="@(x=>x.Name)" />
+<output>@_person</output>
+@code {
+    private int? _person;
+    private readonly ClaySelectOptions _options=new() { Label="Лицо" };
+}
