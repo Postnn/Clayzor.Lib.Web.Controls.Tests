@@ -71,6 +71,12 @@ public sealed class StoreBrowser04Tests
         if(sql==SQLQueries.StoreReferencesAllowed)return Script.Rows(Script.Row(("Root",4)));
         if(sql.Contains("НастройкиУсловия") && p.Contains("Kind"))
             return Script.Rows(Script.Row(("Id",801),("Kind","Склады"),("Caption","С IBAN")));
+        if(sql==SQLQueries.SP_Лица_Поиск && p.Cast<DbParameter>().Any(x=>x.Value is string text && text.Contains("Late")))
+        {
+            _events.Enqueue(new{kind="delayed-lookup"});
+            return new ScriptEntry{Rows=Script.Rows(Script.Row(("КодЛица",9),("Кличка","Late"))).Rows,
+                Release=_release,IgnoreCancellation=true};
+        }
         if(sql==SQLQueries.SP_Лица_Поиск)
             return Script.Rows(Script.Row(("КодЛица",8),("Кличка","Север")),Script.Row(("КодЛица",7),("Кличка","Вектор")));
         if(sql.Contains("МестоХранения Name FROM") && Num("Id")==6)
@@ -81,6 +87,12 @@ public sealed class StoreBrowser04Tests
         {
             var id=Num("Id");
             _events.Enqueue(new{kind="card",actor,id});
+            if(id==42 && _writes==0 && Environment.GetEnvironmentVariable("STORES_BROWSER_CONTRACT")=="1")
+            {
+                var response=StoreUiBrowserTests.Reply(cmd);
+                response.Rows![0]["Agreement"]=61;
+                return response;
+            }
             if(id==45) return new ScriptEntry{Rows=StoreWriteTests.Row(id).Rows,Release=_release,IgnoreCancellation=true};
         }
         if(sql==SQLQueries.SELECT_PersonAccessSnapshot)

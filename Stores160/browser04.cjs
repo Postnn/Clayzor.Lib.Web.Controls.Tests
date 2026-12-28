@@ -105,7 +105,7 @@ async function key(key,code){
 const mode=process.argv[3], records=[];
 function record(step,data){
  records.push({step,data});
- fs.writeFileSync(path.join(dir,mode+".json"),JSON.stringify(records,null,2));
+ fs.writeFileSync(path.join(dir,(mode==="verify167"?process.argv[4]:mode)+".json"),JSON.stringify(records,null,2));
  console.log(step,JSON.stringify(data).slice(0,200));
 }
 async function hit(selector,label,index=0){
@@ -207,6 +207,9 @@ async function probes(){
 }
 async function run(){
  await start();await size(1920,1080);
+ if(mode==="verify167")return require("./verify167.cjs")({record,dir,js,send,shot,size,go,hit,button,focus,wait,sleep,
+    replace,enter,key,events,visit,routes,targets,windowAt,closeChild,rows,search,visible,root,attach,find,
+    parent:sessionId,select:s=>{sessionId=s},functional});
  if(mode==="probes")return probes();
  if(mode==="matrix")return matrix();
  if(mode==="probe"){
