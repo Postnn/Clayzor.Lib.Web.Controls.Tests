@@ -112,6 +112,23 @@ public sealed class TerritorialEntitySearchRefreshTests
         Assert.Empty(script);
     }
 
+    /// <summary>Обе формы возврата должны сохранить конфликтующий выбор до решения пользователя.</summary>
+    [Theory]
+    [InlineData("ids")]
+    [InlineData("items")]
+    public async Task PreventNestedReturn(string format)
+    {
+        var (context, script, form, tree) = RenderSearch(
+            returnQuery: $"&return=2&selectedids=5,8&returnFormat={format}&requestId={Guid.NewGuid():N}&returnOrigin=http%3A%2F%2Flocalhost", initialChecked: true);
+        await using var testContext = context;
+        script.Enqueue(Script.Rows(TreeRow("Область"), Script.Row(("Id", 8), ("Text","Ветвь"), ("Type",3), ("Left",2), ("Right",3), ("ParentId",5), ("HasChildren",false))));
+        await form.FindAll("button").Single(item => item.TextContent.Trim()=="OK").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        Assert.Empty(context.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        Assert.True(tree.Options.IsChecked!(tree.RootNodes.Single()));
+        Assert.Contains("предка или потомка", string.Join(" ",form.FindAll(".mud-alert").Select(x=>x.TextContent)));
+        Assert.Empty(script);
+    }
+
     /// <summary>Отклонённый callback не считается успехом и не закрывает окно.</summary>
     [Fact]
     public async Task FailedReturnShowsErrorAndKeepsSelection()
@@ -119,7 +136,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         var (context, script, form, tree) = RenderSearch(
             returnQuery: $"&return=2&selectedids=5&requestId={Guid.NewGuid():N}&returnOrigin=http%3A%2F%2Flocalhost", initialChecked: true);
         await using var testContext = context;
-        script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+        script.Enqueue(Script.Rows(TreeRow("Область")));
         context.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
         var button = form.FindAll("button").Single(item => item.TextContent.Trim() == "OK");
         await button.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
@@ -394,7 +411,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         const string method = "claySelectAdvancedSearch.returnValue";
         var returned = sender.JSInterop.Setup<bool>(method, _ => true);
         if (!multiple || initialChecked)
-            script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+            script.Enqueue(Script.Rows(TreeRow("Область")));
         var submit = multiple
             ? form.FindAll("button").Single(button => button.TextContent.Trim() == "OK")
                 .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs())
@@ -430,7 +447,9 @@ public sealed class TerritorialEntitySearchRefreshTests
         script.Enqueue(Script.Rows());
         script.Enqueue(Script.Rows(Script.Row(("TerritoryUpdate", true))));
         if (initialChecked)
-            script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
+            script.Enqueue(returnQuery?.Contains("selectedids=5,8") == true
+                ? Script.Rows(Script.Row(("Id", 5)), Script.Row(("Id", 8)))
+                : Script.Rows(Script.Row(("Id", 5))));
         if (unrestricted)
             script.Enqueue(Script.Rows());
         script.Enqueue(Script.Rows(TreeRow("Область", hasChildren: hasChildren)));

@@ -12,6 +12,20 @@ public sealed class StoreConditionsTests(ITestOutputHelper output)
 {
     private static Uri Address(string query) => new("http://localhost/Search?" + query);
 
+    /// <summary>Полный граничный набор попадает в команду поиска, транспорт возвращает строку.</summary>
+    [Fact]
+    public async Task FiveHundredStorageKeys()
+    {
+        var ids = Enumerable.Range(1,500).ToArray();
+        var entry = StoreSearchEntry.Parse(Address(""));
+        using var remote = new ScriptedConnection(new([Script.Rows(Script.Row(("Id",8),("Name","Склад"),("Total",1)))]),false);
+        using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
+        var filter = entry.Filter with { Storage = new StoreList(1,ids) };
+        var rows = await StoreDirectoryRow.ReadAsync(db,new Employee{Id=1},entry.Search,1,50,entry.Excluded,entry.Kind,entry.Types,default,filter);
+        Assert.Equal(8,Assert.Single(rows).Id);
+        Assert.True(Assert.Single(remote.ParameterLog).Count >= 500);
+    }
+
     /// <summary>Исключение старого и нового семейства, происхождение и предзаполнение CLID.</summary>
     [Fact]
     public void Origins()

@@ -1176,7 +1176,7 @@ public partial class ResourcePageTests
     {
         await using var ctx = new BunitContext();
         var rows = Script.Rows(Row(10, "Один"), Row(30, "Два"));
-        Prepare(ctx, [rows, rows], "return=2&returnFormat=items&requestId=12345678123456781234567812345678&returnOrigin=http://localhost:5020");
+        Prepare(ctx, [rows, Script.Rows(Row(30, "Два")), rows, rows], "return=2&returnFormat=items&requestId=12345678123456781234567812345678&returnOrigin=http://localhost:5020");
         ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
         var page = RenderSearch(ctx);
         foreach (var name in new[] { "Два", "Один" })

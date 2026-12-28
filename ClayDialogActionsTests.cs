@@ -92,6 +92,44 @@ public sealed class ClayDialogActionsTests
         Assert.Equal("Было", (await reference.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Data);
     }
 
+    /// <summary>Потерянный результат INSERT не разрешает вторую команду даже через старый callback.</summary>
+    [Theory]
+    [InlineData(-2, true)]
+    [InlineData(229, false)]
+    [InlineData(230, false)]
+    public async Task MedicalInsertOutcome(int number, bool unknown)
+    {
+        await using var ctx = Create();
+        var errors = new ClayErrorService();
+        ctx.Services.AddSingleton(errors);
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var service = ctx.Services.GetRequiredService<IDialogService>();
+        var model = new Clayzor.Lib.Entities.MedicalTests.MedicalTest { Name = "Контроль" };
+        var accepted = 0;
+        var failure = SqlExceptionFactory.Create(number);
+        var entry = unknown ? new ScriptEntry { SetNonQueryOutputs = _ => { accepted++; throw failure; } } : Script.Error(failure);
+        var connection = new ScriptedConnection(new([entry, Script.NonQuery()]), false);
+        using var db = new Clayzor.Lib.DALC.DbManager("Server=fixture", errors, () => connection);
+        var reference = await dialogs.InvokeAsync(() => service.ShowAsync<ClayEditForm<Clayzor.Lib.Entities.MedicalTests.MedicalTest>>("Правка",
+            new DialogParameters<ClayEditForm<Clayzor.Lib.Entities.MedicalTests.MedicalTest>>
+            {
+                { x => x.Model, model },
+                { x => x.OnSave, EventCallback.Factory.Create<Clayzor.Lib.Entities.MedicalTests.MedicalTest>(this, item => item.InsertAsync(db)) }
+            }));
+        var actions = dialogs.WaitForComponent<ClayDialogActions>();
+        var save = actions.Instance.OnConfirm;
+        await dialogs.InvokeAsync(() => save.InvokeAsync());
+        Assert.False(reference.Result.IsCompleted);
+        Assert.Equal("Контроль", model.Name);
+        Assert.Equal(unknown, actions.Instance.ConfirmDisabled);
+        Assert.Single(connection.CommandLog);
+        Assert.Contains("INSERT", connection.CommandLog[0], StringComparison.OrdinalIgnoreCase);
+        await dialogs.InvokeAsync(() => save.InvokeAsync());
+        Assert.Equal(unknown ? 1 : 0, accepted);
+        Assert.Equal(unknown ? 1 : 2, connection.CommandLog.Count);
+        Assert.Equal(!unknown, reference.Result.IsCompleted);
+    }
+
     /// <summary>Повторные события удаления и сохранения исключены до завершения записи.</summary>
     [Fact]
     public async Task SavingExcludesDeleteAndSecondSave()

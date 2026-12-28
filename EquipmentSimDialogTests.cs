@@ -207,7 +207,27 @@ public sealed class EquipmentSimDialogTests
         await provider.InvokeAsync(() => reference.Close(DialogResult.Cancel()));
     }
 
-    private static BunitContext CreateContext(ScriptedConnection connection)
+    /// <summary>При отказе DALC общая панель заменяет местный текст и не сбрасывает выбор.</summary>
+    [Theory]
+    [InlineData(229)]
+    [InlineData(230)]
+    public async Task SingleSqlDiagnostic(int number)
+    {
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Scalar(1), EquipmentSimConcurrencyTests.SnapshotRow(EquipmentSimConcurrencyTests.Source(9)),
+            Script.Error(SqlExceptionFactory.Create(number, "SQL denied"))
+        ]));
+        var errors = new Clayzor.Lib.Web.Controls.ClayErrorService();
+        await using var context = CreateContext(connection, errors);
+        var provider = context.Render<MudDialogProvider>();
+        await ShowExistingAsync(context, 9);
+        var dialog = provider.FindComponent<EquipmentSimDialog>();
+        dialog.WaitForAssertion(() => Assert.Single(dialog.FindAll(".clay-error-bar__message")));
+        Assert.DoesNotContain("не отрицательный результат",dialog.Markup);
+        Assert.Equal(9,dialog.Instance.PersonalDataPersonId);
+    }
+
+    private static BunitContext CreateContext(ScriptedConnection connection, Clayzor.Lib.Web.Controls.ClayErrorService? errors = null)
     {
         DapperColumnMapper.Initialize();
         var context = new BunitContext();
@@ -216,7 +236,9 @@ public sealed class EquipmentSimDialogTests
         EquipmentPeriodDialogHelpTests.AddAppearance(context);
         context.Services.AddScoped<Clayzor.Lib.Web.Controls.Services.ClayDraftService>();
         context.Services.AddSingleton<IConfiguration>(new ConfigurationManager());
-        context.Services.AddSingleton(new EquipmentFormService(CreateDb(connection), new TestAuthenticationStateProvider()));
+        if (errors != null) context.Services.AddSingleton(errors);
+        context.Services.AddSingleton(new EquipmentFormService(errors == null ? CreateDb(connection) :
+            new DbManager("Server=fixture", errors, () => connection), new TestAuthenticationStateProvider()));
         context.Services.AddSingleton(new MobileContractSelectDataSource(CreateDb(
             Script.Rows(Script.Row(("КодДокумента", 10), ("ДоговорНазвание", "CLAY_TEST"), ("ТипЛицаЗаказчика", 0))))));
         context.Services.AddSingleton(new PersonalDataPersonSelectDataSource(CreateDb()));

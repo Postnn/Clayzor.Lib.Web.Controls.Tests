@@ -87,12 +87,12 @@ public class BProjectTests
     }
 
     [Fact]
-    public async Task ResidenceCannotWriteBeforePermission()
+    public async Task ResidenceUiReadsTablePermissions()
     {
         var connection=new ScriptedConnection(new([Script.Rows(Script.Row(("CanSelect",true)))]),false);
         using var db=new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>connection);
-        var data=new ResidenceData(db,db,17);
-        await Assert.ThrowsAsync<FormatException>(()=>data.ChangeAsync(ResidenceAction.Rename,new(){Id=10},null,"Имя",default));
+        var access = await ResidenceData.PermissionsAsync(db, default);
+        Assert.False(ResidenceData.Allows(access, ResidenceAction.Rename));
         Assert.Single(connection.CommandLog);
         Assert.Equal("dbo.МестаХранения",connection.ParameterLog[0]["TableName"]);
     }
