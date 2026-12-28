@@ -382,6 +382,24 @@ public sealed class PersonDossierP12Tests
         Assert.DoesNotContain("Раздел недоступен", html);
     }
 
+    /// <summary>Печать Props не добавляет LinkText, которого нет на экране даже при положительном Link.</summary>
+    [Fact]
+    public async Task PrintOmitsHiddenLinkTextInProps()
+    {
+        await using var ctx = RenderWithMenu(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7, "Props")),
+            Script.Rows(Script.Row(("Код", 1), ("Надпись", "Поле"), ("Поле", "видно"), ("КодВкладки", 7),
+                ("Ссылка", 42), ("ТекстСсылки", "hidden-positive-props"), ("Порядок", 1), ("КодСотрудникаКтоИзменил", null))),
+            Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("видно", page.Markup));
+        Assert.DoesNotContain("hidden-positive-props", page.Markup);
+        await Invoke(page, "PrintAsync");
+        var html = Assert.Single(ctx.JSInterop.Invocations["window.print"]).Arguments[0]?.ToString();
+        Assert.NotNull(html);
+        Assert.Contains("видно", html);
+        Assert.DoesNotContain("hidden-positive-props", html);
+    }
+
     /// <summary>Отсутствие печатаемых строк не вызывает системную печать пустого листа.</summary>
     [Fact]
     public async Task PrintSkipsEmptyDossier()

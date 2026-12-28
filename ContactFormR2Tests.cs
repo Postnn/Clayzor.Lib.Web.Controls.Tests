@@ -421,22 +421,107 @@ public sealed class ContactFormR2Tests
         Assert.Single(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
     }
 
-    /// <summary>B04-03: возврат к типу не переносит текст другой группы.</summary>
+    /// <summary>B04-03: возврат к типу восстанавливает собственный черновик без чужих значений.</summary>
     [Fact]
-    public async Task B0403GroupRoundTripDoesNotCarryForeignDraft()
+    public async Task B0403GroupRoundTripRestoresOwnDraft()
     {
         var fixture = new ContactFixture { Type = 54, TypeIds = [41, 54] };
         await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
         fixture.WaitReady(page);
         var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        IElement Input(string label) => page.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == label).Find("input");
         await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
-        var input = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Текст контакта");
-        await input.Find("input").InputAsync("draft-41");
+        await Input("Текст контакта").InputAsync("draft-41");
         await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
-        Assert.Equal("", Model(page).OtherContact);
+        Assert.Equal("A", Model(page).OtherContact);
+        await Input("Другой контакт").InputAsync("draft-54");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("draft-41", Model(page).ContactText);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
+        Assert.Equal("draft-54", Model(page).OtherContact);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        await Input("Текст контакта").InputAsync("");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
         await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
         Assert.Equal("", Model(page).ContactText);
         Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>B04-03: восстановленный черновик записывает только активную группу.</summary>
+    [Fact]
+    public async Task B0403RestoredDraftWritesOnlyActiveGroup()
+    {
+        var fixture = new ContactFixture { Type = 54, TypeIds = [41, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        IElement Input(string label) => page.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == label).Find("input");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        await Input("Текст контакта").InputAsync("draft-41");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
+        await Input("Другой контакт").InputAsync("draft-54");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("draft-41", Model(page).ContactText);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
+        Assert.Equal("draft-54", Model(page).OtherContact);
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(54, parameters["ContactTypeId"]);
+        Assert.Equal("draft-54", parameters["OtherContact"]);
+        Assert.Equal("", parameters["Address"]);
+        Assert.Equal("", parameters["Zip"]);
+        Assert.Equal("", parameters["Region"]);
+        Assert.Equal("", parameters["CityName"]);
+        Assert.Equal("", parameters["CityNameRus"]);
+        Assert.Equal(0, parameters["CountryId"]);
+        Assert.Equal("", parameters["CountryPhoneCode"]);
+        Assert.Equal("", parameters["CityPhoneCode"]);
+        Assert.Equal("", parameters["PhoneNumber"]);
+        Assert.Equal("", parameters["PhoneNumberAdd"]);
+        Assert.Single(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+    }
+
+    /// <summary>B04-03: телефон и текстовый контакт восстанавливают свои поля независимо.</summary>
+    [Fact]
+    public async Task B0403PhoneAndTextRoundTripsRestoreOwnFields()
+    {
+        var fixture = new ContactFixture { Type = 20, TypeIds = [20, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        const string country = "7", city = "921", number = "1234567", extension = "018";
+        foreach (var (label, value) in new[]
+        {
+            ("Код страны", country), ("Код города", city), ("Номер", number), ("Добавочный", extension)
+        })
+            await page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == label)
+                .Find("input").InputAsync(value);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
+        Assert.Equal("", Model(page).CountryPhoneCode);
+        var other = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Другой контакт");
+        await other.Find("input").InputAsync("draft-54");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(20));
+        Assert.Equal(country, Model(page).CountryPhoneCode);
+        Assert.Equal(city, Model(page).CityPhoneCode);
+        Assert.Equal(number, Model(page).PhoneNumber);
+        Assert.Equal(extension, Model(page).PhoneNumberAdd);
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(20, parameters["ContactTypeId"]);
+        Assert.Equal(country, parameters["CountryPhoneCode"]);
+        Assert.Equal(city, parameters["CityPhoneCode"]);
+        Assert.Equal(number, parameters["PhoneNumber"]);
+        Assert.Equal(extension, parameters["PhoneNumberAdd"]);
+        Assert.Equal("", parameters["OtherContact"]);
+        Assert.Equal("", parameters["Address"]);
+        Assert.Equal(0, parameters["CountryId"]);
+        Assert.Single(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
     }
 
     /// <summary>B04-03: Обновить при невыбранном типе не требует страну скрытого адреса и сохраняет ввод.</summary>

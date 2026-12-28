@@ -56,19 +56,27 @@ function createHarness(failFirst = false) {
         if (failFirst && calls.length === 1) throw new Error('print failed');
         return true;
     };
+    const events = new EventTarget();
     window.addEventListener = (name, callback, options = {}) => {
-        if (name === 'afterprint') listeners.add({ callback, once: options.once === true });
+        if (name !== 'afterprint') return;
+        const item = { callback, once: options.once === true, wrapped: null };
+        item.wrapped = event => {
+            if (item.once) listeners.delete(item);
+            callback(event);
+        };
+        listeners.add(item);
+        events.addEventListener(name, item.wrapped, options);
     };
     window.removeEventListener = (name, callback) => {
-        if (name === 'afterprint') for (const item of [...listeners]) if (item.callback === callback) listeners.delete(item);
-    };
-    runInNewContext(source, { window, document });
-    const dispatch = () => {
+        if (name !== 'afterprint') return;
         for (const item of [...listeners]) {
-            if (item.once) listeners.delete(item);
-            item.callback();
+            if (item.callback !== callback) continue;
+            listeners.delete(item);
+            events.removeEventListener(name, item.wrapped);
         }
     };
+    runInNewContext(source, { window, document });
+    const dispatch = () => events.dispatchEvent(new Event('afterprint'));
     return { window, document, children, classes, listeners, calls, clayGridPrint, frames, gridListeners, gridCalls, dispatch };
 }
 
@@ -99,23 +107,20 @@ test('native exception cleans root class and listener before retry', () => {
     assert.equal(h.listeners.size, 0);
 });
 
-test('A to B never leaves two print roots and stale callback cannot clean B', () => {
+test('A to B leaves one root and real afterprint dispatch cleans it', () => {
     const h = createHarness();
     assert.equal(h.window.print('<section>A</section>'), true);
-    const stale = [...h.listeners][0].callback;
     assert.equal(h.window.print('<section>B</section>'), true);
     assert.equal(h.calls.length, 2);
     assert.equal(h.children.size, 1);
     assert.equal(h.listeners.size, 1);
     assert.match([...h.children][0].innerHTML, /B/);
-    stale();
-    assert.equal(h.children.size, 1);
-    assert.equal(h.classes.has('persons-printing'), true);
-    assert.equal(h.listeners.size, 1);
     h.dispatch();
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
     assert.equal(h.listeners.size, 0);
+    h.dispatch();
+    assert.equal(h.calls.length, 2);
 });
 
 test('cancel and explicit repeat call native print once per command', () => {

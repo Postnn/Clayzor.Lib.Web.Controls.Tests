@@ -1,10 +1,12 @@
 using System.Data;
+using System.Data.Common;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Themes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Data.SqlClient;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -12,7 +14,7 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 [CollectionDefinition("PersonsBrowser04", DisableParallelization = true)]
 public sealed class PersonsBrowser04Collection;
 
-/// <summary>Проверяет серверную изоляцию до запуска браузерных сценариев Browser 04 R2.</summary>
+/// <summary>Проверяет серверную изоляцию до запуска браузерных сценариев Browser 04 R4.</summary>
 [Collection("PersonsBrowser04")]
 public sealed class PersonsBrowser04IsolationTests
 {
@@ -50,7 +52,7 @@ public sealed class PersonsBrowser04IsolationTests
         Assert.Equal("Browser04GuardedConnection(ScriptedConnection)", manifest.GetProperty("transport").GetString());
         Assert.Equal("loopback-only", manifest.GetProperty("recipientPolicy").GetString());
         Assert.Equal("in-memory", manifest.GetProperty("serverSettings").GetString());
-        Assert.Equal(10, manifest.GetProperty("backgroundOperations").GetArrayLength());
+        Assert.Equal(11, manifest.GetProperty("backgroundOperations").GetArrayLength());
         Assert.Equal("Browser04GuardedConnection", Assert.Single(manifest.GetProperty("transportTypes").EnumerateArray()).GetString());
         Assert.Equal("ConsoleLoggerProvider", Assert.Single(manifest.GetProperty("loggingProviders").EnumerateArray()).GetString());
         Assert.Equal(2, manifest.GetProperty("connectionAttempts").GetInt32());
@@ -82,6 +84,73 @@ public sealed class PersonsBrowser04IsolationTests
         Assert.False(snapshot.GetProperty("isolated").GetBoolean());
     }
 
+    /// <summary>Подмена каждой обязательной привязки DI отклоняется до Open.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("DS_person")]
+    [InlineData("DS_user")]
+    [InlineData("DS_doc")]
+    [InlineData("independent")]
+    public async Task ForeignDiBindingFailsBeforeOpen(string? binding)
+    {
+        var isolation = new Browser04IsolationState();
+        var connection = new CountingConnection();
+        var expected = binding is null ? "persons-default" : binding == "independent" ? "persons-independent" :
+            binding == "DS_person" ? "persons" : binding == "DS_user" ? "users" : "documents";
+        void Configure(IServiceCollection services)
+        {
+            if (binding == "independent")
+            {
+                services.RemoveAll<Func<DbManager, DbManager>>();
+                services.AddScoped<Func<DbManager, DbManager>>(_ => _ => new DbManager("Server=blocked-di-stub",
+                    new FakeSqlErrorHandler(), () => connection));
+                return;
+            }
+            var descriptor = services.Single(item => item.ServiceType == typeof(DbManager) &&
+                (binding is null ? item.ServiceKey is null : item.ServiceKey?.Equals(binding) == true));
+            services.Remove(descriptor);
+            if (binding is null)
+                services.AddScoped(_ => new DbManager("Server=blocked-di-stub", new FakeSqlErrorHandler(), () => connection));
+            else
+                services.AddKeyedScoped(binding, (_, _) => new DbManager("Server=blocked-di-stub",
+                    new FakeSqlErrorHandler(), () => connection));
+        }
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            PersonsBrowser04TestHost.StartAsync(Configure, isolation));
+        Assert.Contains(expected, error.Message);
+        Assert.Equal(0, connection.OpenCount);
+        var snapshot = JsonSerializer.SerializeToDocument(isolation.Snapshot()).RootElement;
+        Assert.Equal(0, snapshot.GetProperty("connectionAttempts").GetInt32());
+        Assert.False(snapshot.GetProperty("isolated").GetBoolean());
+        Assert.NotEqual(0, snapshot.GetProperty("blockedTransports").GetArrayLength());
+    }
+
+    private sealed class CountingConnection : DbConnection
+    {
+        private ConnectionState _state;
+        internal int OpenCount { get; private set; }
+        public override string ConnectionString { get; set; } = "Server=blocked-di-stub";
+        public override string Database => "blocked";
+        public override string DataSource => "blocked-di-stub";
+        public override string ServerVersion => "1.0";
+        public override ConnectionState State => _state;
+        public override void ChangeDatabase(string databaseName) { }
+        public override void Close() => _state = ConnectionState.Closed;
+        public override void Open()
+        {
+            OpenCount++;
+            _state = ConnectionState.Open;
+        }
+        public override Task OpenAsync(CancellationToken cancellationToken)
+        {
+            OpenCount++;
+            _state = ConnectionState.Open;
+            return Task.CompletedTask;
+        }
+        protected override DbCommand CreateDbCommand() => throw new NotSupportedException();
+        protected override DbTransaction BeginDbTransaction(IsolationLevel il) => throw new NotSupportedException();
+    }
+
     /// <summary>Разрешённый транспорт измеряет Open/Close без заявления о реальных подключениях.</summary>
     [Fact]
     public void GuardMeasuresSyntheticConnectionLifecycle()
@@ -105,6 +174,8 @@ public sealed class PersonsBrowser04IsolationTests
         using var connection = isolation.GuardConnection("users", new ScriptedConnection(new(), false));
         connection.Open();
         isolation.SealPostflight();
+        var sealedSnapshot = JsonSerializer.SerializeToDocument(isolation.Snapshot()).RootElement;
+        Assert.False(sealedSnapshot.GetProperty("postflightCompleted").GetBoolean());
         var snapshot = JsonSerializer.SerializeToDocument(isolation.CompletePostflight()).RootElement;
         Assert.True(snapshot.GetProperty("postflightCompleted").GetBoolean());
         Assert.Equal(1, snapshot.GetProperty("openConnectionsAtSeal").GetInt32());

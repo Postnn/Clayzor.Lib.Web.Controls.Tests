@@ -70,7 +70,10 @@ internal static class Browser04SyntheticData
         var start = Parameter(command, "__start", int.MinValue);
         var end = Parameter(command, "__end", int.MinValue);
         var search = Parameter(command, "Search", "");
-        var total = search == "NO_MATCH" ? 0 : 45;
+        var personCheck = command.Parameters.Cast<DbParameter>()
+            .FirstOrDefault(item => item.ParameterName == "PersonCheck")?.Value;
+        var filteredByCheck = personCheck is not null && personCheck != DBNull.Value && Convert.ToInt32(personCheck) != 3;
+        var total = search == "NO_MATCH" ? 0 : filteredByCheck ? 15 : 45;
         var totalTable = new DataTable();
         totalTable.Columns.Add("Total", typeof(int));
         totalTable.Rows.Add(total);
@@ -112,6 +115,10 @@ internal static class Browser04SyntheticData
         rows.Add(Script.Row(("Код", 100), ("Надпись", "Дата@"), ("Поле", "2024-01-01#2050-01-01"),
             ("КодВкладки", 7), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 100),
             ("Sort", 100d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 103), ("Надпись", "props-visible-field"), ("Поле", "props-visible-value"),
+            ("КодВкладки", 7), ("Ссылка", 42), ("ТекстСсылки", "hidden-positive-props"), ("Порядок", 101),
+            ("Sort", 101d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
             ("Изменено", null), ("Icon", null)));
         rows.Add(Script.Row(("Код", 101), ("Надпись", "Поле"), ("Поле", "row-visible"),
             ("КодВкладки", 10), ("Ссылка", 0), ("ТекстСсылки", "hidden-zero"), ("Порядок", 1),

@@ -54,9 +54,10 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
     public Browser04IsolationState Isolation { get; }
 
     /// <summary>Запускает хост на первом свободном порту разрешённого диапазона.</summary>
-    public static async Task<PersonsBrowser04TestHost> StartAsync()
+    public static async Task<PersonsBrowser04TestHost> StartAsync(
+        Action<IServiceCollection>? configureServices = null, Browser04IsolationState? isolation = null)
     {
-        var isolation = new Browser04IsolationState();
+        isolation ??= new Browser04IsolationState();
         var host = new PersonsBrowser04TestHost(isolation);
         var root = FindRoot();
         var contentRoot = Path.Combine(root, "src", "Kesco.App.Web.Persons");
@@ -90,7 +91,7 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         DapperColumnMapper.Initialize();
         builder.Services.AddScoped<ClayErrorService>();
         builder.Services.AddScoped<ISqlErrorHandler>(sp => sp.GetRequiredService<ClayErrorService>());
-        builder.Services.AddScoped(sp => host.CreateDatabase("persons", sp));
+        builder.Services.AddScoped(sp => host.CreateDatabase("persons-default", sp));
         builder.Services.AddKeyedScoped("DS_user", (sp, _) => host.CreateDatabase("users", sp));
         builder.Services.AddKeyedScoped("DS_person", (sp, _) => host.CreateDatabase("persons", sp));
         builder.Services.AddKeyedScoped("DS_doc", (sp, _) => host.CreateDatabase("documents", sp));
@@ -136,9 +137,12 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             options.AnimateClose = false;
         }));
         builder.Services.AddHttpContextAccessor();
+        configureServices?.Invoke(builder.Services);
         var port = FindPort();
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
         var app = builder.Build();
+        try
+        {
         UseFixtureAssets(app, root);
         app.UseStaticFiles();
         app.UseClayStaticFiles();
@@ -184,7 +188,16 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             services.GetRequiredKeyedService<PersonFilterLookupDataSource>("theme");
             services.GetRequiredKeyedService<PersonFilterLookupDataSource>("incorporationForm");
             services.GetRequiredService<EmployeeSelectDataSource>();
-            services.GetRequiredService<Func<DbManager, DbManager>>()(services.GetRequiredKeyedService<DbManager>("DS_person"));
+            var defaultManagers = services.GetServices<DbManager>().ToArray();
+            if (defaultManagers.Length == 0) throw new InvalidOperationException("Browser04: обычный DbManager не зарегистрирован.");
+            foreach (var manager in defaultManagers) isolation.ConfirmManagerBinding("default", manager, "persons-default");
+            isolation.ConfirmManagerBinding("DS_user", services.GetRequiredKeyedService<DbManager>("DS_user"), "users");
+            isolation.ConfirmManagerBinding("DS_person", services.GetRequiredKeyedService<DbManager>("DS_person"), "persons");
+            isolation.ConfirmManagerBinding("DS_doc", services.GetRequiredKeyedService<DbManager>("DS_doc"), "documents");
+            var independent = services.GetRequiredService<Func<DbManager, DbManager>>()(services.GetRequiredKeyedService<DbManager>("DS_person"));
+            isolation.ConfirmManagerBinding("independent", independent, "persons-independent");
+            if (defaultManagers.Any(manager => ReferenceEquals(manager, independent)))
+                throw new InvalidOperationException("Browser04: независимый DbManager делит scoped-подключение.");
             if (services.GetRequiredService<IClayThemePreferenceStore>() is not Browser04PreferenceStore ||
                 services.GetRequiredService<IClayDensityPreferenceStore>() is not Browser04PreferenceStore)
                 throw new InvalidOperationException("Browser04: настройки не изолированы в памяти.");
@@ -195,6 +208,12 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         isolation.ConfirmRecipientPolicy(builder.Configuration.AsEnumerable()
             .Where(item => item.Key.StartsWith("URI_", StringComparison.Ordinal)).Select(item => item.Value));
         await app.StartAsync();
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
         host.BaseAddress = $"http://127.0.0.1:{port}";
         return host;
     }
@@ -233,7 +252,9 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             }
         };
         var guarded = Isolation.GuardConnection(name, connection);
-        return new DbManager($"Server={name}", scope.GetRequiredService<ISqlErrorHandler>(), () => guarded);
+        var manager = new DbManager($"Server={name}", scope.GetRequiredService<ISqlErrorHandler>(), () => guarded);
+        Isolation.RegisterManagerBinding(name, manager);
+        return manager;
     }
 
     private static void UseFixtureAssets(WebApplication app, string root)
@@ -287,8 +308,9 @@ internal sealed class Browser04IsolationState
     private static readonly HashSet<string> AllowedTransports = new(StringComparer.Ordinal)
     {
         "persons", "users", "documents", "persons-lookup", "persons-project", "users-country",
-        "persons-theme", "persons-incorporation", "users-employees", "persons-independent"
+        "persons-theme", "persons-incorporation", "users-employees", "persons-independent", "persons-default"
     };
+    private readonly ConcurrentDictionary<DbManager, string> _managerBindings = new();
     private int _syntheticWrites;
     private int _connectionAttempts;
     private int _openConnections;
@@ -300,6 +322,7 @@ internal sealed class Browser04IsolationState
     private bool _requiredTransportsConfirmed;
     private bool _recipientPolicyConfirmed;
     private bool _sealed;
+    private bool _postflightCompleted;
     private readonly ConcurrentDictionary<Browser04GuardedConnection, byte> _connections = new();
     private IReadOnlyList<string> _loggingProviders = [];
 
@@ -336,6 +359,17 @@ internal sealed class Browser04IsolationState
 
     /// <summary>Подтверждает изоляцию настроек фактическим типом хранилища.</summary>
     public void ConfirmPreferenceStores() => _preferencesConfirmed = true;
+
+    /// <summary>Регистрирует фактическую привязку менеджера к транспорту.</summary>
+    public void RegisterManagerBinding(string name, DbManager manager) => _managerBindings[manager] = name;
+
+    /// <summary>Требует точное совпадение привязки DI и транспорта до Open.</summary>
+    public void ConfirmManagerBinding(string binding, DbManager manager, string expectedTransport)
+    {
+        if (_managerBindings.TryGetValue(manager, out var actual) && actual == expectedTransport) return;
+        BlockedTransports.Enqueue($"{binding}: ожидался {expectedTransport}");
+        throw new InvalidOperationException($"Browser04: неверная привязка {binding}, ожидался {expectedTransport}.");
+    }
 
     /// <summary>Подтверждает создание всех обязательных именованных фабрик.</summary>
     public void ConfirmRequiredTransports()
@@ -416,6 +450,7 @@ internal sealed class Browser04IsolationState
         _sealed = true;
         _forcedConnectionCloses += _openConnections;
         foreach (var connection in _connections.Keys) connection.Close();
+        _postflightCompleted = _openConnections == 0 && _connections.IsEmpty;
         return Snapshot();
     }
 
@@ -423,7 +458,7 @@ internal sealed class Browser04IsolationState
     public object Snapshot() => new
     {
         isolated = _requiredTransportsConfirmed && _recipientPolicyConfirmed && BlockedTransports.IsEmpty && UnknownCommands.IsEmpty,
-        postflightCompleted = _sealed,
+        postflightCompleted = _postflightCompleted && _openConnections == 0,
         requiredTransports = _requiredTransportsConfirmed,
         transport = "Browser04GuardedConnection(ScriptedConnection)",
         transportTypes = GuardedTransports.Keys.Select(_ => typeof(Browser04GuardedConnection).Name).Distinct().ToArray(),
