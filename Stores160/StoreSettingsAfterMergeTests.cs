@@ -35,11 +35,11 @@ public sealed class StoreSettingsAfterMergeTests
                 .Single(x=>x.QuerySelector(".clay-cs-cell--label")!.TextContent.Trim()=="Распорядитель")
                 .QuerySelectorAll(".clay-cs-cell")[3].QuerySelector("input[type=checkbox]")!;
             Assert.Equal(visible,Toggle().HasAttribute("checked"));
-            Toggle().Change(!visible);
+            await Toggle().ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = !visible });
             var row=dialogs.FindComponent<ClayColumnSettingsDialog>().Instance.Items.Single(x=>x.SqlName=="Manager");
             Assert.Equal(!visible,row.IsVisible);
             await dialogs.FindAll(".clay-column-settings-actions__main button")
-                .Single(x=>x.TextContent.Trim()==(apply?"Применить":"Отмена")).ClickAsync(new MouseEventArgs());
+                .Single(x=>x.TextContent.Trim()==(apply?"OK":"Отмена")).ClickAsync(new MouseEventArgs());
             await pending.WaitAsync(TimeSpan.FromSeconds(5));
         }
         Verify(false);
@@ -87,7 +87,7 @@ public sealed class StoreSettingsAfterMergeTests
         view.Popovers.WaitForElement(".mud-menu-item");
         await view.Popovers.FindAll(".mud-menu-item").Single(x=>x.TextContent.Contains("С IBAN"))
             .ClickAsync(new MouseEventArgs());
-        await Close(opening,"Применить");
+        await Close(opening,"OK");
         var reads=view.Persons.CommandLog.Count;
         var writes=view.Writes.Count;
         for(var pass=0;pass<2;pass++)

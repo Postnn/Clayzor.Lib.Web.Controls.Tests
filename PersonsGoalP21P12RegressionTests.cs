@@ -54,7 +54,7 @@ public sealed class PersonsGoalP21P12RegressionTests
         await using var ctx = RenderUsersSelection("4,8", out var page, out var connection,
             Script.Rows(), Script.Rows(Script.Row(("Id", 4), ("Name", "Сотрудник 4"))), Script.Rows(), Script.Rows());
         page.WaitForAssertion(() => Assert.True(connection.CommandLog.Count >= 4));
-        var save = page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить");
+        var save = page.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
         Assert.True(save.HasAttribute("disabled"));
         Assert.Contains("Повторить", page.Markup);
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
@@ -68,11 +68,11 @@ public sealed class PersonsGoalP21P12RegressionTests
             Script.Rows(), Script.Error(SqlExceptionFactory.Create(50000, "names")), Script.Rows(), Script.Rows(),
             Script.Rows(Script.Row(("Id", 4), ("Name", "Сотрудник 4")), Script.Row(("Id", 8), ("Name", "Сотрудник 8"))));
         page.WaitForAssertion(() => Assert.True(connection.CommandLog.Count >= 4));
-        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         await page.Find("button[aria-label='Повторить чтение']").ClickAsync();
         page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("#users-selected-grid button[aria-label='Исключить']").Count));
-        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").ClickAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         var result = JsonSerializer.SerializeToElement(call.Arguments[1]);
         Assert.Equal([4, 8], result.EnumerateArray().Select(item => item.GetProperty("value").GetInt32()).ToArray());
@@ -86,7 +86,7 @@ public sealed class PersonsGoalP21P12RegressionTests
             Script.Rows(), Script.Rows(), Script.Rows());
         page.WaitForAssertion(() => Assert.Equal(3, connection.CommandLog.Count));
         Assert.Contains("Некорректный список", page.Markup);
-        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
         Assert.Empty(page.FindAll("button[aria-label='Повторить чтение']"));
         Assert.Empty(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
     }
@@ -98,7 +98,7 @@ public sealed class PersonsGoalP21P12RegressionTests
         await using var ctx = RenderUsersSelection("", out var page, out var connection,
             Script.Rows(), Script.Rows(), Script.Rows());
         page.WaitForAssertion(() => Assert.Equal(3, connection.CommandLog.Count));
-        var save = page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить");
+        var save = page.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
         Assert.False(save.HasAttribute("disabled"));
         await save.ClickAsync();
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);

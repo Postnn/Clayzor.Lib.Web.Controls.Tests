@@ -155,7 +155,7 @@ public partial class ResourcePageTests
         page.WaitForElement("[data-clay-tree-caption]");
         await page.InvokeAsync(() => page.Find("[data-clay-tree-caption]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
         Assert.Single(page.FindComponents<ResourceNodeMenu>());
-        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "ОК");
+        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "OK");
         Assert.Empty(ctx.JSInterop.Invocations["clayFormWindow.open"]);
         page.WaitForElement(".resource-data textarea");
         var card = page.FindComponent<ResourceCard>();
@@ -303,7 +303,7 @@ public partial class ResourcePageTests
         using var directory = new ScriptedConnection(new([Script.Rows(Script.Row(("value", 1)))]), false);
         using var procedure = new ScriptedConnection(new([Script.Error(SqlExceptionFactory.Create(53, "offline"))]), false);
         ctx.Services.AddKeyedSingleton("DS_person", new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => directory));
-        ctx.Services.AddKeyedSingleton("DS_user", new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => procedure));
+        ctx.Services.AddKeyedSingleton("DS_user", (sp, _) => new DbManager("Server=fixture", sp.GetRequiredService<ClayErrorService>(), () => procedure));
         var provider = ctx.Render<MudBlazor.MudDialogProvider>();
         var dialog = await ctx.Services.GetRequiredService<MudBlazor.IDialogService>().ShowAsync<ResourceDelete>(
             "Удаление", new MudBlazor.DialogParameters { ["Row"] = new ResourceNode { Id = 7, Parent = 1, Editable = true }, ["Actor"] = 4 });
@@ -318,7 +318,9 @@ public partial class ResourcePageTests
         await form.InvokeAsync(() => group.Instance.ValueChanged.InvokeAsync("delete"));
         Assert.False(DeleteButton().HasAttribute("disabled"));
         DeleteButton().Click();
-        form.WaitForAssertion(() => Assert.Contains("Удаление не подтверждено", form.Markup));
+        form.WaitForAssertion(() => Assert.Contains("offline", form.Find(".clay-error-bar").TextContent));
+        Assert.Single(form.FindAll(".clay-error-bar"));
+        Assert.DoesNotContain("Удаление не подтверждено", form.Markup);
         Assert.False(dialog.Result.IsCompleted);
         Assert.True(DeleteButton().HasAttribute("disabled"));
         Assert.Single(procedure.CommandLog);
@@ -503,13 +505,13 @@ public partial class ResourcePageTests
             "Единица", new MudBlazor.DialogParameters { ["MainUnit"] = 1, ["Units"] = units });
         provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<ExUnit>()));
         var form = provider.FindComponent<ExUnit>();
-        Assert.Equal(new[] { "Отмена", "ОК" }, form.FindAll(".mud-dialog-actions button").Select(b => b.TextContent.Trim()));
+        Assert.Equal(new[] { "OK", "Отмена" }, form.FindAll(".mud-dialog-actions button").Select(b => b.TextContent.Trim()));
         var select = form.FindComponent<Clayzor.Lib.Web.Controls.Components.Select.ClaySelect<ResourceOption, int?>>();
         await form.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(2));
         Assert.Equal("1", form.FindAll(".clay-form-field input")[1].GetAttribute("value"));
         foreach (var (index, value) in new[] { (0,"2"), (1,"1,2345"), (2,"20.4567"), (3,"0,123") })
             form.FindAll(".clay-form-field input")[index].Input(value);
-        await form.FindAll("button").Single(b => b.TextContent.Trim() == "ОК").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await form.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         var result = Assert.IsType<ExUnit.Result>((await dialog.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Data);
         Assert.Equal(1.2345m, result.Row!.Amount);
         Assert.Equal(20.4567m, result.Row.Equivalent);
@@ -544,7 +546,7 @@ public partial class ResourcePageTests
         Assert.False(page.FindComponent<ResourceCard>().Instance.Modified);
         opening = page.Find(edit).ClickAsync(click);
         provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<ExUnit>()));
-        Assert.Equal(new[] { "Удалить", "Отмена", "ОК" }, provider.FindAll(".mud-dialog-actions button").Select(b => b.TextContent.Trim()));
+        Assert.Equal(new[] { "Удалить", "OK", "Отмена" }, provider.FindAll(".mud-dialog-actions button").Select(b => b.TextContent.Trim()));
         await provider.FindAll("button").Single(b => b.TextContent.Trim() == "Удалить").ClickAsync(click);
         await opening;
         Assert.Empty(page.FindAll(edit));
@@ -623,7 +625,7 @@ public partial class ResourcePageTests
         form.FindAll(".clay-form-field input")[0].Input("2");
         form.FindAll(".clay-form-field input")[2].Input("15");
         var accept = form.FindComponents<Clayzor.Lib.Web.Controls.Components.Form.ClayToolbarButton>()
-            .Single(b => b.Instance.Options?.Text == "ОК").Instance.OnClick;
+            .Single(b => b.Instance.Options?.Text == "OK").Instance.OnClick;
         await form.InvokeAsync(async () =>
         {
             await accept.InvokeAsync();
@@ -631,7 +633,7 @@ public partial class ResourcePageTests
         });
         await opening;
         Assert.Single(page.FindAll(edit));
-        foreach (var answer in new[] { "Отмена", "ОК", "Удалить" })
+        foreach (var answer in new[] { "Отмена", "OK", "Удалить" })
         {
             opening = page.Find(edit).ClickAsync(click);
             provider.WaitForAssertion(() => Assert.Single(provider.FindComponents<ExUnit>()));
@@ -641,7 +643,7 @@ public partial class ResourcePageTests
             await opening;
             Assert.Equal("Правка", page.Find(".resource-data textarea").TextContent);
             if (answer != "Удалить")
-                Assert.Contains(answer == "ОК" ? "25" : "15", page.Find("#resource-units").TextContent);
+                Assert.Contains(answer == "OK" ? "25" : "15", page.Find("#resource-units").TextContent);
         }
         Assert.Empty(page.FindAll(edit));
         page.Find(".resource-data textarea").Input("Образец");
@@ -1130,7 +1132,7 @@ public partial class ResourcePageTests
             var opening = page.Find("button[aria-label='Фильтр по организациям']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
             provider.WaitForAssertion(() => Assert.Contains("Первая", provider.Markup));
             provider.Find(".resource-org-filter [role=checkbox]").Click();
-            await provider.FindAll("button").Single(b => b.TextContent.Trim() == "ОК")
+            await provider.FindAll("button").Single(b => b.TextContent.Trim() == "OK")
                 .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
             await opening;
             page.WaitForAssertion(() => Assert.Equal(2, connection.CommandLog.Count));
@@ -1180,7 +1182,7 @@ public partial class ResourcePageTests
         foreach (var name in new[] { "Два", "Один" })
             await page.WaitForElement($"input[aria-label='{name}']", TimeSpan.FromSeconds(5))
                 .ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
-        await page.Find("button[aria-label='Сохранить']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await page.FindAll(".clay-dialog-actions button").Single(b => b.TextContent.Trim()=="OK").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         var result = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         var json = System.Text.Json.JsonSerializer.SerializeToElement(result.Arguments[1]);
         Assert.Equal(2, json.GetArrayLength());

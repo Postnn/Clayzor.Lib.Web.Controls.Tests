@@ -262,7 +262,7 @@ public sealed class UsersSearchTests
         await page.Find("#users-selected-grid button[aria-label='Исключить']").ClickAsync();
         await page.Find("#users-search-grid button[aria-label='Выбрать']").ClickAsync();
         await page.Find("#users-search-grid button[aria-label='Выбрать']").ClickAsync();
-        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").ClickAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
         var call = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         Assert.Equal("12345678123456781234567812345678", call.Arguments[0]);
@@ -272,7 +272,7 @@ public sealed class UsersSearchTests
             new { value = 2, label = "Второй" }, new { value = 3, label = "Третий" },
         });
         Assert.Equal(expected, actual);
-        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить").HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").HasAttribute("disabled"));
     }
 
     /// <summary>

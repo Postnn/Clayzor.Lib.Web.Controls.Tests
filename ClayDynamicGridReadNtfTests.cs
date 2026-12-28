@@ -200,7 +200,7 @@ public sealed class ClayDynamicGridReadNtfTests
                 }
                 Assert.Equal(9, pickers[0].Instance.Date?.Day);
                 Assert.Equal(10, pickers[1].Instance.Date?.Day);
-                var apply = () => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Применить");
+                var apply = () => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
                 Assert.False(apply().HasAttribute("disabled"));
 
                 pickers[1].Find("input").Change("31.02.2026");

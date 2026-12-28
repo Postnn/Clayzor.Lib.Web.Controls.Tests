@@ -31,7 +31,7 @@ public sealed class RequisitesFormTests
         var page = ctx.Render<Requisites>(parameters => parameters
             .Add(item => item.Embedded, true).Add(item => item.InitialCard, initial)
             .Add(item => item.OnAccepted, value => accepted = value));
-        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         Assert.NotNull(accepted);
         Assert.Equal(185, accepted.Card.КодТерритории);
         Assert.Equal(initial.От, accepted.Card.От);

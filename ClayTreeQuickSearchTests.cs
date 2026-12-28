@@ -145,6 +145,8 @@ public sealed class ClayTreeQuickSearchTests
         tree.WaitForElement(".clay-tree-empty");
         var opening = tree.InvokeAsync(() => tree.Instance.OpenFilterDialogAsync());
         dialogs.WaitForElement(".clay-filter-group--root");
+        Assert.Equal(new[] { "Сбросить", "OK", "Отмена" },
+            dialogs.FindAll(".mud-dialog-actions button").Select(x => x.TextContent.Trim()));
         dialogs.FindAll("button").Single(x => x.TextContent.Contains("Доп. условие")).Click();
         popovers.WaitForElement(".mud-menu-item");
         Assert.DoesNotContain("Чужой тип", popovers.Markup);
@@ -152,8 +154,8 @@ public sealed class ClayTreeQuickSearchTests
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         dialogs.WaitForElement(".clay-filter-leaf");
         dialogs.WaitForAssertion(() => Assert.False(dialogs.FindAll(".mud-dialog-actions button")
-            .Single(x => x.TextContent.Trim()=="Применить").HasAttribute("disabled")));
-        await dialogs.FindAll(".mud-dialog-actions button").Single(x => x.TextContent.Trim()=="Применить")
+            .Single(x => x.TextContent.Trim()=="OK").HasAttribute("disabled")));
+        await dialogs.FindAll(".mud-dialog-actions button").Single(x => x.TextContent.Trim()=="OK")
             .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         await opening.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(1, calls);

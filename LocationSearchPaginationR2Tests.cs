@@ -168,7 +168,8 @@ public sealed partial class LocationSearchPaginationTests
             await Task.WhenAny(opened.Task, change).WaitAsync(Timeout);
             Assert.True(opened.Task.IsCompleted, "Выбор B завершился без решения по черновику.");
             view.Dialog.WaitForElement(".clay-editor-cancel-dialog");
-            await view.Dialog.FindAll(".clay-editor-cancel-dialog button")[1].ClickAsync(new MouseEventArgs());
+            await view.Dialog.FindAll(".clay-editor-cancel-dialog .mud-dialog-actions button")
+                .Single(x => x.TextContent.Trim() == "Не сохранять и перейти").ClickAsync(new MouseEventArgs());
             await change.WaitAsync(Timeout);
             view.Selected(2);
             Assert.Empty(view.Page.FindAll(Input));

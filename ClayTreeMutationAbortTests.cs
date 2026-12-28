@@ -186,7 +186,7 @@ public sealed class ClayTreeMutationAbortTests : IAsyncLifetime
         ds.LoadCallCount = 0;
 
         var pending = cut.InvokeAsync(() => cut.Instance.InvokeAddChildAsync(node));
-        await CompleteDialogAsync(pending, "Добавление узла", "ОК", "Новый узел");
+        await CompleteDialogAsync(pending, "Добавление узла", "OK", "Новый узел");
 
         Assert.True(mutations.AddChildCalled);
         Assert.Equal("Новый узел", mutations.AddedValue);

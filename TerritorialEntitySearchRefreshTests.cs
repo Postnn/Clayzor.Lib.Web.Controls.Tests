@@ -121,7 +121,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         await using var testContext = context;
         script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
         context.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
-        var button = form.FindAll("button").Single(item => item.TextContent.Trim() == "Сохранить");
+        var button = form.FindAll("button").Single(item => item.TextContent.Trim() == "OK");
         await button.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
         var error = form.FindComponents<MudAlert>().Single(alert => alert.Markup.Contains("Не удалось вернуть выбор"));
@@ -396,7 +396,7 @@ public sealed class TerritorialEntitySearchRefreshTests
         if (!multiple || initialChecked)
             script.Enqueue(Script.Rows(Script.Row(("Id", 5))));
         var submit = multiple
-            ? form.FindAll("button").Single(button => button.TextContent.Trim() == "Сохранить")
+            ? form.FindAll("button").Single(button => button.TextContent.Trim() == "OK")
                 .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs())
             : form.InvokeAsync(() => tree.Options.CustomMenuItems.Single().OnExecute(tree.RootNodes.Single()));
 

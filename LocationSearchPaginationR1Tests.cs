@@ -55,7 +55,7 @@ public sealed partial class LocationSearchPaginationTests
 
     private const string Add = "#location-sockets .clay-grid-service-add";
     private const string Input = "#inline-socket-name input";
-    private const string Save = "#location-sockets button[aria-label='Сохранить']";
+    private const string Save = "#location-sockets button[aria-label='Применить']";
     private const string Equip = "#location-equipment";
     private const string RetryButton = "button[aria-label='Повторить загрузку']";
 

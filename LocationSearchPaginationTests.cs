@@ -244,7 +244,7 @@ public sealed partial class LocationSearchPaginationTests(ITestOutputHelper outp
             var toggle = Dialog.FindAll(".value-filter-values-scroll .clay-checkbox")
                 .Single(c => c.TextContent.Trim() == value);
             await toggle.ClickAsync(new MouseEventArgs());
-            await Dialog.FindAll("button").Single(b => b.TextContent.Trim() == "Применить").ClickAsync(new MouseEventArgs());
+            await Dialog.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new MouseEventArgs());
             await open.WaitAsync(TimeSpan.FromSeconds(5));
         }
         internal Task Go(int section, Index index)
@@ -975,7 +975,7 @@ public sealed partial class LocationSearchPaginationTests(ITestOutputHelper outp
         await view.Page.Find("#location-sockets .clay-grid-service-add").ClickAsync(new MouseEventArgs());
         view.Page.WaitForElement("#inline-socket-name input");
         view.Page.Find("#inline-socket-name input").Input("NEW-1");
-        await view.Page.Find("#location-sockets button[aria-label='Сохранить']").ClickAsync(new MouseEventArgs());
+        await view.Page.Find("#location-sockets button[aria-label='Применить']").ClickAsync(new MouseEventArgs());
         Assert.Equal((1, "NEW-1"), Assert.Single(view.Inserts));
         Assert.Equal("", Assert.Single(view.Page.FindAll("#inline-socket-name input")).GetAttribute("value") ?? "");
         Assert.Empty(view.Deletes);

@@ -119,7 +119,7 @@ public sealed class JuridicalFormR2Tests
         fixture.WaitReady(page);
         var name = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Краткое название");
         await name.Find("input").InputAsync("ООО Новое");
-        await page.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         var invocation = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(invocation.Arguments[^1]));
         Assert.Equal(JsonValueKind.Array, json.RootElement.ValueKind);
@@ -275,7 +275,7 @@ public sealed class JuridicalFormR2Tests
             .Single(component => component.Instance.Options?.Label == "Краткое название");
         await nestedName.Find("input").InputAsync("ООО Организация");
         await page.FindComponent<Requisites>().FindAll("button")
-            .Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+            .Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         ctx.Services.GetRequiredService<PersonTypeSelectionSession>().Initialize([5]);
         var save = Ok(page).ClickAsync();
         page.WaitForAssertion(() => Assert.True(fixture.FirstSaveStarted.Task.IsCompleted,
@@ -595,7 +595,7 @@ public sealed class JuridicalFormR2Tests
         var dialogs = fixture.DialogProvider;
         dialogs.WaitForElement(".clay-checkbox");
         await dialogs.FindAll(".clay-checkbox")[1].ClickAsync();
-        var ok = dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "ОК");
+        var ok = dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
         Assert.Equal(unavailable, ok.HasAttribute("disabled"));
         if (unavailable)
             await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Отмена").ClickAsync();
@@ -651,7 +651,7 @@ public sealed class JuridicalFormR2Tests
         var nested = page.FindComponent<Requisites>();
         await nested.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Краткое название")
             .Find("input").InputAsync("ООО Организация");
-        await nested.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        await nested.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         ctx.Services.GetRequiredService<PersonTypeSelectionSession>().Initialize([5]);
         await Ok(page).ClickAsync();
         Assert.True(fixture.Persons.CommittedTransactions == 1, Field<string? , Juridical>(page, "_error") +
@@ -701,7 +701,7 @@ public sealed class JuridicalFormR2Tests
         var title = nested.FindComponents<ClayTextBox>().Single(x => x.Instance.Options.Label == "Краткое название");
         await title.Find("input").InputAsync("ООО Тест");
         var before = ctx.JSInterop.Invocations.Count(x => x.Identifier.EndsWith(".focus", StringComparison.OrdinalIgnoreCase));
-        await nested.FindAll("button").Single(x => x.TextContent.Trim() == (accept ? "ОК" : "Отмена")).ClickAsync();
+        await nested.FindAll("button").Single(x => x.TextContent.Trim() == (accept ? "OK" : "Отмена")).ClickAsync();
         page.WaitForAssertion(() => Assert.True(ctx.JSInterop.Invocations.Count(x =>
             x.Identifier.EndsWith(".focus", StringComparison.OrdinalIgnoreCase)) > before));
         Assert.DoesNotContain(SQLQueries.SP_PersonJuridicalCardSave, fixture.Persons.CommandLog);

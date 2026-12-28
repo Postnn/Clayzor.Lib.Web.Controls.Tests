@@ -205,7 +205,7 @@ public sealed class ClayDateInputTests
         var dialog = await provider.InvokeAsync(() => service.ShowAsync<ClayFilterDialog>("Фильтр", parameters));
         var filter = provider.FindComponent<ClayFilterDialog>();
         var date = filter.FindComponent<ClayConfirmedDateInput>();
-        var apply = () => filter.FindAll("button").Single(button => button.TextContent.Trim() == "Применить");
+        var apply = () => filter.FindAll("button").Single(button => button.TextContent.Trim() == "OK");
         await date.Find("input").ChangeAsync(new ChangeEventArgs { Value = "31.02.2026" });
         filter.WaitForAssertion(() => Assert.True(apply().HasAttribute("disabled")));
         Assert.Equal(new DateTime(2026, 11, 8), date.Instance.Date);

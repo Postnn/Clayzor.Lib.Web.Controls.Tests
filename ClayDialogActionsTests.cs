@@ -1,0 +1,207 @@
+using Clayzor.Lib.Entities.Tree;
+using Kesco.App.Web.Residences.Components.Pages;
+using Bunit;
+using Clayzor.Lib.Web.Controls.Components;
+using Clayzor.Lib.Web.Controls.Components.Tree;
+using Microsoft.AspNetCore.Components;
+using Clayzor.Lib.Web.Controls.Components.Form;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
+using MudBlazor.Services;
+
+namespace Clayzor.Lib.Web.Controls.Tests;
+
+/// <summary>Проверяет видимые команды, их порядок и фактическую доставку.</summary>
+public sealed class ClayDialogActionsTests
+{
+    /// <summary>В тесте используются настоящие ClayToolbarButton.</summary>
+    private static BunitContext Create()
+    {
+        var ctx = new BunitContext();
+        ctx.Services.AddMudServices();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        return ctx;
+    }
+
+    /// <summary>Редактор сам определяет доступные операции, порядок задаёт общая панель.</summary>
+    [Fact]
+    public async Task OrderAndCallbacks()
+    {
+        await using var ctx = Create();
+        List<string> received = [];
+        var actions = ctx.Render<ClayDialogActions>(p => p
+            .Add(x => x.OnCancel, () => received.Add("cancel"))
+            .Add(x => x.OnRefresh, () => received.Add("refresh"))
+            .Add(x => x.OnApply, () => received.Add("apply"))
+            .Add(x => x.OnConfirm, () => received.Add("ok"))
+            .Add(x => x.Leading, b => b.AddContent(0, "Удалить")));
+        Assert.Equal("Удалить", actions.Find(".clay-dialog-actions > div").TextContent.Trim());
+        var buttons = actions.FindAll("button");
+        Assert.Equal(new[] { "OK", "Применить", "Обновить", "Отмена" }, buttons.Select(x => x.TextContent.Trim()));
+        Assert.All(buttons, b => Assert.NotNull(b.QuerySelector("svg")));
+        for (var i = 0; i < buttons.Count; i++)
+            await actions.FindAll("button")[i].ClickAsync(new MouseEventArgs());
+        Assert.Equal(new[] { "ok", "apply", "refresh", "cancel" }, received);
+    }
+
+    /// <summary>У простого просмотра только закрытие, у редактора без перечитывания нет пустой команды.</summary>
+    [Fact]
+    public async Task NoUnassignedCommands()
+    {
+        await using var ctx = Create();
+        var close = ctx.Render<ClayDialogActions>(p => p.Add(x => x.OnCancel, () => { }).Add(x => x.CancelText, "Закрыть"));
+        Assert.Equal("Закрыть", Assert.Single(close.FindAll("button")).TextContent.Trim());
+        var confirm = ctx.Render<ClayDialogActions>(p => p.Add(x => x.OnConfirm, () => { })
+            .Add(x => x.ConfirmDisabled, true).Add(x => x.OnCancel, () => { }));
+        Assert.True(confirm.FindAll("button")[0].HasAttribute("disabled"));
+        Assert.False(confirm.FindAll("button")[1].HasAttribute("disabled"));
+        var hidden = ctx.Render<ClayDialogActions>(p => p.Add(x => x.OnConfirm, () => { })
+            .Add(x => x.ShowConfirm, false).Add(x => x.OnCancel, () => { }));
+        Assert.Equal("Отмена", Assert.Single(hidden.FindAll("button")).TextContent.Trim());
+    }
+
+    /// <summary>Пока обновляется путь, ввод не теряется даже после возврата к исходному тексту.</summary>
+    [Fact]
+    public async Task EditWhileRefreshing()
+    {
+        await using var ctx = Create();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<(string?, string?)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var service = ctx.Services.GetRequiredService<IDialogService>();
+        var reference = await dialogs.InvokeAsync(() => service.ShowAsync<ClayTreeNodeEditDialog>("Узел",
+            new DialogParameters<ClayTreeNodeEditDialog>
+            {
+                { x => x.InitialValue, "Было" },
+                { x => x.OnRefresh, () => { started.SetResult(); return release.Task; } }
+            }));
+        dialogs.WaitForElement(".clay-dialog-actions");
+        var commands = dialogs.FindComponent<ClayDialogActions>();
+        Assert.Equal(new[] { "OK", "Обновить", "Отмена" },
+            commands.FindAll("button").Select(b => b.TextContent.Trim()));
+        var pending = commands.FindAll("button")[1].ClickAsync(new MouseEventArgs());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        commands.WaitForAssertion(() => Assert.True(commands.FindAll("button")[1].HasAttribute("disabled")));
+        Assert.True(commands.FindAll("button")[0].HasAttribute("disabled"));
+        await dialogs.Find("input").InputAsync(new ChangeEventArgs { Value = "Новое" });
+        await dialogs.Find("input").InputAsync(new ChangeEventArgs { Value = "Было" });
+        release.SetResult(("Запоздало", "Путь"));
+        await pending;
+        await commands.FindAll("button")[0].ClickAsync(new MouseEventArgs());
+        Assert.Equal("Было", (await reference.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Data);
+    }
+
+    /// <summary>Повторные события удаления и сохранения исключены до завершения записи.</summary>
+    [Fact]
+    public async Task SavingExcludesDeleteAndSecondSave()
+    {
+        await using var ctx = Create();
+        int saves = 0, deletes = 0;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ctx.Services.AddScoped<ClayErrorService>();
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var service = ctx.Services.GetRequiredService<IDialogService>();
+        var reference = await dialogs.InvokeAsync(() => service.ShowAsync<ClayEditForm<object>>("Правка",
+            new DialogParameters<ClayEditForm<object>>
+            {
+                { x => x.Model, new object() },
+                { x => x.OnDelete, EventCallback.Factory.Create<object>(this, _ => { deletes++; }) },
+                { x => x.OnSave, EventCallback.Factory.Create<object>(this, async _ =>
+                    { saves++; started.TrySetResult(); await release.Task; }) }
+            }));
+        var form = dialogs.WaitForComponent<ClayEditForm<object>>();
+        var actions = form.FindComponent<ClayDialogActions>();
+        var save = actions.Instance.OnConfirm;
+        var delete = actions.FindComponents<ClayToolbarButton>().Single(x => x.Instance.Options!.Text == "Удалить").Instance.OnClick;
+        var pending = form.InvokeAsync(() => save.InvokeAsync());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        actions.WaitForAssertion(() => Assert.All(actions.FindAll("button"), b => Assert.True(b.HasAttribute("disabled"))));
+        await form.InvokeAsync(() => delete.InvokeAsync());
+        await form.InvokeAsync(() => save.InvokeAsync());
+        release.SetResult();
+        await pending;
+        Assert.False((await reference.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Canceled);
+        Assert.Equal(1, saves);
+        Assert.Equal(0, deletes);
+    }
+
+    /// <summary>Отказ SQL виден один раз в редакторе. Отмена не требует новой записи.</summary>
+    [Theory]
+    [InlineData(229, "The UPDATE permission was denied")]
+    [InlineData(50000, "[SQL 229] The UPDATE permission was denied")]
+    public async Task DeniedUpdateStaysInDialog(int number, string message)
+    {
+        await using var ctx = Create();
+        var errors = new ClayErrorService();
+        ctx.Services.AddSingleton(errors);
+        var page = ctx.Render<ClayErrorBar>();
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var service = ctx.Services.GetRequiredService<IDialogService>();
+        var writes = 0;
+        Task Change(string name)
+        {
+            writes++;
+            var error = SqlExceptionFactory.Create(number, message);
+            errors.HandleSqlError(error, "Server=fixture", "UPDATE Fixture SET Name=@Name", [("Name", name)]);
+            throw error;
+        }
+        var reference = await dialogs.InvokeAsync(() => service.ShowAsync<ResidenceDialog>("Правка",
+            new DialogParameters<ResidenceDialog>
+            {
+                { x => x.Row, new Residence { Id = 7, Name = "Исходное" } },
+                { x => x.Action, ResidenceAction.Rename },
+                { x => x.Apply, (Func<string, Task>)Change }
+            }));
+        var field = dialogs.WaitForElement("input");
+        await field.InputAsync(new ChangeEventArgs { Value = "Правка" });
+        var buttons = dialogs.FindAll(".mud-dialog-actions button");
+        await buttons[0].ClickAsync(new MouseEventArgs());
+        Assert.False(reference.Result.IsCompleted);
+        Assert.Empty(page.FindAll(".clay-error-bar"));
+        Assert.Single(dialogs.FindAll(".clay-error-bar"));
+        Assert.Contains("Недостаточно прав", dialogs.Markup);
+        Assert.DoesNotContain("перед повтором", dialogs.Markup);
+        Assert.Equal("Правка", dialogs.Find("input").GetAttribute("value"));
+        dialogs.Find(".clay-error-details").Click();
+        Assert.Contains("UPDATE Fixture", dialogs.Markup);
+        Assert.Equal("OK", dialogs.FindAll(".mud-dialog-actions button")[0].TextContent.Trim());
+        Assert.False(dialogs.FindAll(".mud-dialog-actions button")[0].HasAttribute("disabled"));
+        await dialogs.FindAll(".mud-dialog-actions button")[1].ClickAsync(new MouseEventArgs());
+        Assert.True((await reference.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Canceled);
+        Assert.Equal(1, writes);
+    }
+
+    /// <summary>Одна и та же панель передаёт показ текущему окну и возвращает предыдущему.</summary>
+    [Fact]
+    public async Task NestedDialogErrorOwnership()
+    {
+        await using var ctx = Create();
+        var errors = new ClayErrorService();
+        ctx.Services.AddSingleton(errors);
+        var page = ctx.Render<ClayErrorBar>();
+        var dialogs = ctx.Render<MudDialogProvider>();
+        var service = ctx.Services.GetRequiredService<IDialogService>();
+        var first = await dialogs.InvokeAsync(() => service.ShowAsync<ConfirmDialog>("Первое"));
+        dialogs.WaitForComponent<ConfirmDialog>();
+        var second = await dialogs.InvokeAsync(() => service.ShowAsync<ConfirmDialog>("Второе"));
+        dialogs.WaitForAssertion(() => Assert.Equal(2, dialogs.FindComponents<ConfirmDialog>().Count));
+        void Report() => errors.HandleSqlError(SqlExceptionFactory.Create(229), "Server=fixture", "UPDATE Fixture", []);
+        await dialogs.InvokeAsync(Report);
+        var owners = dialogs.FindComponents<ConfirmDialog>();
+        Assert.Empty(page.FindAll(".clay-error-bar"));
+        Assert.Empty(owners[0].FindAll(".clay-error-bar"));
+        Assert.Single(owners[1].FindAll(".clay-error-bar"));
+        await dialogs.InvokeAsync(() => second.Close());
+        dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindComponents<ConfirmDialog>()));
+        dialogs.WaitForAssertion(() => Assert.Single(dialogs.FindAll(".clay-error-bar")));
+        dialogs.Find(".clay-error-bar__close").Click();
+        Assert.False(errors.HasError);
+        await dialogs.InvokeAsync(() => first.Close());
+        dialogs.WaitForAssertion(() => Assert.Empty(dialogs.FindComponents<ConfirmDialog>()));
+        await page.InvokeAsync(Report);
+        page.WaitForElement(".clay-error-bar");
+        Assert.Empty(dialogs.FindAll(".clay-error-bar"));
+    }
+}

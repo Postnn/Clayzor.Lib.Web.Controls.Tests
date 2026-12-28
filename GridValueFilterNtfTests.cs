@@ -16,6 +16,7 @@ public sealed class GridValueFilterNtfTests
         await using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddMudServices();
+        context.Services.AddScoped<ClayErrorService>();
         var provider = context.Render<MudDialogProvider>();
         var reads = 0;
         var reference = await context.Services.GetRequiredService<IDialogService>().ShowAsync<ClayColumnValueFilterDialog>("Фильтр",
@@ -28,7 +29,7 @@ public sealed class GridValueFilterNtfTests
             });
         provider.WaitForAssertion(() => Assert.Contains("Не удалось загрузить значения", provider.Markup));
         Assert.DoesNotContain("fixture read failed", provider.Markup);
-        Assert.DoesNotContain(provider.FindAll("button"), item => item.TextContent.Trim() == "Применить");
+        Assert.DoesNotContain(provider.FindAll("button"), item => item.TextContent.Trim() == "OK");
         await provider.FindAll("button").Single(item => item.TextContent.Trim() == "Повторить").ClickAsync();
         provider.WaitForAssertion(() => Assert.Contains("контрольное значение", provider.Markup));
         Assert.Equal(2, reads);
@@ -44,6 +45,7 @@ public sealed class GridValueFilterNtfTests
         await using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddMudServices();
+        context.Services.AddScoped<ClayErrorService>();
         var provider = context.Render<MudDialogProvider>();
         _ = await context.Services.GetRequiredService<IDialogService>().ShowAsync<ClayColumnValueFilterDialog>("Фильтр",
             new DialogParameters<ClayColumnValueFilterDialog>
@@ -53,6 +55,6 @@ public sealed class GridValueFilterNtfTests
             });
         provider.WaitForAssertion(() => Assert.Contains("Нет значений для фильтрации", provider.Markup));
         Assert.DoesNotContain("Повторить", provider.Markup);
-        Assert.DoesNotContain(provider.FindAll("button"), item => item.TextContent.Trim() == "Применить");
+        Assert.DoesNotContain(provider.FindAll("button"), item => item.TextContent.Trim() == "OK");
     }
 }

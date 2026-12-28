@@ -37,16 +37,18 @@ public sealed partial class EquipmentFormTests
         };
 
         await InvokeHandler(page, "OpenNetworkNameHistoryAsync");
-        dialogs.WaitForAssertion(() => Assert.Contains("Не удалось загрузить историю сетевых имён", dialogs.Markup));
+        dialogs.WaitForAssertion(() => Assert.Contains("history read failed", dialogs.Markup));
         var dialog = dialogs.FindComponent<EquipmentNetworkNameHistoryDialog>();
         Assert.DoesNotContain("old-host", dialog.Markup);
-        Assert.DoesNotContain("history read failed", dialog.Markup);
-        Assert.Empty(dialog.FindAll(".clay-error-details"));
-        Assert.Single(bar.FindAll(".clay-error-bar"));
-        Assert.Contains("history read failed", bar.Markup);
+        Assert.Contains("history read failed", dialog.Markup);
+        Assert.Single(dialog.FindAll(".clay-error-details"));
+        Assert.Single(dialog.FindAll(".clay-error-bar"));
+        Assert.Empty(bar.FindAll(".clay-error-bar"));
+        Assert.DoesNotContain("history read failed", bar.Markup);
         Assert.DoesNotContain("Нет данных об изменении сетевого имени", dialog.Markup);
         await dialog.InvokeAsync(() => dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить").ClickAsync());
         dialog.WaitForAssertion(() => Assert.Contains("fresh-host", dialog.Markup));
+        Assert.Empty(dialog.FindAll(".clay-error-bar"));
         Assert.Contains("Начиная с", dialog.Markup);
         Assert.Contains(dialog.FindAll("a"), link => link.GetAttribute("href") == "http://localhost/user?id=4");
         Assert.Equal(2, calls);

@@ -518,7 +518,7 @@ public sealed class PersonDossierP13Tests
         dialogs.WaitForElement(".clay-checkbox");
         await dialogs.FindAll(".clay-checkbox")[0].ClickAsync();
         await dialogs.FindAll(".clay-checkbox")[2].ClickAsync();
-        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "ОК").ClickAsync();
+        await dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         await pending.WaitAsync(TimeSpan.FromSeconds(5));
         if (!allowed)
         {

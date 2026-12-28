@@ -71,7 +71,7 @@ public sealed class StoreSurfaceTests
         var select=page.FindComponents<MudSelect<int>>().First();
         await select.InvokeAsync(()=>select.Instance.ValueChanged.InvokeAsync(2));
         Assert.Contains("Сохранить изменения",page.Markup);
-        page.FindAll("button").First(x=>x.TextContent=="Сохранить").Click();
+        await page.FindAll("button").Single(x=>x.TextContent=="Применить" && !x.ClassList.Contains("clay-form-toolbar-button")).ClickAsync();
         Assert.Contains("План не сохранён",page.Markup);
         Assert.Equal([2,1,4,3,5],grid.Instance.Items.Select(x=>x.Id));
         page.FindAll("button").First(x=>x.TextContent.Contains("Отбросить")).Click();

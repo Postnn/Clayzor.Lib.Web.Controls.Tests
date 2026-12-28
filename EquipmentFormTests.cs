@@ -1452,10 +1452,11 @@ public sealed partial class EquipmentFormTests
 
         await editor.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
 
-        editor.WaitForAssertion(() => Assert.Contains("Команда «Сохранение бухгалтерского учёта» не выполнена", editor.Markup));
-        Assert.DoesNotContain("connection error", editor.Markup);
-        Assert.Single(errorBar.FindAll(".clay-error-bar"));
-        Assert.Contains("connection error", errorBar.Markup);
+        editor.WaitForAssertion(() => Assert.Contains("connection error", editor.Find(".clay-error-bar").TextContent));
+        Assert.DoesNotContain("Команда «Сохранение бухгалтерского учёта» не выполнена", editor.Markup);
+        Assert.Single(editor.FindAll(".clay-error-bar"));
+        Assert.Empty(errorBar.FindAll(".clay-error-bar"));
+        Assert.DoesNotContain("connection error", errorBar.Markup);
         Assert.NotSame(draft, fixture.Service.LastAccountingDraft);
         Assert.Equal(draft.Notes, fixture.Service.LastAccountingDraft?.Notes);
         Assert.Equal("new draft", editor.Instance.Value.Notes);
