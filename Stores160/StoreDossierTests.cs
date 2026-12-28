@@ -161,8 +161,13 @@ public sealed class StoreDossierTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if (scenario == "project")
             check = new ScriptEntry { Rows = check.Rows, Started = started, Release = release };
-        await using var parent = Dossier(out var page, out var db, true, true, address,
-            Snapshot(scenario != "none"), Script.Rows(), Script.Rows(), check, Snapshot(false));
+        IRenderedComponent<PersonDossierSections> page;
+        ScriptedConnection db;
+        await using var parent = scenario == "print"
+            ? Dossier(out page, out db, true, true, address, Snapshot(true), Script.Rows(Section(7, "Props")),
+                Script.Rows(Row(1, 7, "Поле", "значение")), Script.Rows(), check, Snapshot(false))
+            : Dossier(out page, out db, true, true, address,
+                Snapshot(scenario != "none"), Script.Rows(), Script.Rows(), check, Snapshot(false));
         const string menu = "[role=menubar] button[title='Лицо']";
         const string open = "clayFormWindow.open";
         await page.WaitForElement(menu).ClickAsync();

@@ -47,8 +47,8 @@ internal static class Browser04SyntheticData
         if (sql.Contains("FROM dbo.ОргПравФормы", StringComparison.Ordinal))
             return Script.Rows(Script.Row(("Id", 1), ("Name", "ООО"), ("PersonKind", 1)),
                 Script.Row(("Id", 2), ("Name", "ИП"), ("PersonKind", 2)));
-        if (sql == SQLQueries.SELECT_PersonDossierSections) return Script.Rows(Section());
-        if (sql == SQLQueries.SP_PersonDossierContext) return DossierRows(command);
+        if (sql == SQLQueries.SELECT_PersonDossierSections) return Script.Rows(Sections(fixture));
+        if (sql == SQLQueries.SP_PersonDossierContext) return DossierRows(command, fixture);
         if (sql == SQLQueries.SP_PersonDossierMenu) return Script.Rows();
         if (sql.Contains("sp_Лица_Контакты", StringComparison.Ordinal)) return Script.Rows();
         if (sql == SQLQueries.SELECT_PersonContactTypes) return ContactTypes(command, fixture);
@@ -83,21 +83,53 @@ internal static class Browser04SyntheticData
         return new ScriptEntry { ReaderFactory = () => new DataTableReader([totalTable, rows]) };
     }
 
-    private static Dictionary<string, object?> Section() => Script.Row(
-        ("Id", 7), ("PersonType", 1), ("ViewName", "Props"), ("ListEditCommand", null),
-        ("Caption", "SECTION-PRINT · Синтетические сведения"), ("MinLevelChecked", 0), ("MinLevelNotChecked", 0),
-        ("CaptionKey", null), ("Image", null), ("FormUrl", null), ("UrlParameters", null), ("EditForm", null));
-
-    private static ScriptEntry DossierRows(DbCommand command)
+    private static Dictionary<string, object?>[] Sections(Browser04FixtureState fixture)
     {
+        if (fixture.EmptyDossier) return [];
+        Dictionary<string, object?> Definition(int id, string view, string caption, int min) => Script.Row(
+            ("Id", id), ("PersonType", 1), ("ViewName", view), ("ListEditCommand", null),
+            ("Caption", caption), ("MinLevelChecked", min), ("MinLevelNotChecked", min),
+            ("CaptionKey", null), ("Image", null), ("FormUrl", null), ("UrlParameters", null), ("EditForm", null));
+        var main = Definition(7, "Props", "SECTION-PRINT · Синтетические сведения", 0);
+        if (!fixture.IncludePrintHiddenRows) return [main];
+        return [main,
+            Definition(8, "UnknownView", "PRINT-UNKNOWN-SECTION", 0),
+            Definition(9, "Props", "PRINT-DENIED-SECTION", 5),
+            Definition(10, "Stores", "SECTION-LINKS", 0)];
+    }
+
+    private static ScriptEntry DossierRows(DbCommand command, Browser04FixtureState fixture)
+    {
+        if (fixture.EmptyDossier) return Script.Rows();
         var personId = Parameter(command, "КодЛица", int.MinValue);
         var count = personId == 2 ? 40 : 3;
         var rows = Enumerable.Range(1, count).Select(index => Script.Row(
             ("Код", index), ("Надпись", $"FIELD-{index:000}"), ("Поле", $"ROW-{index:000}"),
             ("КодВкладки", 7), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", index),
             ("Sort", (double)index), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
-            ("Изменено", null), ("Icon", null))).ToArray();
-        return Script.Rows(rows);
+            ("Изменено", null), ("Icon", null))).ToList();
+        if (!fixture.IncludePrintHiddenRows) return Script.Rows(rows.ToArray());
+        rows.Add(Script.Row(("Код", 100), ("Надпись", "Дата@"), ("Поле", "2024-01-01#2050-01-01"),
+            ("КодВкладки", 7), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 100),
+            ("Sort", 100d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 101), ("Надпись", "Поле"), ("Поле", "row-visible"),
+            ("КодВкладки", 10), ("Ссылка", 0), ("ТекстСсылки", "hidden-zero"), ("Порядок", 1),
+            ("Sort", 1d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 102), ("Надпись", "Поле"), ("Поле", "row-positive"),
+            ("КодВкладки", 10), ("Ссылка", 42), ("ТекстСсылки", "visible-link"), ("Порядок", 2),
+            ("Sort", 2d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 200), ("Надпись", "hidden-caption"), ("Поле", "secret-unknown"),
+            ("КодВкладки", 8), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 1),
+            ("Sort", 1d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 300), ("Надпись", "denied-caption"), ("Поле", "secret-denied"),
+            ("КодВкладки", 9), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 1),
+            ("Sort", 1d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        return Script.Rows(rows.ToArray());
     }
 
     private static ScriptEntry ContactTypes(DbCommand command, Browser04FixtureState fixture)

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data;
 using System.Data.Common;
 using System.Net;
 using System.Net.Sockets;
@@ -24,6 +25,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 
@@ -64,6 +66,8 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             EnvironmentName = "Development",
             ApplicationName = typeof(App).Assembly.FullName
         });
+        builder.Logging.ClearProviders();
+        builder.Logging.AddConsole();
         builder.WebHost.UseStaticWebAssets();
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -120,7 +124,7 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             _ => new ClayAppSettings { ConnectionString = "Server=blocked-theme" });
         builder.Services.RemoveAll<IClayThemePreferenceStore>();
         builder.Services.RemoveAll<IClayDensityPreferenceStore>();
-        builder.Services.AddScoped(sp => new Browser04PreferenceStore(host.Fixture));
+        builder.Services.AddScoped(sp => new Browser04PreferenceStore(host.Fixture, host.Isolation));
         builder.Services.AddScoped<IClayThemePreferenceStore>(sp => sp.GetRequiredService<Browser04PreferenceStore>());
         builder.Services.AddScoped<IClayDensityPreferenceStore>(sp => sp.GetRequiredService<Browser04PreferenceStore>());
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -149,6 +153,12 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         app.MapGet("/__browser04/isolation", (string token) => token == host.Token
             ? Results.Json(host.Isolation.Snapshot())
             : Results.StatusCode(StatusCodes.Status403Forbidden));
+        app.MapGet("/__browser04/postflight", (string token) => token == host.Token
+            ? Results.Json(host.Isolation.CompletePostflight())
+            : Results.StatusCode(StatusCodes.Status403Forbidden));
+        app.MapGet("/__browser04/drain", (string token) => token == host.Token
+            ? Results.Json(host.Isolation.SealPostflight())
+            : Results.StatusCode(StatusCodes.Status403Forbidden));
         app.MapGet("/__browser04/preferences", (string token, string? theme, string? density) =>
         {
             if (token != host.Token) return Results.StatusCode(StatusCodes.Status403Forbidden);
@@ -162,7 +172,28 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
         host._app = app;
         using (var scope = app.Services.CreateScope())
-            scope.ServiceProvider.GetRequiredService<DbManager>();
+        {
+            var services = scope.ServiceProvider;
+            services.GetRequiredService<DbManager>();
+            services.GetRequiredKeyedService<DbManager>("DS_user");
+            services.GetRequiredKeyedService<DbManager>("DS_person");
+            services.GetRequiredKeyedService<DbManager>("DS_doc");
+            services.GetRequiredService<PersonSelectDataSource>();
+            services.GetRequiredKeyedService<PersonFilterLookupDataSource>("project");
+            services.GetRequiredKeyedService<PersonFilterLookupDataSource>("country");
+            services.GetRequiredKeyedService<PersonFilterLookupDataSource>("theme");
+            services.GetRequiredKeyedService<PersonFilterLookupDataSource>("incorporationForm");
+            services.GetRequiredService<EmployeeSelectDataSource>();
+            services.GetRequiredService<Func<DbManager, DbManager>>()(services.GetRequiredKeyedService<DbManager>("DS_person"));
+            if (services.GetRequiredService<IClayThemePreferenceStore>() is not Browser04PreferenceStore ||
+                services.GetRequiredService<IClayDensityPreferenceStore>() is not Browser04PreferenceStore)
+                throw new InvalidOperationException("Browser04: настройки не изолированы в памяти.");
+        }
+        isolation.ConfirmPreferenceStores();
+        isolation.ConfirmRequiredTransports();
+        isolation.ConfirmLogging(app.Services.GetServices<ILoggerProvider>().Select(provider => provider.GetType().Name));
+        isolation.ConfirmRecipientPolicy(builder.Configuration.AsEnumerable()
+            .Where(item => item.Key.StartsWith("URI_", StringComparison.Ordinal)).Select(item => item.Value));
         await app.StartAsync();
         host.BaseAddress = $"http://127.0.0.1:{port}";
         return host;
@@ -201,7 +232,8 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
                 }
             }
         };
-        return new DbManager($"Server={name}", scope.GetRequiredService<ISqlErrorHandler>(), () => connection);
+        var guarded = Isolation.GuardConnection(name, connection);
+        return new DbManager($"Server={name}", scope.GetRequiredService<ISqlErrorHandler>(), () => guarded);
     }
 
     private static void UseFixtureAssets(WebApplication app, string root)
@@ -252,10 +284,30 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
 /// <summary>Серверные доказательства изоляции Browser 04.</summary>
 internal sealed class Browser04IsolationState
 {
+    private static readonly HashSet<string> AllowedTransports = new(StringComparer.Ordinal)
+    {
+        "persons", "users", "documents", "persons-lookup", "persons-project", "users-country",
+        "persons-theme", "persons-incorporation", "users-employees", "persons-independent"
+    };
     private int _syntheticWrites;
+    private int _connectionAttempts;
+    private int _openConnections;
+    private int _preferenceLoads;
+    private int _preferenceSaves;
+    private int _openConnectionsAtSeal;
+    private int _forcedConnectionCloses;
+    private bool _preferencesConfirmed;
+    private bool _requiredTransportsConfirmed;
+    private bool _recipientPolicyConfirmed;
+    private bool _sealed;
+    private readonly ConcurrentDictionary<Browser04GuardedConnection, byte> _connections = new();
+    private IReadOnlyList<string> _loggingProviders = [];
 
     /// <summary>Фабрики подключений по назначению.</summary>
     public ConcurrentDictionary<string, int> ConnectionFactories { get; } = new();
+
+    /// <summary>Фактически созданные guarded-обёртки по назначению.</summary>
+    public ConcurrentDictionary<string, int> GuardedTransports { get; } = new();
 
     /// <summary>Команды по назначению.</summary>
     public ConcurrentDictionary<string, int> Commands { get; } = new();
@@ -263,12 +315,67 @@ internal sealed class Browser04IsolationState
     /// <summary>Нераспознанные команды фикстуры.</summary>
     public ConcurrentQueue<string> UnknownCommands { get; } = new();
 
+    /// <summary>Отклонённые транспорты или получатели.</summary>
+    public ConcurrentQueue<string> BlockedTransports { get; } = new();
+
     /// <summary>Число команд записи, принятых только фиктурой.</summary>
     public int SyntheticWrites => _syntheticWrites;
+
+    /// <summary>Допускает только известный ScriptedConnection и отклоняет подмену до Open.</summary>
+    public DbConnection GuardConnection(string name, DbConnection? connection)
+    {
+        if (AllowedTransports.Contains(name) && connection is ScriptedConnection)
+        {
+            GuardedTransports.AddOrUpdate(name, 1, (_, value) => value + 1);
+            return new Browser04GuardedConnection(name, (ScriptedConnection)connection, this);
+        }
+        var description = $"{name}: {(connection?.GetType().FullName ?? "null")}";
+        BlockedTransports.Enqueue(description);
+        throw new InvalidOperationException($"Browser04: запрещённый или отсутствующий транспорт {description}.");
+    }
+
+    /// <summary>Подтверждает изоляцию настроек фактическим типом хранилища.</summary>
+    public void ConfirmPreferenceStores() => _preferencesConfirmed = true;
+
+    /// <summary>Подтверждает создание всех обязательных именованных фабрик.</summary>
+    public void ConfirmRequiredTransports()
+    {
+        var missing = AllowedTransports.Except(GuardedTransports.Keys, StringComparer.Ordinal).ToArray();
+        if (missing.Length > 0) throw new InvalidOperationException($"Browser04: не подтверждены транспорты {string.Join(", ", missing)}.");
+        _requiredTransportsConfirmed = true;
+    }
+
+    /// <summary>Подтверждает фактические провайдеры логирования.</summary>
+    public void ConfirmLogging(IEnumerable<string> providers)
+    {
+        _loggingProviders = providers.OrderBy(item => item, StringComparer.Ordinal).ToArray();
+        if (_loggingProviders is not ["ConsoleLoggerProvider"])
+            throw new InvalidOperationException($"Browser04: недопустимое логирование {string.Join(", ", _loggingProviders)}.");
+    }
+
+    /// <summary>Разрешает только пустые и loopback-адреса внешних форм.</summary>
+    public void ConfirmRecipientPolicy(IEnumerable<string?> addresses)
+    {
+        foreach (var address in addresses)
+        {
+            if (string.IsNullOrWhiteSpace(address)) continue;
+            if (Uri.TryCreate(address, UriKind.Absolute, out var uri) &&
+                (uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6 && IPAddress.IsLoopback(IPAddress.Parse(uri.Host)) ||
+                 uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))) continue;
+            BlockedTransports.Enqueue($"recipient: {uri?.Host ?? address}");
+            throw new InvalidOperationException($"Browser04: внешний получатель не разрешён: {uri?.Host ?? address}");
+        }
+        _recipientPolicyConfirmed = true;
+    }
 
     /// <summary>Фиксирует фиктивную команду; реальный транспорт отсутствует по построению.</summary>
     public void RecordCommand(string name, DbCommand command)
     {
+        if (_sealed)
+        {
+            BlockedTransports.Enqueue($"{name}: поздняя команда после postflight");
+            throw new InvalidOperationException("Browser04: команда после завершения сценария.");
+        }
         Commands.AddOrUpdate(name, 1, (_, value) => value + 1);
         var sql = command.CommandText.TrimStart();
         if (sql.StartsWith("INSERT", StringComparison.OrdinalIgnoreCase) ||
@@ -279,21 +386,103 @@ internal sealed class Browser04IsolationState
             Interlocked.Increment(ref _syntheticWrites);
     }
 
+    internal void RecordConnectionAttempt()
+    {
+        if (_sealed)
+        {
+            BlockedTransports.Enqueue("открытие после postflight");
+            throw new InvalidOperationException("Browser04: подключение после завершения сценария.");
+        }
+        Interlocked.Increment(ref _connectionAttempts);
+    }
+    internal void RecordConnectionOpened() => Interlocked.Increment(ref _openConnections);
+    internal void RecordConnectionClosed() => Interlocked.Decrement(ref _openConnections);
+    internal void RecordPreferenceLoad() => Interlocked.Increment(ref _preferenceLoads);
+    internal void RecordPreferenceSave() => Interlocked.Increment(ref _preferenceSaves);
+    internal void TrackConnection(Browser04GuardedConnection connection) => _connections.TryAdd(connection, 0);
+    internal void UntrackConnection(Browser04GuardedConnection connection) => _connections.TryRemove(connection, out _);
+
+    /// <summary>Пломбирует сценарий без закрытия и сохраняет исходное число подключений.</summary>
+    public object SealPostflight()
+    {
+        _openConnectionsAtSeal = _openConnections;
+        _sealed = true;
+        return Snapshot();
+    }
+
+    /// <summary>Закрывает синтетические подключения после Chrome и отклоняет любые поздние команды.</summary>
+    public object CompletePostflight()
+    {
+        _sealed = true;
+        _forcedConnectionCloses += _openConnections;
+        foreach (var connection in _connections.Keys) connection.Close();
+        return Snapshot();
+    }
+
     /// <summary>Снимок для обязательного preflight и проверки после сценария.</summary>
     public object Snapshot() => new
     {
-        isolated = ConnectionFactories.Count > 0,
-        transport = nameof(ScriptedConnection),
-        realRecipientCalls = 0,
-        realSqlConnections = 0,
-        serverSettings = "in-memory",
-        backgroundOperations = nameof(ScriptedConnection),
-        logging = "console-only",
+        isolated = _requiredTransportsConfirmed && _recipientPolicyConfirmed && BlockedTransports.IsEmpty && UnknownCommands.IsEmpty,
+        postflightCompleted = _sealed,
+        requiredTransports = _requiredTransportsConfirmed,
+        transport = "Browser04GuardedConnection(ScriptedConnection)",
+        transportTypes = GuardedTransports.Keys.Select(_ => typeof(Browser04GuardedConnection).Name).Distinct().ToArray(),
+        guardedTransports = GuardedTransports.OrderBy(item => item.Key).ToDictionary(item => item.Key, item => item.Value),
+        recipientPolicy = _recipientPolicyConfirmed ? "loopback-only" : "unconfirmed",
+        serverSettings = _preferencesConfirmed ? "in-memory" : "unconfirmed",
+        backgroundOperations = GuardedTransports.OrderBy(item => item.Key).Select(item => item.Key).ToArray(),
+        loggingProviders = _loggingProviders,
         syntheticWrites = SyntheticWrites,
+        connectionAttempts = _connectionAttempts,
+        openConnections = _openConnections,
+        openConnectionsAtSeal = _openConnectionsAtSeal,
+        forcedConnectionCloses = _forcedConnectionCloses,
+        preferenceLoads = _preferenceLoads,
+        preferenceSaves = _preferenceSaves,
         connectionFactories = ConnectionFactories.OrderBy(item => item.Key).ToDictionary(item => item.Key, item => item.Value),
         commands = Commands.OrderBy(item => item.Key).ToDictionary(item => item.Key, item => item.Value),
-        unknownCommands = UnknownCommands.ToArray()
+        unknownCommands = UnknownCommands.ToArray(),
+        blockedTransports = BlockedTransports.ToArray()
     };
+}
+
+/// <summary>Делегирует только фиктивное подключение и измеряет его жизненный цикл.</summary>
+internal sealed class Browser04GuardedConnection(string name, ScriptedConnection inner, Browser04IsolationState isolation) : DbConnection
+{
+    public override string ConnectionString { get => inner.ConnectionString; set => inner.ConnectionString = value; }
+    public override string Database => inner.Database;
+    public override string DataSource => inner.DataSource;
+    public override string ServerVersion => inner.ServerVersion;
+    public override ConnectionState State => inner.State;
+
+    public override void Open()
+    {
+        isolation.RecordConnectionAttempt();
+        inner.Open();
+        isolation.RecordConnectionOpened();
+        isolation.TrackConnection(this);
+    }
+
+    public override async Task OpenAsync(CancellationToken cancellationToken)
+    {
+        isolation.RecordConnectionAttempt();
+        await inner.OpenAsync(cancellationToken);
+        isolation.RecordConnectionOpened();
+        isolation.TrackConnection(this);
+    }
+
+    public override void Close()
+    {
+        if (inner.State == ConnectionState.Closed) return;
+        inner.Close();
+        isolation.RecordConnectionClosed();
+        isolation.UntrackConnection(this);
+    }
+
+    public override void ChangeDatabase(string databaseName) => inner.ChangeDatabase(databaseName);
+    protected override DbCommand CreateDbCommand() => inner.CreateCommand();
+    protected override DbTransaction BeginDbTransaction(IsolationLevel il) => inner.BeginTransaction(il);
+    protected override void Dispose(bool disposing) => Close();
 }
 
 /// <summary>Настраиваемые состояния одного экземпляра Browser 04.</summary>
@@ -305,6 +494,12 @@ internal sealed class Browser04FixtureState
     /// <summary>Начальные значения всех секций свёрнуты.</summary>
     public bool CollapseDossierSections { get; set; }
 
+    /// <summary>Дополнительные скрытые и неподдерживаемые строки для отрицательной печати R3.</summary>
+    public bool IncludePrintHiddenRows { get; set; }
+
+    /// <summary>Досье без доступных печатаемых секций.</summary>
+    public bool EmptyDossier { get; set; }
+
     /// <summary>Начальная тема только для новых circuit этого хоста.</summary>
     public string? InitialTheme { get; set; }
 
@@ -313,28 +508,37 @@ internal sealed class Browser04FixtureState
 }
 
 /// <summary>Настройки темы и плотности только в памяти текущего circuit.</summary>
-internal sealed class Browser04PreferenceStore(Browser04FixtureState fixture) : IClayThemePreferenceStore, IClayDensityPreferenceStore
+internal sealed class Browser04PreferenceStore(Browser04FixtureState fixture, Browser04IsolationState isolation) : IClayThemePreferenceStore, IClayDensityPreferenceStore
 {
     private string? _theme;
     private string? _density;
 
     /// <inheritdoc />
-    public Task<string?> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(_theme ?? fixture.InitialTheme);
+    public Task<string?> LoadAsync(CancellationToken cancellationToken)
+    {
+        isolation.RecordPreferenceLoad();
+        return Task.FromResult(_theme ?? fixture.InitialTheme);
+    }
 
     /// <inheritdoc />
     public Task SaveAsync(string value, CancellationToken cancellationToken)
     {
+        isolation.RecordPreferenceSave();
         _theme = value;
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    async Task<string?> IClayDensityPreferenceStore.LoadAsync(CancellationToken cancellationToken) =>
-        await Task.FromResult(_density ?? fixture.InitialDensity);
+    async Task<string?> IClayDensityPreferenceStore.LoadAsync(CancellationToken cancellationToken)
+    {
+        isolation.RecordPreferenceLoad();
+        return await Task.FromResult(_density ?? fixture.InitialDensity);
+    }
 
     /// <inheritdoc />
     async Task IClayDensityPreferenceStore.SaveAsync(string value, CancellationToken cancellationToken)
     {
+        isolation.RecordPreferenceSave();
         _density = value;
         await Task.CompletedTask;
     }

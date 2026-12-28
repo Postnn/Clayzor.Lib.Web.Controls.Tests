@@ -456,7 +456,8 @@ public sealed class PersonDossierP13Tests
         ScriptEntry Snapshot(bool hasProject) => Script.Rows(Script.Row(("PersonId", 7), ("AccessLevel", 2),
             ("Verified", true), ("BusinessProjectId", hasProject ? 42 : null)));
         var settings = new Dictionary<string, string?> { ["URI_store_person"] = "https://example.test/StorePerson.aspx" };
-        await using var ctx = BaseServices(out _, settings, Snapshot(true), Script.Rows(), Script.Rows(), Snapshot(project));
+        await using var ctx = BaseServices(out _, settings, Snapshot(true), Script.Rows(Section(19)),
+            Script.Rows(Resource(1, 19, 90)), Script.Rows(), Snapshot(project));
         var archive = new PersonArchiveP18Tests.Client("0");
         ctx.Services.AddSingleton<IPersonArchiveClient>(archive);
         var page = ctx.Render<PersonDossierSections>(args => args.Add(x => x.PersonId, 7)
@@ -465,7 +466,7 @@ public sealed class PersonDossierP13Tests
         await page.FindAll("[role=menu] button").Single(x => x.TextContent.Trim() == command).ClickAsync();
         var printCalls = ctx.JSInterop.Invocations["window.print"];
         Assert.Equal(command == "Печать" ? 1 : 0, printCalls.Count);
-        if (command == "Печать") Assert.NotNull(printCalls.Single().Arguments[0]);
+        if (command == "Печать") Assert.False(string.IsNullOrWhiteSpace(printCalls.Single().Arguments[0] as string));
         Assert.Equal(command == "Документы" ? 1 : 0, archive.Calls.Count);
         var calls = ctx.JSInterop.Invocations["clayFormWindow.open"];
         if (command == "Реквизиты" && project)

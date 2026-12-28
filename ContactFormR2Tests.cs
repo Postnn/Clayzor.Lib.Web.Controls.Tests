@@ -389,6 +389,88 @@ public sealed class ContactFormR2Tests
         else Assert.Equal("initial@example.test", Model(page).OtherContact);
     }
 
+    /// <summary>B04-03: смена адреса на текстовый контакт не переносит старое значение до явного ввода.</summary>
+    [Theory]
+    [InlineData(41, "Текст контакта")]
+    [InlineData(54, "Другой контакт")]
+    public async Task B0403AddressChangeDoesNotWritePreviousTypeValue(int target, string label)
+    {
+        var fixture = new ContactFixture { Type = 1, TypeIds = [1, 41, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(target));
+        Assert.Equal(target, Model(page).ContactTypeId);
+        Assert.Equal("", target == 41 ? Model(page).ContactText : Model(page).OtherContact);
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.False(Field<bool>(page, "_busy")), TimeSpan.FromSeconds(3));
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+        page.WaitForAssertion(() => Assert.True(page.Markup.Contains(label, StringComparison.Ordinal), page.Markup), TimeSpan.FromSeconds(3));
+        var input = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == label);
+        await input.Find("input").InputAsync("typed-value");
+        await Ok(page).ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        Assert.True(index >= 0);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(target, parameters["ContactTypeId"]);
+        Assert.Equal("typed-value", parameters["OtherContact"]);
+        Assert.Equal("", parameters["Address"]);
+        Assert.Equal(0, parameters["CountryId"]);
+        Assert.Equal("", parameters["PhoneNumber"]);
+        Assert.Single(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+    }
+
+    /// <summary>B04-03: возврат к типу не переносит текст другой группы.</summary>
+    [Fact]
+    public async Task B0403GroupRoundTripDoesNotCarryForeignDraft()
+    {
+        var fixture = new ContactFixture { Type = 54, TypeIds = [41, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        var input = page.FindComponents<ClayTextBox>().Single(component => component.Instance.Options?.Label == "Текст контакта");
+        await input.Find("input").InputAsync("draft-41");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(54));
+        Assert.Equal("", Model(page).OtherContact);
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(41));
+        Assert.Equal("", Model(page).ContactText);
+        Assert.DoesNotContain(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>B04-03: Обновить при невыбранном типе не требует страну скрытого адреса и сохраняет ввод.</summary>
+    [Fact]
+    public async Task B0403RefreshWithoutTypeSkipsHiddenAddressValidation()
+    {
+        var fixture = new ContactFixture { TypeIds = [20, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=0&idClient=42");
+        fixture.WaitReady(page);
+        await page.Find("textarea").InputAsync("черновик");
+        var reads = fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonContact);
+        var toolbar = page.FindComponent<ClayEditorToolbar>();
+        await toolbar.FindAll("button").Single(button => button.TextContent.Trim() == "Обновить").ClickAsync();
+        Assert.Contains("Укажите тип контакта", Field<string>(page, "_error"));
+        Assert.DoesNotContain("страну", Field<string>(page, "_error"));
+        Assert.Equal("черновик", Model(page).Comment);
+        Assert.Equal(reads, fixture.Persons.CommandLog.Count(sql => sql == SQLQueries.SELECT_PersonContact));
+        Assert.DoesNotContain(SQLQueries.INSERT_PersonContact, fixture.Persons.CommandLog);
+    }
+
+    /// <summary>B04-03: URL-фильтры типов и категорий доходят до SQL без расширения.</summary>
+    [Fact]
+    public async Task B0403TypeAndCategoryFiltersReachSql()
+    {
+        var fixture = new ContactFixture { TypeIds = [20, 54] };
+        await using var ctx = fixture.Render(out var page,
+            "http://localhost/Contact.aspx?id=0&idClient=42&personContactType=20,54&personContactCategor=3");
+        fixture.WaitReady(page);
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.SELECT_PersonContactTypes);
+        Assert.True(index >= 0);
+        Assert.Equal("<r><p id=\"20\"/><p id=\"54\"/></r>", fixture.Persons.ParameterLog[index]["TypeIdsXml"]);
+        Assert.Equal("<r><p id=\"3\"/></r>", fixture.Persons.ParameterLog[index]["CategoryIdsXml"]);
+    }
+
     private static Task Call(IRenderedComponent<Contact> page, string name, params object[] arguments) =>
         (Task)page.Instance.GetType().GetMethod(name, System.Reflection.BindingFlags.Instance |
             System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, arguments)!;
