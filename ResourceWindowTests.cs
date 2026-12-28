@@ -21,6 +21,16 @@ public class ResourceWindowTests
         Assert.Throws<FormatException>(() => Open("id=220&extra=1&resourceRoot=2&ResourceRoot=3"));
     }
 
+    /// <summary>Множественный вызов не снимает ограничение корней.</summary>
+    [Fact]
+    public void MultipleScope()
+    {
+        var entry = ResourceEntry.Parse(new Uri("http://localhost:5023/Search.aspx?return=2&returnFormat=items&selectedids=10,100&ResourceRoot=2&requestId=12345678123456781234567812345678&returnOrigin=http://localhost:5020"), new ConfigurationBuilder().Build());
+        Assert.True(entry.Multiple && entry.Items);
+        Assert.Equal(2, Assert.Single(entry.Scope.Roots).Id);
+        Assert.Equal([10,100], entry.Selected);
+    }
+
     private static ResourceCardEntry Open(string query) => ResourceCardEntry.Parse(
         new Uri("http://localhost:5023/Resource.aspx?" + query),
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

@@ -1168,6 +1168,28 @@ public partial class ResourcePageTests
     }
 
     /// <summary>Стрелка Search.aspx возвращает строковый код без подписи, как RenderNodeButton V3.</summary>
+    /// <summary>Обе отметки уходят одной передачей с подписями после повторной проверки.</summary>
+    [Fact]
+    public async Task MultipleTreeItems()
+    {
+        await using var ctx = new BunitContext();
+        var rows = Script.Rows(Row(10, "Один"), Row(30, "Два"));
+        Prepare(ctx, [rows, rows], "return=2&returnFormat=items&requestId=12345678123456781234567812345678&returnOrigin=http://localhost:5020");
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        var page = RenderSearch(ctx);
+        foreach (var name in new[] { "Два", "Один" })
+            await page.WaitForElement($"input[aria-label='{name}']", TimeSpan.FromSeconds(5))
+                .ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
+        await page.Find("button[aria-label='Сохранить']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        var result = Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"]);
+        var json = System.Text.Json.JsonSerializer.SerializeToElement(result.Arguments[1]);
+        Assert.Equal(2, json.GetArrayLength());
+        Assert.Equal(10, json[0].GetProperty("value").GetInt32());
+        Assert.Equal("Один", json[0].GetProperty("label").GetString());
+        Assert.Equal(30, json[1].GetProperty("value").GetInt32());
+        Assert.Equal("Два", json[1].GetProperty("label").GetString());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -1194,6 +1216,9 @@ public partial class ResourcePageTests
         Assert.Equal(control, result.Arguments[1]);
         Assert.Equal("token", result.Arguments[2]);
         Assert.Equal(false, result.Arguments[3]);
-        Assert.Equal("""[{"value":"42","label":""}]""", System.Text.Json.JsonSerializer.Serialize(result.Arguments[4]));
+        var payload = System.Text.Json.JsonSerializer.SerializeToElement(result.Arguments[4]);
+        Assert.Equal(1, payload.GetArrayLength());
+        Assert.Equal("42", payload[0].GetProperty("value").GetString());
+        Assert.Equal("Кириллица + \"кавычки\"", payload[0].GetProperty("label").GetString());
     }
 }

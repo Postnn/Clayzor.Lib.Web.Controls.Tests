@@ -1,3 +1,5 @@
+using MudBlazor.Extensions;
+using MudBlazor;
 using Bunit;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Tree;
@@ -115,6 +117,61 @@ public sealed class ClayTreeQuickSearchTests
         await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("Новый"));
 
         Assert.Equal("new", Assert.Single(tree.Instance.RootNodes).Id);
+    }
+
+    /// <summary>Выбор в диалоге, серверная проверка типа и отказ после отзыва доступа.</summary>
+    [Fact]
+    public async Task NamedConditionInTree()
+    {
+        await using var context = CreateContext();
+        context.Services.AddMudExtensions();
+        var popovers = context.Render<MudPopoverProvider>();
+        var dialogs = context.Render<MudDialogProvider>();
+        var source = new RecordingSource();
+        var allowed = true;
+        var calls = 0;
+        var tree = context.Render<ClayTreeView>(p => p.Add(c => c.Options, Options())
+            .Add(c => c.DataSource, source)
+            .Add(c => c.ConditionType, "МестаХранения")
+            .Add(c => c.Conditions, new ClayNamedCondition[] { new("МестаХранения", 7, "Есть дети"), new("Склады", 7, "Чужой тип") })
+            .Add(c => c.ResolveConditionsAsync, (ids, token) =>
+            {
+                calls++;
+                Assert.Equal(7, Assert.Single(ids));
+                var map = new Dictionary<int,string>();
+                if (allowed) map.Add(7, "R > L + 1");
+                return Task.FromResult<IReadOnlyDictionary<int,string>>(map);
+            }));
+        tree.WaitForElement(".clay-tree-empty");
+        var opening = tree.InvokeAsync(() => tree.Instance.OpenFilterDialogAsync());
+        dialogs.WaitForElement(".clay-filter-group--root");
+        dialogs.FindAll("button").Single(x => x.TextContent.Contains("Доп. условие")).Click();
+        popovers.WaitForElement(".mud-menu-item");
+        Assert.DoesNotContain("Чужой тип", popovers.Markup);
+        await popovers.FindAll(".mud-menu-item").Single(x => x.TextContent.Contains("Есть дети"))
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        dialogs.WaitForElement(".clay-filter-leaf");
+        dialogs.WaitForAssertion(() => Assert.False(dialogs.FindAll(".mud-dialog-actions button")
+            .Single(x => x.TextContent.Trim()=="Применить").HasAttribute("disabled")));
+        await dialogs.FindAll(".mud-dialog-actions button").Single(x => x.TextContent.Trim()=="Применить")
+            .ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await opening.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, calls);
+        Assert.Contains("R > L + 1", source.LastSql);
+        Assert.Contains("Есть дети", tree.Instance.FilterTooltip);
+        Assert.Equal(1, tree.Instance.ActiveFilterCount);
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("тест"));
+        Assert.Contains(" AND ", source.LastSql);
+        var prior = source.LastSql;
+        allowed = false;
+        await tree.InvokeAsync(() => tree.Instance.QuickSearchAsync("другое"));
+        Assert.Equal(3, calls);
+        Assert.Equal(prior, source.LastSql);
+        Assert.Empty(tree.Instance.RootNodes);
+        Assert.Contains("условие недоступно", tree.Markup);
+        await tree.InvokeAsync(() => tree.Instance.ClearFilterAsync());
+        Assert.DoesNotContain("R > L", source.LastSql);
+        Assert.Single(tree.Instance.RootNodes);
     }
 
     private static BunitContext CreateContext()

@@ -19,6 +19,13 @@ public class ResourceMigrationTests
         Row(112, 110, 5, 6, 1), Row(120, 100, 8, 9, links), Row(200, null, 11, 12)
     ];
 
+    [Fact]
+    public void ValidMultiple()
+    {
+        var entry = Entry("return=2&returnFormat=items&requestId=12345678123456781234567812345678&returnOrigin=http://localhost:5020&returnAck=1");
+        Assert.Equal(ResourceReturn.Clay, entry.Return);
+    }
+
     private static ResourceEntry Entry(string raw) =>
         ResourceEntry.Parse(new Uri("http://localhost:5023/Search.aspx?" + raw),
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
