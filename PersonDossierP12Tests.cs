@@ -319,6 +319,60 @@ public sealed class PersonDossierP12Tests
         Assert.Equal(6, connection.CommandLog.Count(command => command.Contains("INSERT", StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>Печать использует экранные подписи и значения без служебной разметки контактов.</summary>
+    [Fact]
+    public async Task PrintUsesDisplayFormattingForContactsDatesAndHtml()
+    {
+        await using var ctx = Render(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7, "Info"), Section(8, "Props"), Section(9, "Contacts")),
+            Script.Rows(
+                Script.Row(("Код", 1), ("Надпись", "КОРСЧЕТ"), ("Поле", "<b>Bank &amp; Co</b>"), ("КодВкладки", 7),
+                    ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 1), ("КодСотрудникаКтоИзменил", null)),
+                Script.Row(("Код", 2), ("Надпись", "Дата@"), ("Поле", "2024-01-01#2050-01-01"), ("КодВкладки", 8),
+                    ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 2), ("КодСотрудникаКтоИзменил", null)),
+                Script.Row(("Код", 3), ("Надпись", "Рабочий"), ("Поле", "доб. 17"), ("КодВкладки", 9),
+                    ("Ссылка", 0), ("ТекстСсылки", "Синтетический контакт\u001F74951234567"), ("Порядок", 20),
+                    ("КодСотрудникаКтоИзменил", 4))),
+            Access(7, 2), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("Bank &amp; Co", page.Markup));
+        var method = page.Instance.GetType().GetMethod("BuildPrintHtml",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var html = (string)method.Invoke(page.Instance, null)!;
+        Assert.Contains("Корреспондентский счёт", html);
+        Assert.Contains("Bank &amp; Co", html);
+        Assert.DoesNotContain("&lt;b&gt;", html);
+        Assert.Contains("С 01.01.2024", html);
+        Assert.DoesNotContain("2024-01-01#", html);
+        Assert.True(html.Contains("Синтетический контакт", StringComparison.Ordinal), html);
+        Assert.Contains("Телефон: 74951234567", html);
+        Assert.Contains("доб. 17", html);
+        Assert.DoesNotContain('\u001F', html);
+    }
+
+    /// <summary>Печать недоступна, пока хотя бы одна секция обновляется.</summary>
+    [Fact]
+    public async Task PrintWaitsForSectionRefresh()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delayed = new ScriptEntry { Rows = Script.Rows(Context(2, 7, "обновлённая")).Rows,
+            Started = started, Release = release };
+        await using var ctx = RenderWithMenu(out var page, out _,
+            Access(7, 2), Script.Rows(Section(7)), Script.Rows(Context(1, 7, "начальная")), Script.Rows(),
+            Access(7, 2), Script.Rows(Section(7)), delayed,
+            Script.Rows(Script.Row(("КодСотрудника", 4), ("Сотрудник", "Оператор"), ("Employee", "Browser04"), ("КодЛицаЗаказчика", 1))),
+            Script.Rows(), Script.Rows());
+        page.WaitForAssertion(() => Assert.Contains("начальная", page.Markup));
+        var refresh = await Start(page, "RefreshAsync", 7);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await Invoke(page, "PrintAsync");
+        Assert.Empty(ctx.JSInterop.Invocations["window.print"]);
+        release.SetResult();
+        await refresh;
+        await Invoke(page, "PrintAsync");
+        Assert.Single(ctx.JSInterop.Invocations["window.print"]);
+    }
+
     private static Dictionary<int, CancellationTokenSource> RefreshRegistrations(IRenderedComponent<PersonDossierSections> page) =>
         (Dictionary<int, CancellationTokenSource>)page.Instance.GetType().GetField("_refreshes",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!;
@@ -343,8 +397,16 @@ public sealed class PersonDossierP12Tests
         out ScriptedConnection connection, params ScriptEntry[] scripts) =>
         Render(out page, out connection, null, 0, 1, scripts);
 
+    private static BunitContext RenderWithMenu(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, params ScriptEntry[] scripts) =>
+        Render(out page, out connection, null, 0, 1, true, scripts);
+
     private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
         out ScriptedConnection connection, PersonEditorPreferences? preferences, int clid, int personType,
+        params ScriptEntry[] scripts) => Render(out page, out connection, preferences, clid, personType, false, scripts);
+
+    private static BunitContext Render(out IRenderedComponent<PersonDossierSections> page,
+        out ScriptedConnection connection, PersonEditorPreferences? preferences, int clid, int personType, bool showMainMenu,
         params ScriptEntry[] scripts)
     {
         connection = new ScriptedConnection(new Queue<ScriptEntry>(scripts), false);
@@ -370,7 +432,7 @@ public sealed class PersonDossierP12Tests
             .Add(component => component.CurrentUser, new Employee { Id = 4 })
             .Add(component => component.Preferences, preferences)
             .Add(component => component.Clid, clid)
-            .Add(component => component.ShowMainMenu, false));
+            .Add(component => component.ShowMainMenu, showMainMenu));
         return ctx;
     }
 

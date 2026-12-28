@@ -374,6 +374,21 @@ public sealed class ContactFormR2Tests
         Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql is SQLQueries.INSERT_PersonContact or SQLQueries.UPDATE_PersonContact);
     }
 
+    /// <summary>B04-03: первый выбор типа не стирает исходный personcontacttext.</summary>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(54)]
+    public async Task B0403InitialTextSurvivesFirstTypeChoice(int type)
+    {
+        var fixture = new ContactFixture { TypeIds = [20, 54] };
+        await using var ctx = fixture.Render(out var page,
+            $"http://localhost/Contact.aspx?id=0&idClient=42&personcontacttext=initial%40example.test");
+        fixture.WaitReady(page);
+        await Call(page, "ChangeType", type);
+        if (type == 20) Assert.Equal("initial@example.test", Model(page).PhoneNumber);
+        else Assert.Equal("initial@example.test", Model(page).OtherContact);
+    }
+
     private static Task Call(IRenderedComponent<Contact> page, string name, params object[] arguments) =>
         (Task)page.Instance.GetType().GetMethod(name, System.Reflection.BindingFlags.Instance |
             System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, arguments)!;

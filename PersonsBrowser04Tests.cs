@@ -16,6 +16,11 @@ public sealed class PersonsBrowser04Tests
     public Task B0401ShortDossierPrintIsSingleReadablePage() =>
         RunAsync("b0401-print-short", "Dossier.aspx?id=1", "browser04-r2-print-short.json");
 
+    /// <summary>B04-01: свёрнутые на экране доступные секции входят в печать тёмной темы без фоновой графики.</summary>
+    [ChromeFixtureFact]
+    public Task B0401CollapsedSectionsPrintOnWhiteBackground() =>
+        RunAsync("b0401-print-collapsed", "Dossier.aspx?id=2", "browser04-r2-print-collapsed.json", collapsed: true);
+
     /// <summary>B04-02: достоверный Enter активирует нативную кнопку и меню ровно один раз.</summary>
     [ChromeFixtureFact]
     public Task B0402NativeEnterOpensMenuOnce() =>
@@ -32,14 +37,15 @@ public sealed class PersonsBrowser04Tests
     public Task B0404MobileFiltersDoNotOverlapResults() =>
         RunAsync("b0404-search-mobile", "Search.aspx?execute=1", "browser04-r2-search-mobile.json");
 
-    private static async Task RunAsync(string name, string relativeUrl, string scenario, bool emptyTypes = false)
+    private static async Task RunAsync(string name, string relativeUrl, string scenario, bool emptyTypes = false, bool collapsed = false)
     {
         var root = FindRoot();
         var browser = Environment.GetEnvironmentVariable("CLAYZOR_BROWSER");
         Assert.True(File.Exists(browser), "CLAYZOR_BROWSER must name installed Google Chrome.");
-        Browser04SyntheticData.EmptyContactTypes = emptyTypes;
         await using var host = await PersonsBrowser04TestHost.StartAsync();
-        var output = Path.Combine(Path.GetTempPath(), "clayzor-persons-browser04-r2", name);
+        host.Fixture.EmptyContactTypes = emptyTypes;
+        host.Fixture.CollapseDossierSections = collapsed;
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-persons-browser04-r2", $"{name}-{Guid.NewGuid():N}");
         var start = new ProcessStartInfo("node")
         {
             UseShellExecute = false,
@@ -54,10 +60,23 @@ public sealed class PersonsBrowser04Tests
         start.Environment["CLAYZOR_ISOLATION_TOKEN"] = host.Token;
         start.Environment["CLAYZOR_BROWSER_OUTPUT"] = output;
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Node не запущен.");
-        var stdout = await process.StandardOutput.ReadToEndAsync();
-        var stderr = await process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        Assert.True(process.ExitCode == 0, $"Browser04 {name}: exit={process.ExitCode}\n{stdout}\n{stderr}");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        try
+        {
+            var stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+            var stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token);
+            var (stdout, stderr) = (await stdoutTask, await stderrTask);
+            Assert.True(process.ExitCode == 0, $"Browser04 {name}: exit={process.ExitCode}\n{stdout}\n{stderr}");
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+            }
+        }
     }
 
     private static string FindRoot()

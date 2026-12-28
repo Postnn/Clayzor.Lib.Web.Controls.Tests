@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Persons;
+using Clayzor.Lib.Web.Controls.Themes;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -26,6 +27,16 @@ public sealed class PersonsBrowser04IsolationTests
             var saved = await PersonSettingsData.SaveAsync(users, 20, original, current);
             Assert.True(saved.Success);
             Assert.Equal(["PersonPageSize"], saved.Saved);
+            var theme = scope.ServiceProvider.GetRequiredService<IClayThemePreferenceStore>();
+            await theme.SaveAsync("classic:dark", CancellationToken.None);
+            Assert.Equal("classic:dark", await theme.LoadAsync(CancellationToken.None));
+            var density = scope.ServiceProvider.GetRequiredService<IClayDensityPreferenceStore>();
+            await density.SaveAsync("compact", CancellationToken.None);
+            Assert.Equal("compact", await density.LoadAsync(CancellationToken.None));
+            var independentFactory = scope.ServiceProvider.GetRequiredService<Func<DbManager, DbManager>>();
+            using var independent = independentFactory(users);
+            var types = await PersonContactData.ReadTypesAsync(independent, [], []);
+            Assert.Empty(types);
         }
 
         using var http = new HttpClient { BaseAddress = new Uri(host.BaseAddress) };
@@ -37,5 +48,7 @@ public sealed class PersonsBrowser04IsolationTests
         Assert.Equal("in-memory", manifest.GetProperty("serverSettings").GetString());
         Assert.True(manifest.GetProperty("syntheticWrites").GetInt32() >= 1);
         Assert.True(manifest.GetProperty("connectionFactories").GetProperty("users").GetInt32() >= 1);
+        Assert.True(manifest.GetProperty("connectionFactories").GetProperty("persons-independent").GetInt32() >= 1);
+        Assert.Equal(0, manifest.GetProperty("unknownCommands").GetArrayLength());
     }
 }

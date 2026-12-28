@@ -39,6 +39,9 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         Isolation = isolation;
     }
 
+    /// <summary>Настраиваемые состояния только этого экземпляра хоста.</summary>
+    public Browser04FixtureState Fixture { get; } = new();
+
     /// <summary>Адрес собственного экземпляра на loopback.</summary>
     public string BaseAddress { get; private set; } = "";
 
@@ -62,6 +65,7 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             ApplicationName = typeof(App).Assembly.FullName
         });
         builder.WebHost.UseStaticWebAssets();
+        builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:DS_person"] = "Server=blocked-persons",
@@ -71,9 +75,13 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             ["URI_user_form"] = "http://127.0.0.1/Users/user",
             ["URI_user_search"] = "http://127.0.0.1/Users/Search",
             ["URI_theme_search"] = "http://127.0.0.1/Themes/Search",
-            ["URI_area_search"] = "http://127.0.0.1/Area.aspx"
+            ["URI_area_search"] = "http://127.0.0.1/Area.aspx",
+            ["URI_styles"] = "", ["URI_wiki_help"] = "", ["URI_help_clayGrid"] = "",
+            ["URI_person_form"] = "", ["URI_juridical_form"] = "", ["URI_natural_form"] = "",
+            ["URI_requisites_form"] = "", ["URI_resource_form"] = "", ["URI_store_person"] = "",
+            ["URI_bank_search"] = "", ["URI_Report"] = "", ["Clay:DevelopmentConnections"] = ""
         });
-        var claySettings = builder.Configuration.BindClaySettings();
+        var claySettings = new ClayAppSettings { ConnectionString = "Server=blocked-persons", ApplicationName = "Browser04" };
         builder.Services.AddSingleton(claySettings);
         DapperColumnMapper.Initialize();
         builder.Services.AddScoped<ClayErrorService>();
@@ -92,6 +100,7 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         builder.Services.AddKeyedScoped("incorporationForm", (sp, _) =>
             new PersonFilterLookupDataSource(host.CreateDatabase("persons-incorporation", sp), PersonFilterLookupKind.IncorporationForm));
         builder.Services.AddScoped(sp => new EmployeeSelectDataSource(host.CreateDatabase("users-employees", sp)));
+        builder.Services.AddScoped<Func<DbManager, DbManager>>(sp => db => host.CreateDatabase("persons-independent", sp));
         builder.Services.AddClayEntityPresence();
         builder.Services.AddScoped<ClayDbReconnectService>();
         builder.Services.AddScoped<ClayFormWindowService>();
@@ -111,7 +120,7 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             _ => new ClayAppSettings { ConnectionString = "Server=blocked-theme" });
         builder.Services.RemoveAll<IClayThemePreferenceStore>();
         builder.Services.RemoveAll<IClayDensityPreferenceStore>();
-        builder.Services.AddScoped<Browser04PreferenceStore>();
+        builder.Services.AddScoped(sp => new Browser04PreferenceStore(host.Fixture));
         builder.Services.AddScoped<IClayThemePreferenceStore>(sp => sp.GetRequiredService<Browser04PreferenceStore>());
         builder.Services.AddScoped<IClayDensityPreferenceStore>(sp => sp.GetRequiredService<Browser04PreferenceStore>());
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -140,6 +149,14 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
         app.MapGet("/__browser04/isolation", (string token) => token == host.Token
             ? Results.Json(host.Isolation.Snapshot())
             : Results.StatusCode(StatusCodes.Status403Forbidden));
+        app.MapGet("/__browser04/preferences", (string token, string? theme, string? density) =>
+        {
+            if (token != host.Token) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            host.Fixture.InitialTheme = theme;
+            host.Fixture.InitialDensity = density;
+            return Results.Ok();
+        });
+        app.MapGet("/favicon.ico", () => Results.NoContent());
         PersonDialogEndpoints.Map(app);
         PersonInfoEndpoints.Map(app);
         app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
@@ -173,7 +190,15 @@ internal sealed class PersonsBrowser04TestHost : IAsyncDisposable
             Respond = command =>
             {
                 Isolation.RecordCommand(name, command);
-                return Browser04SyntheticData.Respond(name, command);
+                try
+                {
+                    return Browser04SyntheticData.Respond(name, command, Fixture);
+                }
+                catch (InvalidOperationException)
+                {
+                    Isolation.UnknownCommands.Enqueue($"{name}: {command.CommandText}");
+                    throw;
+                }
             }
         };
         return new DbManager($"Server={name}", scope.GetRequiredService<ISqlErrorHandler>(), () => connection);
@@ -235,6 +260,9 @@ internal sealed class Browser04IsolationState
     /// <summary>Команды по назначению.</summary>
     public ConcurrentDictionary<string, int> Commands { get; } = new();
 
+    /// <summary>Нераспознанные команды фикстуры.</summary>
+    public ConcurrentQueue<string> UnknownCommands { get; } = new();
+
     /// <summary>Число команд записи, принятых только фиктурой.</summary>
     public int SyntheticWrites => _syntheticWrites;
 
@@ -263,18 +291,35 @@ internal sealed class Browser04IsolationState
         logging = "console-only",
         syntheticWrites = SyntheticWrites,
         connectionFactories = ConnectionFactories.OrderBy(item => item.Key).ToDictionary(item => item.Key, item => item.Value),
-        commands = Commands.OrderBy(item => item.Key).ToDictionary(item => item.Key, item => item.Value)
+        commands = Commands.OrderBy(item => item.Key).ToDictionary(item => item.Key, item => item.Value),
+        unknownCommands = UnknownCommands.ToArray()
     };
 }
 
+/// <summary>Настраиваемые состояния одного экземпляра Browser 04.</summary>
+internal sealed class Browser04FixtureState
+{
+    /// <summary>Пустая выдача типов контакта.</summary>
+    public bool EmptyContactTypes { get; set; } = true;
+
+    /// <summary>Начальные значения всех секций свёрнуты.</summary>
+    public bool CollapseDossierSections { get; set; }
+
+    /// <summary>Начальная тема только для новых circuit этого хоста.</summary>
+    public string? InitialTheme { get; set; }
+
+    /// <summary>Начальная плотность только для новых circuit этого хоста.</summary>
+    public string? InitialDensity { get; set; }
+}
+
 /// <summary>Настройки темы и плотности только в памяти текущего circuit.</summary>
-internal sealed class Browser04PreferenceStore : IClayThemePreferenceStore, IClayDensityPreferenceStore
+internal sealed class Browser04PreferenceStore(Browser04FixtureState fixture) : IClayThemePreferenceStore, IClayDensityPreferenceStore
 {
     private string? _theme;
     private string? _density;
 
     /// <inheritdoc />
-    public Task<string?> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(_theme);
+    public Task<string?> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(_theme ?? fixture.InitialTheme);
 
     /// <inheritdoc />
     public Task SaveAsync(string value, CancellationToken cancellationToken)
@@ -285,7 +330,7 @@ internal sealed class Browser04PreferenceStore : IClayThemePreferenceStore, ICla
 
     /// <inheritdoc />
     async Task<string?> IClayDensityPreferenceStore.LoadAsync(CancellationToken cancellationToken) =>
-        await Task.FromResult(_density);
+        await Task.FromResult(_density ?? fixture.InitialDensity);
 
     /// <inheritdoc />
     async Task IClayDensityPreferenceStore.SaveAsync(string value, CancellationToken cancellationToken)

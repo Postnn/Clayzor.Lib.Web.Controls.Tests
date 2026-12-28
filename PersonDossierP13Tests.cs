@@ -463,7 +463,9 @@ public sealed class PersonDossierP13Tests
             .Add(x => x.PersonType, 1).Add(x => x.CurrentUser, new Employee { Id = 4 }).Add(x => x.ShowMainMenu, true));
         await page.WaitForElement("[role=menubar] button[title='Лицо']").ClickAsync();
         await page.FindAll("[role=menu] button").Single(x => x.TextContent.Trim() == command).ClickAsync();
-        Assert.Equal(command == "Печать" ? 1 : 0, ctx.JSInterop.Invocations["window.print"].Count);
+        var printCalls = ctx.JSInterop.Invocations["window.print"];
+        Assert.Equal(command == "Печать" ? 1 : 0, printCalls.Count);
+        if (command == "Печать") Assert.NotNull(printCalls.Single().Arguments[0]);
         Assert.Equal(command == "Документы" ? 1 : 0, archive.Calls.Count);
         var calls = ctx.JSInterop.Invocations["clayFormWindow.open"];
         if (command == "Реквизиты" && project)
