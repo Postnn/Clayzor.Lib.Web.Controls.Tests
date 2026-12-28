@@ -47,6 +47,13 @@ public sealed class WorkOrderPage(DocumentSession<WorkOrder> session,IDocumentAc
 
     internal void SetBody(WorkOrder value) => Session.Change(Session.Input with { Body=value });
 
+    /// <inheritdoc/>
+    public override async Task RestoreAsync(string draft,CancellationToken ct)
+    {
+        await base.RestoreAsync(draft,ct);
+        await ProjectAsync(ct);
+    }
+
     internal Task ProjectAsync(CancellationToken ct) => Projection.LoadAsync(
         Session.Input.Links.Items.SingleOrDefault(x=>x.FieldId==WorkOrderDefinition.Basis)?.BasisId,rates.ReadAsync,ct);
 

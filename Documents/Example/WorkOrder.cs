@@ -13,8 +13,13 @@ public sealed record Assignment(int RoleId,int PersonId);
 /// <summary>Сумма вычисляется по цене за единицу, количеству и скидке с однократным округлением.</summary>
 public sealed record ServiceLine(int ServiceId,decimal Quantity,decimal UnitPrice,decimal Discount)
 {
-    /// <summary>Округляем только итог строки до копеек.</summary>
-    public decimal Amount => decimal.Round(Quantity*UnitPrice*(100-Discount)/100,2,MidpointRounding.AwayFromZero);
+    /// <summary>Пределы полей проверяются до арифметики, в том числе при восстановлении.</summary>
+    internal bool Valid => ValidQuantity(Quantity) && UnitPrice is >=0 and <=999999999.99m &&
+        decimal.Round(UnitPrice,2)==UnitPrice && Discount is >=0 and <=100 && decimal.Round(Discount,2)==Discount;
+    /// <summary>Диапазон и точность едины для ввода и итоговой проверки.</summary>
+    internal static bool ValidQuantity(decimal value) => value is >0 and <=1000 && value==decimal.Round(value,3);
+    /// <summary>Округляем только итог допустимой строки до копеек. Невалидная строка блокирует запись.</summary>
+    public decimal Amount => Valid ? decimal.Round(Quantity*UnitPrice*(100-Discount)/100,2,MidpointRounding.AwayFromZero) : 0m;
 }
 
 /// <summary>Неизменяемая печатная строка документа-основания.</summary>
@@ -76,9 +81,7 @@ internal static class WorkOrderDefinition
             validate:x=>x.RoleId<=0 || x.PersonId is not (42 or 51) ? "Уточните роль и лицо." : null);
         DocumentSection<ServiceLine> services=new(Services,parent,SectionState.Complete,
             parent==0 ? [] : [Row(Services,new ServiceLine(8,1,100.05m,10))],unique:x=>x.ServiceId.ToString(),
-            validate:x=>x.Quantity is <=0 or >1000 || x.UnitPrice<0 || decimal.Round(x.UnitPrice,2)!=x.UnitPrice ||
-                x.Discount is <0 or >100 || x.Quantity!=decimal.Round(x.Quantity,3) ?
-                    "Проверьте количество, цену и скидку." : null,ordered:true);
+            validate:x=>x.Valid ? null : "Проверьте количество, цену и скидку.",ordered:true);
         return new(roles,services);
     }
 

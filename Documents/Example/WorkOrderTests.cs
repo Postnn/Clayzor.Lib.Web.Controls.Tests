@@ -177,6 +177,29 @@ public sealed class WorkOrderTests
         Assert.True(Button(page,"Применить").HasAttribute("disabled"));
     }
 
+    /// <summary>Крайний допустимый decimal не должен падать при попытке предварительно показать итог.</summary>
+    [Fact]
+    public async Task OutOfRangeQuantityAndRestoredProjection()
+    {
+        await using var b=Host(out var store);
+        var app=b.Render<WorkOrderForm>();
+        var reader=b.Services.GetRequiredService<WorkOrderReader>();
+        await app.WaitForElement("[data-service='8'] input").InputAsync(decimal.MaxValue.ToString());
+        await Click(app,"Применить");
+        Assert.Contains("Завершите ввод",app.Find("[data-service='8']").TextContent);
+        Assert.Equal(0,store.SectionWrites);
+        Assert.Equal(90.05m,reader.Current!.Total);
+        await app.Find("[data-service='8'] input").InputAsync("3");
+        await Click(app,"Основание 18");
+        var text=reader.Current!.Draft;
+        var restored=await reader.OpenAsync(new(31,false),default);
+        Assert.Empty(restored.Projection.Rows);
+        await restored.RestoreAsync(text,default);
+        Assert.Equal(18,Assert.Single(restored.Projection.Rows).Basis);
+        Assert.Equal(270.14m,restored.Total);
+        Assert.Equal(0,store.SectionWrites);
+    }
+
     /// <summary>Та же статическая форма с собственными данными без кнопок, сценариев и записи.</summary>
     [Fact]
     public async Task StaticProjectionUsesCommonPrint()
@@ -209,6 +232,7 @@ public sealed class WorkOrderTests
         var app=b.Render<WorkOrderForm>();
         var reader=b.Services.GetRequiredService<WorkOrderReader>();
         await app.WaitForElement("[data-service='8'] input").InputAsync("3");
+        await app.Find("#example-services .clay-grid-service-add").ClickAsync(new MouseEventArgs());
         var gate=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         store.BeforeWrite=()=>{ entered.TrySetResult();return gate.Task; };
@@ -219,21 +243,43 @@ public sealed class WorkOrderTests
             app.WaitForAssertion(()=>Assert.True(Button(app,"Подписать").HasAttribute("disabled")));
             Assert.True(Button(app,"Убрать услугу 8").HasAttribute("disabled"));
             Assert.True(app.Find("[data-service='8'] input").HasAttribute("readonly"));
+            var owner=reader.Current!;
+            var rows=owner.Lines;
+            var roles=owner.Assignments;
+            await app.Find("[data-service='9'] input").InputAsync("8");
+            await Click(app,"Подписать");
+            Assert.Same(roles,owner.Assignments);
+            Assert.Same(rows,owner.Lines);
+            Assert.Equal(1,owner.Lines.Rows.Single(x=>x.Data.ServiceId==9).Data.Quantity);
             Assert.Equal(0,store.SignWrites);
             Assert.Equal(0,store.SectionWrites);
         }
         finally { gate.SetResult(); await first; }
-        Assert.Equal(1,store.SectionWrites);
+        Assert.Equal(2,store.SectionWrites);
         Assert.Equal(0,store.CoreWrites);
-        Assert.Equal(270.14m,reader.Current!.Total);
+        Assert.Equal(295.14m,reader.Current!.Total);
         var finish=Click(app,"Завершить");
         dialogs.WaitForAssertion(()=>Assert.Contains("Завершить документ",dialogs.Markup));
         await Click(dialogs,"Да");
         await finish;
         Assert.True(reader.Current!.Session.Source.Signs.Finished);
         Assert.Equal(1,store.SignWrites);
-        Assert.Equal(1,store.SectionWrites);
+        Assert.Equal(2,store.SectionWrites);
         Assert.Equal(0,store.CoreWrites);
+    }
+
+    /// <summary>Предметные условия не повышают общие полномочия даже при полном составе.</summary>
+    [Fact]
+    public async Task CompleteSectionsCannotExpandGrant()
+    {
+        await using var b=Host(out var store);
+        store.Grant=0;
+        var page=await b.Services.GetRequiredService<WorkOrderReader>().OpenAsync(new(31,false),default);
+        Assert.False((await page.Session.ExecuteAsync(DocumentIntent.Finish,new Answers())).Succeeded);
+        Assert.Equal(0,store.SignWrites);
+        Assert.True((await page.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Succeeded);
+        Assert.Equal(1,store.SignWrites);
+        Assert.False(page.Session.Source.Signs.Finished);
     }
 
     /// <summary>У нового типа одна обычная подпись допустима без ролей. Финальная требует обе секции.</summary>
@@ -259,6 +305,9 @@ public sealed class WorkOrderTests
         Assert.Equal(0,store.CoreWrites);
         Assert.Equal(3,store.SectionWrites);
         Assert.Equal(DocumentOutcome.Unchanged,(await page.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Outcome);
+        Assert.Equal(0,store.CoreWrites);
+        Assert.Equal(3,store.SectionWrites);
+        Assert.Equal(0,store.NumberCalls);
         page.Update(page.Assignments.Remove(added));
         Assert.False((await page.Session.ExecuteAsync(DocumentIntent.Finish,new Answers())).Succeeded);
         Assert.Equal(0,store.SignWrites);

@@ -111,7 +111,8 @@
     {
         if (Locked) return Task.CompletedTask;
         var path=$"services/{row.LocalId:N}";
-        if (!decimal.TryParse(input,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var amount))
+        if (!decimal.TryParse(input,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var amount) ||
+            !ServiceLine.ValidQuantity(amount))
         {
             Page.Session.SetRaw(path,input??"");
             return Events.Changed();
