@@ -176,6 +176,31 @@ public sealed class ClayTreeQuickSearchTests
         Assert.Single(tree.Instance.RootNodes);
     }
 
+    /// <summary>Ошибка 229 не должна выглядеть как пустая выдача. Повтор с тем же текстом читает свежий узел.</summary>
+    [Fact]
+    public async Task ResidenceReadRetryRendered()
+    {
+        await using var context = CreateContext();
+        var remote = new ScriptedConnection(new([Script.Error(SqlExceptionFactory.Create(229)),
+            Script.Rows(Script.Row(("Id",1),("Name","Новое"),("Parent",0),("L",1),("R",2),("Matched",true)))]),false);
+        using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
+        var source = new Kesco.App.Web.Residences.Services.ResidenceTree(new ResidenceData(db,db,7),
+            [new(){Id=1,Name="Старое",L=1,R=2}],1,true,[],()=>Task.CompletedTask);
+        var options=Options();
+        var tree=context.Render<ClayTreeView>(p=>p.Add(x=>x.Options,options).Add(x=>x.DataSource,source));
+        tree.WaitForElement(".clay-tree-node-row");
+        await tree.InvokeAsync(()=>tree.Instance.QuickSearchAsync("Новое"));
+        tree.WaitForElement(".clay-tree-error");
+        Assert.Empty(tree.FindAll(".clay-tree-empty"));
+        Assert.Null(source.Matches);
+        options.RootId=2;
+        tree.Render(p=>p.Add(x=>x.Options,options).Add(x=>x.DataSource,source));
+        tree.WaitForAssertion(()=>Assert.Contains("Новое",tree.Find(".clay-tree-node-row").TextContent));
+        Assert.Empty(tree.FindAll(".clay-tree-error"));
+        Assert.Equal("Новое",tree.Instance.QuickSearchText);
+        Assert.Equal(2,remote.CommandLog.Count);
+    }
+
     private static BunitContext CreateContext()
     {
         var context = new BunitContext();

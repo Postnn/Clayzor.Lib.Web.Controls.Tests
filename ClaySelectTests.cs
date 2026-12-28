@@ -513,6 +513,25 @@ public sealed class ClaySelectTests : IDisposable
         Assert.Equal(1, cut.Instance.Value);
     }
 
+    /// <summary>Отмена после неоднозначного ввода и ухода с поля сохраняет исходный проект.</summary>
+    [Fact]
+    public void CancelledAdvancedSearch_AfterAmbiguousInput()
+    {
+        var cut = Render(parameters => parameters
+            .Add(component => component.Value, 1)
+            .Add(component => component.AdvancedSearch,
+                _ => Task.FromResult<ClaySelectExternalResult<TestItem, int?>?>(null)),
+            new ClaySelectOptions { AlwaysShowAdvancedSearch = true, KeepSelectionWhileSearching = true });
+
+        cut.Find("input").Input("a");
+        cut.Find(".clay-select-button").Click();
+        cut.Find(".clay-select-advanced").Click();
+
+        cut.Find("input").Blur();
+        Assert.Equal("Alpha", cut.Find("input").GetAttribute("value"));
+        Assert.Equal(1, cut.Instance.Value);
+    }
+
     /// <summary>
     /// Расширенный поиск может вернуть только ID, объект восстанавливается из Items.
     /// </summary>

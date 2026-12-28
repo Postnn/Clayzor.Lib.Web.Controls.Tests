@@ -1,4 +1,9 @@
+extern alias MedicalHost;
 using Clayzor.Lib.Entities.Tree;
+using Clayzor.Lib.Entities.MedicalTests;
+using MedicalHost::Clayzor.App.Web.MedicalTests.Components;
+using MedicalHost::Clayzor.App.Web.MedicalTests.Components.Pages;
+using Clayzor.Lib.DALC;
 using Kesco.App.Web.Residences.Components.Pages;
 using Bunit;
 using Clayzor.Lib.Web.Controls.Components;
@@ -9,6 +14,8 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
+using MudBlazor.Extensions;
+using MudBlazor.Extensions.Options;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
 
@@ -90,6 +97,47 @@ public sealed class ClayDialogActionsTests
         await pending;
         await commands.FindAll("button")[0].ClickAsync(new MouseEventArgs());
         Assert.Equal("Было", (await reference.Result.WaitAsync(TimeSpan.FromSeconds(4)))!.Data);
+    }
+
+    /// <summary>После отмены и нового открытия выполняется SELECT вместо повторной вставки.</summary>
+    [Fact]
+    public async Task MedicalReopenAfterLostReply()
+    {
+        await using var ctx=Create();
+        var errors=new ClayErrorService();
+        int accepted=0;
+        var remote=new ScriptedConnection(new([Script.Rows(Script.Row(("Id",1),("Name","Тип"))), new ScriptEntry
+        {
+            SetNonQueryOutputs = _ => { accepted++; throw SqlExceptionFactory.Create(-2); }
+        },Script.Rows(),Script.Rows(Script.Row(("Id",79)))]),false);
+        ctx.Services.AddSingleton(errors);
+        EquipmentPeriodDialogHelpTests.AddAppearance(ctx);
+        ctx.Services.AddMudExtensions();
+        ctx.Services.AddScoped<MedicalInsertReview>();
+        ctx.Services.AddSingleton(new DbManager("Server=fixture",errors,()=>remote));
+        ctx.Render<MudPopoverProvider>();
+        var provider=ctx.Render<MudDialogProvider>();
+        var dialogs=ctx.Services.GetRequiredService<IDialogService>();
+        async Task<IDialogReference> Open() => await provider.InvokeAsync(()=>dialogs.ShowExAsync<MedicalTestEditDialog>("Создать",
+            new DialogParameters<MedicalTestEditDialog> { { x=>x.Model, new MedicalTest { Name="Контроль",TestTypeId=1 } } },
+            new DialogOptionsEx { DragMode=MudDialogDragMode.Simple }));
+        var first=await Open();
+        var form=provider.WaitForComponent<ClayEditForm<MedicalTest>>();
+        var actions=form.FindComponent<ClayDialogActions>();
+        await form.InvokeAsync(()=>actions.Instance.OnConfirm.InvokeAsync());
+        Assert.Equal(1,accepted);
+        Assert.Equal("Контроль",form.Instance.Model.Name);
+        await form.InvokeAsync(()=>actions.Instance.OnCancel.InvokeAsync());
+        Assert.True((await first.Result)!.Canceled);
+        var second=await Open();
+        provider.WaitForAssertion(()=>Assert.Contains("79",provider.Find(".mud-dialog").TextContent));
+        Assert.Single(remote.CommandLog.Where(x=>x.Contains("INSERT INTO")));
+        Assert.Contains("SELECT",remote.CommandLog.Last());
+        Assert.Empty(provider.FindComponents<ClayEditForm<MedicalTest>>());
+        await provider.InvokeAsync(()=>provider.FindComponent<ClayDialogActions>().Instance.OnConfirm.InvokeAsync());
+        Assert.Empty(provider.WaitForComponent<ClayEditForm<MedicalTest>>().Instance.Model.Name);
+        Assert.Equal(1,accepted);
+        await provider.InvokeAsync(()=>second.Close(DialogResult.Cancel()));
     }
 
     /// <summary>Потерянный результат INSERT не разрешает вторую команду даже через старый callback.</summary>

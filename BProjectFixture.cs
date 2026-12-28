@@ -64,6 +64,7 @@ internal sealed class BProjectFixture : ProjectDirectory
             rows=rows.Select(x=>x with { VisibleParent=rows.Any(p=>p.Id==x.Parent)?x.Parent:null }).ToArray();
             var hits=rows.Where(x=>mode switch
             {
+                ProjectRead.Reopen=>x.VisibleParent==null || ids!.Contains(x.VisibleParent.Value) || ids.Contains(x.Id),
                 ProjectRead.Level=>(x.VisibleParent??0)==id,
                 ProjectRead.Selected or ProjectRead.Path=>ids!.Contains(x.Id),
                 ProjectRead.Branch=>x.L>=_rows[id].L && x.R<=_rows[id].R,
@@ -88,7 +89,7 @@ internal sealed class BProjectFixture : ProjectDirectory
         {
             var row=change.Original;
             var target=change.Target;
-            foreach(var item in new[]{row,target}.OfType<BusinessProject>())
+            foreach(var item in new[]{row,target,change.DropTarget}.OfType<BusinessProject>())
                 if(_closed.Contains(item.Id) || !item.Same(_rows.GetValueOrDefault(item.Id))) throw new FormatException("Конфликт.");
             var id=row?.Id??0;
             switch(change.Action)

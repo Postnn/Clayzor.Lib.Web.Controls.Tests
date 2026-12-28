@@ -9,6 +9,7 @@ using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.DBSelect.Persons;
 using Clayzor.Lib.Web.Settings;
@@ -405,7 +406,7 @@ public sealed class JuridicalFormR2Tests
             ctx.Services.AddSingleton(errors);
             ctx.Services.AddSingleton<ISqlErrorHandler>(errors);
             ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
-                new Dictionary<string, string?> { ["URI_user_search"] = "http://localhost/Users/Search", ["URI_theme_search"] = "http://localhost/Themes/Search", ["URI_bank_search"] = "http://localhost/Banks" }).Build());
+                new Dictionary<string, string?> { ["URI_bproject_search"] = "http://localhost/BProjects/Search", ["URI_user_search"] = "http://localhost/Users/Search", ["URI_theme_search"] = "http://localhost/Themes/Search", ["URI_bank_search"] = "http://localhost/Banks" }).Build());
             ctx.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
             ctx.Services.AddScoped<ClayFormWindowService>();
             var navigation = new FakeNavigationManager();
@@ -662,6 +663,48 @@ public sealed class JuridicalFormR2Tests
         Assert.Equal(7, value.GetProperty("value").GetInt32());
         Assert.Equal(9, value.GetProperty("sectionId").GetInt32());
         Assert.Equal("Организация", value.GetProperty("label").GetString());
+        Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
+    }
+
+    /// <summary>Запоздалый проект после записи юридического лица не принимается.</summary>
+    [Fact]
+    public async Task CancelProjectAfterInputJuridical()
+    {
+        var fixture=new PersonsFixture { AssignmentRole=71 };
+        await using var ctx=fixture.RenderJuridical(out var page,"http://localhost/Juridical.aspx");
+        fixture.WaitReady(page);
+        var card=Card(page);
+        var select=page.FindComponents<ClaySelect<PersonFilterLookup,int?>>().Single(x=>x.Instance.Options?.Label=="Бизнес-проект");
+        await ProjectWindow.CancelAndClear(ctx,select,()=>card.КодБизнесПроекта);
+    }
+
+    /// <summary>Старое окно не изменяет записанную модель.</summary>
+    [Fact]
+    public async Task StaleProjectAfterJuridicalSave()
+    {
+        var fixture = new PersonsFixture { AssignmentRole=71 };
+        await using var ctx = fixture.RenderJuridical(out var page,
+            $"http://localhost/Juridical.aspx?return=1&returnFormat=items&requestId={RequestA}&sectionId=9&returnOrigin=http://localhost");
+        fixture.WaitReady(page);
+        var select=page.FindComponents<ClaySelect<PersonFilterLookup,int?>>().Single(x=>x.Instance.Options?.Label=="Бизнес-проект");
+        var pending=ProjectWindow.Open(select);
+        page.WaitForAssertion(()=>Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]));
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
+        var nickname = page.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Псевдоним");
+        await nickname.Find("input").InputAsync("Организация");
+        var nested = page.FindComponent<Requisites>();
+        await nested.FindComponents<ClayTextBox>().Single(x => x.Instance.Options?.Label == "Краткое название")
+            .Find("input").InputAsync("ООО Организация");
+        await nested.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
+        ctx.Services.GetRequiredService<PersonTypeSelectionSession>().Initialize([5]);
+        await Ok(page).ClickAsync();
+        Assert.True(fixture.Persons.CommittedTransactions == 1, Field<string? , Juridical>(page, "_error") +
+            string.Join(" / ", fixture.Persons.CommandLog.Select(sql => sql[..Math.Min(45, sql.Length)])));
+        await ProjectWindow.Reject(ctx,pending);
+        Assert.Null(Card(page).КодБизнесПроекта);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        await page.FindAll("button").Single(button=>button.TextContent.Trim()=="Повторить возврат").ClickAsync();
+        Assert.Equal(2,ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"].Count);
         Assert.Single(fixture.Persons.CommandLog, x => x == SQLQueries.SP_PersonJuridicalCardSave);
     }
 

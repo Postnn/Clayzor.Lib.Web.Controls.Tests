@@ -172,6 +172,51 @@ public sealed class TerritorialEntitySearchRefreshTests
         Assert.Empty(script);
     }
 
+    /// <summary>Замена всего родителя за диалогом не оставляет старым соседям право на запись.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReorderConfirmsOnlyCurrentLevel(bool replace)
+    {
+        var (context, script, form, tree) = RenderSearch(unrestricted: true);
+        await using var testContext = context;
+        context.Render<MudDialogProvider>();
+        var next = new TaskCompletionSource<IDialogReference>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Services.GetRequiredService<IDialogService>().DialogInstanceAddedAsync += dialog =>
+        {
+            next.TrySetResult(dialog);
+            return Task.CompletedTask;
+        };
+        var root = tree.RootNodes.Single();
+        var children = root.Children;
+        children.Clear();
+        for (int id=1; id<=3; id++)
+            children.Add(new(){Id=id.ToString(),RawId=id,Parent=root,Left=id*2,Right=id*2+1});
+        root.LoadedAllChildren=true;
+        var calls = 0;
+        tree.Options.ReorderRelativeAsync = (source,target,anchor,after) =>
+        {
+            calls++;
+            Assert.Equal("3",source.Id);
+            Assert.Equal("2",target.Id);
+            Assert.Same(target,anchor);
+            Assert.False(after);
+            return Task.FromResult(false);
+        };
+        var method = typeof(ClayTreeView).GetMethod("DoReorderAsync",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!;
+        var drop = form.InvokeAsync(() => (Task)method.Invoke(tree,[children[2],children[1],"before"])!);
+        var confirm = await next.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        if (replace)
+        {
+            script.Enqueue(Script.Rows(TreeRow("Новое поколение")));
+            await form.InvokeAsync(tree.LoadRootsAsync);
+            Assert.NotSame(root,tree.RootNodes.Single());
+        }
+        await form.InvokeAsync(() => confirm.Close(DialogResult.Ok(true)));
+        await drop.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(replace ? 0 : 1,calls);
+    }
+
     /// <summary>Отмена подтверждения переноса оставляет оба узла на месте и не запускает запись.</summary>
     [Fact]
     public async Task CancelledTreeDropDoesNotStartWriteOrRefresh()

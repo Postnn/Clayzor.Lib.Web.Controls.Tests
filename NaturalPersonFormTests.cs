@@ -7,6 +7,7 @@ using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.DBSelect.Persons;
 using Clayzor.Lib.Web.Settings;
@@ -283,6 +284,59 @@ public sealed class NaturalPersonFormTests
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
         Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
         card.Кличка = "Изменено после отправки";
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить возврат").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        var calls = ctx.JSInterop.Invocations["claySelectAdvancedSearch.returnValue"];
+        Assert.Equal(2, calls.Count);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(calls[^1].Arguments[^1]));
+        var item = Assert.Single(json.RootElement.EnumerateArray());
+        Assert.Equal(42, item.GetProperty("value").GetInt32());
+        Assert.Equal("Первоначальная подпись", item.GetProperty("label").GetString());
+        Assert.Equal(12, item.GetProperty("sectionId").GetInt32());
+    }
+
+    /// <summary>Окно проекта не меняет уже записанное физическое лицо.</summary>
+    [Fact]
+    public async Task CancelProjectAfterInputNatural()
+    {
+        var users=new ScriptedConnection(new([Employee(),Script.Rows(Script.Row(("RoleId",71),("PersonId",7)))]),false);
+        var persons=new ScriptedConnection(new([Forms()]),false){FallbackEntry=Script.Rows()};
+        await using var ctx=Render(out var page,users,persons,"http://localhost/Natural.aspx");
+        WaitReady(ctx,page,users,persons);
+        var card=Field<IndividualCardForSave>(page,"_card");
+        var select=page.FindComponents<ClaySelect<PersonFilterLookup,int?>>().Single(x=>x.Instance.Options?.Label=="Бизнес-проект");
+        await ProjectWindow.CancelAndClear(ctx,select,()=>card.КодБизнесПроекта);
+    }
+
+    /// <summary>Старое окно не изменяет записанную модель.</summary>
+    [Fact]
+    public async Task StaleProjectAfterNaturalSave()
+    {
+        static ScriptEntry ProjectRole() => Script.Rows(Script.Row(("RoleId",71),("PersonId",7)));
+        var users = new ScriptedConnection(new([Employee(), ProjectRole(), Employee(), ProjectRole()]), false);
+        var persons = new ScriptedConnection(new([
+            Forms(), Script.Rows(), Saved(42),
+            Script.Rows(), Access(42, 4), AllowedType(5), Write(),
+            Script.Rows(), Access(42, 4), AllowedEmployee(4), Write()
+        ]), false) { AllowTransactions = true };
+        await using var ctx = Render(out var page, users, persons,
+            "http://localhost/Natural.aspx?return=1&returnFormat=items&requestId=0123456789abcdef0123456789abcdef&returnOrigin=http://localhost&sectionId=12");
+        WaitReady(ctx, page, users, persons);
+        var card = Field<IndividualCardForSave>(page, "_card");
+        var select=page.FindComponents<ClaySelect<PersonFilterLookup,int?>>().Single(x=>x.Instance.Options?.Label=="Бизнес-проект");
+        var pending=ProjectWindow.Open(select);
+        page.WaitForAssertion(()=>Assert.Single(ctx.JSInterop.Invocations["claySelectAdvancedSearch.open"]));
+        card.ФамилияЛат = "Ivanova";
+        card.Кличка = "Первоначальная подпись";
+        card.Пол = 'М';
+        Types(page).Initialize([5]);
+        ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(false);
+        await ShowFixtureChanges(page);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "OK").ClickAsync();
+        Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
+        await ProjectWindow.Reject(ctx,pending);
+        Assert.Null(card.КодБизнесПроекта);
         ctx.JSInterop.Setup<bool>("claySelectAdvancedSearch.returnValue", _ => true).SetResult(true);
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "Повторить возврат").ClickAsync();
         Assert.Single(persons.CommandLog, sql => sql == SQLQueries.SP_PersonIndividualCardSave);
@@ -830,7 +884,7 @@ public sealed class NaturalPersonFormTests
         ctx.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?>
             {
-                ["URI_user_search"] = "http://localhost/Users/search",
+                ["URI_bproject_search"] = "http://localhost/BProjects/Search", ["URI_user_search"] = "http://localhost/Users/search",
                 ["URI_theme_search"] = "http://localhost/Themes/search",
                 ["Persons:AllowHistoricalWrites"] = configurationFlag || allowHistoricalWrites ? "true" : "false"
             }).Build());
