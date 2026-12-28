@@ -275,6 +275,109 @@ public sealed class ContactFormR2Tests
         (T)page.Instance.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
             .GetValue(page.Instance)!;
 
+    /// <summary>B04-03: пустой справочник не создаёт адрес типа 0 и не допускает запись или вычисление.</summary>
+    [Fact]
+    public async Task B0403EmptyTypesBlockAddressPreviewAndSave()
+    {
+        var fixture = new ContactFixture { TypeIds = [] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=0&idClient=42&personContactType=54");
+        fixture.WaitReady(page);
+        Assert.Contains("Нет доступных типов контакта", page.Markup);
+        Assert.DoesNotContain("Индекс", page.Markup);
+        Assert.DoesNotContain("Другой контакт", page.Markup);
+        Assert.True(Field<ClayDropDownListOptions>(page, "_typeOptions").Disabled);
+        await Call(page, "SaveAsync");
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql is SQLQueries.INSERT_PersonContact or SQLQueries.UPDATE_PersonContact);
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.SELECT_PersonContactText);
+    }
+
+    /// <summary>B04-03: недоступный прежний тип не затирает реквизиты, а выбор разрешённого восстанавливает состояние.</summary>
+    [Fact]
+    public async Task B0403UnavailablePreviousTypePreservesRequisitesUntilExplicitChoice()
+    {
+        var fixture = new ContactFixture { Type = 20, TypeIds = [54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=20");
+        fixture.WaitReady(page);
+        Assert.Equal(20, Model(page).ContactTypeId);
+        Assert.Equal("0012345", Model(page).PhoneNumber);
+        Assert.Equal("009", Model(page).PhoneNumberAdd);
+        Assert.Contains("Текущий тип контакта недоступен", page.Markup);
+        await Call(page, "SaveAsync");
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
+        Assert.Equal("0012345", Model(page).PhoneNumber);
+        Assert.Equal("009", Model(page).PhoneNumberAdd);
+        await Call(page, "ChangeType", 54);
+        Assert.Equal(54, Model(page).ContactTypeId);
+        Assert.True((bool)page.Instance.GetType().GetProperty("HasSelectableType", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!.GetValue(page.Instance)!);
+    }
+
+    /// <summary>B04-03: один тип выбирается автоматически только для новой записи, несколько требуют явного выбора.</summary>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(54)]
+    public async Task B0403SingleTypeIsSelectedWithoutFictitiousAddress(int type)
+    {
+        var fixture = new ContactFixture { TypeIds = [type] };
+        await using var ctx = fixture.Render(out var page, $"http://localhost/Contact.aspx?id=0&idClient=42&personContactType={type}");
+        fixture.WaitReady(page);
+        Assert.Equal(type, Model(page).ContactTypeId);
+        Assert.DoesNotContain("Индекс", page.Markup);
+        Assert.Contains(type == 20 ? "Код страны" : "Другой контакт", page.Markup);
+    }
+
+    /// <summary>B04-03: несколько типов оставляют тип невыбранным и закрывают запись до явного решения.</summary>
+    [Fact]
+    public async Task B0403MultipleTypesRequireExplicitChoice()
+    {
+        var fixture = new ContactFixture { TypeIds = [20, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=0&idClient=42");
+        fixture.WaitReady(page);
+        Assert.Equal(0, Model(page).ContactTypeId);
+        Assert.Contains("Выберите тип контакта", page.Markup);
+        Assert.DoesNotContain("Индекс", page.Markup);
+        await Call(page, "SaveAsync");
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql == SQLQueries.INSERT_PersonContact);
+    }
+
+    /// <summary>B04-03: поздний список типов A не заменяет уже готовый B.</summary>
+    [Fact]
+    public async Task B0403LateTypesDoNotReplaceCurrentContact()
+    {
+        var fixture = new ContactFixture { TypeIds = [20], DelayTypes = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=1&idClient=41&personContactType=20");
+        await fixture.DelayTypesStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        fixture.TypeIds = [54];
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/Contact.aspx?id=2&idClient=42&personContactType=54");
+        var errors = ctx.Services.GetRequiredService<ClayErrorService>();
+        SetConnection(page, "Persons", new DbManager("Server=persons-b", errors, () => fixture.PersonsB));
+        SetConnection(page, "Users", new DbManager("Server=users-b", errors, () => fixture.UsersB));
+        page.Render();
+        fixture.WaitReady(page);
+        fixture.DelayTypes.SetResult();
+        await page.InvokeAsync(() => Task.Delay(100));
+        Assert.Equal(2, Model(page).Id);
+        Assert.Equal(54, Model(page).ContactTypeId);
+        Assert.Equal([54], Field<IReadOnlyList<PersonContactType>>(page, "_types").Select(item => item.Id));
+    }
+
+    /// <summary>B04-03: ошибка чтения типов не подменяется пустым справочником.</summary>
+    [Fact]
+    public async Task B0403TypeReadFailureIsNotEmptyOptions()
+    {
+        var fixture = new ContactFixture { FailTypes = true };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42&personContactType=54");
+        page.WaitForAssertion(() => Assert.False(Field<bool>(page, "_busy")), TimeSpan.FromSeconds(10));
+        Assert.False(Field<bool>(page, "_ready"));
+        Assert.Contains("Не удалось загрузить контакт", Field<string>(page, "_error"));
+        Assert.DoesNotContain("Нет доступных типов контакта", page.Markup);
+        Assert.DoesNotContain(fixture.Persons.CommandLog, sql => sql is SQLQueries.INSERT_PersonContact or SQLQueries.UPDATE_PersonContact);
+    }
+
+    private static Task Call(IRenderedComponent<Contact> page, string name, params object[] arguments) =>
+        (Task)page.Instance.GetType().GetMethod(name, System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic)!.Invoke(page.Instance, arguments)!;
+
     private sealed class ContactFixture
     {
         internal int Level = 4;
@@ -284,6 +387,10 @@ public sealed class ContactFormR2Tests
         internal bool Linked;
         internal bool FailPreview;
         internal int Type { get; init; } = 54;
+        internal int[]? TypeIds { get; set; }
+        internal bool FailTypes { get; set; }
+        internal TaskCompletionSource? DelayTypes { get; set; }
+        internal readonly TaskCompletionSource DelayTypesStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal bool FailConfirmRead { get; set; }
         internal TaskCompletionSource? DelayFirstLoad { get; init; }
         internal readonly TaskCompletionSource DelayFirstLoadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -309,6 +416,7 @@ public sealed class ContactFormR2Tests
         private bool _userDelayed;
         private bool _deleteDelayed;
         private bool _readDelayed;
+        private bool _typesDelayed;
 
         internal ContactFixture()
         {
@@ -405,7 +513,17 @@ public sealed class ContactFormR2Tests
             if (command.CommandText == SQLQueries.SELECT_PersonAccessSnapshot)
                 return Script.Rows(Script.Row(("PersonId", 42), ("PersonType", 1), ("AccessLevel", Level), ("Verified", false)));
             if (command.CommandText == SQLQueries.SELECT_PersonContactTypes)
-                return Script.Rows(Script.Row(("Id", Type), ("Name", "Контакт"), ("Category", 1)));
+            {
+                if (FailTypes) return Script.Error(SqlExceptionFactory.Create(-2, "types timeout"));
+                Dictionary<string, object?>[] rows = (TypeIds ?? [Type])
+                    .Select(id => Script.Row(("Id", id), ("Name", $"Контакт {id}"), ("Category", 1))).ToArray();
+                if (DelayTypes is { } delay && !_typesDelayed)
+                {
+                    _typesDelayed = true;
+                    return new ScriptEntry { Rows = rows.ToList(), Started = DelayTypesStarted, Release = delay, IgnoreCancellation = true };
+                }
+                return Script.Rows(rows);
+            }
             if (command.CommandText == SQLQueries.SELECT_PersonContact)
             {
                 var id = Convert.ToInt32(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "Id").Value);
