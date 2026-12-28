@@ -1,0 +1,18 @@
+@page "/test/works"
+@inject WorkOrderReader Reader
+
+<ClayDocumentEditor TPage="WorkOrderPage" Options="_options" LoadAsync="Reader.OpenAsync">
+    <Body Context="document">
+        <WorkFields Page="document" />
+    </Body>
+    <Sections Context="document">
+        <WorkSections Page="document" />
+    </Sections>
+</ClayDocumentEditor>
+
+@code {
+    private readonly ClayDocumentEditorOptions _options=new()
+    {
+        FormKey="test.works",Title="Заявка на работы",BasisFields=[WorkOrderDefinition.Basis]
+    };
+}

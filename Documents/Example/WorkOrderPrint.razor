@@ -1,0 +1,31 @@
+<ClayDocumentPrint View="Page.View">
+    <ChildContent>
+        <p>Проект «@Page.Session.Input.Body.Project»</p>
+        <p>Стоимость услуг — @Page.Total.ToString("0.00",CultureInfo.InvariantCulture)</p>
+    </ChildContent>
+    <Sections>
+        <h2>Роли</h2>
+        <ol>
+            @foreach (var role in Page.Assignments.Rows)
+            {
+                <li>Роль @role.Data.RoleId, лицо @role.Data.PersonId</li>
+            }
+        </ol>
+        <h2>Услуги</h2>
+        <ol>
+            @foreach (var line in Page.Lines.Rows)
+            {
+                <li>Услуга @line.Data.ServiceId, количество @line.Data.Quantity</li>
+            }
+        </ol>
+        @foreach (var line in Page.Projection.Rows)
+        {
+            <p>@line.Caption</p>
+        }
+    </Sections>
+</ClayDocumentPrint>
+
+@code {
+    /// <summary>Свежий снимок для статической печати второго типа.</summary>
+    [Parameter,EditorRequired] public WorkOrderPage Page { get; set; }=null!;
+}

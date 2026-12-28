@@ -1,0 +1,176 @@
+@inject IDialogService Dialogs
+
+<ClayDocumentSection TRow="DocumentRow<Assignment>" Id="example-roles" Title="Роли"
+    Rows="@Page.Assignments.Rows" OnAdd="@(()=>EditRoleAsync(null))" AddDisabled="@Locked"
+    RowClass="@(row=>row.LocalId==_role?"selected":null)" OnRowActivate="@(row=>_role=row.LocalId)"
+    OrderBy="_roles" ReadOnly="@(!Page.Session.Editable)">
+    <ColumnDefs>
+        <ClayColumnDef ColumnId="1" SqlName="Role" DisplayName="Роль" />
+        <ClayColumnDef ColumnId="2" SqlName="Person" DisplayName="Лицо" />
+    </ColumnDefs>
+    <Columns>
+        <ClayColumn TEntity="DocumentRow<Assignment>" ColumnId="1" TextSelector="@(row=>row.Data.RoleId.ToString())" />
+        <ClayColumn TEntity="DocumentRow<Assignment>" ColumnId="2"
+                    TextSelector="@(row=>row.Data.PersonId==42?"Исполнитель": "Эксперт")" />
+    </Columns>
+    <RowActions Context="row">
+        <ClayButton Icon="@Icons.Material.Filled.Edit" Text="Изменить роль" Disabled="Locked"
+                    OnClick="@(()=>EditRoleAsync(row))" />
+        <ClayButton Icon="@Icons.Material.Filled.Delete" Text="Снять роль" Disabled="Locked"
+                    OnClick="@(()=>ApplyAsync(Page.Assignments.Remove(row.LocalId)))" />
+    </RowActions>
+</ClayDocumentSection>
+
+<ClayDocumentSection TRow="DocumentRow<ServiceLine>" Id="example-services" Title="Услуги"
+    Rows="@Page.Lines.Rows" OnAdd="AddService" AddDisabled="Locked" OrderBy="_lines"
+    RowClass="@(row=>row.LocalId==_service?"selected":null)" OnRowActivate="@(row=>_service=row.LocalId)"
+    ReadOnly="@(!Page.Session.Editable)">
+    <ColumnDefs>
+        <ClayColumnDef ColumnId="1" SqlName="Service" DisplayName="Услуга" />
+        <ClayColumnDef ColumnId="2" SqlName="Quantity" DisplayName="Количество" />
+        <ClayColumnDef ColumnId="3" SqlName="Price" DisplayName="Цена" />
+        <ClayColumnDef ColumnId="4" SqlName="Amount" DisplayName="Сумма" />
+    </ColumnDefs>
+    <Columns>
+        <ClayColumn TEntity="DocumentRow<ServiceLine>" ColumnId="1" TextSelector="@(row=>$"Услуга {row.Data.ServiceId}")" />
+        <ClayColumn TEntity="DocumentRow<ServiceLine>" ColumnId="2">
+            <CellTemplate Context="cell">
+                @{
+                    var row=cell.Item;
+                    var path=$"services/{row.LocalId:N}";
+                    var text=row.Data.Quantity.ToString(CultureInfo.InvariantCulture);
+                    var initial=Page.Session.Source.Content.Sections.Get<ServiceLine>(WorkOrderDefinition.Services)
+                        .Rows.SingleOrDefault(x=>x.LocalId==row.LocalId);
+                    var options=new ClayTextBoxOptions { Required=true,ReadOnly=Locked,DraftKey=path };
+                }
+                <div @key="row.LocalId" data-clay-field="@path" data-service="@row.Data.ServiceId">
+                    <ClayFieldChange Changed="@(initial?.Data.Quantity!=row.Data.Quantity)" RawBaseline="@(initial?.Data.Quantity.ToString(CultureInfo.InvariantCulture)??"")">
+                        <ClayTextBox Value="@Page.Session.Raw.GetValueOrDefault(path,text)" Options="options"
+                                     ValueChanged="@((string? value)=>SetQuantity(row,value))" />
+                    </ClayFieldChange>
+                    @foreach (var issue in Page.Session.Issues.Where(x=>x.Path==path))
+                    {
+                        <MudText Color="Color.Error" role="alert">@issue.Message</MudText>
+                    }
+                </div>
+            </CellTemplate>
+        </ClayColumn>
+        <ClayColumn TEntity="DocumentRow<ServiceLine>" ColumnId="3" TextSelector="@(row=>Money(row.Data.UnitPrice))" />
+        <ClayColumn TEntity="DocumentRow<ServiceLine>" ColumnId="4" TextSelector="@(row=>Money(row.Data.Amount))" />
+    </Columns>
+    <RowActions Context="row">
+        <ClayButton Icon="@Icons.Material.Filled.VerticalAlignTop" Text="@($"В начало {row.Data.ServiceId}")"
+                    Disabled="Locked" OnClick="@(()=>ApplyAsync(Page.Lines.MoveAfter(row.LocalId,Guid.Empty)))" />
+        <ClayButton Icon="@Icons.Material.Filled.Delete" Text="@($"Убрать услугу {row.Data.ServiceId}")"
+                    Disabled="Locked" OnClick="@(()=>DeleteService(row))" />
+    </RowActions>
+    <Summary><output id="example-total">@Money(Page.Total)</output></Summary>
+</ClayDocumentSection>
+
+<div class="d-flex flex-wrap gap-2">
+    <ClayToolbarButton Options="_first" OnClick="@(()=>Basis(17))" Disabled="Locked" />
+    <ClayToolbarButton Options="_second" OnClick="@(()=>Basis(18))" Disabled="Locked" />
+    <ClayToolbarButton Options="_retry" OnClick="@(()=>Page.ProjectAsync(Events.Lifetime))" />
+</div>
+<ClayDocumentSection TRow="RateLine" Id="example-print" Title="Печатная проекция"
+                     Rows="@Page.Projection.Rows" ReadOnly="true">
+    <ColumnDefs>
+        <ClayColumnDef ColumnId="1" SqlName="Caption" DisplayName="Основание" />
+        <ClayColumnDef ColumnId="2" SqlName="Amount" DisplayName="Сумма" />
+    </ColumnDefs>
+    <Columns>
+        <ClayColumn TEntity="RateLine" ColumnId="1" TextSelector="@(row=>row.Caption)" />
+        <ClayColumn TEntity="RateLine" ColumnId="2" TextSelector="@(row=>Money(row.Amount))" />
+    </Columns>
+</ClayDocumentSection>
+
+@code {
+    /// <summary>Модель заявки из общей формы.</summary>
+    [Parameter,EditorRequired] public WorkOrderPage Page { get; set; }=null!;
+    [CascadingParameter] private ClayDocumentEvents Events { get; set; }=null!;
+    private Guid _role,_service;
+    private readonly ClayToolbarButtonOptions _first=new() { Text="Основание 17" };
+    private readonly ClayToolbarButtonOptions _second=new() { Text="Основание 18" };
+    private readonly ClayToolbarButtonOptions _retry=new() { Text="Пересчитать печать" };
+    private static readonly Dictionary<string,Func<DocumentRow<Assignment>,IComparable?>> _roles=new()
+    {
+        ["Role"]=row=>row.Data.RoleId,["Person"]=row=>row.Data.PersonId
+    };
+    private static readonly Dictionary<string,Func<DocumentRow<ServiceLine>,IComparable?>> _lines=new()
+    {
+        ["Service"]=row=>row.Data.ServiceId,["Quantity"]=row=>row.Data.Quantity,
+        ["Price"]=row=>row.Data.UnitPrice,["Amount"]=row=>row.Data.Amount
+    };
+    private bool Locked=>!Page.Session.Editable || Page.Session.Busy || Events.Lifetime.IsCancellationRequested;
+    private static string Money(decimal amount)=>amount.ToString("0.00",CultureInfo.InvariantCulture);
+
+    private Task AddService() => ApplyAsync(Page.Lines.Add(new(
+        Page.Lines.Rows.Select(x=>x.Data.ServiceId).DefaultIfEmpty(7).Max()+1,1,25m,0)));
+
+    private Task SetQuantity(DocumentRow<ServiceLine> row,string? input)
+    {
+        if (Locked) return Task.CompletedTask;
+        var path=$"services/{row.LocalId:N}";
+        if (!decimal.TryParse(input,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var amount))
+        {
+            Page.Session.SetRaw(path,input??"");
+            return Events.Changed();
+        }
+        Page.Session.SetRaw(path,null);
+        return ApplyAsync(Page.Lines.Update(row.LocalId,row.Data with { Quantity=amount }));
+    }
+
+    private Task DeleteService(DocumentRow<ServiceLine> row)
+    {
+        if (Locked) return Task.CompletedTask;
+        Page.Session.SetRaw($"services/{row.LocalId:N}",null);
+        return ApplyAsync(Page.Lines.Remove(row.LocalId));
+    }
+
+    private async Task Basis(int key)
+    {
+        if (Locked) return;
+        var page=Page;
+        var events=Events;
+        var reading=page.SelectBasisAsync(key,events.Lifetime);
+        await events.Changed();
+        await reading;
+    }
+
+    private Task ApplyAsync<T>(DocumentSection<T> set) where T:notnull
+    {
+        if (Locked) return Task.CompletedTask;
+        Page.Update(set);
+        return Events.Changed();
+    }
+
+    private async Task EditRoleAsync(DocumentRow<Assignment>? row)
+    {
+        if (Locked) return;
+        var original=Page;
+        var version=original.Session.Revision;
+        var events=Events;
+        var list=Page.Assignments;
+        DocumentSection<Assignment> Next(Assignment value) =>
+            row==null ? list.Add(value) : list.Update(row.LocalId,value);
+        Func<Assignment,string?> validate=item=>Next(item).Validate().FirstOrDefault()?.Message;
+        var args=new DialogParameters
+        {
+            [nameof(AssignmentDialog.Initial)]=row?.Data,
+            [nameof(AssignmentDialog.Validate)]=validate
+        };
+        events.Modal?.Invoke(true);
+        try
+        {
+            var dialog=await Dialogs.ShowExAsync<AssignmentDialog>("Исполнитель",args,new DialogOptionsEx
+            {
+                CloseOnEscapeKey=true,CloseButton=true,DragMode=MudDialogDragMode.Simple,BackdropClick=false
+            });
+            using var cancel=events.Lifetime.Register(()=>dialog.Close(DialogResult.Cancel()));
+            if (await dialog.Result is { Canceled:false,Data:Assignment item } && !events.Lifetime.IsCancellationRequested &&
+                original==Page && Page.Session.Revision==version && !Locked && validate(item)==null)
+                await ApplyAsync(Next(item));
+        }
+        finally { events.Modal?.Invoke(false); }
+    }
+}

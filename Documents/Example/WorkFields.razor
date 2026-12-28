@@ -1,0 +1,40 @@
+@{
+    var model=Page.Session.Input.Body;
+    var source=Page.Session.Source.Content.Body;
+    _project.ReadOnly=_budget.ReadOnly=!Page.Session.Editable;
+}
+<div data-clay-field="project">
+    <ClayFieldChange Changed="@(model.Project!=source.Project)" RawBaseline="@source.Project">
+        <ClayTextBox Options="_project" Value="@model.Project" ValueChanged="@((string? text)=>Set(model with { Project=text??"" }))" />
+    </ClayFieldChange>
+    @if (Page.Session.Issues.Any(x=>x.Path is "project" or "1"))
+    {
+        <MudText Color="Color.Error" role="alert">Укажите проект.</MudText>
+    }
+</div>
+<div data-clay-field="budget">
+    <ClayFieldChange Changed="@(model.Budget!=source.Budget)">
+        <ClayNumber Options="_budget" Value="model.Budget" ValueChanged="@((decimal? value)=>Set(model with { Budget=value }))" />
+    </ClayFieldChange>
+    @if (Page.Session.Issues.Any(x=>x.Path=="budget"))
+    {
+        <MudText Color="Color.Error" role="alert">Проверьте бюджет.</MudText>
+    }
+</div>
+<ClayCheckbox Label="Срочно" State="model.Urgent" Disabled="@(!Page.Session.Editable)"
+              StateChanged="@((bool? value)=>Set(model with { Urgent=value }))" />
+
+@code {
+    /// <summary>Экземпляр заявки, предоставленный оболочкой.</summary>
+    [Parameter,EditorRequired] public WorkOrderPage Page { get; set; }=null!;
+    [CascadingParameter] private ClayDocumentEvents Events { get; set; }=null!;
+    private readonly ClayTextBoxOptions _project=new() { Label="Проект",Required=true,DraftKey="project" };
+    private readonly ClayNumberOptions _budget=new() { Label="Бюджет",Required=true,Precision=2,DraftKey="budget" };
+
+    private Task Set(WorkOrder body)
+    {
+        if (!Page.Session.Editable || Events.Lifetime.IsCancellationRequested) return Task.CompletedTask;
+        Page.SetBody(body);
+        return Events.Changed();
+    }
+}

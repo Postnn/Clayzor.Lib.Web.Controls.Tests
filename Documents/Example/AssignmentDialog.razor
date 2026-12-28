@@ -1,0 +1,51 @@
+<MudDialog DefaultFocus="DefaultFocus.Element">
+    <TitleContent>Роль исполнителя</TitleContent>
+    <DialogContent>
+        <ClayErrorBar InDialog="true" />
+        <ClayEditorFocusScope Label="Роль исполнителя" Ready="true">
+            <div data-clay-field="role">
+                <ClayTextBox Options="_role" @bind-Value="_roleId" />
+            </div>
+            <div data-clay-field="person">
+                <ClayTextBox Options="_person" @bind-Value="_personId" />
+            </div>
+            @if (_issue!=null)
+            {
+                <MudText Color="Color.Error" role="alert">@_issue</MudText>
+            }
+        </ClayEditorFocusScope>
+    </DialogContent>
+    <DialogActions>
+        <ClayDialogActions OnConfirm="Accept" OnCancel="@(()=>Dialog.Cancel())" />
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Копия значений выбранной строки, не ссылка на изменяемый объект.</summary>
+    [Parameter] public Assignment? Initial { get; set; }
+    /// <summary>Проверка итогового бизнес-ключа без изменения списка.</summary>
+    [Parameter,EditorRequired] public Func<Assignment,string?> Validate { get; set; }=null!;
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; }=null!;
+    private readonly ClayTextBoxOptions _role=new() { Label="Код роли",Required=true };
+    private readonly ClayTextBoxOptions _person=new() { Label="Код лица",Required=true };
+    private string? _roleId,_personId,_issue;
+
+    /// <inheritdoc/>
+    protected override void OnInitialized()
+    {
+        _roleId=Initial?.RoleId.ToString();
+        _personId=Initial?.PersonId.ToString();
+    }
+
+    private void Accept()
+    {
+        if (!int.TryParse(_roleId,out var role) || !int.TryParse(_personId,out var person))
+        {
+            _issue="Введите коды роли и лица.";
+            return;
+        }
+        var result=new Assignment(role,person);
+        _issue=Validate(result);
+        if (_issue==null) Dialog.Close(DialogResult.Ok(result));
+    }
+}
