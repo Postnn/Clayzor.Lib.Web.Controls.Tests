@@ -53,18 +53,18 @@ public class ResidenceTests
     [InlineData(ResidenceAction.Reparent, "SET Parent=@Destination")]
     public async Task EditCommand(ResidenceAction action, string clause)
     {
-        var connection = new ScriptedConnection(new([Script.Scalar(9)]), false);
+        var connection = new ScriptedConnection(new([Script.Rows(Script.Row(("CanInsert",true),("CanUpdate",true),("CanDelete",true))),Script.Scalar(9)]), false);
         using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
         var data = new ResidenceData(db, db, 42);
         Residence row = new() { Id=9, Name="Старое", Parent=1, L=2, R=3 };
         Residence? other = action is ResidenceAction.Reorder or ResidenceAction.Reparent
             ? new() { Id=12, Parent=1, L=4, R=5 } : null;
         Assert.Equal(9, await data.ChangeAsync(action, row, other, "Новое", default));
-        var sql = Assert.Single(connection.CommandLog);
+        var sql = Assert.Single(connection.CommandLog.Skip(1));
         Assert.Contains(clause, sql);
         Assert.Contains("ROLLBACK TRANSACTION", sql);
         Assert.DoesNotContain("Новое", sql);
-        Assert.Equal(42, Assert.Single(connection.ParameterLog)["Actor"]);
+        Assert.Equal(42, Assert.Single(connection.ParameterLog.Skip(1))["Actor"]);
     }
 
     /// <summary>Дубли и подмена канала запрещены.</summary>
