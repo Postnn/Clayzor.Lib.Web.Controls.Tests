@@ -64,6 +64,13 @@ public static class VacationWebStand
         services.AddScoped<ClayDensityState>();
         fake.Store.Seed(37,VacationFixture.Example,"Подтверждённое удаление на имитации",
             archive:ArchiveState.New with { Images=[7],VerifiedDeletionEffect="Останется карточка с одним изображением." });
+        fake.Store.Seed(38,VacationFixture.Example);
+        fake.Store.Mutate(38,x=>x with { Type=x.Type with { AutoDate=false } });
+        foreach (var delta in new[]{-1,0,1})
+        {
+            var day=fake.Today.AddDays(delta);
+            fake.Store.Seed(40+delta,VacationFixture.Example with { First=day,Last=day,Days=1 });
+        }
         services.AddSingleton(fake);
         services.AddSingleton<TimeProvider>(fake);
         services.AddSingleton<IDocumentActor>(fake);
@@ -107,6 +114,10 @@ public static class VacationWebStand
         var fake=app.Services.GetRequiredService<VacationFixture>();
         var store=fake.Store;
         var messages=(Messages)app.Services.GetRequiredService<IDocumentMessages>();
+        app.MapGet("/test/help/Vacation/Holiday.aspx",()=>Results.Text("Справка заявления"));
+        app.MapGet("/test/users/user",(int id)=>Results.Text($"Сотрудник {id}"));
+        app.MapGet("/test/persons/Dossier.aspx",(int? employeeid,int? id)=>Results.Text(
+            employeeid.HasValue ? $"Досье сотрудника {employeeid}" : $"Досье лица {id}"));
         app.MapPost("/_fixture/{action}",(HttpContext context,string action)=>
         {
             if (context.Request.Headers["X-Clay-Test"]!="vacation" || context.Connection.RemoteIpAddress is not {} remote ||
