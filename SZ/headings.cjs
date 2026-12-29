@@ -52,7 +52,7 @@ const names=[
     await feedback.waitFor()
     assert.match(await feedback.innerText(),/Обязательное поле/)
     await p.waitForFunction(()=>document.activeElement?.closest('[data-clay-field]')?.dataset.clayField!=null)
-    assert.equal(await p.evaluate(()=>document.activeElement.closest('[data-clay-field]').dataset.clayField),['Плательщик','Amount','Валюта платежа','Amount','Плательщик'][i])
+    assert.equal(await p.evaluate(()=>document.activeElement.closest('[data-clay-field]').dataset.clayField),['Плательщик','Due','Валюта суммы','Due','Due'][i])
     assert.equal(await p.locator('.clay-document-heading [data-denial]').count(),0)
     assert.deepEqual(await actions.allTextContents(),commands)
     assert.equal(await p.locator('.mud-dialog:visible').count(),0)

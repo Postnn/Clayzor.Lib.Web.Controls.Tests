@@ -19,7 +19,7 @@ public static class WebStand
         void Add<T>(DocumentDefinition<T> definition,T value) where T:Memo
         {
             var store=SzTests.Store(definition);
-            var body=value with { Payer=11,Recipient=12,Account=13,Purpose="Проверка",Due=new(2026,1,2),Currency=183,Amount=120 };
+            var body=value with { Payer=11,Recipient=12,Account=value is Correspondent?14:value is CurrencyTransfer?16:13,Purpose="Проверка",Due=new(2026,1,2),Currency=183,Amount=120 };
             DocumentSection<Allocation> Rows(string key)=>SzRules.Section(key,31,[new(Guid.NewGuid(),31,key,7,10,new(1,120,key=="vat"?20:null))]);
             store.Seed(31,body,initial:new([..definition.Sections.Select(Rows)]));
             store.Seed(32);
@@ -36,7 +36,7 @@ public static class WebStand
             services.AddSingleton<IDocumentStore<T>>(store);
         }
         Add(SzDefinitions.DomesticForm(),new Domestic { Vat=1 });
-        Add(SzDefinitions.CorrespondentForm(),new Correspondent { CorrespondentAccount=14,Vat=1 });
+        Add(SzDefinitions.CorrespondentForm(),new Correspondent { CorrespondentAccount=15,Vat=1 });
         Add(SzDefinitions.CurrencyTransferForm(),new CurrencyTransfer { PaymentCurrency=184 });
         Add(SzDefinitions.TaxPaymentForm(),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
         Add(SzDefinitions.ContributionsForm(),new Contributions { Period="МС.01.2010",Status=1,Oktmo="00123456",Sum1=120,Reg1="001" });
@@ -100,22 +100,29 @@ public static class WebStand
         {
             Choice[] rows=f.Source switch
             {
-                "person"=>[new(){Id=11,Verified=true,Title="Альфа"},new(){Id=12,Verified=true,Title="Бета"}],
-                "bank"=>[new(){Id=20,Country=188,Title="Банк"},new(){Id=21,Country=185,Title="Иностранный банк"}],
-                "account"=>[new(){Id=13,Bank=20,Country=188,Manager=12,Currency=f.Currency??183,Title="Банк · основной"},
-                    new(){Id=14,Bank=21,Country=185,Manager=12,Currency=f.Currency??183,Title="Банк · зарубежный"}],
-                "currency"=>[new(){Id=183,Title="RUB"},new(){Id=184,Title="USD"}],
+                "person"=>[new(){Id=11,Verified=true,Title="Альфа",Name="Альфа",Country=188,Inn="111",Kpp="01"},new(){Id=12,Verified=true,Title="Бета",Name="Бета",Country=185,Inn="222",Kpp="02",LocalAddress="Тестовый адрес"}],
+                "bank"=>[new(){Id=20,Country=188,Title="Банк",Name="Банк",Bic="001",Clearing="002",Swift="TESTONE",Inn="333"},new(){Id=21,Country=185,Title="Иностранный банк",Name="Иностранный банк",Bic="003",Swift="TESTTWO",Inn="444"}],
+                "account"=>[new(){Id=13,Bank=20,Country=188,Manager=12,Currency=183,Title="Банк · основной",Number="0001"},
+                    new(){Id=14,Bank=21,Country=185,Manager=12,Currency=183,Title="Банк · зарубежный",Number="0002"},
+                    new(){Id=15,Bank=20,Country=188,Manager=21,Currency=183,Title="Банк · корреспондент",Number="0003"},
+                    new(){Id=16,Bank=21,Country=185,Manager=12,Currency=184,Title="Банк · USD",Number="0004"},
+                    new(){Id=17,Bank=20,Country=188,Manager=12,Currency=185,Title="Банк · EUR",Number="0005"}],
+                "currency"=>[new(){Id=183,Title="RUB"},new(){Id=184,Title="USD"},new(){Id=185,Title="EUR"}],
                 "rate"=>[new(){Id=184,Fraction=90}],
                 "route"=>[new(){Id=50,Kind=f.Kind??2066,Manager=22,Title="http://localhost:15573/receiver"}],
                 "linked" or "materials" or "candidates"=>[],
                 "prior"=>[],
-                "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183}],
+                "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=1,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183}],
                 "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120}],
                 "vat"=>[new(){Id=1,Title="20 %",Fraction=.2m},new(){Id=2,Title="0 %",Fraction=0}],
                 "budget"=>[new(){Id=1,Title="Поставка"}],
                 _=>[]
             };
-            return Task.FromResult(rows.Where(x=>(id==null || x.Id==id) && (f.Source!="account" || f.Other==null || f.Other==x.Bank) && x.Title.Contains(search,StringComparison.OrdinalIgnoreCase)).ToArray());
+            return Task.FromResult(rows.Where(x=>(id==null || x.Id==id)
+                && (f.Source!="account" || ((f.Other==null || f.Other==x.Bank) && (f.Manager==null || f.Manager==x.Manager)
+                    && f.Currency==x.Currency && (!f.Intermediary || x.Manager==21)))
+                && (f.Source is not ("bank" or "account") || f.BankArea==0 || (x.Country==188)==(f.BankArea==1))
+                && new[]{x.Title,x.Inn,x.Bic,x.Swift,x.Clearing,x.Number}.Any(text=>text?.Contains(search,StringComparison.OrdinalIgnoreCase)==true)).ToArray());
         }
     }
 }

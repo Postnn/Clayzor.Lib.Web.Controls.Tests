@@ -21,7 +21,7 @@ const host='http://localhost:15573'
   const route=host+'/sz'+i+'.aspx'
   await p.goto(route+'?id=31')
   await p.locator('[data-document-ready=yes]').waitFor()
-  assert.equal(await p.locator('.clay-document-section').count(),[0,2,2,1,0,0][i])
+  assert.equal(await p.locator('[data-section]').count(),[0,2,2,1,0,0][i])
   assert.equal(await p.locator('[data-clay-field=number]').count(),1)
   const calendar=p.locator('[data-clay-field=Due] .mud-input-adornment-icon-button')
   for(const density of ['comfortable','compact','extra-compact']){
@@ -65,8 +65,8 @@ const host='http://localhost:15573'
   }
   await p.setViewportSize({width:1920,height:1080})
   if(i<3){
-   const vat=p.locator('#sz-vat, [aria-label="Разбивка НДС"]').first()
-   const edit=p.getByRole('button',{name:'Изменить',exact:true}).first()
+   const vat=p.locator('[data-section="vat"]')
+   const edit=vat.getByRole('button',{name:'Изменить',exact:true}).first()
    await edit.click()
    await p.getByRole('dialog').waitFor()
    await p.keyboard.press('Escape')
