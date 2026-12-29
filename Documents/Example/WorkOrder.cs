@@ -35,26 +35,26 @@ internal static class WorkOrderDefinition
     internal static readonly DocumentTypeInfo Metadata=new(Code,"Заявка на работы",NumberMode.Automatic,0,
         false,true,false,false,0,null,
         [
-            new(1,Code,"Text100_3",70,true,Size:100),
-            new(2,Code,"Money3",71,true,2),
-            new(3,Code,"Flag2",72,false),
+            new(1,Code,"Text100_3",70,true,Size:100,Label:"Проект"),
+            new(2,Code,"Money3",71,true,2,Label:"Бюджет"),
+            new(3,Code,"Flag2",72,false,Label:"Срочно"),
             new(4,Code,"",73,false,Multiple:true),
             new(5,Code,"",74,false,Multiple:true),
             new(Basis,Code,"",75,false),
             new(7,Code,"",76,false,Calculated:true)
         ]);
 
-    internal static DocumentDefinition<WorkOrder> Create(Func<DocumentSigning<WorkOrder>,string?>? restrict=null) => new(new DocumentMap<WorkOrder>(Code,()=>new(),
-        DocumentField<WorkOrder>.Bind<string>(1,"Text100_3",70,x=>x.Project,(x,v)=>x with { Project=v },true),
-        DocumentField<WorkOrder>.Bind<decimal?>(2,"Money3",71,x=>x.Budget,(x,v)=>x with { Budget=v },true,2),
-        DocumentField<WorkOrder>.Bind<bool?>(3,"Flag2",72,x=>x.Urgent,(x,v)=>x with { Urgent=v },false),
+    internal static DocumentDefinition<WorkOrder> Create(Func<DocumentSigning<WorkOrder>,string?>? restrict=null,bool multiple=false) => new(new DocumentMap<WorkOrder>(Code,()=>new(),
+        DocumentField<WorkOrder>.Bind<string>(1,"Text100_3",70,x=>x.Project,(x,v)=>x with { Project=v },true,review:true),
+        DocumentField<WorkOrder>.Bind<decimal?>(2,"Money3",71,x=>x.Budget,(x,v)=>x with { Budget=v },true,2,review:true),
+        DocumentField<WorkOrder>.Bind<bool?>(3,"Flag2",72,x=>x.Urgent,(x,v)=>x with { Urgent=v },false,review:true),
         DocumentField<WorkOrder>.Section<Assignment>(4,73,Roles),
         DocumentField<WorkOrder>.Section<ServiceLine>(5,74,Services),
-        DocumentField<WorkOrder>.NonScalar(Basis,75,FieldPurpose.Basis),
+        DocumentField<WorkOrder>.NonScalar(Basis,75,FieldPurpose.Basis,multiple),
         DocumentField<WorkOrder>.Computed(7,76,input=>input.Links.Items.Any(x=>x.FieldId==Basis))))
     {
         Sections=[Roles,Services],
-        Bases=[new(Basis,[900],false)],
+        Bases=[new(Basis,[900],multiple)],
         Check=Validate,
         RestrictSignature=restrict,
         RestrictSign=(input,kind)=>kind==SignatureKind.Final &&
@@ -83,14 +83,16 @@ internal static class WorkOrderDefinition
 
     internal static DocumentSection<Assignment> RoleRows(int parent,IEnumerable<DocumentRow<Assignment>> rows) =>
         new(Roles,parent,SectionState.Complete,rows,unique:x=>$"{x.RoleId}/{x.PersonId}",
-            validate:x=>x.RoleId<=0 || x.PersonId is not (42 or 51) ? "Уточните роль и лицо." : null);
+            validate:x=>x.RoleId<=0 || x.PersonId is not (42 or 51) ? "Уточните роль и лицо." : null,
+            review:new("Исполнители",x=>$"роль {x.RoleId}, лицо {x.PersonId}"));
 
     internal static DocumentSection<ServiceLine> ServiceRows(int parent,IEnumerable<DocumentRow<ServiceLine>> rows) =>
         new(Services,parent,SectionState.Complete,rows,unique:x=>x.ServiceId.ToString(),
             validate:x=>x.ServiceId>0 && x.Valid ? null : "Проверьте услугу, количество, цену и скидку.",ordered:true,
             checkChange:x=>x is { Before.Data:var old,After.Data:var next } && old with { Quantity=next.Quantity }!=next
                 ? "У сохранённой услуги разрешено менять только количество." : null,
-            inputColumns:[nameof(ServiceLine.Quantity)]);
+            inputColumns:[nameof(ServiceLine.Quantity)],
+            review:new("Услуги",x=>$"количество {x.Quantity}",key=>key==nameof(ServiceLine.Quantity) ? "количество" : null));
 
     internal static void Register(IServiceCollection services)
     {

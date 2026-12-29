@@ -25,11 +25,18 @@ internal sealed class VacationFixture : TimeProvider,IDocumentActor,IVacationDir
     internal DateOnly Today=new(2027,2,1);
     internal int Role=101;
     internal bool Russian=true;
-    internal bool CanReplace=true;
+    internal bool CanReplace=true,ReadReplacements=true;
     internal int? Reject, Lose, MissingKey, LostBeforeApply;
     internal int ReplacementWrites, Attempts;
     internal Func<int,Task>? BeforeFind;
-    internal Func<Task>? BeforeCalendar;
+    internal Func<Task>? BeforeCalendar,BeforeVerify;
+
+    /// <inheritdoc/>
+    public async Task<Employee> VerifyAsync(CancellationToken ct)
+    {
+        if (BeforeVerify!=null) await BeforeVerify();
+        return await CurrentAsync(ct);
+    }
     internal bool HolidayFailure;
     internal readonly MemoryDocuments<VacationBody> Store;
     internal readonly VacationEditors Editors;
@@ -147,10 +154,14 @@ internal sealed class VacationFixture : TimeProvider,IDocumentActor,IVacationDir
     }
 
     /// <inheritdoc/>
+    public Task<bool> CanReadAsync(CancellationToken ct) => Task.FromResult(ReadReplacements);
+
+    /// <inheritdoc/>
     public Task<ReplacementSnapshot> ReadAsync(int actor,int documentId,int? employeeId,CancellationToken ct)
     {
         lock (_gate)
-            return Task.FromResult(new ReplacementSnapshot(new(CanReplace,CanReplace,CanReplace),
+            return Task.FromResult(!ReadReplacements ? new ReplacementSnapshot(new(false,false,false),[],false) :
+                new ReplacementSnapshot(new(CanReplace,CanReplace,CanReplace),
                 [.._rows.Values.Where(x=>x.DocumentId==documentId).Select(x=>x with { LocalId=Guid.NewGuid() })]));
     }
 

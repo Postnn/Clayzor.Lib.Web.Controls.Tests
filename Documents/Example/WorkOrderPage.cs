@@ -10,10 +10,12 @@ public sealed class WorkOrderReader(DocumentRegistry registry,IDocumentActor cur
 {
     /// <summary>Последняя открытая модель доступна испытанию, привязана к области DI.</summary>
     internal WorkOrderPage? Current { get; private set; }
+    internal Func<CancellationToken,Task>? BeforeOpen;
 
     /// <summary>Создаёт контекст через общие описание, чтение состояния и сессию.</summary>
     public async Task<WorkOrderPage> OpenAsync(DocumentEntry entry,CancellationToken ct)
     {
+        if(BeforeOpen!=null) await BeforeOpen(ct);
         var user=await current.CurrentAsync(ct);
         var source=await documents.ReadAsync(entry.Id,ct);
         var session=new DocumentSession<WorkOrder>(registry.Get<WorkOrder>(WorkOrderDefinition.Code),documents,
@@ -48,11 +50,7 @@ public sealed class WorkOrderPage(DocumentSession<WorkOrder> session,IDocumentAc
     internal void SetBody(WorkOrder value) => Session.Change(Session.Input with { Body=value });
 
     /// <inheritdoc/>
-    public override async Task RestoreAsync(string draft,CancellationToken ct)
-    {
-        await base.RestoreAsync(draft,ct);
-        await ProjectAsync(ct);
-    }
+    protected override Task OnInputRestoredAsync(CancellationToken ct) => ProjectAsync(ct);
 
     internal Task ProjectAsync(CancellationToken ct) => Projection.LoadAsync(
         Session.Input.Links.Items.SingleOrDefault(x=>x.FieldId==WorkOrderDefinition.Basis)?.BasisId,rates.ReadAsync,ct);

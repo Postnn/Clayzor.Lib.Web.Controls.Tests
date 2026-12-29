@@ -82,6 +82,9 @@ internal sealed class WorkOrderTransport : IDisposable
     {
         var name=command.CommandText;
         if (name==SQLQueries.TableAccess) return Grants();
+        if (name==SQLQueries.DocumentPresence && (int)command.Value("Id")! ==Committed.Id &&
+            (int)command.Value("Type")! ==WorkOrderDefinition.Code && (int)command.Value("Actor")! ==101)
+            return Sets(Row(("Editable",1)));
         if (command.Connection!=_wire || command.Transaction is not Transaction tx || tx.Connection!=command.Connection)
             throw new InvalidOperationException("Команда вне выделенного подключения.");
         var state=tx.Working;

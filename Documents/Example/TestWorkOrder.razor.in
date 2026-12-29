@@ -1,0 +1,23 @@
+@page "/test/works"
+@using Clayzor.Lib.Web.Controls.Tests.Documents.Example
+@inject WorkOrderWebStand Stand
+
+<TestRecovery Report="@(()=>Stand.Report)">
+    <Tools>
+        <ClayToolbarButton Options="_fail" OnClick="Stand.LoseCommit" />
+        <ClayToolbarButton Options="@(_waiting?_continue:_delay)" OnClick="Pause" />
+    </Tools>
+    <ChildContent><WorkOrderForm /></ChildContent>
+</TestRecovery>
+
+@code {
+    private readonly ClayToolbarButtonOptions _fail=new() { Text="Потерять ответ после записи" };
+    private readonly ClayToolbarButtonOptions _delay=new() { Text="Задержать чтение" };
+    private readonly ClayToolbarButtonOptions _continue=new() { Text="Вернуть ответ" };
+    private bool _waiting;
+    private void Pause()
+    {
+        if (_waiting) { _waiting=false; Stand.Resume(); }
+        else Stand.Pause(()=>InvokeAsync(()=>{ _waiting=true; StateHasChanged(); }));
+    }
+}

@@ -181,11 +181,19 @@ public static class VacationWebStand
                 case "delayCalendar": fake.BeforeCalendar=()=>Task.Delay(900); break;
                 case "delayWorker": fake.BeforeFind=id=>id==102?Task.Delay(850):Task.CompletedTask; break;
                 case "differentUser": store.Actor=fake.Role=102; break;
+                case "hideRows": fake.ReadReplacements=false; break;
+                case "temporaryVerify":
+                    fake.BeforeVerify=()=>{fake.BeforeVerify=null;throw new TimeoutException();};
+                    break;
+                case "directoryUnavailable":
+                    fake.BeforeFind=id=>id==1 ? throw new IOException("Справочник видов отпуска недоступен.") : Task.CompletedTask;
+                    break;
                 case "reset":
                     messages.Summer=false;
                     store.Actor=fake.Role=101;
                     store.BeforeRead=store.BeforeWrite=null;
                     fake.BeforeFind=null; fake.BeforeCalendar=null;
+                    fake.BeforeVerify=null; fake.ReadReplacements=true;
                     store.Grant=1;
                     store.Signers=[new(101,"Иванова А. В."),new(202,"Соколов П. С.")];
                     store.HiddenId=store.DuplicateTarget=null; store.ForbidDelete=false;

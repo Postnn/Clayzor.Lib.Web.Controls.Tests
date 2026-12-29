@@ -28,14 +28,19 @@ public sealed class DocumentRecoveryTests
     {
         var f=new VacationFixture();
         var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        var scope=new ClayDocumentDraftOwner();
+        source.AttachDraft(scope,_=>Task.CompletedTask);
         source.Editor.Description("Сохранить мой ввод");
         f.Store.Uncertain=true;
         var result=await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers());
         Assert.Equal(DocumentOutcome.Unknown,result.Outcome);
         f.Store.Uncertain=false;
         var next=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        next.AttachDraft(scope,_=>Task.CompletedTask);
+        var original=next.View.Header;
         await next.RestoreAsync(source.Draft,default);
-        Assert.Equal("Сохранить мой ввод",next.View.Header.Description);
+        Assert.Equal(original,next.View.Header);
+        Assert.Contains(next.UnconfirmedInput,x=>x.Contains("Сохранить мой ввод"));
         var reads=f.Store.Reads;
         foreach (var action in new[]{DocumentIntent.Apply,DocumentIntent.Sign,DocumentIntent.Ok})
             await next.Session.ExecuteAsync(action,new Answers());
@@ -61,6 +66,64 @@ public sealed class DocumentRecoveryTests
         Assert.DoesNotContain("Т-31",page.Markup);
         Assert.DoesNotContain("Не передавать",page.Markup);
         Assert.Equal(0,f.Store.CoreWrites);
+    }
+
+    /// <summary>R2-06. Смена сотрудника непосредственно перед отправкой не требует предварительного обновления формы.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(31)]
+    public async Task ActorBeforeCommand(int id)
+    {
+        var f=new VacationFixture();
+        await using var b=Host(f,id);
+        var page=b.Render<Holiday>();
+        await page.WaitForElementAsync("[data-document-ready=yes] h1",TimeSpan.FromSeconds(5));
+        await page.Find("textarea").InputAsync("Личный текст");
+        f.Store.Actor=f.Role=102;
+        await page.FindAll(".clay-form-toolbar button").Single(x=>x.TextContent.Trim()=="Применить").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(()=>Assert.Empty(page.FindAll(".clay-document, h1, .mud-dialog, textarea, .clay-document-signatures, .clay-presence-indicator")));
+        Assert.DoesNotContain("Личный текст",page.Markup);
+        Assert.DoesNotContain("Т-31",page.Markup);
+        Assert.Equal((0,0,0,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites,f.Attempts));
+    }
+
+    /// <summary>После ошибки или позднего ответа проверки доступа отправляется только следующая явная команда.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AccessProbeDoesNotConsumeNewInput(bool transient)
+    {
+        var f=new VacationFixture();
+        await using var b=Host(f);
+        var page=b.Render<Holiday>();
+        await page.WaitForElementAsync("[data-document-ready=yes] h1",TimeSpan.FromSeconds(5));
+        var input=page.Find("textarea");
+        await input.InputAsync("Первая редакция");
+        var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.BeforeVerify=async ()=>
+        {
+            entered.SetResult();
+            if(transient) throw new TimeoutException();
+            await resume.Task;
+        };
+        Task Apply()=>page.FindAll(".clay-form-toolbar button").Single(x=>x.TextContent.Trim()=="Применить")
+            .ClickAsync(new MouseEventArgs());
+        var first=Apply();
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            if(!transient) await input.InputAsync("Вторая редакция");
+        }
+        finally { resume.TrySetResult(); }
+        await first;
+        var expected=transient ? "Первая редакция" : "Вторая редакция";
+        Assert.Contains(expected,page.Markup);
+        Assert.Equal((0,0),(f.Store.CoreWrites,f.Store.SignWrites));
+        f.BeforeVerify=null;
+        await Apply();
+        Assert.Equal((1,0),(f.Store.CoreWrites,f.Store.SignWrites));
+        Assert.Equal(expected,(await f.Store.ReadAsync(31,default)).Content.Header.Description);
     }
 
     private sealed class Decisions : IDocumentQuestions
@@ -117,6 +180,34 @@ public sealed class DocumentRecoveryTests
         Assert.Contains("Подпись не добавлена",result.Message);
         Assert.True((await editor.Session.ExecuteAsync(intent,new Answers())).Succeeded);
         Assert.Equal((1,1),(f.Store.CoreWrites,f.Store.SignWrites));
+    }
+
+    /// <summary>R2-08. Отозванное «ЗА» после commit — подтверждённый отказ. Повтор только по явной команде.</summary>
+    [Fact]
+    public async Task ConfirmedSignRefusalAfterCommit()
+    {
+        var f=new VacationFixture();
+        var userList=f.Store.Signers;
+        var editor=await f.Editors.OpenAsync(31,false,default);
+        editor.Description("До отзыва");
+        var result=await editor.Session.ExecuteAsync(DocumentIntent.Sign,new Answers {Representative=202,BeforeAnswer=()=>
+        {
+            if(f.Store.CoreWrites==1) f.Store.Signers=[userList.Single(x=>x.Id==101)];
+        }});
+        Assert.Equal(DocumentOutcome.Conflict,result.Outcome);
+        Assert.True(result.CoreSaved);
+        Assert.False(result.SignatureSaved);
+        Assert.False(editor.Session.Unknown);
+        Assert.Contains("Документ №31 сохранён. Подпись не добавлена",result.Message);
+        Assert.Equal((31,1,0,0),(result.Id,f.Store.CoreWrites,f.Store.SignWrites,f.Store.NumberCalls));
+        f.Store.Signers=userList;
+        Assert.False((await editor.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Succeeded);
+        var next=await f.Editors.OpenAsync(result.Id,false,default);
+        Assert.Equal("До отзыва",next.Session.Input.Header.Description);
+        Assert.True((await next.Session.ExecuteAsync(DocumentIntent.Sign,new Answers { Representative=202 })).Succeeded);
+        var fact=Assert.Single(next.Session.Source.Signs.History).Fact;
+        Assert.Equal((31,101,202),(fact.DocumentId,fact.Actor,fact.EmployeeFor));
+        Assert.Equal((1,1,0),(f.Store.CoreWrites,f.Store.SignWrites,f.Store.NumberCalls));
     }
 
     /// <summary>ЭФ-08. Одинаковые и пустые ФИО не должны приводить к неоднозначному согласию.</summary>

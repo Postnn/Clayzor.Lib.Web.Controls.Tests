@@ -26,7 +26,8 @@ internal static class DocumentTables
         foreach (var name in new[]{"Id","DocumentType","Kind","Scale"}) fields.Columns.Add(name,typeof(int));
         fields.Columns.Add("Column",typeof(string));
         foreach (var name in new[]{"Required","Multiple","Calculated"}) fields.Columns.Add(name,typeof(bool));
-        foreach (var f in type.Fields) fields.Rows.Add(f.Id,type.Code,f.Kind,f.Scale,f.Column,f.Required,f.Multiple,f.Calculated);
+        fields.Columns.Add("Label",typeof(string));
+        foreach (var f in type.Fields) fields.Rows.Add(f.Id,type.Code,f.Kind,f.Scale,f.Column,f.Required,f.Multiple,f.Calculated,f.Label);
         return Sets(info,fields);
     }
 

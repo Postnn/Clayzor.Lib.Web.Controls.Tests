@@ -14,6 +14,269 @@ namespace Clayzor.Lib.Web.Controls.Tests.Vacation;
 /// <summary>Границы фаз отправки, прав на выбранную цель и ревизии активного редактора.</summary>
 public sealed class DocumentInterruptionTests
 {
+    /// <summary>R2-01 А. После принятого создания перенос не зависит от поиска людей и не накладывается на новую форму.</summary>
+    [Theory]
+    [InlineData(true,false)]
+    [InlineData(false,false)]
+    [InlineData(true,true)]
+    [InlineData(false,true)]
+    public async Task PendingCreateWithoutDirectory(bool protectedCopy,bool cancel)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        source.Editor.Description("Сверить заявление");
+        string? during=null;
+        source.AttachDraft(scope,_=>{ during=source.Draft; return Task.CompletedTask; });
+        f.Store.Uncertain=true;
+        var result=await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers());
+        Assert.Equal(DocumentOutcome.Unknown,result.Outcome);
+        Assert.NotNull(during);
+        f.Store.Uncertain=false;
+        var draft=protectedCopy?during!:source.Draft;
+        for(var i=0;i<2;i++)
+        {
+            var next=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+            next.AttachDraft(scope,_=>Task.CompletedTask);
+            var baseline=next.Session.Input;
+            Assert.Equal(source.Session.Source.Audit,next.Session.Source.Audit);
+            int searches=0;
+            f.BeforeFind=_=>
+            {
+                searches++;
+                if (cancel) throw new OperationCanceledException();
+                throw new IOException("Справочник недоступен.");
+            };
+            await next.RestoreAsync(draft,default);
+            Assert.True(next.View is { Unknown:true,Blocked:true });
+            Assert.Equal(DocumentPhase.Document,next.Session.PendingWrite?.Phase);
+            Assert.Equal(0,searches);
+            Assert.Same(baseline,next.Session.Input);
+            var review=string.Join(" ",next.UnconfirmedInput);
+            Assert.Contains("Сверить заявление",review);
+            Assert.Contains("Организация",review);
+            Assert.DoesNotContain("Лицо сотрудника",review);
+            Assert.DoesNotContain("КодЛица",review);
+            foreach(var intent in new[]{DocumentIntent.Apply,DocumentIntent.Ok,DocumentIntent.Sign})
+                Assert.False((await next.Session.ExecuteAsync(intent,new Answers())).Succeeded);
+            Assert.Equal((1,1,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+            f.BeforeFind=null;
+            draft=next.Draft;
+            if (i==1)
+            {
+                next.RevokeAccess();
+                Assert.Empty(next.UnconfirmedInput);
+                Assert.Throws<DocumentConflictException>(()=>next.Draft);
+            }
+        }
+    }
+
+    /// <summary>R2-02. Без живого владельца нет ни экспорта ввода, ни импорта даже старого текста с нулевой областью.</summary>
+    [Fact]
+    public async Task NoImplicitDraftOwner()
+    {
+        var f=new VacationFixture();
+        var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        var target=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        Assert.Throws<DocumentConflictException>(()=>source.Draft);
+        var owner=new ClayDocumentDraftOwner();
+        source.AttachDraft(owner,_=>Task.CompletedTask);
+        var before=source.Draft;
+        var json=System.Text.Json.Nodes.JsonNode.Parse(before)!;
+        json["Owner"]=Guid.Empty;
+        json["Revision"]=0;
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>target.RestoreAsync(json.ToJsonString(),default));
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>target.RestoreAsync(before,default));
+        Assert.False(target.Session.Modified);
+        Assert.True(target.Session.Editable);
+    }
+
+    /// <summary>Старый формат с нулевой областью и ревизией не разблокирует создание после потерянного ответа.</summary>
+    [Fact]
+    public async Task LegacyUnboundSnapshotBeforeSend()
+    {
+        var f=new VacationFixture();
+        var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        source.AttachDraft(new(),_=>Task.CompletedTask);
+        var legacy=System.Text.Json.Nodes.JsonNode.Parse(source.Draft)!;
+        legacy["Owner"]=Guid.Empty;
+        legacy["Revision"]=0;
+        Assert.Null(legacy["PendingWrite"]);
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Outcome);
+        var page=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>page.RestoreAsync(legacy.ToJsonString(),default));
+        Assert.False(page.Session.Modified);
+        Assert.Equal((1,1,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
+    /// <summary>R2-02. Даже защитный делегат без чтения Draft делает снимок перед отправкой устаревшим.</summary>
+    [Fact]
+    public async Task StaleBeforeProtectionAndIndependentTabs()
+    {
+        var f=new VacationFixture();
+        var owner=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        source.AttachDraft(owner,_=>Task.CompletedTask);
+        var stale=source.Draft;
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Outcome);
+        var fresh=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        fresh.AttachDraft(owner,_=>Task.CompletedTask);
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>fresh.RestoreAsync(stale,default));
+        var pending=source.Draft;
+        var independent=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        independent.AttachDraft(new(),_=>Task.CompletedTask);
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>independent.RestoreAsync(pending,default));
+        Assert.True(independent.Session.Editable);
+        Assert.False(independent.Session.Modified);
+        await fresh.RestoreAsync(pending,default);
+        Assert.True(fresh.Session.Unknown);
+        Assert.Equal((1,1,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
+    /// <summary>После отправки проверка доступа отменена, доступ отозван либо изменён владелец. Ввод не публикуется.</summary>
+    [Theory]
+    [InlineData("cancel")]
+    [InlineData("denied")]
+    [InlineData("actor")]
+    public async Task PendingReadRequiresAccess(string change)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        source.AttachDraft(scope,_=>Task.CompletedTask);
+        source.Editor.Description("Доступ к сверке");
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Outcome);
+        var pending=source.Draft;
+        var target=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        target.AttachDraft(scope,_=>Task.CompletedTask);
+        if(change=="actor") f.Role=102;
+        if(change=="denied") f.Store.HiddenId=31;
+        if(change=="cancel")
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>target.RestoreAsync(pending,new CancellationToken(true)));
+            Assert.True(target.View.Unknown);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<DocumentRuleException>(()=>target.RestoreAsync(pending,default));
+            Assert.True(target.Session.Revoked);
+        }
+        Assert.True(target.Session.Blocked);
+        Assert.Empty(target.UnconfirmedInput);
+        Assert.False((await target.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Succeeded);
+        Assert.Equal((1,0,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
+    /// <summary>Временная недоступность проверки допуска не должна навсегда лишать редактор сверки.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetryProtectedReview(bool cancel)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        source.AttachDraft(scope,_=>Task.CompletedTask);
+        source.Editor.Description("Записано");
+        f.Store.BeforeWrite=()=>{ source.Editor.Description("Локальная версия"); return Task.CompletedTask; };
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Outcome);
+        var pending=source.Draft;
+        var target=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        target.AttachDraft(scope,_=>Task.CompletedTask);
+        if (cancel)
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>target.RestoreAsync(pending,new CancellationToken(true)));
+        else
+        {
+            f.Store.FailAccessProbe=true;
+            await Assert.ThrowsAsync<TimeoutException>(()=>target.RestoreAsync(pending,default));
+        }
+        Assert.True(target.View is { Unknown:true,Blocked:true });
+        Assert.Empty(target.UnconfirmedInput);
+        Assert.Equal(pending,target.Draft);
+        var altered=System.Text.Json.Nodes.JsonNode.Parse(pending)!;
+        altered["Header"]!["Description"]="Другой ввод";
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>target.RestoreAsync(altered.ToJsonString(),default));
+        Assert.False((await target.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+        await target.RestoreAsync(pending,default);
+        Assert.True(target.View is { Unknown:true,Blocked:true });
+        Assert.Equal("Записано",target.View.Header.Description);
+        Assert.Contains(target.UnconfirmedInput,x=>x.Contains("Локальная версия"));
+        Assert.False((await target.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Succeeded);
+        Assert.Equal((1,0,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
+    /// <summary>Нельзя присвоить новой форме чужие тип, сотрудника, цель или фазу подтверждения.</summary>
+    [Theory]
+    [InlineData("Actor")]
+    [InlineData("Type")]
+    [InlineData("Id")]
+    [InlineData("Phase")]
+    [InlineData("Revision")]
+    public async Task RejectOtherOrigin(string property)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        source.AttachDraft(scope,_=>Task.CompletedTask);
+        f.Store.DuplicateTarget=32;
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers { Choose=32 })).Outcome);
+        var text=source.Draft;
+        var json=System.Text.Json.Nodes.JsonNode.Parse(text)!;
+        if (property=="Phase") json["PendingWrite"]!["Phase"]=(int)DocumentPhase.Signing;
+        else json[property]=0==json[property]!.GetValue<int>() ? 1 : 0;
+        var target=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        target.AttachDraft(scope,_=>Task.CompletedTask);
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>target.RestoreAsync(json.ToJsonString(),default));
+        Assert.False(target.Session.Unknown);
+        Assert.Empty(target.UnconfirmedInput);
+        await target.RestoreAsync(text,default);
+        Assert.True(target.Session.Unknown);
+        Assert.Equal(32,target.Session.PendingWrite?.Target);
+        Assert.False((await target.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+        Assert.Equal((1,0,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
+    /// <summary>Старое восстановление, дожидаясь справочника, не получает право затереть новую защиту команды.</summary>
+    [Fact]
+    public async Task SupersededDuringDirectoryRead()
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var owner=new VacationScreen(await f.NewAsync(),f,f.Store);
+        var target=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        owner.AttachDraft(scope,_=>Task.CompletedTask);
+        target.AttachDraft(scope,_=>Task.CompletedTask);
+        var old=owner.Draft;
+        var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.BeforeFind=_=>{started.TrySetResult();return resume.Task;};
+        var restoring=target.RestoreAsync(old,default);
+        string current;
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            f.BeforeFind=null;
+            f.Store.Uncertain=true;
+            Assert.Equal(DocumentOutcome.Unknown,(await owner.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Outcome);
+            current=owner.Draft;
+        }
+        finally { resume.TrySetResult(); }
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>restoring);
+        Assert.True(target.View.Blocked);
+        Assert.Throws<DocumentConflictException>(()=>target.Draft);
+        Assert.False((await target.Session.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+        var latest=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        latest.AttachDraft(scope,_=>Task.CompletedTask);
+        await latest.RestoreAsync(current,default);
+        Assert.True(latest.Session.Unknown);
+        Assert.Equal((1,1,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
     /// <summary>Ни старый autosave, ни копия другой вкладки не дают продолжить то же создание.</summary>
     [Fact]
     public async Task BeforeSendAndStaleAutosave()
@@ -110,12 +373,15 @@ public sealed class DocumentInterruptionTests
         var f=new VacationFixture { LostBeforeApply=2 };
         var editor=await f.Editors.OpenAsync(31,false,default);
         var page=new VacationScreen(editor,f,f.Store);
+        var scope=new ClayDocumentDraftOwner();
+        page.AttachDraft(scope,_=>Task.CompletedTask);
         var candidate=VacationReplacement.New(editor.Session.Input.Body,new VacationOption { Id=201,Name="Тест" },"Отпуск",editor.Today);
         await editor.Roster.ChangeAsync(editor.Session,editor.Today,null,candidate,default);
         var saved=editor.Roster.Rows.Single();
         var proposed=saved with {Last=new(2027,3,6)};
         await Assert.ThrowsAsync<DocumentWriteException>(()=>editor.Roster.ChangeAsync(editor.Session,editor.Today,saved,proposed,default));
         var target=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        target.AttachDraft(scope,_=>Task.CompletedTask);
         await target.RestoreAsync(page.Draft,default);
         Assert.True(target.View.Unknown);
         Assert.Equal(saved.Last,target.Editor.Roster.Rows.Single().Last);
@@ -167,12 +433,14 @@ public sealed class DocumentInterruptionTests
         var screen=new VacationScreen(editor,f,f.Store);
         var candidate=VacationReplacement.New(editor.Session.Input.Body,new VacationOption { Id=201,Name="Тест" },"Отпуск",editor.Today);
         string? protectedInput=null;
-        editor.Session.ProtectInputAsync=_=>{protectedInput=screen.Draft;return Task.CompletedTask;};
+        var scope=new ClayDocumentDraftOwner();
+        screen.AttachDraft(scope,_=>{protectedInput=screen.Draft;return Task.CompletedTask;});
         await Assert.ThrowsAsync<DocumentWriteException>(()=>editor.Roster.ChangeAsync(editor.Session,editor.Today,null,candidate,default));
-        foreach (var text in new[]{protectedInput!,screen.Draft})
+        foreach (var text in new Func<string>[] { ()=>protectedInput!,()=>screen.Draft })
         {
             var next=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
-            await next.RestoreAsync(text,default);
+            next.AttachDraft(scope,_=>Task.CompletedTask);
+            await next.RestoreAsync(text(),default);
             Assert.True(next.Session.Unknown);
             Assert.Equal(candidate.LocalId,next.Session.PendingWrite?.LocalRow);
             Assert.False((await next.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Succeeded);
@@ -188,6 +456,8 @@ public sealed class DocumentInterruptionTests
         var f=new VacationFixture();
         var editor=await f.Editors.OpenAsync(31,false,default);
         var page=new VacationScreen(editor,f,f.Store);
+        var scope=new ClayDocumentDraftOwner();
+        page.AttachDraft(scope,_=>Task.CompletedTask);
         editor.Description("До подписи");
         var q=new Answers { BeforeAnswer=()=>f.Store.Uncertain=f.Store.CoreWrites>0 };
         var result=await editor.Session.ExecuteAsync(DocumentIntent.Sign,q);
@@ -197,6 +467,7 @@ public sealed class DocumentInterruptionTests
         Assert.DoesNotContain("не добавлена",result.Message);
         f.Store.Uncertain=false;
         var next=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        next.AttachDraft(scope,_=>Task.CompletedTask);
         await next.RestoreAsync(page.Draft,default);
         Assert.True(next.View.Unknown);
         Assert.Equal(DocumentPhase.Signing,next.Session.PendingWrite?.Phase);

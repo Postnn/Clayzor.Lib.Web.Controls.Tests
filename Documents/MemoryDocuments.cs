@@ -194,6 +194,9 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     }
 
     /// <inheritdoc/>
+    public bool CanVerifyFinancialEffects => true;
+
+    /// <inheritdoc/>
     public Task<FinancialEffect> ReadEffectAsync(DocumentSnapshot<T> original,CancellationToken ct) => Task.FromResult(Effect);
 
     /// <inheritdoc/>

@@ -1,11 +1,18 @@
 """Изолированная сборка для ручного или браузерного испытания. Только исходники проверяемой копии."""
 from pathlib import Path
+import argparse
 import json
 import re
 import shutil
 import sys
 import tempfile
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--port", type=int, default=5029)
+parser.add_argument("--no-drafts", action="store_true")
+args = parser.parse_args()
+if not 1024 <= args.port <= 65535:
+    parser.error("Нужен свободный локальный порт от 1024 до 65535")
 tests = Path(__file__).resolve().parents[2]
 project = "Kesco.App.Web.Docs.Vacation"
 source = tests.parents[1] / "src" / project
@@ -20,8 +27,10 @@ for name in ("_Imports.razor", "appsettings.json"):
 for name in ("Components", "Services"):
     shutil.copytree(source / name, host / name)
 
-for template in Path(__file__).parent.glob("*.razor.in"):
-    shutil.copyfile(template,host / "Components/Pages" / template.stem)
+example = tests / "Documents/Example"
+for folder in (Path(__file__).parent, example):
+    for template in folder.glob("*.razor.in"):
+        shutil.copyfile(template,host / "Components/Pages" / template.stem)
 
 def adjust(value, old, new):
     assert value.count(old) == 1, old
@@ -58,18 +67,21 @@ program = program[:start] + program[program.index("services.AddClayEntityPresenc
 program = adjust(program,"services.AddScoped<IDocumentMessages,SqlDocumentMessages>();","")
 start = program.index("services.AddScoped<IDocumentActor")
 program = program[:start] + program[program.index("services.AddScoped<VacationEditors>();", start):]
-program = adjust(program,"var app = builder.Build();", """
-builder.WebHost.UseUrls("http://localhost:5029");
+program = adjust(program,"var app = builder.Build();", f"""
+builder.WebHost.UseUrls("http://localhost:{args.port}");
 Clayzor.Lib.Web.Controls.Tests.Vacation.VacationWebStand.Register(builder);
 var app = builder.Build();
 Clayzor.Lib.Web.Controls.Tests.Vacation.VacationWebStand.Attach(app);
 """)
+if (example / "TestWorkOrder.razor.in").is_file():
+    program = adjust(program, "var app = builder.Build();",
+        "Clayzor.Lib.Web.Controls.Tests.Documents.Example.WorkOrderWebStand.Register(services);\nvar app = builder.Build();")
 (host / "Program.cs").write_text(program, encoding="utf-8")
-cfg = {key:f"http://localhost:5029/test/{route}" for key, route in [
+cfg = {key:f"http://localhost:{args.port}/test/{route}" for key, route in [
     ("URI_user_search","users/search"), ("URI_user_form","users/user"),
     ("URI_person_search","persons/Search"), ("URI_person_form","persons/Dossier.aspx"),
     ("URI_wiki_help","help")]}
-cfg["ClayDraft:Enabled"] = "false" if "--no-drafts" in sys.argv else "true"
+cfg["ClayDraft:Enabled"] = "false" if args.no_drafts else "true"
 (host / "appsettings.Development.json").write_text(json.dumps(cfg), encoding="utf-8")
-print(json.dumps({"project":str(host / (project+".csproj")), "dir":str(host),
+print(json.dumps({"port":args.port, "project":str(host / (project+".csproj")), "dir":str(host),
                   "exe":str(out / "net10.0" / (project+".exe"))}))

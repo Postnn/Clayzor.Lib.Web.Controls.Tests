@@ -199,13 +199,49 @@ public sealed class WorkOrderTests
         Assert.Equal(90.05m,reader.Current!.Total);
         await app.Find("[data-service='8'] input").InputAsync("3");
         await Click(app,"Основание 18");
-        var text=reader.Current!.Draft;
+        var scope=new ClayDocumentDraftOwner();
+        reader.Current!.AttachDraft(scope,_=>Task.CompletedTask);
+        var text=reader.Current.Draft;
         var restored=await reader.OpenAsync(new(31,false),default);
         Assert.Empty(restored.Projection.Rows);
+        restored.AttachDraft(scope,_=>Task.CompletedTask);
         await restored.RestoreAsync(text,default);
         Assert.Equal(18,Assert.Single(restored.Projection.Rows).Basis);
         Assert.Equal(270.14m,restored.Total);
         Assert.Equal(0,store.SectionWrites);
+    }
+
+    /// <summary>Для сверки добавления, удаления, перестановки и сырого значения не нужна подмена текущего снимка.</summary>
+    [Fact]
+    public void SectionReviewListsOnlyDeclaredFields()
+    {
+        var seed=WorkOrderDefinition.ServiceRows(31,
+        [
+            new(Guid.NewGuid(),31,"services",7,10,new ServiceLine(8,1,10m,0)),
+            new(Guid.NewGuid(),31,"services",8,10,new ServiceLine(9,2,20m,0)),
+            new(Guid.NewGuid(),31,"services",9,10,new ServiceLine(10,4,30m,0))
+        ]);
+        var lines=seed.Remove(seed.Rows[1].LocalId).MoveAfter(seed.Rows[2].LocalId,Guid.Empty)
+            .Add(new ServiceLine(11,5,111.11m,25m));
+        var input=new DocumentSections(lines).SaveInput();
+        var raw=new Dictionary<string,string>
+        {
+            [lines.CellKey(lines.Rows[^1].LocalId,nameof(ServiceLine.Quantity))]="abc",
+            ["cell/31/services/pk/7/10/UnitPrice"]="скрыто"
+        };
+        var current=new DocumentSections(WorkOrderDefinition.ServiceRows(31,
+            seed.Rows.Select(x=>x with {LocalId=Guid.NewGuid(),Version=11})));
+        var text=string.Join(" ",current.ForReview(input,raw));
+        Assert.Contains("строка 8, удаление",text);
+        Assert.Contains("строка 9, перемещение",text);
+        Assert.Contains("новая строка 3, добавление",text);
+        Assert.Contains("новая строка 3, непринятый ввод (количество) — abc",text);
+        Assert.DoesNotContain("скрыто",text);
+        Assert.DoesNotContain("111",text);
+        Assert.False(current.Modified);
+        Assert.Throws<DocumentConflictException>(()=>current.RestoreInput(input));
+        var foreign=new DocumentSections(WorkOrderDefinition.ServiceRows(92,[]));
+        Assert.Throws<DocumentConflictException>(()=>foreign.ForReview(input,raw).ToArray());
     }
 
     /// <summary>Та же статическая форма с собственными данными без кнопок, сценариев и записи.</summary>

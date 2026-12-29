@@ -82,6 +82,8 @@ public sealed class WorkOrderContractTests
         var old=reader.Current!;
         Assert.Empty(old.Lines.Changes);
         Assert.True(old.Session.Modified);
+        var scope=new ClayDocumentDraftOwner();
+        old.AttachDraft(scope,_=>Task.CompletedTask);
         var draft=old.Draft;
         app.Dispose();
         store.Mutate(31,s=>s with {Content=s.Content with {Sections=WorkOrderDefinition.Initial(31)}});
@@ -90,7 +92,11 @@ public sealed class WorkOrderContractTests
             .Add(x=>x.LoadAsync,async (entry,ct)=>
             {
                 var next=await reader.OpenAsync(entry,ct);
-                if(store.SectionWrites==0) await next.RestoreAsync(draft,ct);
+                if(store.SectionWrites==0)
+                {
+                    next.AttachDraft(scope,_=>Task.CompletedTask);
+                    await next.RestoreAsync(draft,ct);
+                }
                 return next;
             })
             .Add(x=>x.Body,_=>builder=>{})

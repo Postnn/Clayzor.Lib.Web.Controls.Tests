@@ -22,9 +22,12 @@
 </ClayDocumentSection>
 
 <ClayDocumentSection TRow="DocumentRow<ServiceLine>" Id="example-services" Title="Услуги"
-    Rows="@Page.Lines.Rows" OnAdd="AddService" AddDisabled="Locked" OrderBy="_lines"
+    Rows="@VisibleLines" OnAdd="AddService" AddDisabled="Locked" OrderBy="_lines"
     RowClass="@(row=>row.LocalId==_service?"selected":null)" OnRowActivate="@(row=>_service=row.LocalId)"
     ReadOnly="@(!Page.Session.Editable)">
+    <Tools>
+        <ClayToolbarButton Options="@(_inexpensive?_all:_filter)" OnClick="@(()=>_inexpensive=!_inexpensive)" />
+    </Tools>
     <ColumnDefs>
         <ClayColumnDef ColumnId="1" SqlName="Service" DisplayName="Услуга" />
         <ClayColumnDef ColumnId="2" SqlName="Quantity" DisplayName="Количество" />
@@ -43,7 +46,8 @@
                         .Rows.SingleOrDefault(x=>row.Id.HasValue && x.Id==row.Id && x.Version==row.Version);
                     var options=new ClayTextBoxOptions { Required=true,ReadOnly=Locked,DraftKey=path };
                 }
-                <div @key="row.LocalId" data-clay-field="@path" data-service="@row.Data.ServiceId">
+                <div @key="row.LocalId" data-clay-field="@path" data-service="@row.Data.ServiceId"
+                     data-source-local="@initial?.LocalId" data-invalid="@Page.Session.Raw.ContainsKey(path).ToString()">
                     <ClayFieldChange Changed="@(initial?.Data.Quantity!=row.Data.Quantity)" RawBaseline="@(initial?.Data.Quantity.ToString(CultureInfo.InvariantCulture)??"")">
                         <ClayTextBox Value="@Page.Session.Raw.GetValueOrDefault(path,text)" Options="options"
                                      ValueChanged="@((string? value)=>SetQuantity(row,value))" />
@@ -89,6 +93,11 @@
     [Parameter,EditorRequired] public WorkOrderPage Page { get; set; }=null!;
     [CascadingParameter] private ClayDocumentEvents Events { get; set; }=null!;
     private Guid _role,_service;
+    private bool _inexpensive;
+    private readonly ClayToolbarButtonOptions _filter=new() { Text="Цена до 50" };
+    private readonly ClayToolbarButtonOptions _all=new() { Text="Все цены" };
+    private IReadOnlyCollection<DocumentRow<ServiceLine>> VisibleLines => _inexpensive
+        ? Page.Lines.Rows.Where(row=>row.Data.UnitPrice<=50).ToArray() : Page.Lines.Rows;
     private readonly ClayToolbarButtonOptions _first=new() { Text="Основание 17" };
     private readonly ClayToolbarButtonOptions _second=new() { Text="Основание 18" };
     private readonly ClayToolbarButtonOptions _retry=new() { Text="Пересчитать печать" };

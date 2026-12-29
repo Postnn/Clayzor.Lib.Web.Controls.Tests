@@ -1,4 +1,7 @@
 using System.Data;
+using Bunit;
+using Clayzor.Lib.Web.Controls.Components.Documents;
+using Clayzor.Lib.Web.DBSelect.Documents;
 using System.Data.Common;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
@@ -177,6 +180,38 @@ public sealed class DocumentSignatureSqlTests
         }
     }
 
+    /// <summary>R2-05. Отсутствие источника полноты известно до выбора. Неопределённый ответ проверяется позднее.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FinancialDenialBeforeRemoval(bool contract)
+    {
+        using var wire=new Wire(contract);
+        var session=await wire.SessionAsync();
+        var page=new DocumentPage<VacationBody>(session,new VacationFixture(),wire.Store);
+        await using var b=DocumentTestHost.Create("/Holiday.aspx?id=31",_=>{});
+        var panel=b.Render<ClayDocumentSignatures>(p=>p.Add(x=>x.Panel,page.View.Signs));
+        Assert.Equal(0,wire.Reads);
+        foreach (var id in new[]{17,18})
+        {
+            var row=panel.Find($"[data-event='{id}']");
+            Assert.Equal(contract,row.QuerySelector("[data-document-command=Revoke]")!=null);
+            if(!contract) Assert.Contains("полноту сведений о финансовых последствиях",row.TextContent);
+        }
+        var result=await session.ExecuteAsync(DocumentIntent.Revoke,new Answers(),signatureId:17);
+        Assert.False(result.Succeeded);
+        Assert.Equal((contract?1:0,0),(wire.Reads,wire.Deletes));
+        Assert.DoesNotContain(SQLQueries.DocumentRevoke,wire.Connection.CommandLog);
+        if (!contract)
+        {
+            var rejected=new SignatureWrite<VacationBody>(session.Source,First.Kind,First.EmployeeFor,17,FinancialEffect.None);
+            await Assert.ThrowsAsync<DocumentConflictException>(()=>wire.Store.ChangeSignatureAsync(rejected,default));
+            Assert.Equal(1,wire.Reads);
+            Assert.Equal(0,wire.Deletes);
+            Assert.DoesNotContain(SQLQueries.DocumentRevoke,wire.Connection.CommandLog);
+        }
+    }
+
     /// <summary>По одному пустому SELECT, при отзыве состава или доступа никакая команда до DELETE не доходит.</summary>
     [Theory]
     [InlineData("no-contract")]
@@ -201,7 +236,8 @@ public sealed class DocumentSignatureSqlTests
         Assert.Equal(0,wire.Deletes);
         Assert.DoesNotContain(SQLQueries.DocumentRevoke,wire.Connection.CommandLog);
         if(reason=="changed") Assert.Equal(2,wire.Reads);
-        if(reason is "no-contract" or "unknown") Assert.Equal(1,wire.Reads);
+        if(reason=="unknown") Assert.Equal(1,wire.Reads);
+        if(reason=="no-contract") Assert.Equal(0,wire.Reads);
     }
 
     /// <summary>Две завершающие строки. Полный ноль доказан в тесте для 2353, 31 и текущего 101.</summary>

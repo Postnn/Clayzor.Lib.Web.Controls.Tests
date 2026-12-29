@@ -1,0 +1,33 @@
+@page "/test/recover"
+@using Clayzor.Lib.Web.Controls.Components.Documents
+
+<div class="d-flex gap-2">
+    <ClayToolbarButton Options="@(_attached?_detach:_resume)" OnClick="Toggle" />
+    @Tools
+    @if (!_attached)
+    {
+        <output id="work-result" data-revision="@_scope.Revision">@(Report?.Invoke()??"Заявление")</output>
+    }
+</div>
+@if (_attached)
+{
+    <CascadingValue Name="@nameof(ClayDocumentDraftOwner)" Value="_scope" IsFixed="true">
+        @if (ChildContent!=null) { @ChildContent }
+        else { <Holiday /> }
+    </CascadingValue>
+}
+
+@code {
+    /// <summary>Дополнительная форма того же испытания.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Управление задержкой источника и потерей ответа.</summary>
+    [Parameter] public RenderFragment? Tools { get; set; }
+    /// <summary>Состояние управляемого подключения.</summary>
+    [Parameter] public Func<string>? Report { get; set; }
+
+    private readonly ClayDocumentDraftOwner _scope=new();
+    private readonly ClayToolbarButtonOptions _detach=new() { Text="Отсоединить представление" };
+    private readonly ClayToolbarButtonOptions _resume=new() { Text="Восстановить представление" };
+    private bool _attached=true;
+    private void Toggle() => _attached=!_attached;
+}

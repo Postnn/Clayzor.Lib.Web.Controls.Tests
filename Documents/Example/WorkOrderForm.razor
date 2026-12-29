@@ -3,7 +3,9 @@
 
 <ClayDocumentEditor TPage="WorkOrderPage" Options="_options" LoadAsync="Reader.OpenAsync">
     <Body Context="document">
-        <WorkFields Page="document" />
+        <div class="clay-document-fields">
+            <WorkFields Page="document" />
+        </div>
     </Body>
     <Sections Context="document">
         <WorkSections Page="document" />
