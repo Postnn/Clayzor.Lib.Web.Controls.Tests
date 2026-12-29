@@ -126,6 +126,8 @@ public static class VacationWebStand
             await changes.PublishAsync(2353,31,Guid.Empty);
             return Results.Json(new { notified=true });
         });
+        TaskCompletionSource? pending=null;
+        int verifying=0;
         app.MapPost("/_fixture/{action}",(HttpContext context,string action)=>
         {
             if (context.Request.Headers["X-Clay-Test"]!="vacation" || context.Connection.RemoteIpAddress is not {} remote ||
@@ -182,6 +184,16 @@ public static class VacationWebStand
                 case "delayWorker": fake.BeforeFind=id=>id==102?Task.Delay(850):Task.CompletedTask; break;
                 case "differentUser": store.Actor=fake.Role=102; break;
                 case "hideRows": fake.ReadReplacements=false; break;
+                case "holdVerify":
+                    var gate=pending=new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    fake.BeforeVerify=async ()=>
+                    {
+                        fake.BeforeVerify=null;
+                        Interlocked.Increment(ref verifying);
+                        await gate.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                    };
+                    break;
+                case "resumeVerify": pending?.TrySetResult(); break;
                 case "temporaryVerify":
                     fake.BeforeVerify=()=>{fake.BeforeVerify=null;throw new TimeoutException();};
                     break;
@@ -189,6 +201,7 @@ public static class VacationWebStand
                     fake.BeforeFind=id=>id==1 ? throw new IOException("Справочник видов отпуска недоступен.") : Task.CompletedTask;
                     break;
                 case "reset":
+                    pending?.TrySetResult();
                     messages.Summer=false;
                     store.Actor=fake.Role=101;
                     store.BeforeRead=store.BeforeWrite=null;
@@ -203,7 +216,7 @@ public static class VacationWebStand
                     break;
                 default: return Results.BadRequest();
             }
-            return Results.Json(new { store.CoreWrites,store.SignWrites,store.Deletes,store.DescriptionWrites,store.Reads,
+            return Results.Json(new { store.DocumentRequests,store.SignatureRequests,verifying,store.CoreWrites,store.SignWrites,store.Deletes,store.DescriptionWrites,store.Reads,
                 store.NumberCalls,fake.ReplacementWrites,fake.Attempts,MessageReads=messages.Calls });
         });
     }

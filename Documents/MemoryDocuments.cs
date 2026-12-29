@@ -14,6 +14,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     private int _rowId=80;
     private long _time;
     internal int Actor=101;
+    internal int DocumentRequests,SignatureRequests;
     internal int CoreWrites,NumberCalls,SignWrites,DescriptionWrites,Deletes,Reads,SectionWrites;
     internal int? DuplicateTarget;
     internal bool FailSignatureText,FailAfterFinance;
@@ -127,6 +128,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     /// <inheritdoc/>
     public async Task<DocumentSnapshot<T>> WriteAsync(DocumentWrite<T> command,CancellationToken ct)
     {
+        Interlocked.Increment(ref DocumentRequests);
         var wait=BeforeWrite;
         if (wait!=null) await wait();
         lock (_lock)
@@ -202,6 +204,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     /// <inheritdoc/>
     public Task<DocumentSnapshot<T>> ChangeSignatureAsync(SignatureWrite<T> command,CancellationToken ct)
     {
+        Interlocked.Increment(ref SignatureRequests);
         lock (_lock)
         {
             var current=Fresh(command.Original.Id);

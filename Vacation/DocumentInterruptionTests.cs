@@ -14,6 +14,122 @@ namespace Clayzor.Lib.Web.Controls.Tests.Vacation;
 /// <summary>Границы фаз отправки, прав на выбранную цель и ревизии активного редактора.</summary>
 public sealed class DocumentInterruptionTests
 {
+    /// <summary>R4. Новый снимок выдан, но живой браузер получил только предыдущий защищённый.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LostAutosaveAfterProtection(bool signing)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        int id=signing?31:0;
+        var source=new VacationScreen(signing?await f.Editors.OpenAsync(id,false,default):await f.NewAsync(),f,f.Store);
+        string? during=null;
+        source.AttachDraft(scope,_=>{during=source.Draft;return Task.CompletedTask;});
+        var stale=source.Draft;
+        f.Store.Uncertain=true;
+        var result=await source.Session.ExecuteAsync(signing?DocumentIntent.Sign:DocumentIntent.Apply,new Answers());
+        Assert.Equal(DocumentOutcome.Unknown,result.Outcome);
+        _=source.Draft;
+        var revision=scope.Revision;
+        for(var i=0;i<2;i++)
+        {
+            var next=new VacationScreen(await f.Editors.OpenAsync(id,false,default),f,f.Store);
+            next.AttachDraft(scope,_=>Task.CompletedTask);
+            await Assert.ThrowsAsync<DocumentConflictException>(()=>next.RestoreAsync(stale,default));
+            await Assert.ThrowsAsync<DocumentConflictException>(()=>next.RestoreAsync(during+" ",default));
+            await next.RestoreAsync(during!,default);
+            Assert.Equal(revision,scope.Revision);
+            Assert.True(next.View is { Unknown:true,Blocked:true });
+            Assert.Equal(signing?DocumentPhase.Signing:DocumentPhase.Document,next.Session.PendingWrite?.Phase);
+            Assert.NotEmpty(next.UnconfirmedInput);
+            foreach(var intent in new[]{DocumentIntent.Sign,DocumentIntent.Apply,DocumentIntent.Ok})
+                Assert.False((await next.Session.ExecuteAsync(intent,new Answers())).Succeeded);
+        }
+        Assert.Equal(signing?(0,0,1):(1,1,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
+    /// <summary>Восстановление чистой подписанной формы через редактор без повторной команды.</summary>
+    [Fact]
+    public async Task LostAutosaveEditor()
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        string? during=null;
+        source.AttachDraft(scope,_=>{during=source.Draft;return Task.CompletedTask;});
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Outcome);
+        _=source.Draft;
+        await using var b=Host(f);
+        var page=b.Render<ClayDocumentEditor<VacationScreen>>(p=>p
+            .Add(x=>x.Options,new ClayDocumentEditorOptions { FormKey="test.delivery",Title="Заявление" })
+            .Add(x=>x.LoadAsync,async (entry,ct)=>
+            {
+                var next=new VacationScreen(await f.Editors.OpenAsync(31,false,ct),f,f.Store);
+                next.AttachDraft(scope,_=>Task.CompletedTask);
+                await next.RestoreAsync(during!,ct);
+                return next;
+            })
+            .Add(x=>x.Body,_=>builder=>builder.AddContent(0,"Заявление")));
+        await page.WaitForElementAsync(".clay-document-retained",TimeSpan.FromSeconds(4));
+        Assert.Contains("Номер — Т-31",page.Markup);
+        var reads=f.Store.Reads;
+        await page.FindAll("button").Single(x=>x.TextContent.Trim()=="Обновить").ClickAsync(new MouseEventArgs());
+        Assert.Single(page.FindAll(".clay-document-retained"));
+        Assert.Equal((reads,0,1),(f.Store.Reads,f.Store.CoreWrites,f.Store.SignWrites));
+    }
+
+    /// <summary>Недостоверная квитанция после записи строки сохраняет защищённый снимок до сверки.</summary>
+    [Fact]
+    public async Task LostAutosaveAfterInvalidReceipt()
+    {
+        var f=new VacationFixture { MissingKey=1 };
+        var source=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        var scope=new ClayDocumentDraftOwner();
+        string? during=null;
+        source.AttachDraft(scope,_=>{during=source.Draft;return Task.CompletedTask;});
+        var row=VacationReplacement.New(source.Session.Input.Body,new VacationOption { Id=201,Name="Тест" },"Отпуск",f.Today);
+        await Assert.ThrowsAsync<DocumentWriteException>(()=>source.Editor.Roster.ChangeAsync(source.Session,f.Today,null,row,default));
+        Assert.True(source.Session.Unknown);
+        _=source.Draft;
+        var next=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        next.AttachDraft(scope,_=>Task.CompletedTask);
+        await next.RestoreAsync(during!,default);
+        Assert.True(next.Session.Blocked);
+        Assert.Equal(DocumentPhase.Related,next.Session.PendingWrite?.Phase);
+        Assert.Contains(next.UnconfirmedInput,x=>x.Contains("№201"));
+        Assert.Equal((1,1),(f.Attempts,f.ReplacementWrites));
+    }
+
+    /// <summary>Потерян ответ для n+1, затем доставка n+2. Остаётся точный текст n, поздний ответ его не вытесняет.</summary>
+    [Fact]
+    public async Task MultipleDeliveryFailures()
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.NewAsync(),f,f.Store);
+        string? during=null;
+        source.AttachDraft(scope,_=>{during=source.Draft;return Task.CompletedTask;});
+        f.Store.Uncertain=true;
+        await source.Session.ExecuteAsync(DocumentIntent.Apply,new Answers());
+        var accepted=source.Draft;
+        var late=scope.Revision;
+        _=source.Draft;
+        scope.Delivered(late);
+        Assert.Equal(during,scope.ForRestore(accepted));
+        var target=new VacationScreen(await f.Editors.OpenAsync(0,false,default),f,f.Store);
+        target.AttachDraft(scope,_=>Task.CompletedTask);
+        await Assert.ThrowsAsync<DocumentConflictException>(()=>target.RestoreAsync(accepted,default));
+        await target.RestoreAsync(scope.ForRestore(accepted)!,default);
+        Assert.True(target.Session.Unknown);
+        target.RevokeAccess();
+        scope.Delivered(scope.Revision);
+        Assert.Null(scope.ProtectedInput);
+        Assert.Empty(target.UnconfirmedInput);
+        Assert.Equal((1,1,0),(f.Store.CoreWrites,f.Store.NumberCalls,f.Store.SignWrites));
+    }
+
     /// <summary>R2-01 А. После принятого создания перенос не зависит от поиска людей и не накладывается на новую форму.</summary>
     [Theory]
     [InlineData(true,false)]

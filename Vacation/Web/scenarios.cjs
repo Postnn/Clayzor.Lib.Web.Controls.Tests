@@ -1064,6 +1064,224 @@ const assert=require("node:assert/strict")
   assert.equal(await issue(8).count(),0)
   assert.ok(await btn(p,'Применить').isDisabled())
  })
+ const injectDelivery=async mode=>p.addInitScript(mode=>{
+  const log=window.delivery={issued:[],accepted:[],clears:0,failed:0}
+  Object.defineProperty(window,"clayDraftStore",{configurable:true,set(store){
+   Object.defineProperty(window,"clayDraftStore",{value:store,writable:true,configurable:true})
+   const read=store.readEditorCloseState
+   store.readEditorCloseState=async(...args)=>{
+    if(log.failRegistration){
+     log.failRegistration=false
+     log.registrationInterrupted=true
+     throw Error("fixture registration interrupted")
+    }
+    return read.apply(store,args)
+   }
+   const save=store.saveTypedScope,replace=store.replaceEditorScope
+   store.replaceEditorScope=async(...args)=>{
+    if(args[1]==="main" && args[3]===null && log.issued.length)log.clears++
+    return replace.apply(store,args)
+   }
+   store.saveTypedScope=async(...args)=>{
+    const data=JSON.parse(args[2])
+    if(!data.PendingWrite)return save.apply(store,args)
+    const n=log.issued.push(data.Revision)
+    if((n===1 && mode==='protect')||(n===2 && mode==='before')){
+     log.failed++
+     throw Error("fixture delivery interrupted")
+    }
+    const rev=await save.apply(store,args)
+    log.accepted.push([data.Revision,rev])
+    if(n===2 && mode==='after'){log.failed++;throw Error("fixture reply lost")}
+    if(n===2 && mode==='late')await new Promise(resolve=>log.release=resolve)
+    return rev
+   }
+  }})
+ },mode)
+ const deliveryState=()=>p.evaluate(()=>{const {issued,accepted,clears,failed}=window.delivery;return {issued,accepted,clears,failed}})
+ for(const kind of ['sign','create','service'])for(const mode of ['before','after','normal','late','protect']){
+  await run('delivery-'+kind+'-'+mode,async start=>{
+   await injectDelivery(mode)
+   const service=kind==='service',create=kind==='create'
+   if(service){
+    await work()
+    await quantity(8).fill("3")
+    await btn(p,"Потерять ответ после записи").click()
+   }else{
+    await call('alone')
+    await p.goto(host+'/test/recover?id='+(create?0:31))
+    await p.locator('[data-document-ready=yes] h1').waitFor()
+    if(create)await form(p)
+    await call('unknown')
+   }
+   const name=kind==='sign'?'Подписать':'Применить'
+   await btn(p,name).click()
+   await wait(async()=>(await deliveryState()).issued.length>=(mode==='protect'?1:2),'Нет ожидаемой передачи')
+   const counters=async()=>{
+    const s=await call('state'),delta=[s.coreWrites-start.coreWrites,s.numberCalls-start.numberCalls,s.signWrites-start.signWrites]
+    assert.deepEqual(delta,mode==='protect'||service?[0,0,0]:create?[1,1,0]:[0,0,1])
+    assert.equal(s.documentRequests-start.documentRequests,delta[0])
+    assert.equal(s.signatureRequests-start.signatureRequests,delta[2])
+    return delta
+   }
+   await p.waitForTimeout(180)
+   const first=await deliveryState()
+   console.log("delivery",kind,mode,JSON.stringify(first),await counters())
+   assert.equal(first.failed,['before','after','protect'].includes(mode)?1:0)
+   if(mode==='protect'){
+    assert.equal(first.accepted.length,0)
+    await detach(service?initialOps:'Заявление')
+    return
+   }
+   assert.equal(first.issued.length,2)
+   assert.equal(first.issued[1],first.issued[0]+1)
+   assert.equal(first.accepted[0][0],first.issued[0])
+   assert.equal(first.accepted.length,mode==='before'?1:2)
+   const warning=service?/Результат записи документа №31 неизвестен/:create?/Результат создания документа неизвестен/:/Результат добавления подписи неизвестен/
+   for(let i=0;i<2;i++){
+    await detach(service?onlyUpdate:'Заявление')
+    if(i===1 && !service)await call('temporaryVerify')
+    await btn(p,"Восстановить представление").click()
+    await p.locator('h1.clay-document-title').waitFor()
+    await wait(async()=>await p.locator('[data-document-ready=yes]').count()||await btn(p,'Повторить восстановление').isVisible())
+    if(mode==='late' && i===0)await p.evaluate(()=>window.delivery.release())
+    if(await btn(p,'Повторить восстановление').isVisible()){
+     if(i===1 && !service){
+      await btn(p,'Обновить').click()
+      assert.equal((await deliveryState()).clears,0)
+     }
+     await btn(p,'Повторить восстановление').click()
+     await p.waitForTimeout(220)
+    }
+    await btn(p,'Обновить').click()
+    await p.waitForTimeout(240)
+    const evidence=p.locator('.clay-document-retained')
+    console.log("restore",i,JSON.stringify(await deliveryState()),await evidence.count(),await btn(p,'Подписать').isDisabled())
+    assert.equal((await deliveryState()).clears,0)
+    await p.getByText(warning).first().waitFor({timeout:1500})
+    await evidence.locator('summary').click()
+    assert.match(await evidence.innerText(),service?/строка 7.*количество 3/:create?/Продолжительность — 12/:/Номер — Т-31/)
+    for(const action of ['OK','Применить','Подписать']){
+     assert.ok(await btn(p,action).isDisabled())
+     await btn(p,action).evaluate(el=>el.click())
+    }
+    await counters()
+    if(i===1 && mode==='before')await record(p,'delivery-'+kind)
+   }
+   await btn(p,'Отмена').click()
+   const warningText=/не отменит операцию/
+   await dlg(p).getByText(warningText).waitFor()
+   assert.equal(await btn(dlg(p),'Отменить мои изменения и загрузить из БД').count(),0)
+   await done(p,'Продолжить редактирование')
+   await p.evaluate(()=>Blazor.navigateTo('/Holiday.aspx?id=34'))
+   await dlg(p).getByText(warningText).waitFor()
+   await done(p,'Продолжить редактирование')
+   await p.getByText(warning).first().waitFor()
+   await counters()
+   assert.equal((await deliveryState()).clears,0)
+   if(service)await detach(onlyUpdate)
+   else{
+    await p.evaluate(()=>Blazor.navigateTo('/Holiday.aspx?id=34'))
+    await dlg(p).getByText(warningText).waitFor()
+    await done(p,'Закрыть без сохранения')
+    await val(p,'number','Т-34')
+   }
+  })
+ }
+ for(const path of ['cancel','navigate','retry','revoke']){
+  await run('pending-'+path,async start=>{
+   await injectDelivery('before')
+   await call('alone')
+   await p.goto(host+'/test/recover?id=31')
+   await p.locator('[data-document-ready=yes] h1').waitFor()
+   await call("unknown")
+   await btn(p,'Подписать').click()
+   await wait(async()=>(await deliveryState()).failed===1)
+   await detach('Заявление')
+   if(path==='retry')await p.evaluate(()=>window.delivery.failRegistration=true)
+   await btn(p,'Восстановить представление').click()
+   await wait(async()=>await p.locator('[data-document-ready=yes]').count()||await btn(p,'Повторить восстановление').isVisible())
+   if(path==='retry'){
+    assert.ok(await p.evaluate(()=>window.delivery.registrationInterrupted))
+    await btn(p,"Обновить").click()
+    await p.waitForTimeout(140)
+    assert.equal((await deliveryState()).clears,0)
+    assert.ok(await btn(p,"Повторить восстановление").isVisible())
+   }
+   if(path==='revoke'){
+    await call('hide')
+    await call('signal')
+    await p.getByText(/Документ недоступен/).first().waitFor()
+    assert.equal(await p.locator('.clay-document-retained,h1').count(),0)
+   }else{
+    if(path==='navigate')await p.evaluate(()=>Blazor.navigateTo('/Holiday.aspx?id=34'))
+    else await btn(p,'Отмена').click()
+    await dlg(p).getByText(/не отменит операцию/).waitFor({timeout:1800})
+    await done(p,'Продолжить редактирование')
+    if(path==='retry')await btn(p,'Повторить восстановление').click()
+    await p.locator('.clay-document-retained').waitFor()
+    assert.equal((await deliveryState()).clears,0)
+    await btn(p,'Отмена').click()
+    await btn(dlg(p),'Закрыть без сохранения').click()
+    await wait(async()=>p.isClosed()||!await p.locator('.clay-document').count())
+   }
+   const end=await call("state")
+   assert.deepEqual([end.signWrites-start.signWrites,end.coreWrites-start.coreWrites],[1,0])
+  })
+ }
+ await run('verify-late-input',async start=>{
+  await go(p,'?id=31')
+  await field(p,'description').fill('До проверки')
+  await call('holdVerify')
+  await btn(p,'Применить').click()
+  try{
+   await wait(async()=>(await call('state')).verifying>start.verifying)
+   await field(p,'description').fill('Во время проверки')
+   await p.waitForTimeout(140)
+  }finally{await call('resumeVerify')}
+  await wait(()=>btn(p,'Применить').isEnabled())
+  await val(p,'description','Во время проверки')
+  assert.equal((await call('state')).documentRequests,start.documentRequests)
+  await btn(p,'Применить').click()
+  await p.getByText('Документ сохранён.',{exact:true}).first().waitFor()
+  await val(p,'description','Во время проверки')
+  const s=await call('state')
+  assert.deepEqual([s.documentRequests-start.documentRequests,s.coreWrites-start.coreWrites],[1,1])
+ })
+ await run('scroll-document',async()=>{
+  for(const [width,height] of [[704,496],[390,610],[1100,450]]){
+   await p.setViewportSize({width,height})
+   await go(p)
+   await btn(p,'Подписать').click()
+   await p.getByText(/Обязательное поле/).first().waitFor()
+   const measure=()=>p.evaluate(()=>{
+    const heading=document.querySelector('.clay-document-heading'), main=document.querySelector('.clay-document-scroll')||document.querySelector('.clay-entity-form-content')
+    return [document.documentElement.scrollHeight-innerHeight,heading.getBoundingClientRect().top,main.scrollTop,document.querySelector('.clay-form-toolbar').getBoundingClientRect().top,main.scrollHeight-main.clientHeight]
+   })
+   const before=await measure()
+   await p.locator('.clay-document-fields').evaluate(el=>el.scrollIntoView({block:'end'}))
+   await p.mouse.move(160,height-95)
+   await p.mouse.wheel(0,900)
+   await p.waitForTimeout(300)
+   const after=await measure()
+   console.log('scroll',width,before,after)
+   await screen(p,'scroll-'+width)
+   assert.ok(after[0]<=1 && after[1]===before[1] && after[3]===before[3] && after[2]>0)
+  }
+ })
+ await run('scroll-history',async()=>{
+  await p.setViewportSize({width:390,height:610})
+  await call("foreign")
+  await go(p,"?id=31")
+  const title=p.locator("h1.clay-document-title")
+  const top=(await title.boundingBox()).y
+  const history=p.locator('.clay-document-history')
+  await history.evaluate(el=>el.scrollTop=el.scrollHeight)
+  await p.locator('.clay-document-scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
+  assert.equal((await title.boundingBox()).y,top)
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
+  await screen(p,'scroll-history')
+ })
  await run('document-layout',async start=>{
   await go(p)
   assert.deepEqual(await p.locator(".clay-document-actions a").allTextContents(),["выполнено-работа завершена","подписать"])
@@ -1113,7 +1331,7 @@ const assert=require("node:assert/strict")
   await p.locator('.mud-dialog').first().waitFor({state:'hidden'})
   await p.waitForTimeout(220)
   console.log('focus',await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')||document.activeElement?.closest('[data-clay-field]')?.dataset.clayField||document.activeElement?.tagName))
-  await p.locator(".clay-entity-form-content").evaluate(node=>node.scrollTo(0,0))
+  await p.locator(".clay-document-scroll").evaluate(node=>node.scrollTo(0,0))
   await btn(p,"Тема оформления").click()
   await p.locator('[data-clay-theme-option]').first().waitFor()
   const themes=await p.locator('[data-clay-theme-option]').evaluateAll(list=>list.map(x=>x.dataset.clayThemeOption))
