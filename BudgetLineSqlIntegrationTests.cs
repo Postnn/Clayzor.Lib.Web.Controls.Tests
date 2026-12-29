@@ -1,6 +1,8 @@
 using Clayzor.Lib.DALC;
 using Microsoft.Data.SqlClient;
 using Clayzor.Lib.Entities.BudgetLines;
+using Clayzor.Lib.Web.Controls.Components.Select;
+using Clayzor.Lib.Web.DBSelect.BudgetLines;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
 
@@ -88,7 +90,7 @@ public class BudgetLineSqlIntegrationTests
             {
                 DropTarget = reordered.Single(x => x.Id == secondId),
                 Anchor = reordered.Single(x => x.Id == secondId), After = true, AppendAfterEnd = false,
-                PositionL = reordered.Single(x => x.Id == thirdId).L
+                UseNextPosition = true, PositionL = reordered.Single(x => x.Id == thirdId).L
             }, default);
             reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
             Assert.Equal([secondId, childId, thirdId], reordered.Select(x => x.Id));
@@ -100,6 +102,85 @@ public class BudgetLineSqlIntegrationTests
             Assert.Equal("BL-Г-новое", moved.Name);
             Assert.True(moved.R > moved.L);
             await Cleanup(data, secondId);
+        }
+        finally
+        {
+            await Cleanup(data, rootId);
+        }
+    }
+
+    [Fact]
+    public async Task ReorderNonemptyBranchAfterSibling()
+    {
+        if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
+        using var db = Db();
+        var data = new BudgetLineDirectory(db, db);
+        var rootId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-DND-BRANCH"), default);
+        try
+        {
+            var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            var firstId = await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-A"), default);
+            root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            var secondId = await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-B"), default);
+            root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            var thirdId = await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-C"), default);
+            var second = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
+            await data.Change(4, null, new(BudgetLineAction.Create, null, second, "BL-B-child"), default);
+            var rows = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            await data.Change(4, null, new(BudgetLineAction.Reorder,
+                rows.Single(x => x.Id == secondId), rows.Single(x => x.Id == firstId), "BL-B")
+            {
+                DropTarget = rows.Single(x => x.Id == firstId), Anchor = rows.Single(x => x.Id == firstId),
+                After = true, AppendAfterEnd = false,
+                PositionL = rows.Single(x => x.Id == firstId).L
+            }, default);
+            var reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            Assert.Equal([firstId, secondId, thirdId], reordered.Select(x => x.Id));
+            var branch = await data.Read(4, null, BudgetLineRead.Branch, default, secondId);
+            Assert.Equal(2, branch.Length);
+            reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            await data.Change(4, null, new(BudgetLineAction.Reorder,
+                reordered.Single(x => x.Id == thirdId), reordered.Single(x => x.Id == firstId), "BL-C")
+            {
+                DropTarget = reordered.Single(x => x.Id == firstId), Anchor = reordered.Single(x => x.Id == firstId),
+                After = true, AppendAfterEnd = false, PositionL = reordered.Single(x => x.Id == firstId).L
+            }, default);
+            reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            Assert.Equal([firstId, thirdId, secondId], reordered.Select(x => x.Id));
+        }
+        finally
+        {
+            await Cleanup(data, rootId);
+        }
+    }
+
+    [Fact]
+    public async Task ParentLookupFiltersBeforeLimitAndLoadsExactId()
+    {
+        if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
+        using var db = Db();
+        var data = new BudgetLineDirectory(db, db);
+        var rootId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-PARENT-LIMIT"), default);
+        try
+        {
+            var lastId = 0;
+            for (var index = 0; index < 51; index++)
+            {
+                var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+                lastId = await data.Change(4, null, new(BudgetLineAction.Create, null, root,
+                    index == 50 ? "BL-PARENT-LAST" : $"BL-PARENT-{index:00}"), default);
+            }
+            var source = new BudgetLineParentSource(data, 4, null, 0);
+            var result = await source.SearchAsync(new() { SearchText = "BL-PARENT-LAST", Limit = 50 });
+            Assert.Equal(lastId, Assert.Single(result.Items).Id);
+            Assert.False(result.HasMore);
+            result = await source.SearchAsync(new() { SearchText = " BL-PARENT-LAST ", Limit = 50 });
+            Assert.Equal(lastId, Assert.Single(result.Items).Id);
+            result = await source.SearchAsync(new() { SearchText = "BL-PARENT-", Limit = 50 });
+            Assert.Equal(50, result.Items.Count);
+            Assert.True(result.HasMore);
+            Assert.Equal(lastId, (await source.GetByIdAsync(lastId))!.Id);
+            Assert.Null(await new BudgetLineParentSource(data, 4, null, rootId).GetByIdAsync(lastId));
         }
         finally
         {
