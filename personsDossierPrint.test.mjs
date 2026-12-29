@@ -11,6 +11,7 @@ function createHarness(failFirst = false) {
     const classes = new Set();
     const listeners = new Set();
     const calls = [];
+    const frameCalls = [];
     const frames = new Set();
     const gridListeners = new Map();
     const gridCalls = [];
@@ -25,40 +26,80 @@ function createHarness(failFirst = false) {
     };
     const document = {
         body,
+        documentElement: { className: '' },
+        baseURI: 'http://localhost/Dossier.aspx',
+        head: { querySelectorAll: () => [] },
         createElement(tag) {
-            if (tag === 'iframe') {
-                const frame = {
-                    style: {},
-                    remove() { frames.delete(frame); children.delete(frame); },
-                    contentWindow: {
-                        document: {
-                            open() {}, write() {}, close() {}
-                        },
-                        addEventListener(name, callback) { gridListeners.set(name, callback); },
-                        removeEventListener(name) { gridListeners.delete(name); },
-                        print(...args) { gridCalls.push(args); }
-                    }
-                };
-                frames.add(frame);
-                return frame;
-            }
+            if (tag === 'iframe') return createFrame();
             assert.equal(tag, 'div');
-            const root = {
-                className: '', innerHTML: '',
-                remove() { children.delete(root); }
-            };
-            return root;
+            return { className: '', innerHTML: '', remove() { } };
         }
     };
+    function createFrame() {
+        const frameListeners = new Set();
+        const events = new EventTarget();
+        const frame = {
+            className: '', style: {}, listeners: frameListeners, printRoot: null,
+            setAttribute() { },
+            remove() { frames.delete(frame); children.delete(frame); },
+            dispatchAfterprint(timestamp = 0) {
+                const event = new Event('afterprint');
+                Object.defineProperty(event, 'timeStamp', { value: timestamp });
+                events.dispatchEvent(event);
+            }
+        };
+        const contentDocument = {
+            documentElement: { className: '' },
+            open() { }, write() { }, close() { },
+            head: { appendChild() { } },
+            body: { appendChild(root) { frame.printRoot = root; } },
+            createElement(tag) {
+                assert.equal(tag, 'div');
+                return { className: '', innerHTML: '' };
+            }
+        };
+        frame.contentWindow = {
+            document: contentDocument,
+            addEventListener(name, callback, options = {}) {
+                if (name !== 'afterprint') return;
+                if (!frame.className.includes('persons-print-frame')) gridListeners.set(name, callback);
+                const item = { callback, once: options.once === true, wrapped: null };
+                item.wrapped = event => {
+                    if (item.once) frameListeners.delete(item);
+                    callback(event);
+                };
+                frameListeners.add(item);
+                events.addEventListener(name, item.wrapped, options);
+            },
+            removeEventListener(name, callback) {
+                if (name !== 'afterprint') return;
+                if (!frame.className.includes('persons-print-frame')) gridListeners.delete(name);
+                for (const item of [...frameListeners]) {
+                    if (item.callback !== callback) continue;
+                    frameListeners.delete(item);
+                    events.removeEventListener(name, item.wrapped);
+                }
+            },
+            print(...args) {
+                if (frame.className.includes('persons-print-frame')) {
+                    frameCalls.push({ frame, args });
+                    if (failFirst && frameCalls.length === 1) throw new Error('print failed');
+                } else {
+                    gridCalls.push(args);
+                }
+                return true;
+            }
+        };
+        frame.contentDocument = contentDocument;
+        frames.add(frame);
+        return frame;
+    }
     const window = { clayGridPrint };
-    let now = 0;
-    window.performance = { now: () => ++now };
+    window.performance = { now: () => 0 };
     window.print = (...args) => {
         calls.push(args);
-        if (failFirst && calls.length === 1) throw new Error('print failed');
         return true;
     };
-    const events = new EventTarget();
     window.addEventListener = (name, callback, options = {}) => {
         if (name !== 'afterprint') return;
         const item = { callback, once: options.once === true, wrapped: null };
@@ -67,23 +108,14 @@ function createHarness(failFirst = false) {
             callback(event);
         };
         listeners.add(item);
-        events.addEventListener(name, item.wrapped, options);
     };
     window.removeEventListener = (name, callback) => {
         if (name !== 'afterprint') return;
-        for (const item of [...listeners]) {
-            if (item.callback !== callback) continue;
-            listeners.delete(item);
-            events.removeEventListener(name, item.wrapped);
-        }
+        for (const item of [...listeners]) if (item.callback === callback) listeners.delete(item);
     };
     runInNewContext(source, { window, document });
-    const dispatch = (timestamp = window.performance.now()) => {
-        const event = new Event('afterprint');
-        Object.defineProperty(event, 'timeStamp', { value: timestamp });
-        events.dispatchEvent(event);
-    };
-    return { window, document, children, classes, listeners, calls, clayGridPrint, frames, gridListeners, gridCalls, dispatch };
+    const activeListeners = () => [...frames].reduce((count, frame) => count + frame.listeners.size, 0);
+    return { window, document, children, classes, listeners, calls, frameCalls, clayGridPrint, frames, gridListeners, gridCalls, activeListeners };
 }
 
 test('empty print HTML never opens a blank native print', () => {
@@ -91,125 +123,165 @@ test('empty print HTML never opens a blank native print', () => {
     assert.equal(h.window.print(''), false);
     assert.equal(h.window.print('   '), false);
     assert.equal(h.calls.length, 0);
+    assert.equal(h.frameCalls.length, 0);
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
+    assert.equal(h.activeListeners(), 0);
 });
 
-test('native exception cleans root class and listener before retry', () => {
+test('native exception cleans frame class and listener before retry', () => {
     const h = createHarness(true);
     assert.equal(h.window.print('<section>A</section>'), false);
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
+    assert.equal(h.activeListeners(), 0);
     assert.equal(h.window.print('<section>B</section>'), true);
-    assert.equal(h.calls.length, 2);
+    assert.equal(h.frameCalls.length, 2);
     assert.equal(h.children.size, 1);
-    assert.match([...h.children][0].innerHTML, /B/);
-    assert.equal(h.listeners.size, 1);
-    h.dispatch();
+    assert.match([...h.children][0].printRoot.innerHTML, /B/);
+    assert.equal(h.activeListeners(), 1);
+    [...h.children][0].dispatchAfterprint();
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
+    assert.equal(h.activeListeners(), 0);
 });
 
-test('A to B is single-flight and each session cleans exactly once', () => {
+test('A to B is single-flight and each frame cleans exactly once', () => {
     const h = createHarness();
     assert.equal(h.window.print('<section>A</section>'), true);
+    const frameA = [...h.children][0];
     assert.equal(h.window.print('<section>B</section>'), true);
-    assert.equal(h.calls.length, 1);
-    assert.equal(h.children.size, 1);
-    assert.equal(h.listeners.size, 1);
-    assert.match([...h.children][0].innerHTML, /A/);
-    h.dispatch();
-    assert.equal(h.calls.length, 2);
-    assert.equal(h.children.size, 1);
-    assert.equal(h.listeners.size, 1);
-    assert.match([...h.children][0].innerHTML, /B/);
-    h.dispatch();
+    assert.equal(h.frameCalls.length, 1);
+    assert.match(frameA.printRoot.innerHTML, /A/);
+    frameA.dispatchAfterprint();
+    assert.equal(h.frameCalls.length, 2);
+    const frameB = [...h.children][0];
+    assert.notEqual(frameA, frameB);
+    assert.match(frameB.printRoot.innerHTML, /B/);
+    assert.equal(h.activeListeners(), 1);
+    frameB.dispatchAfterprint();
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
-    h.dispatch();
-    assert.equal(h.calls.length, 2);
+    assert.equal(h.activeListeners(), 0);
+    frameB.dispatchAfterprint();
+    assert.equal(h.frameCalls.length, 2);
 });
 
 for (const timestamp of [1, 2, 3]) {
     test(`late afterprint A at t=${timestamp} finishes A before queued B and cannot clean B`, () => {
         const h = createHarness();
         assert.equal(h.window.print('<section>A</section>'), true);
-        const staleListener = [...h.listeners][0].callback;
+        const frameA = [...h.children][0];
+        const staleListener = [...frameA.listeners][0].callback;
         assert.equal(h.window.print('<section>B</section>'), true);
-        assert.equal(h.calls.length, 1);
-        assert.match([...h.children][0].innerHTML, /A/);
-        h.dispatch(timestamp);
-        assert.equal(h.calls.length, 2);
-        assert.equal(h.children.size, 1);
-        assert.equal(h.classes.size, 1);
-        assert.equal(h.listeners.size, 1);
-        assert.match([...h.children][0].innerHTML, /B/);
+        frameA.dispatchAfterprint(timestamp);
+        const frameB = [...h.children][0];
+        assert.equal(h.frameCalls.length, 2);
+        assert.match(frameB.printRoot.innerHTML, /B/);
         staleListener({ timeStamp: timestamp });
         assert.equal(h.children.size, 1);
         assert.equal(h.classes.size, 1);
-        assert.equal(h.listeners.size, 1);
-        h.dispatch(4);
+        assert.equal(h.activeListeners(), 1);
+        frameB.dispatchAfterprint(4);
         assert.equal(h.children.size, 0);
         assert.equal(h.classes.size, 0);
-        assert.equal(h.listeners.size, 0);
-        h.dispatch(timestamp);
-        assert.equal(h.calls.length, 2);
+        assert.equal(h.activeListeners(), 0);
+        frameA.dispatchAfterprint(timestamp);
+        assert.equal(h.frameCalls.length, 2);
     });
 }
 
 test('cancel clears active and queued sessions without native print or afterprint', () => {
     const h = createHarness();
     assert.equal(h.window.print('<section>A</section>'), true);
+    const frameA = [...h.children][0];
     assert.equal(h.window.print('<section>B</section>'), true);
     h.window.personsDossierPrint.cancel();
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
-    assert.equal(h.calls.length, 1);
-    h.dispatch();
-    assert.equal(h.calls.length, 1);
+    assert.equal(h.activeListeners(), 0);
+    assert.equal(h.frameCalls.length, 1);
+    frameA.dispatchAfterprint();
+    assert.equal(h.frameCalls.length, 1);
 });
 
 test('cancel and explicit repeat call native print once per command', () => {
     const h = createHarness();
     h.window.print('<section>A</section>');
-    h.dispatch();
-    assert.equal(h.calls.length, 1);
+    [...h.children][0].dispatchAfterprint();
+    assert.equal(h.frameCalls.length, 1);
     assert.equal(h.children.size, 0);
     h.window.print('<section>B</section>');
-    assert.equal(h.calls.length, 2);
+    assert.equal(h.frameCalls.length, 2);
     assert.equal(h.children.size, 1);
-    h.dispatch();
-    assert.equal(h.calls.length, 2);
+    [...h.children][0].dispatchAfterprint();
+    assert.equal(h.frameCalls.length, 2);
 });
 
 test('plain native print and ClayGrid API keep their behavior', () => {
     const h = createHarness();
     h.window.print('<section>A</section>');
     assert.equal(h.window.print(), true);
-    assert.equal(h.calls.length, 2);
-    assert.deepEqual(h.calls[1], []);
+    assert.equal(h.calls.length, 1);
+    assert.deepEqual(h.calls[0], []);
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
+    assert.equal(h.activeListeners(), 0);
     assert.equal(h.window.clayGridPrint, h.clayGridPrint);
     assert.equal(h.window.clayGridPrint.printHtml(), 'grid');
 });
 
-
-test('real ClayGrid print runs beside the Persons wrapper without creating a dossier root', async () => {
+test('real ClayGrid print is independent from an active Persons frame', async () => {
     const h = createHarness();
+    h.window.print('<section>A</section>');
+    const personsFrame = [...h.children][0];
     runInNewContext(gridSource, { window: h.window, document: h.document });
     const printing = h.window.clayGridPrint.printHtml('<main>grid</main>');
-    assert.equal(h.frames.size, 1);
-    assert.equal([...h.children].filter(root => root.className === 'persons-print-root').length, 0);
-    assert.equal(h.gridCalls.length, 1);
+    assert.equal(h.frames.size, 2);
     h.gridListeners.get('afterprint')();
     await printing;
-    assert.equal(h.frames.size, 0);
+    assert.equal(h.frames.size, 1);
+    assert.equal(h.children.size, 1);
+    assert.equal(personsFrame.printRoot.innerHTML, '<section>A</section>');
+    assert.equal(h.activeListeners(), 1);
+    personsFrame.dispatchAfterprint();
+    assert.equal(h.children.size, 0);
+});
+
+test('late afterprint after cancel cannot clean the next person print', () => {
+    const h = createHarness();
+    h.window.print('<section>A</section>');
+    const frameA = [...h.children][0];
+    const staleListener = [...frameA.listeners][0].callback;
+    h.window.personsDossierPrint.cancel();
+    h.window.print('<section>B</section>');
+    const frameB = [...h.children][0];
+    assert.notEqual(frameA, frameB);
+    frameA.dispatchAfterprint(3);
+    staleListener({ timeStamp: 3 });
+    assert.equal(h.children.size, 1);
+    assert.equal(h.classes.size, 1);
+    assert.equal(h.activeListeners(), 1);
+    assert.match(frameB.printRoot.innerHTML, /B/);
+    frameB.dispatchAfterprint(4);
+    assert.equal(h.children.size, 0);
+    assert.equal(h.classes.size, 0);
+    assert.equal(h.activeListeners(), 0);
+});
+
+test('next person print completes without any event from cancelled A', () => {
+    const h = createHarness();
+    h.window.print('<section>A</section>');
+    h.window.personsDossierPrint.cancel();
+    h.window.print('<section>B</section>');
+    const frameB = [...h.children][0];
+    assert.equal(h.frameCalls.length, 2);
+    frameB.dispatchAfterprint();
+    assert.equal(h.children.size, 0);
+    assert.equal(h.classes.size, 0);
+    assert.equal(h.activeListeners(), 0);
+    h.window.print('<section>C</section>');
+    assert.equal(h.frameCalls.length, 3);
+    [...h.children][0].dispatchAfterprint();
     assert.equal(h.children.size, 0);
 });

@@ -232,11 +232,73 @@ public sealed class PersonsBrowser04IsolationTests
         await using var host = await PersonsBrowser04TestHost.StartAsync();
         var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
         var runner = new RunnerStub { HasExited = true, ExitCode = 0, Stdout = new TaskCompletionSource<string>().Task };
-        await Assert.ThrowsAsync<TimeoutException>(() =>
+        var error = await Assert.ThrowsAsync<TimeoutException>(() =>
             PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromSeconds(1),
                 TimeSpan.FromMilliseconds(30), () => PersonsBrowser04Tests.CapturePostflightAsync(host, output))
             .WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(1, error.Message.Split("stdout:").Length - 1);
         Assert.True(File.Exists(Path.Combine(output, "postflight-timeout.json")));
+    }
+
+    /// <summary>Внешний сбой runner сохраняет runId, сценарий, стадию и первичную причину.</summary>
+    [Fact]
+    public async Task ExternalFailureCaptureContainsRunIdentityAndPrimaryError()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        var runId = Guid.NewGuid();
+        var runner = new RunnerStub { HasExited = true, ExitCode = 1 };
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "b0402-enter", TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(50),
+                () => PersonsBrowser04Tests.CapturePostflightAsync(host, output),
+                (error, stage) => PersonsBrowser04Tests.CapturePostflightAsync(host, output, runId.ToString(), "b0402-enter", stage, error.ToString())));
+        var evidence = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "postflight-timeout.json"))).RootElement;
+        Assert.Equal(runId.ToString(), evidence.GetProperty("runId").GetString());
+        Assert.Equal("b0402-enter", evidence.GetProperty("scenario").GetString());
+        Assert.Equal("exit-code", evidence.GetProperty("stage").GetString());
+        Assert.Contains("exit=1", evidence.GetProperty("primaryError").GetString());
+    }
+
+    /// <summary>Синхронно зависший Kill ограничен и не мешает внешнему postflight.</summary>
+    [Fact]
+    public async Task BlockingKillIsBoundedAndPostflightIsWritten()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        using var gate = new ManualResetEvent(false);
+        var runner = new RunnerStub { NeverExit = true, KillGate = gate, Stdout = new TaskCompletionSource<string>().Task };
+        try
+        {
+            await Assert.ThrowsAsync<TimeoutException>(() =>
+                PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromMilliseconds(30),
+                    TimeSpan.FromMilliseconds(50), () => PersonsBrowser04Tests.CapturePostflightAsync(host, output))
+                .WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.True(File.Exists(Path.Combine(output, "postflight-timeout.json")));
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
+    /// <summary>Синхронно блокирующийся capture ограничен и не маскирует первичную ошибку.</summary>
+    [Fact]
+    public async Task BlockingCaptureDoesNotMaskPrimaryFailure()
+    {
+        using var gate = new ManualResetEvent(false);
+        var runner = new RunnerStub { WaitError = new InvalidOperationException("PRIMARY_RUNNER_SENTINEL") };
+        try
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromSeconds(1),
+                    TimeSpan.FromMilliseconds(50), () => { gate.WaitOne(); return Task.FromResult("captured"); })
+                .WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal("PRIMARY_RUNNER_SENTINEL", error.InnerException?.Message);
+        }
+        finally
+        {
+            gate.Set();
+        }
     }
 
     /// <summary>Ошибки завершения и записи не заменяют первичную ошибку runner.</summary>
@@ -278,6 +340,7 @@ public sealed class PersonsBrowser04IsolationTests
         internal bool NeverExit { get; set; }
         internal Exception? WaitError { get; set; }
         internal Exception? KillError { get; set; }
+        internal ManualResetEvent? KillGate { get; set; }
         internal Task<string> Stdout { get; set; } = Task.FromResult("");
         internal Task<string> Stderr { get; set; } = Task.FromResult("");
         public Task WaitForExitAsync(CancellationToken cancellationToken)
@@ -287,6 +350,7 @@ public sealed class PersonsBrowser04IsolationTests
         }
         public void Kill(bool entireProcessTree)
         {
+            KillGate?.WaitOne();
             if (KillError is not null) throw KillError;
         }
         public Task<string> ReadStdoutToEndAsync() => Stdout;

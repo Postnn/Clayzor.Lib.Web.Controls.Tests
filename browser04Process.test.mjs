@@ -29,7 +29,7 @@ async function run(responses, options = {}) {
     spawnImpl: () => {
       kills.push(200);
       const child = new EventEmitter();
-      queueMicrotask(() => child.emit('exit', options.killExitCode ?? 0));
+      queueMicrotask(() => child.emit('exit', 0));
       return child;
     },
     ...options.extra
@@ -58,7 +58,7 @@ test('failed inventory fails without killing any PID', async () => {
 });
 
 test('an already exited browser with an empty profile is stopped', async () => {
-  const result = await run([response(), response()]);
+  const result = await run([response(), response()], { close: async () => { } });
   assertNoKill(result, true);
 });
 
@@ -97,13 +97,13 @@ test('stale owned PIDs are diagnosed but never killed', async () => {
 
 test('root from another profile is ignored and not killed', async () => {
   const other = response(processEntry('chrome.exe --user-data-dir=/tmp/other', 100));
-  const result = await run([other, other]);
+  const result = await run([other, other], { close: async () => { } });
   assertNoKill(result, true);
 });
 
 test('common profile prefix is not ownership', async () => {
   const other = response(processEntry('chrome.exe --user-data-dir=/tmp/owned-other'));
-  const result = await run([other, other]);
+  const result = await run([other, other], { close: async () => { } });
   assertNoKill(result, true);
 });
 
@@ -142,8 +142,10 @@ test('profile text in another argument is not ownership', async () => {
 });
 
 test('same PID and profile with a new creation time is never killed', async () => {
-  const candidate = response(processEntry('chrome.exe --user-data-dir=/tmp/owned', 200, '20261229120000.000000+180'));
-  const result = await run([candidate, candidate]);
+  const original = response(processEntry('chrome.exe --user-data-dir=/tmp/owned', 200, '20261229110000.000000+180'));
+  const reassigned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned', 200, '20261229120000.000000+180'));
+  assert.notDeepEqual(original.items[0].CreationDate, reassigned.items[0].CreationDate);
+  const result = await run([original, reassigned]);
   assertNoKill(result, false);
   assert.match(result.evidence.profileQueryError, /конкретному запуску/);
 });
@@ -174,12 +176,21 @@ test('quoted profile path with spaces and case normalization succeeds', async ()
   assert.equal(result.queries[0].args[1].includes('.Contains'), false);
 });
 
-test('taskkill 255 and 128 cannot be mistaken for runner success', async () => {
-  for (const killExitCode of [255, 128]) {
-    const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned'));
-    const result = await run([owned, owned], { killExitCode });
+test('nonzero Chrome exit codes and signals fail through browserExitPromise', async () => {
+  for (const chromeExitCode of [255, 128]) {
+    const result = await run([response(), response()], {
+      close: async () => { },
+      exit: { chromeExited: true, chromeExitCode, chromeSignal: null, chromeError: null }
+    });
     assertNoKill(result, false);
+    assert.equal(result.evidence.chromeExitCode, chromeExitCode);
   }
+  const signaled = await run([response(), response()], {
+    close: async () => { },
+    exit: { chromeExited: true, chromeExitCode: null, chromeSignal: 'SIGTERM', chromeError: null }
+  });
+  assertNoKill(signaled, false);
+  assert.equal(signaled.evidence.chromeSignal, 'SIGTERM');
 });
 
 test('browser exit error remains a failure with an empty inventory', async () => {
@@ -188,4 +199,25 @@ test('browser exit error remains a failure with an empty inventory', async () =>
   });
   assertNoKill(result, false);
   assert.equal(result.evidence.chromeError, 'spawn failure');
+  assert.equal(result.evidence.terminationErrors.some(error => error.includes('Chrome exit null')), false);
+});
+
+test('Chrome exit 255 is a failure even with two empty inventories', async () => {
+  const result = await run([response(), response()], {
+    close: async () => { },
+    exit: { chromeExited: true, chromeExitCode: 255, chromeSignal: null, chromeError: null }
+  });
+  assertNoKill(result, false);
+  assert.equal(result.evidence.chromeExited, true);
+  assert.equal(result.evidence.chromeExitCode, 255);
+});
+
+test('Browser.close exception is a failure even with exit 0 and empty inventories', async () => {
+  const result = await run([response(), response()], {
+    close: async () => { throw new Error('close failed'); },
+    exit: { chromeExited: true, chromeExitCode: 0, chromeSignal: null, chromeError: null }
+  });
+  assertNoKill(result, false);
+  assert.equal(result.evidence.chromeExited, true);
+  assert.match(result.evidence.gracefulStopError, /close failed/);
 });
