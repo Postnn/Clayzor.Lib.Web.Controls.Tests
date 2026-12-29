@@ -1452,6 +1452,31 @@ const assert=require("node:assert/strict")
   await screen(p,'scroll-history-'+width)
   }
  })
+ await run('calendar-hover',async()=>{
+  for(const [path,key] of [['/Holiday.aspx?id=0','First'],['/Holiday.aspx?id=31','Last'],['/test/works?id=31','date']]){
+   await p.goto(host+path)
+   await p.locator('[data-document-ready=yes]').waitFor()
+   const calendar=p.locator('[data-clay-field="'+key+'"] .clay-date .mud-input-adornment-icon-button')
+   for(const density of ['comfortable','compact','extra-compact']){
+    await p.evaluate(value=>document.documentElement.dataset.density=value,density)
+    await calendar.hover()
+    const sizes=await calendar.evaluate(button=>{
+     const box=button.getBoundingClientRect(),field=button.closest('.mud-input').getBoundingClientRect()
+     const icon=button.querySelector('svg').getBoundingClientRect()
+     return {height:field.height,button:box.height,inside:icon.top>=box.top && icon.bottom<=box.bottom &&
+      box.top>=field.top && box.bottom<=field.bottom &&
+      box.left>=field.left && box.right<=field.right && button.matches(':hover')}
+    })
+    console.log('calendar',key,density,sizes)
+    assert.ok(sizes.inside && sizes.button>0)
+    await calendar.click()
+    const popup=p.locator('.mud-picker-calendar:visible').first()
+    await popup.waitFor()
+    await p.keyboard.press('Escape')
+    await popup.waitFor({state:'hidden'})
+   }
+  }
+ })
  await run('document-layout',async start=>{
   await go(p)
   assert.deepEqual(await p.locator(".clay-document-actions a").allTextContents(),["выполнено-работа завершена","подписать"])
