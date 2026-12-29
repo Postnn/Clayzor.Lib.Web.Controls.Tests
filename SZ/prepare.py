@@ -31,6 +31,7 @@ shutil.copyfile(Path(__file__).with_name("Recovery.razor.in"), target / "Recover
 (target / "appsettings.Development.json").write_text(json.dumps({"ClayDraft:Enabled":drafts, "URI_store_form":f"http://localhost:{port}/receiver",
     "URI_person_search":f"http://localhost:{port}/receiver","URI_person_form":f"http://localhost:{port}/receiver",
     "URI_store_search":f"http://localhost:{port}/receiver",
+    "URI_budgetline_form":f"http://localhost:{port}/receiver","URI_error_form":f"http://localhost:{port}/receiver",
     "STP":{"Year":"2020","RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},
     **{f"SZ:KBK{i}":f"test{i}" for i in range(1,13)}}), encoding="utf-8")
 path = target / "Program.cs"
@@ -44,5 +45,7 @@ Clayzor.Lib.Web.Controls.Tests.SZ.WebStand.Register(builder);
 var app=builder.Build();
 Clayzor.Lib.Web.Controls.Tests.SZ.WebStand.Attach(app);""")
 assert "DbManager" not in text and "Negotiate()" not in text
+if "--base" in sys.argv[3:]:
+    text = text.replace('app.UseClayStaticFiles();','app.UsePathBase("/memos");\napp.UseClayStaticFiles();')
 path.write_text(text, encoding="utf-8")
 print(json.dumps(dict(project=str(target/project.name), directory=str(target), exe=str(out/"net10.0"/(name+".exe")))))

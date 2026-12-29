@@ -15,7 +15,7 @@ public static class WebStand
     {
         Vacation.VacationWebStand.Register(builder);
         var services=builder.Services;
-        services.AddSingleton<ISzDirectory,Directory>();
+        services.AddSingleton<ISzDirectory>(new Directory(builder.Configuration["URI_store_form"]!));
         void Add<T>(DocumentDefinition<T> definition,T value) where T:Memo
         {
             var store=SzTests.Store(definition);
@@ -24,6 +24,12 @@ public static class WebStand
             store.Seed(31,body,initial:new([..definition.Sections.Select(Rows)]));
             store.Seed(32);
             store.Seed(35,body);
+            if(body is TaxPayment ordinary)
+                store.Seed(52,(T)(Memo)(ordinary with {TaxKind=100,Kbk="Старый",Purpose="Архивный налог",Oktmo=""}));
+            if(body is CurrencyTransfer foreign)
+                store.Seed(50,(T)(Memo)(foreign with {CorrespondentAccount=23}));
+            if(body is Domestic local)
+                store.Seed(51,(T)(Memo)(local with {Request=78}));
             DocumentSection<Allocation> Split(string key)=>SzRules.Section(key,49,[
                 new(Guid.NewGuid(),49,key,7,10,new(1,60,key=="vat"?10:null)),
                 new(Guid.NewGuid(),49,key,8,11,new(1,60,key=="vat"?10:null))]);
@@ -44,6 +50,13 @@ public static class WebStand
                     Reg3="003",Reg5="005",Amount=40}));
                 store.Seed(40,(T)(Memo)(fund with {Sum1=35,Amount=35,Reg1="0987",Purpose="Свой текст",Oktmo="00123456789"}));
             }
+            if(body is Domestic inherited)
+            {
+                store.Seed(53,(T)(Memo)(inherited with {Request=78}));
+                var assigned=new DocumentSignature(new(88,53,null,202,222,new DateTime(2026,1,4),SignatureKind.Ordinary),
+                    "Подписано","Подписант","Представляемый",false);
+                store.Mutate(53,x=>x with {Signs=new(53,1,new Dictionary<short,SignAccess>(),[assigned],[assigned.Fact],[],false,false)});
+            }
             store.HiddenId=33;
             store.Seed(34,body,code:999);
             services.AddSingleton<IDocumentStore<T>>(store);
@@ -60,6 +73,7 @@ public static class WebStand
     {
         if(!app.Environment.IsDevelopment())throw new InvalidOperationException();
         var store=(MemoryDocuments<Domestic>)app.Services.GetRequiredService<IDocumentStore<Domestic>>();
+        var directory=(Directory)app.Services.GetRequiredService<ISzDirectory>();
         void Signers<T>(bool allow) where T:Memo
         {
             var active=(MemoryDocuments<T>)app.Services.GetRequiredService<IDocumentStore<T>>();
@@ -71,7 +85,8 @@ public static class WebStand
         {
             var active=(MemoryDocuments<T>)app.Services.GetRequiredService<IDocumentStore<T>>();
             return Results.Json(new {active.DocumentRequests,active.SignatureRequests,active.CoreWrites,active.SignWrites,
-                active.NumberCalls,active.Reads,active.SectionWrites,waiting});
+                active.NumberCalls,active.Reads,active.SectionWrites,active.DescriptionWrites,waiting,
+                directory.Lookups,directory.Held,directory.Calls});
         }
         // Контракт получателя ПП воспроизведён независимо от SzRules.Lines. Доступны только данные этого стенда.
         app.MapGet("/receiver",async (HttpContext context)=>
@@ -126,6 +141,28 @@ public static class WebStand
                     break;
                 case "hide":store.HiddenId=31;break;
                 case "show":store.HiddenId=33;break;
+                case "account-hold":directory.Hold("account");break;
+                case "calendar-hold":directory.Hold("working");break;
+                case "rate-hold":directory.Hold("rate");break;
+                case "probe-fail":store.FailAccessProbe=true;break;
+                case "open-hold":
+                    directory.Hold("open");
+                    store.BeforeRead=async ()=>await directory.Pause("open");
+                    break;
+                case "resume":directory.Resume();break;
+                case "request-on":directory.Requests=true;break;
+                case "request-off":directory.Requests=false;break;
+                case "single-11":directory.Mode=11;directory.Linked=false;break;
+                case "single-21":directory.Mode=21;directory.Linked=false;break;
+                case "multiple-12":directory.Mode=12;directory.Linked=false;break;
+                case "multiple-22":directory.Mode=22;directory.Linked=false;break;
+                case "child":directory.Linked=true;break;
+                case "stale-previous":directory.PreviousId=37;break;
+                case "regular-previous":directory.PreviousId=31;break;
+                case "expired":directory.Expired=true;break;
+                case "similar":store.DuplicateTarget=32;break;
+                case "another":store.DuplicateTarget=49;break;
+                case "no-match":store.DuplicateTarget=null;break;
                 case "state":break;
                 default:return Results.NotFound();
             }
@@ -137,13 +174,45 @@ public static class WebStand
         });
     }
 
-    private sealed class Directory:ISzDirectory
+    private sealed class Directory(string receiver):ISzDirectory
     {
+        internal bool Requests,Linked,Expired;
+        internal int Lookups,Held,Calls;
+        private TaskCompletionSource? signal;
+        private string? filter;
+        internal void Hold(string next)
+        {
+            filter=next;
+            Calls=0;
+            signal=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        internal void Resume()
+        {
+            filter=null;
+            signal?.TrySetResult();
+        }
+        internal async Task<int> Pause(string key)
+        {
+            if(signal==null || key!=filter)return 0;
+            var call=Interlocked.Increment(ref Calls);
+            if(call==1)
+            {
+                Interlocked.Increment(ref Held);
+                try {await signal.Task.WaitAsync(TimeSpan.FromSeconds(30));}
+                finally {Interlocked.Decrement(ref Held);}
+            }
+            return call;
+        }
+        internal int Mode=22,PreviousId=31;
+        public Task<bool> MayRequest(CancellationToken ct)=>Task.FromResult(Requests);
         public Task<bool> MayCreate(int recipient,CancellationToken ct)=>Task.FromResult(recipient==12);
         public Task<int?> Previous(int payer,int id,DateOnly day,CancellationToken ct)=>
-            Task.FromResult<int?>(payer!=11 || id==31 || day<new DateOnly(2026,1,2)?null:31);
-        public Task<Choice[]> Find(SzFilter f,string search,int? id,CancellationToken ct)
+            Task.FromResult<int?>(payer!=11 || id==PreviousId || day<new DateOnly(2026,1,2)?null:PreviousId);
+        public async Task<Choice[]> Find(SzFilter f,string search,int? id,CancellationToken ct)
         {
+            Interlocked.Increment(ref Lookups);
+            var ordinal=f.Source=="account" && (f.Manager!=19 || id!=null)?0:await Pause(f.Source);
+            if(ordinal==2 && f.Source=="working")throw new TimeoutException();
             Choice[] rows=f.Source switch
             {
                 "person"=>[new(){Id=11,Verified=true,Title="Альфа",Name="Альфа",Country=188,Inn="111",Kpp="01"},new(){Id=12,Verified=true,Title="Бета",Name="Бета",Country=185,Inn="222",Kpp="02",LocalAddress="Тестовый адрес"},
@@ -155,18 +224,27 @@ public static class WebStand
                     new(){Id=16,Bank=21,Country=185,Manager=12,Currency=184,Title="Банк · USD",Number="0004"},
                     new(){Id=17,Bank=20,Country=188,Manager=12,Currency=185,Title="Банк · EUR",Number="0005"},
                     new(){Id=18,Bank=20,Country=188,Manager=19,Currency=183,Title="Счёт приложения",Number="0006"},
-                    new(){Id=19,Bank=20,Country=188,Manager=19,Currency=183,Title="Счёт договора",Number="0007"}],
+                    new(){Id=19,Bank=20,Country=188,Manager=19,Currency=183,Title="Счёт договора",Number="0007"},
+                    new(){Id=23,Bank=20,Country=188,Manager=21,Currency=184,Title="Корреспондент USD",Number="0008"},
+                    new(){Id=24,Bank=20,Country=188,Manager=11,Currency=183,Title="Счёт Альфа",Number="0009"}],
                 "currency"=>[new(){Id=183,Title="RUB"},new(){Id=184,Title="USD"},new(){Id=185,Title="EUR"}],
-                "rate"=>[new(){Id=184,Fraction=f.Day.Day==1?89:90,Amount=f.Principal*(f.Day.Day==1?89:90)}],
+                "rate" when ordinal==2=>[],
+                "rate"=>[new(){Id=184,Fraction=ordinal>0?ordinal*10:f.Day.Day==1?89:90,Amount=f.Principal*(f.Day.Day==1?89:90)}],
                 "working"=>[new(){Id=1}],
-                "route"=>[new(){Id=50,Kind=f.Kind??2066,Manager=22,Title="http://localhost:15573/receiver"}],
+                "request" when Requests=>[new(){Id=78,Title="Заявка 78"}],
+                "request"=>[],
+                "route"=>[new(){Id=50,Kind=f.Kind??2066,Manager=Mode,Title=receiver+"?source=test"}],
+                "linked" when Linked && f.Kind==2066=>[new(){Id=79,Title="Платёж 79",Manager=1,Amount=120,Stamp=new(2026,1,3)}],
+                "candidates" when !Linked=>[new(){Id=79,Title="Платёж 79",Kind=f.Kind??2066}],
                 "linked" or "materials" or "candidates"=>[],
                 "prior"=>[],
                 "breakdown" when f.Manager==45=>[new(){Id=1,Amount=120,Fraction=20}],
                 "passports" when f.Manager==57=>[new(){Id=59,Kind=2166}],
-                "basis" when f.Manager is 676 or 186 or 551=>[new(){Id=59,Kind=2166,Title="Паспорт 59"}],
+                "passports" when f.Manager==60=>[new(){Id=61,Kind=2166}],
+                "basis" when f.Manager is 676 or 186 or 551=>[new(){Id=59,Kind=2166,Title="Паспорт 59"},new(){Id=61,Kind=2166,Title="Паспорт 61"}],
                 "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=1,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183},
-                    new(){Id=57,Kind=2304,Title="Договор 57",Country=188,Other=11,Manager=19,Currency=183,ByApplication=true,Bank=19}],
+                    new(){Id=57,Kind=2304,Title="Договор 57",Country=188,Other=11,Manager=19,Currency=183,ByApplication=true,Bank=19},
+                    new(){Id=60,Kind=2304,Title="Договор 60",Country=188,Other=11,Manager=19,Currency=183}],
                 "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120},
                     new(){Id=46,Kind=2078,Title="Акт 46",Country=188,Other=11,Manager=12,Currency=183,Amount=60,CuratorSigned=false},
                     new(){Id=58,Kind=2324,Title="Приложение 58",Other=11,Manager=19,AgreementId=57,Bank=18},
@@ -175,15 +253,17 @@ public static class WebStand
                 "invoice" when f.Manager==48=>[new(){Id=46,Kind=2078},new(){Id=47,Kind=2145}],
                 "breakdown" when f.Manager==46=>[new(){Id=1,Amount=60,Fraction=10}],
                 "breakdown" when f.Manager==47=>[new(){Id=1,Amount=180,Fraction=30}],
-                "vat"=>[new(){Id=1,Title="20 %",Fraction=.2m},new(){Id=2,Title="0 %",Fraction=0}],
+                "vat"=>[new(){Id=1,Title="20 %",Fraction=.2m},new(){Id=2,Title="0 %",Fraction=0},new(){Id=3,Title="Без НДС"}],
                 "budget"=>[new(){Id=1,Title="Поставка"}],
                 _=>[]
             };
-            return Task.FromResult(rows.Where(x=>(id==null || x.Id==id)
+            return rows.Where(x=>(id==null || x.Id==id)
                 && (f.Source!="account" || ((f.Other==null || f.Other==x.Bank) && (f.Manager==null || f.Manager==x.Manager)
-                    && f.Currency==x.Currency && (!f.Intermediary || x.Manager==21)))
+                    && f.Currency==x.Currency && (!f.Intermediary || x.Manager==21) && !(Expired && x.Id==13) &&
+                    !(x.Id is 15 or 23 && f.Day==new DateOnly(2026,1,3)) &&
+                    !(x.Id is 14 or 16 && f.Day==new DateOnly(2026,1,4))))
                 && (f.Source is not ("bank" or "account") || f.BankArea==0 || (x.Country==188)==(f.BankArea==1))
-                && new[]{x.Title,x.Inn,x.Bic,x.Swift,x.Clearing,x.Number}.Any(text=>text?.Contains(search,StringComparison.OrdinalIgnoreCase)==true)).ToArray());
+                && new[]{x.Title,x.Inn,x.Bic,x.Swift,x.Clearing,x.Number}.Any(text=>text?.Contains(search,StringComparison.OrdinalIgnoreCase)==true)).ToArray();
         }
     }
 }

@@ -1,4 +1,6 @@
 @page "/test/sz"
+<a href="test/sz?id=31">Карточка А</a>
+<a href="test/sz?id=49">Карточка Б</a>
 <ClayToolbarButton Options='new(){Text=show?"Скрыть":"Вернуться"}' OnClick="@(()=>show=!show)"/>
 @if(show)
 {

@@ -7,6 +7,33 @@ namespace Clayzor.Lib.Web.Controls.Tests.SZ;
 /// <summary>Сценарии коммерческих форм и предметные запреты, независимые от Razor.</summary>
 public class SettlementTests
 {
+    /// <summary>Сортировка из SQL по числу и PK, перенос с одновременной правкой обоих значений.</summary>
+    [Theory]
+    [InlineData("vat")]
+    [InlineData("budget")]
+    public void NumericOrder(string key)
+    {
+        var physical=new[]{(Position:10,Id:7),(Position:2,Id:9),(Position:2,Id:8)};
+        var rows=physical.OrderBy(x=>x.Position).ThenBy(x=>x.Id)
+            .Select(x=>new DocumentRow<Allocation>(Guid.NewGuid(),31,key,x.Id,10,new(x.Id,40)));
+        var section=SzRules.Section(key,31,rows);
+        Assert.Equal([8,9,7],section.Rows.Select(x=>x.Id!.Value));
+        var remove=section.Remove(section.Rows[0].LocalId);
+        Assert.Single(remove.Plan());
+        var changed=section.MoveAfter(section.Rows[1].LocalId,Guid.Empty)
+            .Update(section.Rows[0].LocalId,new(8,50)).Update(section.Rows[1].LocalId,new(9,30));
+        var plan=changed.Plan();
+        Assert.Equal([9,8,7],plan.Select(x=>x.After!.Id!.Value));
+        Assert.Equal([0,1,2],plan.Select(x=>x.Index!.Value));
+        Assert.True(changed.Modified);
+        var undo=changed.MoveAfter(section.Rows[0].LocalId,Guid.Empty);
+        Assert.Equal(2,undo.Plan().Length);
+        var read=section.RestoreInput(changed.SaveInput());
+        Assert.Equal([9,8,7],Assert.IsType<DocumentSection<Allocation>>(read).Rows.Select(x=>x.Id!.Value));
+        var replacement=section.Remove(section.Rows[0].LocalId).Add(new(8,40));
+        Assert.Throws<DocumentRuleException>(()=>replacement.Update(section.Rows[0].LocalId,new(8,80)));
+    }
+
     /// <summary>Денежный порог и обратный платёж.</summary>
     [Fact]
     public void TransferDirection()
@@ -17,6 +44,13 @@ public class SettlementTests
         Assert.Equal(-.11m,Settlement.Balance(100,2,[Row(1,100.11m)]));
         Assert.Equal(10,Settlement.Balance(100,2,[Row(1,100),Row(1,100),Row(2,10,true)]));
         Assert.Throws<DocumentRuleException>(()=>Settlement.Balance(100,2,[new Choice {Id=5,Manager=2,Other=2}]));
+        Assert.Throws<DocumentRuleException>(()=>Settlement.Balance(100,2,[new Choice {Id=6,Manager=2}]));
+        var filter=new SzFilter("linked",new(2026,1,1),Currency:184,Other:2294,Kind:2066);
+        var facts=filter.WithConversion(new Domestic {Mode=2,Rate=91});
+        Assert.Equal(2,facts.Conversion);
+        Assert.Equal(91,facts.FixedRate);
+        Assert.Equal(0,Settlement.Balance(100,2,[new(){Id=8,Manager=2,Bank=1,Other=2,Fraction=facts.FixedRate,Amount=9100}]));
+        Assert.Null(filter.WithConversion(new Correspondent {Mode=1,Rate=3}).FixedRate);
     }
 
     /// <summary>Валютный текст не содержит НДС и специальных номеров. Предупреждение не блокирует допустимую длину.</summary>
@@ -186,6 +220,30 @@ public class SettlementTests
         Assert.Null(SinglePayment.From("2020","12","13","123",new string('А',211)));
         Assert.Null(SinglePayment.From("2020","12","13",new string('1',51),"Платёж"));
         Assert.NotNull(SinglePayment.From("2020","12","13",new string('1',50),new string('А',210)));
+    }
+
+    /// <summary>Для архивной записи с прежними реквизитами допускается только сохранение исходной группы ЕНП.</summary>
+    [Fact]
+    public async Task EarlierPayment()
+    {
+        var definition=SzDefinitions.TaxPaymentForm(new(2026,12,123,"Новое","Новое"));
+        var model=SzTests.Store(definition);
+        var old=new TaxPayment {TaxKind=100,Recipient=12,Account=13,Payer=11,Amount=150,Due=new(2026,1,2),
+            Kbk="Прежний код",Purpose="Прежнее назначение",Status=1,Currency=183};
+        var source=model.Seed(31,old);
+        var s=new DocumentSession<TaxPayment>(definition,model,source,31,101);
+        s.Change(s.Input with {Body=old with {Amount=151}});
+        var result=await s.ExecuteAsync(DocumentIntent.Apply,new Answers());
+        Assert.True(result.Succeeded,result.Message);
+        var fresh=await model.ReadAsync(31,default);
+        Assert.Equal(old with {Amount=151},fresh.Content.Body);
+        s.Change(s.Input with {Body=old with {Amount=151,Account=123}});
+        Assert.False((await s.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+        Assert.Equal(1,model.DocumentRequests);
+        var blank=new DocumentSession<TaxPayment>(definition,model,await model.ReadAsync(0,default),0,101);
+        blank.Change(blank.Input with {Body=old});
+        Assert.False((await blank.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+        Assert.Equal(1,model.DocumentRequests);
     }
 
     /// <summary>Подстановка одного кода не разрешает ЕНП, скрытая распределяемая сумма не входит в итог.</summary>
