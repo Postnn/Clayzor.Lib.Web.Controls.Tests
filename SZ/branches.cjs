@@ -1,6 +1,6 @@
 const {firefox}=require('playwright-core')
 const assert=require('node:assert/strict')
-const host='http://localhost:15573'
+const host='http://localhost:'+Number(process.env.SZ_TEST_PORT||15573)
 ;(async()=>{
  const b=await firefox.launch({headless:true})
  const ctx=await b.newContext({locale:'ru-RU'})

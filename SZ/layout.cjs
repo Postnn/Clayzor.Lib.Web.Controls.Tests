@@ -1,6 +1,6 @@
 const {firefox}=require('playwright-core')
 const assert=require('node:assert/strict')
-const host='http://localhost:15576'
+const host='http://localhost:'+Number(process.env.SZ_TEST_PORT||15576)
 const frames=[
  [1920,1080],[1280,720],[1155,800],[651,770],[650,770],[601,770],[600,770],[480,770],[390,810],[320,720]
 ]
