@@ -1,0 +1,103 @@
+// Только локальная сборка prepare.py, все изменения в памяти тестового процесса.
+const {firefox}=require('playwright-core')
+const assert=require('node:assert/strict')
+const host='http://localhost:'+Number(process.env.SZ_TEST_PORT||15573)
+;(async()=>{
+ const b=await firefox.launch({headless:true})
+ const ctx=await b.newContext({locale:'ru-RU',viewport:{width:1440,height:940}})
+ await ctx.route('**/*',r=>new URL(r.request().url()).origin===host?r.continue():r.abort())
+ const p=await ctx.newPage()
+ p.setDefaultTimeout(5800)
+ p.on('dialog',d=>d.type()==='beforeunload'?d.accept():d.dismiss())
+ const field=k=>p.locator('[data-clay-field="'+k+'"] input:visible').first()
+ const purpose=p.locator('.sz-fields textarea:visible').first()
+ const button=name=>p.getByRole('button',{name,exact:true}).first()
+ const choose=async(key,label)=>{
+  const box=p.locator('[data-clay-field="'+key+'"]')
+  await box.locator('button').last().click()
+  await p.locator('[role=listbox]:visible').getByRole('option',{name:label,exact:true}).first().click()
+  await p.waitForTimeout(300)
+ }
+ const ready=async()=>{
+  await p.locator('[data-document-ready=yes]').waitFor()
+  await p.waitForTimeout(250)
+ }
+ const open=async(i,id)=>{await p.goto(host+'/sz'+i+'.aspx?id='+id);await ready()}
+ const edit=async(input,value)=>{await input.fill(value);await input.press('Tab');await p.waitForTimeout(270)}
+ const decision=async(yes,expected)=>{
+  const dialog=p.locator('.mud-dialog:visible').last()
+  await dialog.locator('.clay-confirm-message').waitFor()
+  assert.match(await dialog.innerText(),expected)
+  await dialog.getByRole('button',{name:yes?'Да':'Отмена',exact:true}).click()
+  await dialog.waitFor({state:'hidden'})
+  await p.waitForTimeout(230)
+ }
+ const stat=async form=>(await ctx.request.post(host+'/_sz/state?form='+form,{headers:{'X-SZ':'fixture'}})).json()
+ const number=async key=>Number((await field(key).inputValue()).replace(/\s/g,'').replace(',','.'))
+ try{
+  const change=async key=>{
+   const response=await ctx.request.post(host+'/_sz/'+key,{headers:{'X-SZ':'fixture'}})
+   assert.ok(response.ok())
+  }
+  const action=name=>p.getByRole('link',{name,exact:true}).first()
+  const finish=action('выполнено-работа завершена')
+  const sign=action('подписать')
+  const dlg=p.locator('.mud-dialog:visible').last()
+  const history=p.locator('.clay-document-history li')
+  const as=async (allow=true)=>{
+    await dlg.getByText('Подпись электронной формы',{exact:true}).waitFor()
+    await dlg.locator('input:visible').first().click({force:true})
+    await p.getByText('Представляемый',{exact:true}).last().click()
+    if(!allow)await change('withdraw')
+    await dlg.getByRole('button',{name:'OK',exact:true}).click()
+    await dlg.waitFor({state:'hidden'})
+    await p.waitForTimeout(360)
+  }
+  await change('withdraw')
+  await open(4,'0&parentID=31')
+  await edit(field('Due'),'02.01.2026')
+  await finish.click()
+  await decision(true,/Сначала будут сохранены/)
+  await decision(false,/Другие подписи/)
+  await p.waitForURL(/Id=1001/)
+  const before=await stat(4)
+  assert.deepEqual([before.documentRequests,before.numberCalls,before.signWrites],[1,1,0])
+  await p.reload()
+  await ready()
+  await finish.click()
+  await decision(true,/Другие подписи/)
+  await history.waitFor()
+  const after=await stat(4)
+  assert.deepEqual([after.documentRequests,after.numberCalls,after.signWrites],[1,1,1])
+  console.log('PASS сохранение, отмена финальной подписи и отдельное завершение')
+  for(const i of [1,2,3,4,5]){
+    const baseline=await stat(i)
+    await change('allow')
+    await open(i,'31&readonly=yes&noSign=0&noSendMsg=yes')
+    await sign.click()
+    await dlg.getByRole('button',{name:'Отмена',exact:true}).click()
+    await dlg.waitFor({state:'hidden'})
+    assert.equal((await stat(i)).signWrites,baseline.signWrites)
+    await sign.click()
+    await as(false)
+    assert.equal((await stat(i)).signWrites,baseline.signWrites)
+    await change('allow')
+    await p.reload()
+    await ready()
+    await sign.click()
+    await as()
+    await history.waitFor()
+    const actual=await history.first().innerText()
+    assert.match(actual,/Автор/)
+    assert.match(actual,/Представляемый/)
+    await p.reload()
+    await ready()
+    assert.equal(await history.count(),1)
+    const result=await stat(i)
+    assert.equal(result.signWrites-baseline.signWrites,1)
+    assert.equal(result.documentRequests,baseline.documentRequests)
+    console.log('PASS выбор, отмена, отзыв и разрешённое представительство',i)
+  }
+ }catch(e){console.log(p.url(),(await p.locator('body').innerText()).slice(-920));throw e}
+ finally{await b.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})

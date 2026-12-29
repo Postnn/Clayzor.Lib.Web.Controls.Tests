@@ -1,7 +1,7 @@
 // Только локальная сборка prepare.py. Ожидания — ТипыДокументов и форма Vacation.
 const {firefox}=require('playwright-core')
 const assert=require('node:assert/strict')
-const host='http://localhost:15573'
+const host='http://localhost:'+Number(process.env.SZ_TEST_PORT||15573)
 const names=[
  'Служебная записка на рублёвую оплату',
  'Служебная записка на рублевую оплату нерезиденту',

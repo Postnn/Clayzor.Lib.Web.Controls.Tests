@@ -1,0 +1,122 @@
+// Только локальная сборка prepare.py, все изменения в памяти тестового процесса.
+const {firefox}=require('playwright-core')
+const assert=require('node:assert/strict')
+const host='http://localhost:'+Number(process.env.SZ_TEST_PORT||15573)
+;(async()=>{
+ const b=await firefox.launch({headless:true})
+ const ctx=await b.newContext({locale:'ru-RU',viewport:{width:1440,height:940}})
+ await ctx.route('**/*',r=>new URL(r.request().url()).origin===host?r.continue():r.abort())
+ const p=await ctx.newPage()
+ p.setDefaultTimeout(5800)
+ p.on('dialog',d=>d.type()==='beforeunload'?d.accept():d.dismiss())
+ const field=k=>p.locator('[data-clay-field="'+k+'"] input:visible').first()
+ const purpose=p.locator('.sz-fields textarea:visible').first()
+ const button=name=>p.getByRole('button',{name,exact:true}).first()
+ const choose=async(key,label)=>{
+  const box=p.locator('[data-clay-field="'+key+'"]')
+  if(await field(key).inputValue())await field(key).fill(label)
+  await box.locator('button').last().click()
+  await p.locator('[role=listbox]:visible').getByRole('option',{name:label,exact:true}).first().click()
+  await p.waitForTimeout(300)
+ }
+ const ready=async()=>{
+  await p.locator('[data-document-ready=yes]').waitFor()
+  await p.waitForTimeout(250)
+ }
+ const open=async(i,id)=>{await p.goto(host+'/sz'+i+'.aspx?id='+id);await ready()}
+ const edit=async(input,value)=>{await input.fill(value);await input.press('Tab');await p.waitForTimeout(270)}
+ const decision=async(yes,expected)=>{
+  const dialog=p.locator('.mud-dialog:visible').last()
+  await dialog.locator('.clay-confirm-message').waitFor()
+  assert.match(await dialog.innerText(),expected)
+  await dialog.getByRole('button',{name:yes?'Да':'Отмена',exact:true}).click()
+  await dialog.waitFor({state:'hidden'})
+  await p.waitForTimeout(230)
+ }
+ const stat=async form=>(await ctx.request.post(host+'/_sz/state?form='+form,{headers:{'X-SZ':'fixture'}})).json()
+ const number=async key=>Number((await field(key).inputValue()).replace(/\s/g,'').replace(',','.'))
+ try{
+  const step=async n=>{
+   await p.locator('[data-step="'+n+'"]').waitFor()
+   await p.waitForTimeout(270)
+  }
+  const master=async id=>{await p.goto(host+'/master.aspx'+(id?'?currentperson='+id:''));await step(0)}
+  const next=async n=>{await button('Далее').click();await step(n)}
+  await master(999)
+  assert.equal(await field('Плательщик').inputValue(),'')
+  await button('Далее').click()
+  await step(0)
+  assert.ok(await field('Плательщик').evaluate(x=>document.activeElement===x))
+  await master()
+  await button('Далее').click()
+  await step(0)
+  assert.ok(await field('Плательщик').evaluate(x=>document.activeElement===x))
+  await master(11)
+  assert.equal(await field('Плательщик').inputValue(),'Альфа')
+  await next(1)
+  assert.ok(await p.evaluate(()=>document.activeElement.matches('input[type=radio],[role=radio]')))
+  await p.getByText('Коммерческий платёж',{exact:true}).click()
+  await next(2)
+  await choose('Получатель','Бета')
+  await next(3)
+  await choose('Валюта платежа','RUB')
+  await next(4)
+  await choose('Банк','Банк')
+  await next(5)
+  assert.match(await field('Счёт').inputValue(),/основной/)
+  for(const n of [4,3]){await button('Назад').click();await step(n)}
+  await choose('Валюта платежа','USD')
+  await next(4)
+  assert.doesNotMatch(await field('Банк').inputValue(),/^Банк$/)
+  for(const n of [3,2,1]){await button('Назад').click();await step(n)}
+  await p.getByText('Налоговый платёж',{exact:true}).click()
+  await p.keyboard.press('Enter')
+  await step(6)
+  assert.match(await p.locator('.sz-master').innerText(),/Уплата налогов/)
+  assert.ok(await button('Создать').evaluate(x=>x===document.activeElement))
+  await p.keyboard.press('Enter')
+  await p.keyboard.press('Enter')
+  await ready()
+  assert.equal(new URL(p.url()).pathname,'/sz4.aspx')
+  assert.equal(await field('Плательщик').inputValue(),'Альфа')
+  assert.equal(await field('Получатель').inputValue(),'')
+  await p.reload()
+  await ready()
+  await p.goBack()
+  await step(0)
+  const check=await stat(4)
+  assert.equal(check.documentRequests+check.numberCalls,0)
+  console.log('PASS currentperson, смена валюты, возврат, налог, Enter дважды, F5 и Назад')
+  for(const [currency,bank,type,account] of [['RUB','Банк',1,'0001'],['RUB','Иностранный банк',2,'0002'],['USD','Иностранный банк',3,'0004']]){
+   await master(11)
+   await next(1)
+   await p.getByText('Коммерческий платёж',{exact:true}).click()
+   await next(2)
+   await choose('Получатель','Бета')
+   await next(3)
+   await choose('Валюта платежа',currency)
+   await next(4)
+   if(await field('Банк').inputValue()!==bank)await choose('Банк',bank)
+   await next(5)
+   await next(6)
+   await button('Создать').click()
+   await ready()
+   assert.equal(new URL(p.url()).pathname,'/sz'+type+'.aspx')
+   assert.equal(await field('Плательщик').inputValue(),'Альфа')
+   assert.equal(await field('Получатель').inputValue(),'Бета')
+   assert.equal(await field('Банк и счёт получателя').inputValue(),account)
+   assert.equal(await field('Валюта суммы').inputValue(),currency)
+   if(type===3){
+    assert.equal(await field('Валюта платежа').inputValue(),currency)
+    await choose('Валюта суммы','EUR')
+    assert.equal(await field('Банк и счёт получателя').inputValue(),account)
+    await choose('Валюта платежа','EUR')
+    assert.notEqual(await field('Банк и счёт получателя').inputValue(),account)
+    assert.equal(await p.locator('[data-clay-field=Mode]').count(),0)
+   }
+   assert.equal((await stat(type)).documentRequests,0)
+   console.log('PASS маршрут',type)
+  }
+ }catch(e){console.log(p.url(),(await p.locator('body').innerText()).slice(-920));throw e}
+ finally{await b.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})

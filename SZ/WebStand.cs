@@ -24,6 +24,10 @@ public static class WebStand
             store.Seed(31,body,initial:new([..definition.Sections.Select(Rows)]));
             store.Seed(32);
             store.Seed(35,body);
+            DocumentSection<Allocation> Split(string key)=>SzRules.Section(key,49,[
+                new(Guid.NewGuid(),49,key,7,10,new(1,60,key=="vat"?10:null)),
+                new(Guid.NewGuid(),49,key,8,11,new(1,60,key=="vat"?10:null))]);
+            store.Seed(49,body,initial:new([..definition.Sections.Select(Split)]));
             var events=Enumerable.Range(1,20).Select(i=>new DocumentSignature(
                 new(i,35,null,202,222,new DateTime(2026,1,i),i==20?SignatureKind.Final:SignatureKind.Ordinary),
                 "Согласовано","Подписант","Представляемый",false)).ToArray();
@@ -56,6 +60,11 @@ public static class WebStand
     {
         if(!app.Environment.IsDevelopment())throw new InvalidOperationException();
         var store=(MemoryDocuments<Domestic>)app.Services.GetRequiredService<IDocumentStore<Domestic>>();
+        void Signers<T>(bool allow) where T:Memo
+        {
+            var active=(MemoryDocuments<T>)app.Services.GetRequiredService<IDocumentStore<T>>();
+            active.Signers=allow?[new(101,"Автор"),new(202,"Представляемый")]:[new(101,"Автор")];
+        }
         TaskCompletionSource<string?>? notification=null;
         int waiting=0;
         IResult Counters<T>() where T:Memo
@@ -106,6 +115,17 @@ public static class WebStand
                 case "release": notification?.TrySetResult(null);break;
                 case "unknown":store.Uncertain=true;break;
                 case "read":store.FailNextRead=true;break;
+                case "allow":
+                case "withdraw":
+                    var allow=action=="allow";
+                    Signers<Domestic>(allow);
+                    Signers<Correspondent>(allow);
+                    Signers<CurrencyTransfer>(allow);
+                    Signers<TaxPayment>(allow);
+                    Signers<Contributions>(allow);
+                    break;
+                case "hide":store.HiddenId=31;break;
+                case "show":store.HiddenId=33;break;
                 case "state":break;
                 default:return Results.NotFound();
             }
@@ -126,22 +146,30 @@ public static class WebStand
         {
             Choice[] rows=f.Source switch
             {
-                "person"=>[new(){Id=11,Verified=true,Title="Альфа",Name="Альфа",Country=188,Inn="111",Kpp="01"},new(){Id=12,Verified=true,Title="Бета",Name="Бета",Country=185,Inn="222",Kpp="02",LocalAddress="Тестовый адрес"}],
+                "person"=>[new(){Id=11,Verified=true,Title="Альфа",Name="Альфа",Country=188,Inn="111",Kpp="01"},new(){Id=12,Verified=true,Title="Бета",Name="Бета",Country=185,Inn="222",Kpp="02",LocalAddress="Тестовый адрес"},
+                    new(){Id=19,Verified=true,Title="Гамма",Name="Гамма",Country=188,Inn="333",Kpp="03"}],
                 "bank"=>[new(){Id=20,Country=188,Title="Банк",Name="Банк",Bic="001",Clearing="002",Swift="TESTONE",Inn="333"},new(){Id=21,Country=185,Title="Иностранный банк",Name="Иностранный банк",Bic="003",Swift="TESTTWO",Inn="444"}],
                 "account"=>[new(){Id=13,Bank=20,Country=188,Manager=12,Currency=183,Title="Банк · основной",Number="0001"},
                     new(){Id=14,Bank=21,Country=185,Manager=12,Currency=183,Title="Банк · зарубежный",Number="0002"},
                     new(){Id=15,Bank=20,Country=188,Manager=21,Currency=183,Title="Банк · корреспондент",Number="0003"},
                     new(){Id=16,Bank=21,Country=185,Manager=12,Currency=184,Title="Банк · USD",Number="0004"},
-                    new(){Id=17,Bank=20,Country=188,Manager=12,Currency=185,Title="Банк · EUR",Number="0005"}],
+                    new(){Id=17,Bank=20,Country=188,Manager=12,Currency=185,Title="Банк · EUR",Number="0005"},
+                    new(){Id=18,Bank=20,Country=188,Manager=19,Currency=183,Title="Счёт приложения",Number="0006"},
+                    new(){Id=19,Bank=20,Country=188,Manager=19,Currency=183,Title="Счёт договора",Number="0007"}],
                 "currency"=>[new(){Id=183,Title="RUB"},new(){Id=184,Title="USD"},new(){Id=185,Title="EUR"}],
-                "rate"=>[new(){Id=184,Fraction=90}],
+                "rate"=>[new(){Id=184,Fraction=f.Day.Day==1?89:90,Amount=f.Principal*(f.Day.Day==1?89:90)}],
+                "working"=>[new(){Id=1}],
                 "route"=>[new(){Id=50,Kind=f.Kind??2066,Manager=22,Title="http://localhost:15573/receiver"}],
                 "linked" or "materials" or "candidates"=>[],
                 "prior"=>[],
                 "breakdown" when f.Manager==45=>[new(){Id=1,Amount=120,Fraction=20}],
-                "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=1,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183}],
+                "passports" when f.Manager==57=>[new(){Id=59,Kind=2166}],
+                "basis" when f.Manager is 676 or 186 or 551=>[new(){Id=59,Kind=2166,Title="Паспорт 59"}],
+                "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=1,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183},
+                    new(){Id=57,Kind=2304,Title="Договор 57",Country=188,Other=11,Manager=19,Currency=183,ByApplication=true,Bank=19}],
                 "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120},
-                    new(){Id=46,Kind=2078,Title="Акт 46",Country=188,Other=11,Manager=12,Currency=183,Amount=60},
+                    new(){Id=46,Kind=2078,Title="Акт 46",Country=188,Other=11,Manager=12,Currency=183,Amount=60,CuratorSigned=false},
+                    new(){Id=58,Kind=2324,Title="Приложение 58",Other=11,Manager=19,AgreementId=57,Bank=18},
                     new(){Id=47,Kind=2145,Title="Накладная 47",Country=188,Other=11,Manager=12,Currency=183,Amount=180},
                     new(){Id=48,Kind=2070,Title="Фактура 48",Country=188,Other=11,Manager=12,Currency=183,Amount=240}],
                 "invoice" when f.Manager==48=>[new(){Id=46,Kind=2078},new(){Id=47,Kind=2145}],

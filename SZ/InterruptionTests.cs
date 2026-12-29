@@ -203,7 +203,8 @@ public class InterruptionTests
         Assert.Equal("abc",page.Session.Raw[current.CellKey(current.Rows[0].LocalId,"Amount")]);
         Assert.Single(page.Session.Raw);
         page.Raw(path,null);
-        var next=current.Update(current.Rows[0].LocalId,current.Rows[0].Data with {Item=4});
+        var next=current.Update(current.Rows[0].LocalId,current.Rows[0].Data with {Amount=90,Tax=key=="vat"?15:null})
+            .Update(current.Rows[1].LocalId,current.Rows[1].Data with {Amount=30});
         page.Session.Change(page.Session.Input with {Sections=page.Session.Input.Sections.With(next)});
         var saved=await page.Session.ExecuteAsync(DocumentIntent.Apply,new Answers());
         Assert.True(saved.Succeeded,saved.Message);
@@ -211,9 +212,12 @@ public class InterruptionTests
         foreach(var k in d.Sections)
         {
             var actual=fresh.Content.Sections.Get<Allocation>(k);
-            Assert.Equal(k==key?4:1,actual.Rows[0].Data.Item);
-            Assert.Equal(10,actual.Rows[1].Version);
+            Assert.Equal(k==key?90:100,actual.Rows[0].Data.Amount);
+            Assert.Equal(k==key?30:20,actual.Rows[1].Data.Amount);
+            Assert.Equal(7,actual.Rows[0].Id);
+            Assert.Equal(8,actual.Rows[1].Id);
+            if(k!=key)Assert.All(actual.Rows,x=>Assert.Equal(10,x.Version));
         }
-        Assert.Equal((1,1,0),(archive.DocumentRequests,archive.SectionWrites,archive.CoreWrites));
+        Assert.Equal((1,2,0),(archive.DocumentRequests,archive.SectionWrites,archive.CoreWrites));
     }
 }

@@ -5,6 +5,10 @@ import tempfile, shutil, json, sys
 port = int(sys.argv[1])
 if not 1024 <= port <= 65535:
     raise ValueError("port")
+config = sys.argv[2] if len(sys.argv)>2 else "Release"
+drafts = "false" if "--no-drafts" in sys.argv[3:] else "true"
+if config not in ("Debug","Release"):
+    raise ValueError("configuration")
 tests = Path(__file__).resolve().parents[1]
 src = tests.parents[1] / "src"
 name = "Kesco.App.Web.Docs.SZ"
@@ -17,14 +21,14 @@ for glob in ("*.razor", "*.razor.css", "*.cs"):
 (target / "web.config").write_text("<configuration />", encoding="utf-8")
 project = source / (name + ".csproj")
 text = project.read_text(encoding="utf-8-sig").replace("$(ClaySrc)/", src.as_posix()+"/")
-ref = tests / "bin/Release/net10.0" / (tests.name+".dll")
+ref = tests / "bin" / config / "net10.0" / (tests.name+".dll")
 assert ref.is_file()
 text = text.replace("</Project>",f"""  <PropertyGroup><OutputPath>{out.as_posix()}/</OutputPath></PropertyGroup>
   <ItemGroup><Reference Include="{tests.name}"><HintPath>{ref.as_posix()}</HintPath></Reference></ItemGroup>
 </Project>""")
 (target / project.name).write_text(text, encoding="utf-8")
 shutil.copyfile(Path(__file__).with_name("Recovery.razor.in"), target / "Recovery.razor")
-(target / "appsettings.Development.json").write_text(json.dumps({"ClayDraft:Enabled":"true", "URI_store_form":f"http://localhost:{port}/receiver",
+(target / "appsettings.Development.json").write_text(json.dumps({"ClayDraft:Enabled":drafts, "URI_store_form":f"http://localhost:{port}/receiver",
     "URI_person_search":f"http://localhost:{port}/receiver","URI_person_form":f"http://localhost:{port}/receiver",
     "URI_store_search":f"http://localhost:{port}/receiver",
     "STP":{"Year":"2020","RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},

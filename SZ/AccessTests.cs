@@ -24,7 +24,11 @@ public class AccessTests
         var parsed=Prefill.Parse(new("http://localhost/app/sz1.aspx?Id=31&DocId=44&fieldId=63&noSign=0"));
         Assert.Equal(44,parsed.Input.Source);
         Assert.Equal("http://localhost/app/sz1.aspx?Id=31&noSign=0",parsed.Address);
-        foreach(var query in new[]{"id=2&Id=3","id=31&parentID=1","DocId=-1","fieldID=74","auto=1","ID=31&docid=8"})
+        var incomplete=Prefill.Parse(new("http://localhost/app/sz1.aspx?auto=1&DocId=44&contractId=44"));
+        Assert.NotNull(incomplete.Input.Hint);
+        Assert.Null(incomplete.Input.Source);
+        Assert.Equal("http://localhost/app/sz1.aspx",incomplete.Address);
+        foreach(var query in new[]{"id=2&Id=3","id=31&parentID=1","DocId=-1","fieldID=74","id=31&auto=1","ID=31&docid=8"})
             Assert.Throws<FormatException>(()=>Prefill.Parse(new("http://localhost/sz1.aspx?"+query)));
     }
 
