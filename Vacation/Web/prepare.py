@@ -56,6 +56,11 @@ csproj = adjust(csproj, "</Project>", f"""
 </Project>""")
 (host / (project + ".csproj")).write_text(csproj, encoding="utf-8")
 
+# Дополнительный адрес тестового родителя использует тот же статический ответ заявления.
+printing = host / "Services" / "VacationPrint.cs"
+printing.write_text(adjust(printing.read_text(encoding="utf-8-sig"), '["/","/Holiday.aspx"]',
+                           '["/","/Holiday.aspx","/test/recover"]'), encoding="utf-8")
+
 program = (source / "Program.cs").read_text(encoding="utf-8-sig")
 program = adjust(program,'var configDirectory = Environment.GetEnvironmentVariable("CLAYZOR_CONFIG");',
     'string? configDirectory = null;')
@@ -76,6 +81,8 @@ Clayzor.Lib.Web.Controls.Tests.Vacation.VacationWebStand.Attach(app);
 if (example / "TestWorkOrder.razor.in").is_file():
     program = adjust(program, "var app = builder.Build();",
         "Clayzor.Lib.Web.Controls.Tests.Documents.Example.WorkOrderWebStand.Register(services);\nvar app = builder.Build();")
+    program = adjust(program, "app.UseVacationPrint();",
+        "app.UseVacationPrint();\nClayzor.Lib.Web.Controls.Tests.Documents.Example.WorkOrderWebStand.Attach(app);")
 (host / "Program.cs").write_text(program, encoding="utf-8")
 cfg = {key:f"http://localhost:{args.port}/test/{route}" for key, route in [
     ("URI_user_search","users/search"), ("URI_user_form","users/user"),

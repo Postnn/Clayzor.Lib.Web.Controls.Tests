@@ -49,7 +49,14 @@ internal sealed class WorkOrderTransport : IDisposable
         }
     }
 
-    internal Archive Committed=new();
+    // У HTTP-печати свой DbConnection. Между запросами общим остаётся только принятый снимок.
+    internal sealed class Storage
+    {
+        internal volatile Archive Value=new();
+    }
+
+    private readonly Storage _storage;
+    internal Archive Committed { get=>_storage.Value; set=>_storage.Value=value; }
     internal readonly DocumentDefinition<WorkOrder> Definition=WorkOrderDefinition.Create();
     internal readonly IDocumentStore<WorkOrder> Store;
     internal readonly List<(string Name,DbConnection Db,DbTransaction Tx)> Trace=[];
@@ -60,8 +67,9 @@ internal sealed class WorkOrderTransport : IDisposable
     private readonly ScriptedConnection _wire;
     private readonly DbManager _archive,_directory;
 
-    internal WorkOrderTransport()
+    internal WorkOrderTransport(Storage? storage=null)
     {
+        _storage=storage??new();
         _wire=new([],false)
         {
             TransactionFactory=(connection,isolation)=>new Transaction(this,connection,isolation),Respond=Respond
