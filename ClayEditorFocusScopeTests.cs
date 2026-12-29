@@ -6,6 +6,24 @@ namespace Clayzor.Lib.Web.Controls.Tests;
 /// <summary>Проверки подключения общей клавиатуры редактора к интерактивному рендеру.</summary>
 public sealed class ClayEditorFocusScopeTests
 {
+    /// <summary>Обрыв при закрытии документа не вызывает повторную регистрацию клавиатуры или повторный detach.</summary>
+    [Fact]
+    public async Task CancelledDetachDuringClose()
+    {
+        await using var context = new BunitContext();
+        var module = context.JSInterop.SetupModule("./_content/Clayzor/js/clayEditorFocus.js");
+        module.SetupVoid("update", _ => true).SetVoidResult();
+        module.SetupVoid("detach", _ => true).SetException(new TaskCanceledException());
+        var scope = context.Render<ClayEditorFocusScope>(parameters => parameters
+            .Add(component => component.Ready, true)
+            .AddChildContent("<input />"));
+
+        await scope.InvokeAsync(() => scope.Instance.DisposeAsync().AsTask());
+        await context.DisposeComponentsAsync();
+        Assert.Single(module.Invocations, invocation => invocation.Identifier == "detach");
+        Assert.Single(module.Invocations, invocation => invocation.Identifier == "update");
+    }
+
     /// <summary>Неготовая область регистрируется, а последующий рендер сообщает готовность той же области.</summary>
     [Fact]
     public async Task ScopeSignalsReadinessAndDetaches()
