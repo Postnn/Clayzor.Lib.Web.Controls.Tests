@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
+import { validateCompletionEvidence, validateIsolationSnapshot, validateStopEvidence } from '../../promts/Persons_Clayzor_Migration/evidence/browser04-isolation.mjs';
 import { createExternalAbortHandler, createFailureRecorder, fetchJsonBounded, handleStepFailure,
   removeProfileBounded, runCleanupSteps, shouldRemoveProfile, waitForPageTarget, withTimeout } from '../../promts/Persons_Clayzor_Migration/evidence/browser04-lifecycle.mjs';
 
@@ -216,7 +217,7 @@ test('primary evidence write timeout is bounded and does not replace the scenari
   const primary = new Error('PRIMARY_SENTINEL');
   await recorder.record(primary, 'step');
   assert.equal(signal.aborted, true);
-  assert.equal(recorder.evidenceErrors.length, 1);
+  assert.equal(recorder.evidenceErrors.length, 2);
   assert.equal(primary.message, 'PRIMARY_SENTINEL');
 });
 
@@ -237,6 +238,250 @@ test('late primary write cannot overwrite a newer finalized failure', async t =>
   await recorder.finalize({ marker: 'FINAL' });
   release();
   await pending;
-  const data = JSON.parse(await readFile(join(directory, 'stub-failure.json'), 'utf8'));
+  const data = JSON.parse(await readFile(join(directory, 'stub-failure-final.json'), 'utf8'));
   assert.equal(data.marker, 'FINAL');
+  const primaryData = JSON.parse(await readFile(join(directory, 'stub-failure.json.fallback.json'), 'utf8'));
+  assert.equal(primaryData.marker, undefined);
+  assert.match(primaryData.error, /PRIMARY_SENTINEL/);
+});
+
+const stageCases = JSON.parse(await readFile(new URL('browser04-stage-cases.json', import.meta.url), 'utf8'));
+
+function stageSnapshot() {
+  return {
+    isolated: true, requiredTransports: true,
+    transport: 'Browser04GuardedConnection(ScriptedConnection)',
+    transportTypes: ['Browser04GuardedConnection'], recipientPolicy: 'loopback-only',
+    serverSettings: 'in-memory', backgroundOperations: Array.from({ length: 11 }, (_, index) => index),
+    backgroundOperationsPending: 0, loggingProviders: ['ConsoleLoggerProvider'],
+    openConnections: 0, openConnectionsAtSeal: 0, forcedConnectionCloses: 0,
+    connectionAttempts: 2, preferenceLoads: 0, preferenceSaves: 0, postflightCompleted: true,
+    unknownCommands: [], blockedTransports: []
+  };
+}
+
+function stopSnapshot() {
+  return {
+    profileQueryError: null, taskkillError: null, taskkillExitCode: null,
+    ownerValidationErrors: [], descendantStops: [], terminationErrors: [],
+    chromeStopped: true, stopFailure: false, chromeExited: true, chromeError: null,
+    chromeExitCode: 0, chromeSignal: null, gracefulStopAttempted: true,
+    gracefulStopSucceeded: true, gracefulStopError: null, profileChromeProcessIds: []
+  };
+}
+
+function completionSnapshot() {
+  const final = { ...stageSnapshot(), postflightCompleted: true };
+  return {
+    final,
+    observations: Array.from({ length: 40 }, (_, index) => ({
+      phase: index < 20 ? 'sealed' : 'completed',
+      snapshot: { ...structuredClone(final), postflightCompleted: index >= 20, openConnections: index < 20 ? 2 : 0 }
+    })),
+    stopEvidence: stopSnapshot(), cleanupSkipped: []
+  };
+}
+
+test('shared stage matrix has identical runner outcomes', () => {
+  for (const item of stageCases.stages) {
+    const snapshot = { ...stageSnapshot(), ...item.change };
+    if (item.valid) assert.equal(validateIsolationSnapshot(snapshot, item.stage), true, item.name);
+    else assert.throws(() => validateIsolationSnapshot(snapshot, item.stage), undefined, item.name);
+  }
+});
+
+test('shared stop matrix has identical runner outcomes', () => {
+  for (const item of stageCases.stop) {
+    const snapshot = { ...stopSnapshot(), ...item.change };
+    if (item.remove) delete snapshot[item.remove];
+    if (item.valid) assert.equal(validateStopEvidence(snapshot), true, item.name);
+    else assert.throws(() => validateStopEvidence(snapshot), undefined, item.name);
+  }
+});
+
+test('shared completion matrix rejects final divergence and mandatory cleanup skips', () => {
+  for (const item of stageCases.completion) {
+    const snapshot = completionSnapshot();
+    Object.assign(snapshot.final, item.finalChange);
+    const observation = snapshot.observations[item.observationIndex ?? 39];
+    Object.assign(observation.snapshot, item.observationChange);
+    if (item.observationPhase) observation.phase = item.observationPhase;
+    if (item.shortObservations) snapshot.observations = snapshot.observations.slice(0, 1);
+    if (item.cleanupSkipped) snapshot.cleanupSkipped = item.cleanupSkipped;
+    if (item.valid) assert.equal(validateCompletionEvidence(snapshot), true, item.name);
+    else assert.throws(() => validateCompletionEvidence(snapshot), undefined, item.name);
+  }
+});
+
+test('late primary rename cannot overwrite separately finalized failure', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'browser04-late-rename-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let release;
+  let calls = 0;
+  const recorder = createFailureRecorder({ output: directory, name: 'stub', runId: '11111111-1111-4111-8111-111111111111',
+    timeoutMs: 20,
+    writeFileImpl: async (path, content) => { await writeFile(path, content); },
+    renameImpl: async (from, to) => {
+      if (calls++ === 0) await new Promise(resolve => { release = resolve; });
+      const { rename } = await import('node:fs/promises');
+      await rename(from, to);
+    } });
+  const pending = recorder.record(new Error('PRIMARY_SENTINEL'), 'step');
+  for (let attempt = 0; attempt < 200 && !release; attempt++) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(typeof release, 'function');
+  await recorder.finalize({ marker: 'FINAL', isolation: { final: { isolated: true } } });
+  release();
+  await pending;
+  const finalData = JSON.parse(await readFile(join(directory, 'stub-failure-final.json'), 'utf8'));
+  assert.equal(finalData.marker, 'FINAL');
+  assert.equal(finalData.isolation.final.isolated, true);
+  const primaryData = JSON.parse(await readFile(join(directory, 'stub-failure.json'), 'utf8'));
+  assert.equal(primaryData.marker, undefined);
+  assert.match(primaryData.error, /PRIMARY_SENTINEL/);
+});
+
+test('synthetic SIGTERM waits for the same delayed primary write before exit', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'browser04-sigterm-write-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const moduleUrl = new URL('../../promts/Persons_Clayzor_Migration/evidence/browser04-lifecycle.mjs', import.meta.url).href;
+  const code = `
+    import { writeFile } from 'node:fs/promises';
+    import { createFailureRecorder, createExternalAbortHandler } from ${JSON.stringify(moduleUrl)};
+    const recorder = createFailureRecorder({ output: ${JSON.stringify(directory)}, name: 'child',
+      runId: '11111111-1111-4111-8111-111111111111', timeoutMs: 1000,
+      writeFileImpl: async (path, content, options) => {
+        console.log('WRITE_STARTED');
+        await new Promise(resolve => setTimeout(resolve, 80));
+        await writeFile(path, content, options);
+        process.emit('SIGTERM');
+      } });
+    process.once('SIGTERM', createExternalAbortHandler({ recorder }));
+    await recorder.record(new Error('PRIMARY_DELAYED'), 'step', { action: 'wait' });
+  `;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const exitCode = await withTimeout(new Promise(resolve => child.once('exit', resolve)), 5000, 'Child exit timeout');
+  assert.equal(exitCode, 1);
+  const data = JSON.parse(await readFile(join(directory, 'child-failure.json'), 'utf8'));
+  assert.equal(data.stage, 'step');
+  assert.equal(data.runId, '11111111-1111-4111-8111-111111111111');
+  assert.match(data.error, /PRIMARY_DELAYED/);
+  assert.match(stderr, /PRIMARY_DELAYED/);
+});
+
+test('primary write failure leaves bounded sanitized fallback diagnostics', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'browser04-fallback-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const marker = 'R9_ARTIFICIAL_SECRET';
+  const url = `http://127.0.0.1:15240/__browser04/isolation?token=${marker}`;
+  const errors = [];
+  t.mock.method(console, 'error', message => { errors.push(String(message)); });
+  let calls = 0;
+  const recorder = createFailureRecorder({ output: directory, name: 'stub', runId: '11111111-1111-4111-8111-111111111111',
+    sensitiveValues: [marker], timeoutMs: 100,
+    writeFileImpl: async (path, content, options) => {
+      if (calls++ === 0) throw new Error(`WRITE_FAILED ${url}`);
+      await writeFile(path, content, options);
+    } });
+  await recorder.record(new Error(`HTTP 503: ${url}`), 'preflight');
+  const fallback = JSON.parse(await readFile(join(directory, 'stub-failure.json.fallback.json'), 'utf8'));
+  const serialized = JSON.stringify({ fallback, errors });
+  assert.equal(serialized.includes(marker), false);
+  assert.match(fallback.error, /HTTP 503/);
+  assert.match(fallback.error, /\/__browser04\/isolation/);
+  assert.equal(fallback.error.includes('token='), false);
+  assert.equal(recorder.evidenceErrors.some(item => item.includes(marker)), false);
+});
+
+test('HTTP errors and timeouts omit query parameters before recording', async () => {
+  const marker = 'R9_ARTIFICIAL_SECRET';
+  const url = `http://127.0.0.1:15240/__browser04/isolation?token=${marker}`;
+  await assert.rejects(fetchJsonBounded(url, {
+    fetchImpl: async () => ({ ok: false, status: 503 })
+  }), error => !String(error).includes(marker) && String(error).includes('HTTP 503') &&
+    String(error).includes('/__browser04/isolation') && !String(error).includes('token='));
+  await assert.rejects(fetchJsonBounded(url, {
+    timeoutMs: 20, fetchImpl: () => new Promise(() => { })
+  }), error => !String(error).includes(marker) && String(error).includes('HTTP timeout') &&
+    !String(error).includes('token='));
+});
+
+test('hung Local State read blocks profile removal but not independent postflight', async () => {
+  const events = [];
+  const errors = await runCleanupSteps([
+    { name: 'chrome-stop', run: () => { events.push('chrome-stop'); } },
+    { name: 'password-cache', timeoutMs: 20, run: () => new Promise(() => { }) },
+    { name: 'profile-cleanup', dependsOn: ['chrome-stop', 'password-cache'], run: () => { events.push('profile-cleanup'); } },
+    { name: 'postflight', run: () => { events.push('postflight'); } }
+  ], { abortGraceMs: 5 });
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual(events, ['chrome-stop', 'postflight']);
+  assert.deepEqual(errors.map(item => item.step), ['password-cache']);
+  assert.deepEqual(errors.skipped, [{ step: 'profile-cleanup', reason: 'dependency:password-cache' }]);
+});
+
+test('browser injection source compiles as page JavaScript', async () => {
+  const runner = await readFile(new URL('../../promts/Persons_Clayzor_Migration/evidence/browser04-r9.mjs', import.meta.url), 'utf8');
+  const match = runner.match(/Page\.addScriptToEvaluateOnNewDocument', \{ source: `([\s\S]*?)` \}\);/);
+  assert.ok(match, 'Внедряемый источник не найден');
+  assert.doesNotThrow(() => new Function(match[1]));
+});
+
+test('repeated external abort shares one wait and permits finalization', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'browser04-repeated-abort-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const moduleUrl = new URL('../../promts/Persons_Clayzor_Migration/evidence/browser04-lifecycle.mjs', import.meta.url).href;
+  const code = `
+    import { createFailureRecorder, createExternalAbortHandler } from ${JSON.stringify(moduleUrl)};
+    const recorder=createFailureRecorder({output:${JSON.stringify(directory)},name:'child',runId:'11111111-1111-4111-8111-111111111111'});
+    const abort=createExternalAbortHandler({recorder,onExit:()=>{}});
+    process.on('SIGTERM',abort);
+    const main=(async()=>{try{await new Promise(resolve=>setTimeout(resolve,150));}
+      finally{await recorder.finalize({marker:'FINAL'});console.log('FINAL_WRITTEN');}})();
+    const first=process.emit('SIGTERM');
+    const second=process.emit('SIGTERM');
+    await main;
+  `;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  child.stdout.on('data', chunk => { output += chunk; });
+  const exitCode = await withTimeout(new Promise(resolve => child.once('exit', resolve)), 5000, 'Child exit timeout');
+  assert.equal(exitCode, 0);
+  assert.match(output, /FINAL_WRITTEN/);
+  const finalData = JSON.parse(await readFile(join(directory, 'child-failure-final.json'), 'utf8'));
+  assert.equal(finalData.marker, 'FINAL');
+});
+
+test('final evidence write failure has its own fallback', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'browser04-final-fallback-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let failed = false;
+  const recorder = createFailureRecorder({ output: directory, name: 'stub', runId: '11111111-1111-4111-8111-111111111111',
+    writeFileImpl: async (path, content, options) => {
+      if (!failed && path.includes('stub-failure-final.json.') && !path.endsWith('.fallback.json')) {
+        failed = true;
+        throw new Error('FINAL_WRITE_SENTINEL');
+      }
+      await writeFile(path, content, options);
+    } });
+  await recorder.record(new Error('PRIMARY_SENTINEL'), 'step');
+  await recorder.finalize({ marker: 'FINAL', isolation: { final: { isolated: true } } });
+  const fallback = JSON.parse(await readFile(join(directory, 'stub-failure-final.json.fallback.json'), 'utf8'));
+  assert.equal(fallback.marker, 'FINAL');
+  assert.equal(fallback.isolation.final.isolated, true);
+});
+
+test('diagnostic sanitizer strips malformed and relative URL queries', async () => {
+  const { sanitizeDiagnostic } = await import('../../promts/Persons_Clayzor_Migration/evidence/browser04-lifecycle.mjs');
+  for (const value of [
+    'failed http://127.0.0.1:99999/__browser04/isolation?token=SECRET&other=1',
+    'GET /__browser04/isolation?token=SECRET&other=1 failed'
+  ]) {
+    const sanitized = sanitizeDiagnostic(value, ['SECRET']);
+    assert.equal(sanitized.includes('SECRET'), false);
+    assert.equal(sanitized.includes('token='), false);
+    assert.equal(sanitized.includes('other=1'), false);
+    assert.equal(sanitized.includes('/__browser04/isolation'), true);
+  }
 });
