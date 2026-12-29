@@ -125,6 +125,20 @@ public sealed class PersonsBrowser04IsolationTests
         Assert.NotEqual(0, snapshot.GetProperty("blockedTransports").GetArrayLength());
     }
 
+    /// <summary>Внешний тайм-аут сохраняет серверный postflight даже без runner.</summary>
+    [Fact]
+    public async Task ExternalTimeoutCapturePreservesMeasuredPostflight()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        var message = await PersonsBrowser04Tests.CapturePostflightAsync(host, output);
+        var file = Path.Combine(output, "postflight-timeout.json");
+        Assert.Contains("postflight-timeout.json", message);
+        var evidence = JsonDocument.Parse(await File.ReadAllTextAsync(file)).RootElement;
+        Assert.True(evidence.GetProperty("final").GetProperty("postflightCompleted").GetBoolean());
+        Assert.Equal(0, evidence.GetProperty("final").GetProperty("backgroundOperationsPending").GetInt32());
+    }
+
     /// <summary>Postflight ждёт не только выдачу ScriptEntry, но и фактическое завершение SQL-команды.</summary>
     [Fact]
     public async Task DelayedSqlCommandKeepsOperationPendingUntilReaderCompletes()

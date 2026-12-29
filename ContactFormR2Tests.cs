@@ -8,6 +8,7 @@ using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Persons;
 using Clayzor.Lib.Web.Controls.Components;
 using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Clayzor.Lib.Web.DBSelect.Persons;
@@ -661,6 +662,84 @@ public sealed class ContactFormR2Tests
         Assert.Single(secondFixture.Persons.CommandLog, sql => sql == SQLQueries.UPDATE_PersonContact);
     }
 
+    /// <summary>B04-03 R6: разрешённые адресные типы хранят независимые черновики.</summary>
+    [Fact]
+    public async Task B0403AddressTypesRestoreOwnDrafts()
+    {
+        var fixture = new ContactFixture { Type = 54, TypeIds = [1, 13, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        async Task Fill(string label, string value) => await page.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == label).Find("input").InputAsync(value);
+        async Task FillAddress(string suffix) {
+            var country = page.FindComponents<ClaySelect<PersonFilterLookup, int?>>()
+                .Single(component => component.Instance.Options?.Label == "Страна");
+            await page.InvokeAsync(() => country.Instance.ValueChanged.InvokeAsync(1));
+            await Fill("Индекс", $"19000{suffix}");
+            await Fill("Регион", $"Регион {suffix}");
+            await Fill("Город", $"Город {suffix}");
+            await Fill("Город на русском", $"Город RU {suffix}");
+            await Fill("Адрес", $"Адрес {suffix}");
+        }
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(1));
+        await FillAddress("A");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(13));
+        Assert.Equal("", Model(page).Zip);
+        Assert.Equal("", Model(page).Region);
+        Assert.Equal("", Model(page).CityName);
+        Assert.Equal("", Model(page).Address);
+        Assert.Null(Model(page).CountryId);
+        await FillAddress("B");
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(1));
+        Assert.Equal("19000A", Model(page).Zip);
+        Assert.Equal("Регион A", Model(page).Region);
+        Assert.Equal("Город A", Model(page).CityName);
+        Assert.Equal("Город RU A", Model(page).CityNameRus);
+        Assert.Equal("Адрес A", Model(page).Address);
+        Assert.Equal(1, Model(page).CountryId);
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "Применить").ClickAsync();
+        page.WaitForAssertion(() => Assert.Contains(SQLQueries.UPDATE_PersonContact, fixture.Persons.CommandLog), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.IndexOf(SQLQueries.UPDATE_PersonContact);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(1, parameters["ContactTypeId"]);
+        Assert.Equal(1, parameters["CountryId"]);
+        Assert.Equal("19000A", parameters["Zip"]);
+        Assert.Equal("Регион A", parameters["Region"]);
+        Assert.Equal("Город A", parameters["CityName"]);
+        Assert.Equal("Город RU A", parameters["CityNameRus"]);
+        Assert.Equal("Адрес A", parameters["Address"]);
+    }
+
+    /// <summary>B04-03 R6: телефонный предпросмотр типа 21 форматирует текущий номер.</summary>
+    [Fact]
+    public async Task B0403PhoneType21PreviewUsesPhoneFormatting()
+    {
+        var fixture = new ContactFixture { Type = 54, TypeIds = [21, 54] };
+        await using var ctx = fixture.Render(out var page, "http://localhost/Contact.aspx?id=13&idClient=42");
+        fixture.WaitReady(page);
+        var typeSelector = page.FindComponent<ClayDropDownList<PersonContactType, int?>>();
+        await page.InvokeAsync(() => typeSelector.Instance.ValueChanged.InvokeAsync(21));
+        Assert.Equal("", Model(page).ContactText);
+        async Task Fill(string label, string value) => await page.FindComponents<ClayTextBox>()
+            .Single(component => component.Instance.Options?.Label == label).Find("input").InputAsync(value);
+        await Fill("Код страны", "7");
+        await Fill("Код города", "495");
+        await Fill("Номер", "12345");
+        var preview = page.FindComponents<ClayButton>().Single(component => component.Instance.Text == "Обновить текст контакта");
+        await preview.Find("button").ClickAsync();
+        Assert.Equal("749512345", Model(page).ContactText);
+        Assert.Equal("12345", Model(page).PhoneNumber);
+        Assert.Equal(21, Model(page).ContactTypeId);
+        page.WaitForAssertion(() => Assert.Contains("749512345", page.Markup), TimeSpan.FromSeconds(3));
+        var index = fixture.Persons.CommandLog.LastIndexOf(SQLQueries.SELECT_PersonContactText);
+        var parameters = fixture.Persons.ParameterLog[index];
+        Assert.Equal(21, parameters["ContactTypeId"]);
+        Assert.Equal("7", parameters["CountryPhoneCode"]);
+        Assert.Equal("495", parameters["CityPhoneCode"]);
+        Assert.Equal("12345", parameters["PhoneNumber"]);
+    }
+
     /// <summary>B04-03: Обновить при невыбранном типе не требует страну скрытого адреса и сохраняет ввод.</summary>
     [Fact]
     public async Task B0403RefreshWithoutTypeSkipsHiddenAddressValidation()
@@ -880,8 +959,11 @@ public sealed class ContactFormR2Tests
                 if (FailPreview) return Script.Error(SqlExceptionFactory.Create(-2, "timeout"));
                 var contactType = Convert.ToInt32(command.Parameters.Cast<DbParameter>()
                     .Single(parameter => parameter.ParameterName == "ContactTypeId").Value);
-                var text = contactType == 20 ? "74950012345" :
-                    Convert.ToString(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "OtherContact").Value) ?? "";
+                var text = contactType is 20 or 21
+                    ? string.Concat(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "CountryPhoneCode").Value,
+                        command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "CityPhoneCode").Value,
+                        command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "PhoneNumber").Value)
+                    : Convert.ToString(command.Parameters.Cast<DbParameter>().Single(parameter => parameter.ParameterName == "OtherContact").Value) ?? "";
                 if (DelayPreview is { } delay && !_previewDelayed)
                 {
                     _previewDelayed = true;

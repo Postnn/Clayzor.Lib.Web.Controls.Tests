@@ -51,6 +51,8 @@ function createHarness(failFirst = false) {
         }
     };
     const window = { clayGridPrint };
+    let now = 0;
+    window.performance = { now: () => ++now };
     window.print = (...args) => {
         calls.push(args);
         if (failFirst && calls.length === 1) throw new Error('print failed');
@@ -76,7 +78,11 @@ function createHarness(failFirst = false) {
         }
     };
     runInNewContext(source, { window, document });
-    const dispatch = () => events.dispatchEvent(new Event('afterprint'));
+    const dispatch = (timestamp = window.performance.now()) => {
+        const event = new Event('afterprint');
+        Object.defineProperty(event, 'timeStamp', { value: timestamp });
+        events.dispatchEvent(event);
+    };
     return { window, document, children, classes, listeners, calls, clayGridPrint, frames, gridListeners, gridCalls, dispatch };
 }
 
@@ -121,6 +127,21 @@ test('A to B leaves one root and real afterprint dispatch cleans it', () => {
     assert.equal(h.listeners.size, 0);
     h.dispatch();
     assert.equal(h.calls.length, 2);
+});
+
+test('late afterprint from A does not clean B, but B event cleans it', () => {
+    const h = createHarness();
+    assert.equal(h.window.print('<section>A</section>'), true);
+    assert.equal(h.window.print('<section>B</section>'), true);
+    h.dispatch(1);
+    assert.equal(h.children.size, 1);
+    assert.equal(h.classes.size, 1);
+    assert.equal(h.listeners.size, 1);
+    assert.match([...h.children][0].innerHTML, /B/);
+    h.dispatch(2);
+    assert.equal(h.children.size, 0);
+    assert.equal(h.classes.size, 0);
+    assert.equal(h.listeners.size, 0);
 });
 
 test('cancel clears an active session without native print or afterprint', () => {
