@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\src\Clayzor.Lib.Web.Menu.Queries\Clayzor.Lib.Web.Menu.Queries.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Residences\Kesco.App.Web.Residences.csproj" />
     <ProjectReference Include="..\..\src\Clayzor.App.Web.MedicalTests\Clayzor.App.Web.MedicalTests.csproj" Aliases="MedicalHost" />
+    <ProjectReference Include="../../src/Kesco.App.Web.Docs.SZ/Kesco.App.Web.Docs.SZ.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Docs.Vacation\Kesco.App.Web.Docs.Vacation.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.BProjects\Kesco.App.Web.BProjects.csproj" />
   </ItemGroup>

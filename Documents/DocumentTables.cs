@@ -32,7 +32,7 @@ internal static class DocumentTables
     }
 
     internal static ScriptEntry Read(int id,int type,DocumentHeader header,DocumentValues? values,
-        IEnumerable<SignFact> facts,int version=1)
+        IEnumerable<SignFact> facts,int version=1,IEnumerable<DocumentLink>? bases=null)
     {
         var stamp=new DateTime(2027,2,1).AddMinutes(version);
         var head=Row(("Id",id),("Type",type),("ChangedBy",101),("ChangedAt",stamp),("Date",header.Date.ToDateTime(TimeOnly.MinValue)),
@@ -46,6 +46,9 @@ internal static class DocumentTables
         var links=Row(("Id",1),("FieldId",1),("BasisId",7),("BasisType",900),("ChildId",id),
             ("BasisOrder",2),("ChildOrder",3),("ChangedAt",stamp),("ChangedBy",101));
         links.Clear();
+        foreach(var link in bases??[])
+            links.Rows.Add(link.Id,link.FieldId,link.BasisId,link.BasisType,link.ChildId,
+                link.BasisOrder,link.ChildOrder,link.ChangedAt,link.ChangedBy);
         var raw=Row(("Id",1),("DocumentId",id),("ImageId",null),("Actor",101),("EmployeeFor",101),
             ("AtUtc",stamp),("Kind",(byte)1));
         raw.Clear();

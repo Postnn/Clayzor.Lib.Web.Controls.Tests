@@ -1,0 +1,12 @@
+@page "/test/sz"
+<ClayToolbarButton Options='new(){Text=show?"Скрыть":"Вернуться"}' OnClick="@(()=>show=!show)"/>
+@if(show)
+{
+    <CascadingValue Name="@nameof(ClayDocumentDraftOwner)" Value="owner" IsFixed="true">
+        <Sz1/>
+    </CascadingValue>
+}
+@code {
+    private bool show=true;
+    private readonly ClayDocumentDraftOwner owner=new();
+}
