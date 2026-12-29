@@ -6,7 +6,15 @@ namespace Clayzor.Lib.Web.Controls.Tests.SZ;
 /// <summary>Отдельные снимки структуры справочника без данных документов.</summary>
 public class SzTests
 {
-    internal static DocumentTypeInfo Meta(int code) => new(code,"Служебная записка",NumberMode.Automatic,1,false,false,false,false,0,null,code switch
+    internal static DocumentTypeInfo Meta(int code) => new(code,code switch
+    {
+        2294=>"Служебная записка на рублёвую оплату",
+        2295=>"Служебная записка на валютную оплату",
+        2327=>"Служебная записка на рублевую оплату нерезиденту",
+        2328=>"Служебная записка на оплату налогов",
+        2329=>"Служебная записка на оплату налогов с ФОТ",
+        _=>throw new ArgumentOutOfRangeException(nameof(code))
+    },NumberMode.Automatic,10,false,false,true,false,0,null,code switch
     {
         2294=>[
             new(60,2294,"КодЛица3",32,true,-1,Multiple:false),

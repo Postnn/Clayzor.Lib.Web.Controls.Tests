@@ -120,9 +120,11 @@ public class SettlementTests
         store.Permit=core;
         var source=store.Seed(31,AccessTests.Body with {Amount=domain?120:null});
         var s=new DocumentSession<Domestic>(d,store,source,31,101);
-        Assert.Equal(core && domain,s.Signature(SignatureKind.Ordinary).Allowed);
+        // Доступность команды определяется полномочиями. Валидатор полей срабатывает на команду.
+        Assert.Equal(core,s.Signature(SignatureKind.Ordinary).Allowed);
         var result=await s.ExecuteAsync(DocumentIntent.Sign,new Answers());
         Assert.Equal(core && domain,result.Succeeded);
+        if(core && !domain)Assert.Contains(s.Issues,x=>x.Path=="Amount" && x.Blocks);
         Assert.Equal(core && domain?1:0,store.SignatureRequests);
         Assert.Equal(0,store.DocumentRequests);
     }

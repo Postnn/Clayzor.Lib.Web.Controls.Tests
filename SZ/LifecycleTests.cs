@@ -6,6 +6,70 @@ namespace Clayzor.Lib.Web.Controls.Tests.SZ;
 /// <summary>Проверки у команды редактора, с настоящей проверкой снятия прав модели.</summary>
 public class LifecycleTests
 {
+    /// <summary>Команды на пустой форме доступны как в Vacation. Прямой вызов показывает ошибки без записи.</summary>
+    [Fact]
+    public async Task EmptyEditorOffersBothActionsWithoutSigningInvalidData()
+    {
+        await Check(SzDefinitions.DomesticForm());
+        await Check(SzDefinitions.CorrespondentForm());
+        await Check(SzDefinitions.CurrencyTransferForm());
+        await Check(SzDefinitions.TaxPaymentForm());
+        await Check(SzDefinitions.ContributionsForm());
+        static async Task Check<T>(DocumentDefinition<T> definition) where T:Memo
+        {
+            var store=SzTests.Store(definition);
+            var session=new DocumentSession<T>(definition,store,await store.ReadAsync(0,default),0,101);
+            Assert.Empty(session.Issues);
+            foreach(var kind in new[]{SignatureKind.Final,SignatureKind.Ordinary})
+            {
+                var decision=session.Signature(kind);
+                Assert.Null(decision.Denial);
+                Assert.True(decision.Allowed);
+                var questions=new Answers();
+                var result=await session.ExecuteAsync(kind==SignatureKind.Final?DocumentIntent.Finish:DocumentIntent.Sign,questions);
+                Assert.Equal(DocumentOutcome.Refused,result.Outcome);
+                Assert.Contains(session.Issues,x=>x.Blocks && x.Path=="Account");
+                Assert.Equal(0,questions.Prompts);
+                Assert.Equal((0,0,0),(store.DocumentRequests,store.SignatureRequests,store.NumberCalls));
+            }
+        }
+    }
+
+    /// <summary>Прямой вызов команды хранилища повторно проверяет данные, даже если доступность команды подтверждена.</summary>
+    [Theory]
+    [InlineData(SignatureKind.Ordinary)]
+    [InlineData(SignatureKind.Final)]
+    public void StorageRejectsInvalidSignature(SignatureKind kind)
+    {
+        var definition=SzDefinitions.DomesticForm();
+        var store=SzTests.Store(definition);
+        var invalid=store.Seed(31,AccessTests.Body with {Amount=null});
+        Assert.True(definition.Decide(invalid,invalid.Content,kind).Allowed);
+        var command=new SignatureWrite<Domestic>(invalid,kind,101,null,FinancialEffect.None);
+        Assert.Throws<DocumentRuleException>(()=>command.Verify(invalid,definition,FinancialEffect.None));
+    }
+
+    /// <summary>Снятие собственной подписи с исторической неполной формы не требует правки защищённого тела.</summary>
+    [Fact]
+    public async Task RevokeWithIncompleteLegacyBody()
+    {
+        var definition=SzDefinitions.DomesticForm();
+        var store=SzTests.Store(definition);
+        store.Seed(31,AccessTests.Body with {Amount=null});
+        var fact=new SignFact(5,31,null,101,101,new DateTime(2010,1,1),SignatureKind.Ordinary);
+        store.Mutate(31,s=>s with { Signs=new(31,1,new Dictionary<short,SignAccess>(),
+            [new(fact,"Подписано","Автор","Автор",true)],[fact],[],true,true) });
+        var session=new DocumentSession<Domestic>(definition,store,await store.ReadAsync(31,default),31,101);
+        Assert.False(session.Editable);
+        Assert.Contains(definition.Check!(session.Input),x=>x.Blocks);
+        var result=await session.ExecuteAsync(DocumentIntent.Revoke,new Answers(),signatureId:5);
+        Assert.True(result.Succeeded,result.Message);
+        var fresh=await store.ReadAsync(31,default);
+        Assert.Empty(fresh.Signs.History);
+        Assert.Null(fresh.Content.Body.Amount);
+        Assert.Equal((0,1,1),(store.DocumentRequests,store.SignatureRequests,store.SignWrites));
+    }
+
     /// <summary>При отказе в завершении сохранение остаётся принятым. После повтора не выдаётся второй номер.</summary>
     [Fact]
     public async Task DeclineFinalAfterCommit()

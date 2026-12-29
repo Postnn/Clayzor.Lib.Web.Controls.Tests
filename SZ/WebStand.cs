@@ -49,6 +49,12 @@ public static class WebStand
         var store=(MemoryDocuments<Domestic>)app.Services.GetRequiredService<IDocumentStore<Domestic>>();
         TaskCompletionSource<string?>? notification=null;
         int waiting=0;
+        IResult Counters<T>() where T:Memo
+        {
+            var active=(MemoryDocuments<T>)app.Services.GetRequiredService<IDocumentStore<T>>();
+            return Results.Json(new {active.DocumentRequests,active.SignatureRequests,active.CoreWrites,active.SignWrites,
+                active.NumberCalls,active.Reads,active.SectionWrites,waiting});
+        }
         app.MapGet("/receiver",(HttpContext context)=>Results.Json(context.Request.Query.ToDictionary(k=>k.Key,v=>v.Value.ToString())));
         app.MapPost("/_sz/{action}",(HttpContext context,string action)=>
         {
@@ -78,8 +84,11 @@ public static class WebStand
                 case "state":break;
                 default:return Results.NotFound();
             }
-            return Results.Json(new {store.DocumentRequests,store.SignatureRequests,store.CoreWrites,store.SignWrites,
-                store.NumberCalls,store.Reads,store.SectionWrites,waiting});
+            return context.Request.Query["form"].ToString() switch
+            {
+                "" or "1"=>Counters<Domestic>(), "2"=>Counters<Correspondent>(), "3"=>Counters<CurrencyTransfer>(),
+                "4"=>Counters<TaxPayment>(), "5"=>Counters<Contributions>(),_=>Results.BadRequest()
+            };
         });
     }
 
