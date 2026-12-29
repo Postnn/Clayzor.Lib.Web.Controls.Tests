@@ -70,7 +70,10 @@ internal static class Browser04SyntheticData
         var start = Parameter(command, "__start", int.MinValue);
         var end = Parameter(command, "__end", int.MinValue);
         var search = Parameter(command, "Search", "");
-        var total = search == "NO_MATCH" ? 0 : 45;
+        var personCheck = command.Parameters.Cast<DbParameter>()
+            .FirstOrDefault(item => item.ParameterName == "PersonCheck")?.Value;
+        var filteredByCheck = personCheck is not null && personCheck != DBNull.Value && Convert.ToInt32(personCheck) != 3;
+        var total = search == "NO_MATCH" ? 0 : filteredByCheck ? 15 : 45;
         var totalTable = new DataTable();
         totalTable.Columns.Add("Total", typeof(int));
         totalTable.Rows.Add(total);
@@ -95,7 +98,8 @@ internal static class Browser04SyntheticData
         return [main,
             Definition(8, "UnknownView", "PRINT-UNKNOWN-SECTION", 0),
             Definition(9, "Props", "PRINT-DENIED-SECTION", 5),
-            Definition(10, "Stores", "SECTION-LINKS", 0)];
+            Definition(10, "Stores", "SECTION-LINKS", 0),
+            Definition(11, "Links", "SECTION-EMPLOYEE-LINKS", 0)];
     }
 
     private static ScriptEntry DossierRows(DbCommand command, Browser04FixtureState fixture)
@@ -113,6 +117,10 @@ internal static class Browser04SyntheticData
             ("КодВкладки", 7), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 100),
             ("Sort", 100d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
             ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 103), ("Надпись", "props-visible-field"), ("Поле", "props-visible-value"),
+            ("КодВкладки", 7), ("Ссылка", 42), ("ТекстСсылки", "hidden-positive-props"), ("Порядок", 101),
+            ("Sort", 101d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
         rows.Add(Script.Row(("Код", 101), ("Надпись", "Поле"), ("Поле", "row-visible"),
             ("КодВкладки", 10), ("Ссылка", 0), ("ТекстСсылки", "hidden-zero"), ("Порядок", 1),
             ("Sort", 1d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
@@ -120,6 +128,10 @@ internal static class Browser04SyntheticData
         rows.Add(Script.Row(("Код", 102), ("Надпись", "Поле"), ("Поле", "row-positive"),
             ("КодВкладки", 10), ("Ссылка", 42), ("ТекстСсылки", "visible-link"), ("Порядок", 2),
             ("Sort", 2d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
+            ("Изменено", null), ("Icon", null)));
+        rows.Add(Script.Row(("Код", 104), ("Надпись", "hidden-links-caption"), ("Поле", "links-visible-field"),
+            ("КодВкладки", 11), ("Ссылка", 43), ("ТекстСсылки", "links-visible-text"), ("Порядок", 1),
+            ("Sort", 1d), ("Sprt", 1d), ("Изменил", null), ("КодСотрудникаКтоИзменил", null),
             ("Изменено", null), ("Icon", null)));
         rows.Add(Script.Row(("Код", 200), ("Надпись", "hidden-caption"), ("Поле", "secret-unknown"),
             ("КодВкладки", 8), ("Ссылка", 0), ("ТекстСсылки", null), ("Порядок", 1),
