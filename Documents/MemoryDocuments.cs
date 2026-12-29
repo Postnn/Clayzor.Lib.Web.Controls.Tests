@@ -18,7 +18,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     internal int? DuplicateTarget;
     internal bool FailSignatureText,FailAfterFinance;
     internal int FinanceStarted,FinanceCommitted;
-    internal bool Uncertain,FailReadAfterWrite,RejectNext,FailNextRead,ForbidDelete;
+    internal bool Uncertain,FailReadAfterWrite,RejectNext,FailNextRead,ForbidDelete,FailAccessProbe;
     internal string? FailSection;
     internal bool Permit=true,PermitDescription=true,PermitRevoke=true;
     internal short? Grant=1;
@@ -41,7 +41,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
 
     private DocumentSnapshot<T> Fresh(int id)
     {
-        if (id==HiddenId || Actor<=0) throw new DocumentRuleException("Эта карточка недоступна.");
+        if (id==HiddenId || Actor<=0) throw new DocumentRuleException("Эта карточка недоступна.",true,id);
         DocumentSnapshot<T> value;
         if (id==0)
         {
@@ -92,6 +92,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     {
         lock (_lock)
         {
+            if (FailAccessProbe) { FailAccessProbe=false; throw new TimeoutException(); }
             var current=Fresh(original.Id);
             return Task.FromResult<bool?>(current.Actor==original.Actor ? current.Editable : null);
         }
@@ -131,17 +132,17 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
         lock (_lock)
         {
             var fresh=Fresh(command.Original.Id);
-            command.Verify(fresh,definition);
+            var input=command.Verify(fresh,definition);
             if (command.Similarity!=null && !command.Candidates.SequenceEqual(Matches(command.Similarity)))
                 throw new DocumentConflictException();
             if (RejectNext) { RejectNext=false; throw new DocumentRuleException("Запись отклонена."); }
             var id=fresh.Id==0?_next+1:fresh.Id;
-            var header=command.Input.Header;
+            var header=input.Header;
             var number=header.Choice==NumberChoice.Generate;
             if (number) header=header with { Number=(NumberCalls+1).ToString("0000"),Choice=NumberChoice.Text };
             List<RowReceipt> receipts=[];
             var count=0;
-            foreach(var section in command.Input.Sections.Items)
+            foreach(var section in input.Sections.Items)
             {
                 if (!section.Modified) continue;
                 if (FailSection==section.Key) throw new DocumentRuleException("Отказ второй секции.");
@@ -153,12 +154,12 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
                     count++;
                 }
             }
-            var accepted=command.Input.Sections.Accept(id,receipts);
-            var links=new DocumentLinks(id,command.Input.Links.Items.Select(x=>x.Id!=0?x:
+            var accepted=input.Sections.Accept(id,receipts);
+            var links=new DocumentLinks(id,input.Links.Items.Select(x=>x.Id!=0?x:
                 x with { ChildId=id,Id=++_rowId,ChangedBy=Actor,ChangedAt=Stamp() }),definition.Bases);
             var result=fresh with
             {
-                Id=id,Content=command.Input with { Header=header,Links=links,Sections=accepted },
+                Id=id,Content=input with { Header=header,Links=links,Sections=accepted },
                 Values=command.Values,Signs=Signs(id,fresh.Signs.History),
                 Audit=command.SaveHeader ? new(Stamp(),Stamp(),Actor,"Тестовый сотрудник") : fresh.Audit
             };

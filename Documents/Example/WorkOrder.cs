@@ -44,18 +44,19 @@ internal static class WorkOrderDefinition
             new(7,Code,"",76,false,Calculated:true)
         ]);
 
-    internal static DocumentDefinition<WorkOrder> Create() => new(new DocumentMap<WorkOrder>(Code,()=>new(),
+    internal static DocumentDefinition<WorkOrder> Create(Func<DocumentSigning<WorkOrder>,string?>? restrict=null) => new(new DocumentMap<WorkOrder>(Code,()=>new(),
         DocumentField<WorkOrder>.Bind<string>(1,"Text100_3",70,x=>x.Project,(x,v)=>x with { Project=v },true),
         DocumentField<WorkOrder>.Bind<decimal?>(2,"Money3",71,x=>x.Budget,(x,v)=>x with { Budget=v },true,2),
         DocumentField<WorkOrder>.Bind<bool?>(3,"Flag2",72,x=>x.Urgent,(x,v)=>x with { Urgent=v },false),
-        DocumentField<WorkOrder>.NonScalar(4,73,FieldPurpose.Section,true),
-        DocumentField<WorkOrder>.NonScalar(5,74,FieldPurpose.Section,true),
+        DocumentField<WorkOrder>.Section<Assignment>(4,73,Roles),
+        DocumentField<WorkOrder>.Section<ServiceLine>(5,74,Services),
         DocumentField<WorkOrder>.NonScalar(Basis,75,FieldPurpose.Basis),
-        DocumentField<WorkOrder>.NonScalar(7,76,FieldPurpose.Computed)))
+        DocumentField<WorkOrder>.Computed(7,76,input=>input.Links.Items.Any(x=>x.FieldId==Basis))))
     {
         Sections=[Roles,Services],
         Bases=[new(Basis,[900],false)],
         Check=Validate,
+        RestrictSignature=restrict,
         RestrictSign=(input,kind)=>kind==SignatureKind.Final &&
             (input.Sections.Get<Assignment>(Roles).Rows.IsEmpty || input.Sections.Get<ServiceLine>(Services).Rows.IsEmpty)
                 ? "Для завершения нужны исполнители и услуги." : null
@@ -76,14 +77,20 @@ internal static class WorkOrderDefinition
         var key=parent==31 ? 7 : 31;
         DocumentRow<TRow> Row<TRow>(string name,TRow data) where TRow:notnull =>
             new(Guid.NewGuid(),parent,name,key,10,data);
-        DocumentSection<Assignment> roles=new(Roles,parent,SectionState.Complete,
-            parent==0 ? [] : [Row(Roles,new Assignment(2,42))],unique:x=>$"{x.RoleId}/{x.PersonId}",
-            validate:x=>x.RoleId<=0 || x.PersonId is not (42 or 51) ? "Уточните роль и лицо." : null);
-        DocumentSection<ServiceLine> services=new(Services,parent,SectionState.Complete,
-            parent==0 ? [] : [Row(Services,new ServiceLine(8,1,100.05m,10))],unique:x=>x.ServiceId.ToString(),
-            validate:x=>x.Valid ? null : "Проверьте количество, цену и скидку.",ordered:true);
-        return new(roles,services);
+        return new(RoleRows(parent,parent==0 ? [] : [Row(Roles,new Assignment(2,42))]),
+            ServiceRows(parent,parent==0 ? [] : [Row(Services,new ServiceLine(8,1,100.05m,10))]));
     }
+
+    internal static DocumentSection<Assignment> RoleRows(int parent,IEnumerable<DocumentRow<Assignment>> rows) =>
+        new(Roles,parent,SectionState.Complete,rows,unique:x=>$"{x.RoleId}/{x.PersonId}",
+            validate:x=>x.RoleId<=0 || x.PersonId is not (42 or 51) ? "Уточните роль и лицо." : null);
+
+    internal static DocumentSection<ServiceLine> ServiceRows(int parent,IEnumerable<DocumentRow<ServiceLine>> rows) =>
+        new(Services,parent,SectionState.Complete,rows,unique:x=>x.ServiceId.ToString(),
+            validate:x=>x.ServiceId>0 && x.Valid ? null : "Проверьте услугу, количество, цену и скидку.",ordered:true,
+            checkChange:x=>x is { Before.Data:var old,After.Data:var next } && old with { Quantity=next.Quantity }!=next
+                ? "У сохранённой услуги разрешено менять только количество." : null,
+            inputColumns:[nameof(ServiceLine.Quantity)]);
 
     internal static void Register(IServiceCollection services)
     {
@@ -99,7 +106,7 @@ internal static class WorkOrderDefinition
         services.AddScoped<WorkOrderReader>();
     }
 
-    private sealed class ExampleEmployee : IDocumentActor
+    internal sealed class ExampleEmployee : IDocumentActor
     {
         /// <inheritdoc/>
         public Task<Employee> CurrentAsync(CancellationToken ct) => Task.FromResult(new Employee { Id=101,Name="Автор" });

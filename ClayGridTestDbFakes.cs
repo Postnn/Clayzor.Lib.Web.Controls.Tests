@@ -245,7 +245,11 @@ internal sealed class ScriptedConnection : DbConnection
     public override void Open() => _state = ConnectionState.Open;
     public override Task OpenAsync(CancellationToken ct) { Open(); return Task.CompletedTask; }
     public override void Close() => _state = ConnectionState.Closed;
-    protected override DbCommand CreateDbCommand() => new ScriptedCommand(this, CommandLog);
+    /// <inheritdoc/>
+    protected override DbCommand CreateDbCommand() => new ScriptedCommand(this, CommandLog) { Connection=this };
+
+    /// <summary>Необязательная транзакция с изолированной копией данных транспортного теста.</summary>
+    internal Func<DbConnection,IsolationLevel,DbTransaction>? TransactionFactory { get; init; }
     internal bool AllowTransactions { get; init; }
     internal ScriptEntry? FallbackEntry { get; set; }
     internal int CommittedTransactions { get; private set; }
@@ -254,7 +258,8 @@ internal sealed class ScriptedConnection : DbConnection
     internal Exception? RollbackFailure { get; init; }
 
     protected override DbTransaction BeginDbTransaction(IsolationLevel il) =>
-        AllowTransactions ? new ScriptedTransaction(this, il) : throw new NotSupportedException();
+        TransactionFactory?.Invoke(this,il) ??
+        (AllowTransactions ? new ScriptedTransaction(this, il) : throw new NotSupportedException());
 
     private sealed class ScriptedTransaction(ScriptedConnection owner, IsolationLevel isolation) : DbTransaction
     {

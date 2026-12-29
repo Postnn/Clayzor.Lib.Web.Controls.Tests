@@ -1,4 +1,4 @@
-<ClayDocumentPrint View="Page.View">
+<ClayDocumentPrint ClientZone="ClientZone" View="Page.View">
     <ChildContent>
         <p>Проект «@Page.Session.Input.Body.Project»</p>
         <p>Стоимость услуг — @Page.Total.ToString("0.00",CultureInfo.InvariantCulture)</p>
@@ -26,6 +26,8 @@
 </ClayDocumentPrint>
 
 @code {
+    /// <summary>Зона печати для дат событий. Даты периода не преобразуются.</summary>
+    [Parameter] public TimeZoneInfo? ClientZone { get; set; }
     /// <summary>Свежий снимок для статической печати второго типа.</summary>
     [Parameter,EditorRequired] public WorkOrderPage Page { get; set; }=null!;
 }

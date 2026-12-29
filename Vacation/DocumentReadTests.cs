@@ -92,6 +92,10 @@ public sealed class DocumentReadTests
                     take++;
                     return Snapshot(take!=4,take!=5,take==2?1:0,take==3?1:0);
                 }
+                if (cmd.CommandText==SQLQueries.SP_DocumentSimilar)
+                    return Sets(Table(("КодДокумента",31),("КодТипаДокумента",2353),("Права",1),("ЕстьДанные",0)));
+                if (cmd.CommandText.StartsWith(SQLQueries.DocumentSimilarVisible.Split("@Ids")[0],StringComparison.Ordinal))
+                    return Sets(Table(("Id",31),("Date",new DateTime(2027,1,1)),("ChangedAt",new DateTime(2027,1,1)),("CanAttach",true)));
                 if (cmd.CommandText==SQLQueries.SP_DocumentSigns) return Signatures(1,take==6);
                 throw new InvalidOperationException("Неожиданный запрос.");
             }
@@ -112,7 +116,8 @@ public sealed class DocumentReadTests
         Assert.True(noForm.CanAttach);
         Assert.Equal(new VacationBody(),noForm.Content.Body);
         Assert.Equal(4,wire.CommittedTransactions);
-        Assert.Equal(16,wire.CommandLog.Count);
+        Assert.Equal(18,wire.CommandLog.Count);
+        Assert.Single(wire.CommandLog,x=>x==SQLQueries.SP_DocumentSimilar);
         Assert.Equal(4,user.CommandLog.Count);
         Assert.Equal(4,wire.CommandLog.Count(x=>x==SQLQueries.SP_DocumentSigns));
         await Assert.ThrowsAnyAsync<Exception>(()=>adapter.ReadAsync(31,default));

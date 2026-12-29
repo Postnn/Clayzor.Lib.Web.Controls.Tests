@@ -26,7 +26,7 @@ internal sealed class VacationFixture : TimeProvider,IDocumentActor,IVacationDir
     internal int Role=101;
     internal bool Russian=true;
     internal bool CanReplace=true;
-    internal int? Reject, Lose, MissingKey;
+    internal int? Reject, Lose, MissingKey, LostBeforeApply;
     internal int ReplacementWrites, Attempts;
     internal Func<int,Task>? BeforeFind;
     internal Func<Task>? BeforeCalendar;
@@ -169,6 +169,7 @@ internal sealed class VacationFixture : TimeProvider,IDocumentActor,IVacationDir
             var value=after??before!;
             if (value.EmployeeId!=owner.Content.Body.EmployeeId) throw new DocumentConflictException();
             Attempts++;
+            if (Attempts==LostBeforeApply) throw new DocumentWriteException("Ответ о замещении потерян.",true,new TimeoutException());
             if (Attempts==Reject) throw new DocumentRuleException("Тестовый отказ строки.");
             if (after==null && before!.First>Today)
             {

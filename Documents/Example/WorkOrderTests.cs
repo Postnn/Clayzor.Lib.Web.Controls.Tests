@@ -21,7 +21,12 @@ public sealed class WorkOrderTests
     }
 
     private static IElement Button<T>(IRenderedComponent<T> page,string text) where T:Microsoft.AspNetCore.Components.IComponent =>
-        page.FindAll("button").Single(button=>button.TextContent.Trim()==text || button.GetAttribute("aria-label")==text);
+        text switch
+        {
+            "Подписать"=>page.Find("a[data-document-command=Sign]"),
+            "Завершить"=>page.Find("a[data-document-command=Finish]"),
+            _=>page.FindAll("button").Single(button=>button.TextContent.Trim()==text || button.GetAttribute("aria-label")==text)
+        };
 
     private static Task Click<T>(IRenderedComponent<T> page,string text) where T:Microsoft.AspNetCore.Components.IComponent => Button(page,text).ClickAsync(new MouseEventArgs());
 
@@ -44,7 +49,8 @@ public sealed class WorkOrderTests
         var dialogs=b.Render<MudDialogProvider>();
         var app=b.Render<WorkOrderForm>();
         var reader=b.Services.GetRequiredService<WorkOrderReader>();
-        app.WaitForAssertion(()=>Assert.Equal(3,app.FindAll(".clay-document-section").Count));
+        await app.WaitForElementAsync("[data-document-ready=yes] #example-print",TimeSpan.FromSeconds(5));
+        Assert.Equal(3,app.FindAll(".clay-document-section").Count);
         var page=reader.Current!;
         Assert.Single(app.FindComponents<ClayDocumentEditorToolbar>());
         Assert.Single(app.FindComponents<ClayDocumentSignatures>());
@@ -105,7 +111,8 @@ public sealed class WorkOrderTests
         Assert.Equal(3,store.SectionWrites);
         Assert.Equal(0,store.NumberCalls);
         Assert.True(foreign.SameVersion(await store.ReadAsync(92,default)));
-        await Click(app,"Завершить");
+        Assert.Empty(app.FindAll("a[data-document-command=Finish]"));
+        Assert.Equal("подписать",Button(app,"Подписать").TextContent.Trim());
         Assert.Contains("Для завершения нужны исполнители и услуги.",app.Markup);
         Assert.Equal(0,store.SignWrites);
         await RoleAsync(dialogs,app,true,"5","51");
@@ -127,7 +134,8 @@ public sealed class WorkOrderTests
         var rates=b.Services.GetRequiredService<RateSource>();
         var reader=b.Services.GetRequiredService<WorkOrderReader>();
         var page=b.Render<WorkOrderForm>();
-        page.WaitForAssertion(()=>Assert.NotNull(reader.Current));
+        await page.WaitForElementAsync("[data-document-ready=yes] #example-services [data-service='8'] input",TimeSpan.FromSeconds(5));
+        Assert.NotNull(reader.Current);
         var context=reader.Current!;
         await page.Find("#example-services .clay-grid-service-add").ClickAsync(new MouseEventArgs());
         await page.Find("[data-service='8'] input").InputAsync("3");
@@ -184,7 +192,7 @@ public sealed class WorkOrderTests
         await using var b=Host(out var store);
         var app=b.Render<WorkOrderForm>();
         var reader=b.Services.GetRequiredService<WorkOrderReader>();
-        await app.WaitForElement("[data-service='8'] input").InputAsync(decimal.MaxValue.ToString());
+        await (await app.WaitForElementAsync("[data-document-ready=yes] [data-service='8'] input",TimeSpan.FromSeconds(5))).InputAsync(decimal.MaxValue.ToString());
         await Click(app,"Применить");
         Assert.Contains("Завершите ввод",app.Find("[data-service='8']").TextContent);
         Assert.Equal(0,store.SectionWrites);
@@ -231,7 +239,7 @@ public sealed class WorkOrderTests
         var dialogs=b.Render<MudDialogProvider>();
         var app=b.Render<WorkOrderForm>();
         var reader=b.Services.GetRequiredService<WorkOrderReader>();
-        await app.WaitForElement("[data-service='8'] input").InputAsync("3");
+        await (await app.WaitForElementAsync("[data-document-ready=yes] [data-service='8'] input",TimeSpan.FromSeconds(5))).InputAsync("3");
         await app.Find("#example-services .clay-grid-service-add").ClickAsync(new MouseEventArgs());
         var gate=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -240,7 +248,7 @@ public sealed class WorkOrderTests
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(4));
-            app.WaitForAssertion(()=>Assert.True(Button(app,"Подписать").HasAttribute("disabled")));
+            app.WaitForAssertion(()=>Assert.Equal("true",Button(app,"Подписать").GetAttribute("aria-disabled")));
             Assert.True(Button(app,"Убрать услугу 8").HasAttribute("disabled"));
             Assert.True(app.Find("[data-service='8'] input").HasAttribute("readonly"));
             var owner=reader.Current!;

@@ -37,10 +37,10 @@
             <CellTemplate Context="cell">
                 @{
                     var row=cell.Item;
-                    var path=$"services/{row.LocalId:N}";
+                    var path=Page.Lines.CellKey(row.LocalId,nameof(ServiceLine.Quantity));
                     var text=row.Data.Quantity.ToString(CultureInfo.InvariantCulture);
                     var initial=Page.Session.Source.Content.Sections.Get<ServiceLine>(WorkOrderDefinition.Services)
-                        .Rows.SingleOrDefault(x=>x.LocalId==row.LocalId);
+                        .Rows.SingleOrDefault(x=>row.Id.HasValue && x.Id==row.Id && x.Version==row.Version);
                     var options=new ClayTextBoxOptions { Required=true,ReadOnly=Locked,DraftKey=path };
                 }
                 <div @key="row.LocalId" data-clay-field="@path" data-service="@row.Data.ServiceId">
@@ -110,7 +110,7 @@
     private Task SetQuantity(DocumentRow<ServiceLine> row,string? input)
     {
         if (Locked) return Task.CompletedTask;
-        var path=$"services/{row.LocalId:N}";
+        var path=Page.Lines.CellKey(row.LocalId,nameof(ServiceLine.Quantity));
         if (!decimal.TryParse(input,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var amount) ||
             !ServiceLine.ValidQuantity(amount))
         {
@@ -124,7 +124,7 @@
     private Task DeleteService(DocumentRow<ServiceLine> row)
     {
         if (Locked) return Task.CompletedTask;
-        Page.Session.SetRaw($"services/{row.LocalId:N}",null);
+        Page.Session.SetRaw(Page.Lines.CellKey(row.LocalId,nameof(ServiceLine.Quantity)),null);
         return ApplyAsync(Page.Lines.Remove(row.LocalId));
     }
 

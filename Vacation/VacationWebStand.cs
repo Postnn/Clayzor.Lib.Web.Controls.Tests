@@ -39,12 +39,13 @@ public static class VacationWebStand
     private sealed class Messages : IDocumentMessages
     {
         internal int Calls;
+        internal bool Summer;
         public Task<IReadOnlyList<DocumentMessage>> ReadAsync(int id,CancellationToken ct)
         {
             Interlocked.Increment(ref Calls);
             return Task.FromResult<IReadOnlyList<DocumentMessage>>(id==31 ?
                 [new() { Отправитель="Автор",Получатели="Адресат",Сообщение="Рассмотрено <b>только текст</b>",
-                    Отправлено=new(2027,2,1,7,0,0,DateTimeKind.Utc) }] : []);
+                    Отправлено=new(2027,Summer?7:1,1,22,30,7,DateTimeKind.Unspecified) }] : []);
         }
     }
 
@@ -118,6 +119,13 @@ public static class VacationWebStand
         app.MapGet("/test/users/user",(int id)=>Results.Text($"Сотрудник {id}"));
         app.MapGet("/test/persons/Dossier.aspx",(int? employeeid,int? id)=>Results.Text(
             employeeid.HasValue ? $"Досье сотрудника {employeeid}" : $"Досье лица {id}"));
+        app.MapPost("/_fixture/signal",async (HttpContext context,Clayzor.Lib.Web.Controls.Components.Documents.DocumentChanges changes)=>
+        {
+            if (context.Request.Headers["X-Clay-Test"]!="vacation" || context.Connection.RemoteIpAddress is not {} remote ||
+                !IPAddress.IsLoopback(remote)) return Results.Forbid();
+            await changes.PublishAsync(2353,31,Guid.Empty);
+            return Results.Json(new { notified=true });
+        });
         app.MapPost("/_fixture/{action}",(HttpContext context,string action)=>
         {
             if (context.Request.Headers["X-Clay-Test"]!="vacation" || context.Connection.RemoteIpAddress is not {} remote ||
@@ -132,9 +140,27 @@ public static class VacationWebStand
                         archive:ArchiveState.New with { Images=[7],VerifiedDeletionEffect="Останется карточка с одним изображением." });
                     break;
                 case "failB": fake.Reject=fake.Attempts+2; break;
+                case "unknownUpdate": fake.LostBeforeApply=fake.Attempts+1; break;
                 case "unknownB": fake.Lose=fake.Attempts+2; break;
                 case "unknown": store.Uncertain=true; break;
                 case "hide": store.HiddenId=31; break;
+                case "temporary": store.FailAccessProbe=true; break;
+                case "summer": messages.Summer=true; break;
+                case "archive":
+                    store.Seed(32,description:"Описание архива");
+                    store.DuplicateTarget=32;
+                    break;
+                case "foreign":
+                    var one=new DocumentSignature(new(17,31,null,202,222,new DateTime(2027,1,1,22,30,7),
+                        SignatureKind.Ordinary),"Подписал","Однофамилец","Однофамилец",true);
+                    var two=one with {Fact=one.Fact with {Id=18,Actor=223,EmployeeFor=224,AtUtc=new DateTime(2027,7,1,22,30,7)},
+                        ActorName="",ForName=""};
+                    store.Mutate(31,s=>s with {Signs=new(31,1,new Dictionary<short,SignAccess>(),[one,two],
+                        [one.Fact,two.Fact],[],false,true)});
+                    break;
+                case "conflictSign":
+                    store.Mutate(31,s=>s with {Audit=s.Audit with {HeaderUtc=s.Audit.HeaderUtc?.AddHours(1)}});
+                    break;
                 case "noDelete": store.ForbidDelete=true; break;
                 case "deny": store.Permit=false; break;
                 case "noSigns": store.Grant=-1; break;
@@ -156,6 +182,7 @@ public static class VacationWebStand
                 case "delayWorker": fake.BeforeFind=id=>id==102?Task.Delay(850):Task.CompletedTask; break;
                 case "differentUser": store.Actor=fake.Role=102; break;
                 case "reset":
+                    messages.Summer=false;
                     store.Actor=fake.Role=101;
                     store.BeforeRead=store.BeforeWrite=null;
                     fake.BeforeFind=null; fake.BeforeCalendar=null;
@@ -164,7 +191,7 @@ public static class VacationWebStand
                     store.HiddenId=store.DuplicateTarget=null; store.ForbidDelete=false;
                     store.Permit=fake.CanReplace=true;
                     store.Uncertain=store.FailReadAfterWrite=store.FailNextRead=store.RejectNext=fake.HolidayFailure=false;
-                    fake.Reject=fake.Lose=null;
+                    fake.Reject=fake.Lose=fake.LostBeforeApply=null;
                     break;
                 default: return Results.BadRequest();
             }
