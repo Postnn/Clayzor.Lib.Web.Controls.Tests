@@ -37,5 +37,6 @@
     <ProjectReference Include="..\..\src\Clayzor.App.Web.MedicalTests\Clayzor.App.Web.MedicalTests.csproj" Aliases="MedicalHost" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Docs.Vacation\Kesco.App.Web.Docs.Vacation.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.BProjects\Kesco.App.Web.BProjects.csproj" />
+    <ProjectReference Include="..\..\src\Kesco.App.Web.BudgetLines\Kesco.App.Web.BudgetLines.csproj" />
   </ItemGroup>
 </Project>
