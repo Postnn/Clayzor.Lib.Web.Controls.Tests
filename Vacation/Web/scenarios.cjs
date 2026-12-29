@@ -1363,12 +1363,16 @@ const assert=require("node:assert/strict")
   const s=await call('state')
   assert.deepEqual([s.documentRequests-start.documentRequests,s.coreWrites-start.coreWrites],[1,1])
  })
- await run('scroll-document',async()=>{
+ await run('scroll-document',async start=>{
+  // Меняем размеры живой формы без разрыва circuit посреди обработки resize.
+  await p.setViewportSize({width:508,height:540})
+  await go(p)
+  await btn(p,'Подписать').click()
+  await p.getByText(/Обязательное поле/).first().waitFor()
   for(const [width,height] of [[508,540],[704,496],[390,610],[1100,450]]){
    await p.setViewportSize({width,height})
-   await go(p)
-   await btn(p,'Подписать').click()
-   await p.getByText(/Обязательное поле/).first().waitFor()
+   await p.waitForTimeout(300)
+   assert.ok(await p.getByText(/Обязательное поле/).first().isVisible())
    const measure=()=>p.evaluate(()=>{
     const heading=document.querySelector('.clay-document-heading'), main=document.querySelector('.clay-entity-form-content')
     return [document.documentElement.scrollHeight-innerHeight,heading.getBoundingClientRect().top,main.scrollTop,document.querySelector('.clay-form-toolbar').getBoundingClientRect().top,main.scrollHeight-main.clientHeight]
@@ -1424,6 +1428,9 @@ const assert=require("node:assert/strict")
    assert.ok(await visible())
    await screen(p,'scroll-'+width)
   }
+  await btn(p,'Обновить').click()
+  await wait(async()=>(await call('state')).reads>start.reads+1)
+  await p.locator('[data-document-ready=yes] h1').waitFor()
  })
  await run('scroll-history',async()=>{
   for(const [width,height] of [[508,540],[704,496],[390,610],[1100,450]]){
