@@ -1,3 +1,5 @@
+using Clayzor.Lib.DALC;
+using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.BudgetLines;
 using Clayzor.Lib.Entities.Tree;
 using Kesco.App.Web.BudgetLines.Services;
@@ -53,6 +55,10 @@ public class BudgetLineTests
         Assert.Equal(7, Entry("parentId=7", true).ParentId);
         Assert.Equal(BudgetLineAction.Copy, Entry("copyID=11", true).Action);
         Assert.Equal(11, Entry("copyID=11", true).Id);
+        Assert.Equal("1,11", Entry("BLineTreeTemplate=1,11").TreeTemplate);
+        Assert.Equal("1,11", Entry("_BLineTreeTemplate=1,11").TreeTemplate);
+        Assert.Null(Entry("clid=1&_BLineTreeTemplate=1,11").TreeTemplate);
+        Assert.Equal("1,11", Entry("clid=1&BLineTreeTemplate=1,11").TreeTemplate);
     }
 
     [Fact]
@@ -89,5 +95,68 @@ public class BudgetLineTests
             .Validate(rights with { Edit = false }, null));
         Assert.Throws<FormatException>(() => new BudgetLineChange(BudgetLineAction.Create, null, null, "Вне области")
             .Validate(rights, 7));
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, false, false)]
+    public async Task GrantsAreSeparate(bool insert, bool update, bool delete)
+    {
+        var connection = new ScriptedConnection(new([Script.Rows(Script.Row(("CanSelect", true), ("CanBrowse", true),
+            ("CanInsert", insert), ("CanUpdate", update), ("CanDelete", delete)))]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
+        var rights = await new BudgetLineDirectory(db, db).Rights(17, default);
+        Assert.Equal(insert, rights.Create);
+        Assert.Equal(update, rights.Edit);
+        Assert.Equal(delete, rights.Delete);
+        Assert.Equal("dbo.vwСтатьиБюджета", Assert.Single(connection.ParameterLog)["TableName"]);
+    }
+
+    [Fact]
+    public async Task RevocationDoesNotIssueDml()
+    {
+        ScriptEntry Permissions(bool update) => Script.Rows(Script.Row(("CanBrowse", true), ("CanSelect", true),
+            ("CanUpdate", update), ("CanDelete", true), ("CanInsert", true)));
+        var connection = new ScriptedConnection(new([Permissions(true), Permissions(false)]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
+        var data = new BudgetLineDirectory(db, db);
+        Assert.True((await data.Rights(17, default)).Edit);
+        var row = new BudgetLine { Id = 1, Name = "А", L = 1, R = 2 };
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => data.Change(17, null,
+            new(BudgetLineAction.Edit, row, null, "Б"), default));
+        Assert.Equal(2, connection.CommandLog.Count);
+        Assert.All(connection.CommandLog, x => Assert.Contains("HAS_PERMS_BY_NAME", x));
+    }
+
+    [Fact]
+    public void SqlContractsUseViewIdentityXmlAndRollback()
+    {
+        var insert = SQLQueries.ChangeBudgetLine(BudgetLineAction.Create);
+        Assert.Contains("INSERT dbo.vwСтатьиБюджета", insert);
+        Assert.Contains("@@IDENTITY", insert);
+        Assert.DoesNotContain("SCOPE_IDENTITY", insert);
+        Assert.Contains("ROLLBACK TRANSACTION", insert);
+        Assert.DoesNotContain("SET R=", insert);
+        Assert.Contains("DECLARE @SnapshotXml xml=@Snapshot", SQLQueries.CopyBudgetLineDescendants);
+        Assert.Contains("ROLLBACK TRANSACTION", SQLQueries.CopyBudgetLineDescendants);
+        var sort = SQLQueries.SortBudgetLineChildren;
+        Assert.Contains("@TabName=N'СтатьиБюджета'", sort);
+        Assert.Contains("@SortColumn=N'СтатьяБюджета'", sort);
+        Assert.Contains("@IDColumn=N'КодСтатьиБюджета'", sort);
+        Assert.Contains("@SortingChildren=0", sort);
+        Assert.Contains("@Value=@Id", sort);
+    }
+
+    [Fact]
+    public void StateAcceptsLegacyCsvAndJson()
+    {
+        var state = BudgetLineTree.Parse("1, 11,1");
+        Assert.Equal(["1", "11"], state.ExpandedIds.Order());
+        Assert.Equal("11", state.SelectedIds.Single());
+        var roundTrip = BudgetLineTree.Parse(BudgetLineTree.Encode(state));
+        Assert.Equal(state.ExpandedIds, roundTrip.ExpandedIds);
+        Assert.Equal(state.SelectedIds, roundTrip.SelectedIds);
     }
 }

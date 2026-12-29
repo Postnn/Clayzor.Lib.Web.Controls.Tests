@@ -1,4 +1,5 @@
 using Clayzor.Lib.DALC;
+using Microsoft.Data.SqlClient;
 using Clayzor.Lib.Entities.BudgetLines;
 
 namespace Clayzor.Lib.Web.Controls.Tests;
@@ -43,5 +44,56 @@ public class BudgetLineSqlIntegrationTests
         {
             await Cleanup(data, targetId);
         }
+    }
+
+    [Fact]
+    public async Task CrudAndReorderOnLocalFixture()
+    {
+        if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
+        using var db = Db();
+        var data = new BudgetLineDirectory(db, db);
+        var old = (await data.Read(4, null, BudgetLineRead.Level, default)).Where(x => x.Name == "BL-SQL-DND-TEST");
+        foreach (var root in old) await Cleanup(data, root.Id);
+        var rootId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-DND-TEST"), default);
+        var childId = 0;
+        try
+        {
+            var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            childId = await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-Я"), default);
+            root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            var secondId = await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-Г"), default);
+            var children = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            var first = children.Single(x => x.Id == childId);
+            var second = children.Single(x => x.Id == secondId);
+            await data.Change(4, null, new(BudgetLineAction.Reorder, second, first, second.Name)
+            {
+                DropTarget = first, Anchor = first, After = false
+            }, default);
+            var reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            Assert.Equal([secondId, childId], reordered.Select(x => x.Id));
+            var destination = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [9])).Single();
+            var moving = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
+            await data.Change(4, null, new(BudgetLineAction.Move, moving, destination, moving.Name), default);
+            var moved = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
+            Assert.Equal(9, moved.Parent);
+            Assert.True(moved.R > moved.L);
+            await Cleanup(data, secondId);
+        }
+        finally
+        {
+            await Cleanup(data, rootId);
+        }
+    }
+
+    [Fact]
+    public async Task MissingSortProcedureReturnsErrorWithoutChangingTree()
+    {
+        if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
+        using var db = Db();
+        var data = new BudgetLineDirectory(db, db);
+        var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [1])).Single();
+        await Assert.ThrowsAsync<SqlException>(() => data.SortChildren(4, root, default));
+        var after = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [1])).Single();
+        Assert.True(root.Same(after));
     }
 }
