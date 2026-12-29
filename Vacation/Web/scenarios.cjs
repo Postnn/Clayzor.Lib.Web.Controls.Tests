@@ -1099,6 +1099,11 @@ const assert=require("node:assert/strict")
     }
     const rev=await save.apply(store,args)
     log.accepted.push([data.Revision,rev])
+    if(n===1 && mode==='lostFirst'){
+     await new Promise(resolve=>log.release=resolve)
+     log.failed++
+     throw Error("fixture first reply lost")
+    }
     if(n===2 && mode==='after'){log.failed++;throw Error("fixture reply lost")}
     if(n===2 && mode==='late')await new Promise(resolve=>log.release=resolve)
     return rev
@@ -1106,6 +1111,22 @@ const assert=require("node:assert/strict")
   }})
  },mode)
  const deliveryState=()=>p.evaluate(()=>{const {issued,accepted,clears,failed}=window.delivery;return {issued,accepted,clears,failed}})
+ await run('owner-lost-first',async start=>{
+  await injectDelivery('lostFirst')
+  await call('alone')
+  await p.goto(host+'/test/recover?id=31')
+  await p.locator('[data-document-ready=yes] h1').waitFor()
+  await btn(p,'Подписать').click()
+  await wait(async()=>(await deliveryState()).accepted.length===1)
+  await detach('Заявление')
+  await p.evaluate(()=>window.delivery.release())
+  await wait(async()=>(await deliveryState()).failed===1)
+  await btn(p,'Восстановить представление').click()
+  await p.locator('[data-document-ready=yes]').waitFor()
+  assert.ok(await btn(p,'Подписать').isEnabled())
+  const state=await call('state')
+  assert.deepEqual([state.signatureRequests-start.signatureRequests,state.signWrites-start.signWrites],[0,0])
+ })
  await run('owner-refusal',async start=>{
   await injectDelivery('normal')
   await call('alone')
@@ -1369,6 +1390,8 @@ const assert=require("node:assert/strict")
     return r.top>=0 && r.height>0 && r.bottom<=innerHeight
    }))
    assert.ok(await field.isEditable())
+   const last=main.locator('[data-clay-field] :is(input,textarea):visible:enabled:not([readonly])').last()
+   assert.equal(await last.evaluate(e=>e.closest('[data-clay-field]').dataset.clayField),'description')
    const visible=()=>field.evaluate(e=>{
     const m=e.closest('.clay-entity-form-content'),r=e.getBoundingClientRect(),a=m.getBoundingClientRect()
     const h=m.querySelector('.clay-document-heading').getBoundingClientRect()
@@ -1390,12 +1413,15 @@ const assert=require("node:assert/strict")
     await field.evaluate((e,old)=>e.style.transform=old,transform)
    }
    await field.click()
+   // Дать редактору завершить обработку щелчка и проверить установившийся фокус.
+   await p.waitForTimeout(300)
    const focused=()=>field.evaluate(e=>document.activeElement===e)
    assert.ok(await focused())
    await p.keyboard.press('Shift+Tab')
-   assert.equal(await focused(),false)
+   await wait(()=>p.evaluate(()=>document.activeElement?.closest('[data-clay-field]')?.dataset.clayField==='ReturnDay'),'Shift+Tab не вернулся к дню выхода')
    await p.keyboard.press('Tab')
-   assert.ok(await focused() && await visible())
+   await wait(focused,'Tab не вернул фокус в описание')
+   assert.ok(await visible())
    await screen(p,'scroll-'+width)
   }
  })
