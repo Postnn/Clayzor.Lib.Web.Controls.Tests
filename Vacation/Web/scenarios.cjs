@@ -1249,13 +1249,13 @@ const assert=require("node:assert/strict")
   assert.deepEqual([s.documentRequests-start.documentRequests,s.coreWrites-start.coreWrites],[1,1])
  })
  await run('scroll-document',async()=>{
-  for(const [width,height] of [[704,496],[390,610],[1100,450]]){
+  for(const [width,height] of [[508,540],[704,496],[390,610],[1100,450]]){
    await p.setViewportSize({width,height})
    await go(p)
    await btn(p,'Подписать').click()
    await p.getByText(/Обязательное поле/).first().waitFor()
    const measure=()=>p.evaluate(()=>{
-    const heading=document.querySelector('.clay-document-heading'), main=document.querySelector('.clay-document-scroll')||document.querySelector('.clay-entity-form-content')
+    const heading=document.querySelector('.clay-document-heading'), main=document.querySelector('.clay-entity-form-content')
     return [document.documentElement.scrollHeight-innerHeight,heading.getBoundingClientRect().top,main.scrollTop,document.querySelector('.clay-form-toolbar').getBoundingClientRect().top,main.scrollHeight-main.clientHeight]
    })
    const before=await measure()
@@ -1266,6 +1266,8 @@ const assert=require("node:assert/strict")
    const after=await measure()
    console.log('scroll',width,before,after)
    await screen(p,'scroll-'+width)
+   assert.ok(await p.locator('.clay-entity-form-content').evaluate(el=>
+    getComputedStyle(el).overflowY==='auto' && el.querySelector('textarea').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom+1))
    assert.ok(after[0]<=1 && after[1]===before[1] && after[3]===before[3] && after[2]>0)
   }
  })
@@ -1277,7 +1279,7 @@ const assert=require("node:assert/strict")
   const top=(await title.boundingBox()).y
   const history=p.locator('.clay-document-history')
   await history.evaluate(el=>el.scrollTop=el.scrollHeight)
-  await p.locator('.clay-document-scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
+  await p.locator('.clay-entity-form-content').evaluate(el=>el.scrollTop=el.scrollHeight)
   assert.equal((await title.boundingBox()).y,top)
   assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
   await screen(p,'scroll-history')
@@ -1331,7 +1333,7 @@ const assert=require("node:assert/strict")
   await p.locator('.mud-dialog').first().waitFor({state:'hidden'})
   await p.waitForTimeout(220)
   console.log('focus',await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')||document.activeElement?.closest('[data-clay-field]')?.dataset.clayField||document.activeElement?.tagName))
-  await p.locator(".clay-document-scroll").evaluate(node=>node.scrollTo(0,0))
+  await p.locator(".clay-entity-form-content").evaluate(node=>node.scrollTo(0,0))
   await btn(p,"Тема оформления").click()
   await p.locator('[data-clay-theme-option]').first().waitFor()
   const themes=await p.locator('[data-clay-theme-option]').evaluateAll(list=>list.map(x=>x.dataset.clayThemeOption))
