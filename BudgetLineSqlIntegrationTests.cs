@@ -28,12 +28,15 @@ public class BudgetLineSqlIntegrationTests
         if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
         using var db = Db();
         var data = new BudgetLineDirectory(db, db);
-        var old = (await data.Read(4, null, BudgetLineRead.Level, default)).Where(x => x.Name == "BL-SQL-COPY-TEST");
+        var old = (await data.Read(4, null, BudgetLineRead.Level, default)).Where(x => x.Name is "BL-SQL-COPY-TEST" or "BL-SQL-COPY-SOURCE");
         foreach (var root in old) await Cleanup(data, root.Id);
+        var sourceId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-COPY-SOURCE"), default);
+        var source = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [sourceId])).Single();
+        await data.Change(4, null, new(BudgetLineAction.Create, null, source, "BL-SQL-COPY-CHILD"), default);
         var targetId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-COPY-TEST"), default);
         try
         {
-            var source = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [1])).Single();
+            source = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [sourceId])).Single();
             var target = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [targetId])).Single();
             var snapshot = await data.Read(4, null, BudgetLineRead.Branch, default, source.Id);
             await data.CopyDescendants(4, source, target, snapshot, default);
@@ -45,6 +48,7 @@ public class BudgetLineSqlIntegrationTests
         finally
         {
             await Cleanup(data, targetId);
+            await Cleanup(data, sourceId);
         }
     }
 
@@ -54,10 +58,11 @@ public class BudgetLineSqlIntegrationTests
         if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
         using var db = Db();
         var data = new BudgetLineDirectory(db, db);
-        var old = (await data.Read(4, null, BudgetLineRead.Level, default)).Where(x => x.Name == "BL-SQL-DND-TEST");
+        var old = (await data.Read(4, null, BudgetLineRead.Level, default)).Where(x => x.Name is "BL-SQL-DND-TEST" or "BL-SQL-DND-DEST");
         foreach (var root in old) await Cleanup(data, root.Id);
         var rootId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-DND-TEST"), default);
         var childId = 0;
+        var destinationId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-DND-DEST"), default);
         try
         {
             var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
@@ -94,11 +99,11 @@ public class BudgetLineSqlIntegrationTests
             }, default);
             reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
             Assert.Equal([secondId, childId, thirdId], reordered.Select(x => x.Id));
-            var destination = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [9])).Single();
+            var destination = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [destinationId])).Single();
             var moving = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
             await data.Change(4, null, new(BudgetLineAction.Edit, moving, destination, "BL-Г-новое"), default);
             var moved = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
-            Assert.Equal(9, moved.Parent);
+            Assert.Equal(destinationId, moved.Parent);
             Assert.Equal("BL-Г-новое", moved.Name);
             Assert.True(moved.R > moved.L);
             await Cleanup(data, secondId);
@@ -106,6 +111,7 @@ public class BudgetLineSqlIntegrationTests
         finally
         {
             await Cleanup(data, rootId);
+            await Cleanup(data, destinationId);
         }
     }
 
@@ -194,9 +200,21 @@ public class BudgetLineSqlIntegrationTests
         if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
         using var db = Db();
         var data = new BudgetLineDirectory(db, db);
-        var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [1])).Single();
-        await Assert.ThrowsAsync<SqlException>(() => data.SortChildren(4, root, default));
-        var after = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [1])).Single();
-        Assert.True(root.Same(after));
+        var old = (await data.Read(4, null, BudgetLineRead.Level, default)).Where(x => x.Name == "BL-SQL-SORT-TEST");
+        foreach (var item in old) await Cleanup(data, item.Id);
+        var rootId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-SORT-TEST"), default);
+        try
+        {
+            var root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-SQL-SORT-CHILD"), default);
+            root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            await Assert.ThrowsAsync<SqlException>(() => data.SortChildren(4, root, default));
+            var after = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            Assert.True(root.Same(after));
+        }
+        finally
+        {
+            await Cleanup(data, rootId);
+        }
     }
 }
