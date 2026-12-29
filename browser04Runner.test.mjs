@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { validateCompletionEvidence, validateIsolationSnapshot, validateStopEvidence } from '../../promts/Persons_Clayzor_Migration/evidence/browser04-isolation.mjs';
 import { createExternalAbortHandler, createFailureRecorder, fetchJsonBounded, handleStepFailure,
   removeProfileBounded, runCleanupSteps, shouldRemoveProfile, waitForPageTarget, withTimeout } from '../../promts/Persons_Clayzor_Migration/evidence/browser04-lifecycle.mjs';
+import { assertPrintOutcome, resolvePrintOutcome } from '../../promts/Persons_Clayzor_Migration/evidence/browser04-print.mjs';
 
 test('empty page targets stop at the target deadline with bounded polls', async () => {
   let now = 0;
@@ -313,6 +314,57 @@ test('shared completion matrix rejects final divergence and mandatory cleanup sk
   }
 });
 
+test('print completion requires afterprint from the active B window', () => {
+  const before = { frameConnected: true, sourceRootPresent: true, listenerCount: 1,
+    frameWindowId: 2, afterprintEventCount: 1 };
+  const cleanup = { frameConnected: false, sourceRootPresent: false, listenerCount: 0,
+    frameWindowId: 2, afterprintEventCount: 1, parentClassRestored: true };
+  const cancelled = resolvePrintOutcome(before, cleanup);
+  assert.equal(cancelled.cleanupObserved, true);
+  assert.equal(cancelled.afterprintObserved, false);
+  assert.equal(cancelled.completed, false);
+  assert.equal(cancelled.completionStatus, 'uncertain');
+  assert.throws(() => assertPrintOutcome(before, cancelled, true),
+    error => error.code === 'BROWSER04_PRINT_COMPLETION_UNKNOWN');
+  const completed = resolvePrintOutcome(before, { ...cleanup, afterprintEventCount: 2, afterprintWindowIds: [2] });
+  assert.equal(completed.afterprintObserved, true);
+  assert.equal(completed.completed, true);
+  assert.equal(completed.completionStatus, 'completed');
+  assert.doesNotThrow(() => assertPrintOutcome(before, completed, true));
+});
+
+test('late afterprint A and an earlier B event cannot complete B', () => {
+  const before = { frameConnected: true, sourceRootPresent: true, listenerCount: 1,
+    frameWindowId: 2, afterprintEventCount: 1 };
+  for (const after of [
+    { frameWindowId: 1, afterprintEventCount: 9, afterprintWindowIds: [1] },
+    { frameWindowId: 2, afterprintEventCount: 1, afterprintWindowIds: [2] },
+    { frameWindowId: 2, afterprintEventCount: 2, afterprintWindowIds: [2, 1] }
+  ]) {
+    const outcome = resolvePrintOutcome(before, {
+      frameConnected: false, sourceRootPresent: false, listenerCount: 0,
+      parentClassRestored: true, ...after
+    });
+    assert.equal(outcome.cleanupObserved, true);
+    assert.equal(outcome.afterprintObserved, false);
+    assert.equal(outcome.completed, false);
+    assert.throws(() => assertPrintOutcome(before, outcome, true),
+      error => error.code === 'BROWSER04_PRINT_COMPLETION_UNKNOWN');
+  }
+});
+
+test('active B remains valid before its afterprint event', () => {
+  const before = { frameConnected: true, sourceRootPresent: true, listenerCount: 1,
+    frameWindowId: 2, afterprintEventCount: 0 };
+  const outcome = resolvePrintOutcome(before, {
+    frameConnected: true, sourceRootPresent: true, listenerCount: 1,
+    frameWindowId: 2, afterprintEventCount: 0, parentClassRestored: true
+  });
+  assert.equal(outcome.completionStatus, 'active');
+  assert.equal(outcome.completed, false);
+  assert.doesNotThrow(() => assertPrintOutcome(before, outcome, true));
+});
+
 test('late primary rename cannot overwrite separately finalized failure', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'browser04-late-rename-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -421,11 +473,63 @@ test('hung Local State read blocks profile removal but not independent postfligh
   assert.deepEqual(errors.skipped, [{ step: 'profile-cleanup', reason: 'dependency:password-cache' }]);
 });
 
-test('browser injection source compiles as page JavaScript', async () => {
-  const runner = await readFile(new URL('../../promts/Persons_Clayzor_Migration/evidence/browser04-r9.mjs', import.meta.url), 'utf8');
-  const match = runner.match(/Page\.addScriptToEvaluateOnNewDocument', \{ source: `([\s\S]*?)` \}\);/);
+async function readInjectedSource() {
+  const runner = await readFile(new URL('../../promts/Persons_Clayzor_Migration/evidence/browser04-r10.mjs', import.meta.url), 'utf8');
+  const match = runner.match(/Page\.addScriptToEvaluateOnNewDocument', \{ source: (String\.raw)?`([\s\S]*?)` \}\);/);
   assert.ok(match, 'Внедряемый источник не найден');
-  assert.doesNotThrow(() => new Function(match[1]));
+  return match[1] ? String.raw({ raw: [match[2]] }) : Function(`return \`${match[2]}\``)();
+}
+
+test('browser injection source compiles as page JavaScript', async () => {
+  const source = await readInjectedSource();
+  assert.doesNotThrow(() => new Function(source));
+});
+
+test('injected background probe skips transparent wrappers', async () => {
+  const source = await readInjectedSource();
+  const window = { addEventListener() { }, removeEventListener() { } };
+  window.top = window;
+  const document = { body: { parentElement: null } };
+  const panel = { parentElement: null };
+  const wrapper = { parentElement: panel };
+  const target = { parentElement: wrapper };
+  const getComputedStyle = element => ({
+    backgroundColor: element === panel ? 'rgb(12, 34, 56)' : 'rgba(0, 0, 0, 0)'
+  });
+  new Function('window', 'document', 'getComputedStyle', `${source}; return window;`)(
+    window, document, getComputedStyle);
+  assert.equal(window.__colorVisible('rgba(0, 0, 0, 0)'), false);
+  assert.equal(window.__surroundingBackground(target), 'rgb(12, 34, 56)');
+});
+
+test('afterprint recorder is attached with the production listener after document rewrite', async () => {
+  const source = await readInjectedSource();
+  const nativeListeners = [];
+  const window = {
+    addEventListener(name, callback) { nativeListeners.push({ name, callback }); },
+    removeEventListener() { }
+  };
+  window.top = window;
+  const document = { body: {} };
+  new Function('window', 'document', `${source}; return window;`)(window, document);
+  let productionCalls = 0;
+  const production = () => { productionCalls++; };
+  window.addEventListener('afterprint', production);
+  assert.equal(nativeListeners.filter(item => item.name === 'afterprint').length, 1);
+  const wrapped = nativeListeners[0].callback;
+  window.__browser04HoldAfterprintCleanup = true;
+  wrapped({ isTrusted: false });
+  assert.equal(productionCalls, 0);
+  assert.equal(window.__afterprintEvents.length, 1);
+  window.__browser04HoldAfterprintCleanup = false;
+  assert.equal(window.__browser04ReleaseAfterprint(), true);
+  assert.equal(productionCalls, 1);
+  assert.equal(window.__afterprintEvents.length, 1);
+  wrapped({ isTrusted: false });
+  assert.equal(productionCalls, 2);
+  assert.equal(window.__afterprintEvents.length, 2);
+  assert.equal(window.__browser04AfterprintCount(window.__browser04WindowId), 2);
+  assert.equal(window.__afterprintListeners.has(production), true);
 });
 
 test('repeated external abort shares one wait and permits finalization', async t => {
