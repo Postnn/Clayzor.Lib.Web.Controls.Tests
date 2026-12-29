@@ -85,8 +85,12 @@ const assert=require("node:assert/strict")
  }
  const confirmDialog=page=>page.locator('.mud-dialog').filter({has:page.locator('.clay-confirm-message')})
  const yes=async page=>{
-  await btn(confirmDialog(page),"Да").click()
-  await confirmDialog(page).waitFor({state:"hidden"})
+  // Следующее подтверждение может отрисоваться в том же кадре. Ждём ухода только принятого диалога.
+  const current=confirmDialog(page)
+  const id=await current.getAttribute("id")
+  assert.ok(id)
+  await btn(current,"Да").click()
+  await page.locator('[role="dialog"][id="'+id+'"]').waitFor({state:"hidden"})
  }
  const cancel=async(page,choice)=>{
   await btn(page,'Отмена').click()
@@ -1174,6 +1178,7 @@ const assert=require("node:assert/strict")
   await btn(p,'Завершить').click()
   await yes(p)
   await dlg(p).getByText(/Завершить документ/).first().waitFor()
+  assert.ok((await dlg(p).innerText()).includes("(№101)"))
   await done(p,"Отмена")
   await p.getByText(/Документ №31 сохранён. Подпись не добавлена/).first().waitFor()
   const result=await call("state")
