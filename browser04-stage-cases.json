@@ -1,0 +1,42 @@
+{
+  "stages": [
+    { "name": "preflight-valid", "stage": "preflight", "change": { "postflightCompleted": false, "openConnections": 0, "connectionAttempts": 0 }, "valid": true },
+    { "name": "sealed-valid-open", "stage": "sealed", "change": { "postflightCompleted": false, "openConnections": 2, "connectionAttempts": 2 }, "valid": true },
+    { "name": "postflight-valid", "stage": "postflight", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 2 }, "valid": true },
+    { "name": "completed-valid", "stage": "completed", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 2 }, "valid": true },
+    { "name": "final-valid", "stage": "final", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 2 }, "valid": true },
+    { "name": "preflight-completed", "stage": "preflight", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 0 }, "valid": false },
+    { "name": "preflight-open", "stage": "preflight", "change": { "postflightCompleted": false, "openConnections": 1, "connectionAttempts": 0 }, "valid": false },
+    { "name": "preflight-pending", "stage": "preflight", "change": { "postflightCompleted": false, "openConnections": 0, "connectionAttempts": 0, "backgroundOperationsPending": 1 }, "valid": false },
+    { "name": "sealed-completed", "stage": "sealed", "change": { "postflightCompleted": true, "openConnections": 2, "connectionAttempts": 2 }, "valid": false },
+    { "name": "sealed-pending", "stage": "sealed", "change": { "postflightCompleted": false, "openConnections": 2, "connectionAttempts": 2, "backgroundOperationsPending": 1 }, "valid": false },
+    { "name": "postflight-not-completed", "stage": "postflight", "change": { "postflightCompleted": false, "openConnections": 0, "connectionAttempts": 2 }, "valid": false },
+    { "name": "postflight-open", "stage": "postflight", "change": { "postflightCompleted": true, "openConnections": 1, "connectionAttempts": 2 }, "valid": false },
+    { "name": "postflight-pending", "stage": "postflight", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 2, "backgroundOperationsPending": 1 }, "valid": false },
+    { "name": "postflight-no-attempt", "stage": "postflight", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 0 }, "valid": false },
+    { "name": "completed-open", "stage": "completed", "change": { "postflightCompleted": true, "openConnections": 1, "connectionAttempts": 2 }, "valid": false },
+    { "name": "completed-pending", "stage": "completed", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 2, "backgroundOperationsPending": 1 }, "valid": false },
+    { "name": "final-not-completed", "stage": "final", "change": { "postflightCompleted": false, "openConnections": 0, "connectionAttempts": 2 }, "valid": false },
+    { "name": "final-open", "stage": "final", "change": { "postflightCompleted": true, "openConnections": 1, "connectionAttempts": 2 }, "valid": false },
+    { "name": "final-no-attempt", "stage": "final", "change": { "postflightCompleted": true, "openConnections": 0, "connectionAttempts": 0 }, "valid": false },
+    { "name": "preflight-integral-number", "stage": "preflight", "change": { "postflightCompleted": false, "openConnections": 0.0, "connectionAttempts": 0 }, "valid": true }
+  ],
+  "stop": [
+    { "name": "stop-valid", "valid": true },
+    { "name": "stop-signal", "change": { "chromeSignal": "SIGTERM" }, "valid": false },
+    { "name": "stop-signal-missing", "remove": "chromeSignal", "valid": false },
+    { "name": "stop-exit-255", "change": { "chromeExitCode": 255 }, "valid": false },
+    { "name": "stop-close-error", "change": { "gracefulStopSucceeded": false, "gracefulStopError": "Browser.close failed" }, "valid": false },
+    { "name": "stop-profile-process", "change": { "profileChromeProcessIds": [123] }, "valid": false },
+    { "name": "stop-owner-error", "change": { "ownerValidationErrors": ["mismatch"] }, "valid": false }
+  ],
+  "completion": [
+    { "name": "completion-valid", "valid": true },
+    { "name": "final-differs", "finalChange": { "connectionAttempts": 99 }, "valid": false },
+    { "name": "observation-differs", "observationChange": { "connectionAttempts": 99 }, "valid": false },
+    { "name": "cleanup-skipped", "cleanupSkipped": [{ "step": "profile-cleanup", "reason": "dependency:password-cache" }], "valid": false },
+    { "name": "observations-short", "shortObservations": true, "valid": false },
+    { "name": "observation-not-isolated", "observationChange": { "isolated": false }, "observationIndex": 7, "valid": false },
+    { "name": "observation-wrong-phase", "observationPhase": "completed", "observationIndex": 7, "valid": false }
+  ]
+}
