@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open,edit,decision,stat,number,invoke})=>{
+require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open,edit,decision,stat,number,invoke,reload})=>{
   const similar=async()=>{
     await button('Применить').click()
     await p.locator('.mud-dialog').getByText('Похожие документы',{exact:true}).waitFor()
@@ -38,7 +38,7 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open
   await decision(true,/Карточка №32/)
   await p.waitForURL(/Id=32/)
   await ready()
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await field('number').inputValue(),'Т-32')
   assert.equal(await purpose.inputValue(),'Новая ЭФ')

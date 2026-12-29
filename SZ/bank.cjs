@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open,edit,decision,stat})=>{
+require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open,edit,decision,stat,reload})=>{
   const first=field('Банк и счёт получателя')
   const second=field('Счёт банка и корреспондент')
   const date=field('Due')
@@ -15,7 +15,7 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open
    await edit(date,'02.01.2026')
    assert.equal(await second.inputValue(),'')
    assert.equal(await first.inputValue(),number)
-   await p.reload()
+   await reload()
    await ready()
    assert.equal(await second.inputValue(),chain)
    await edit(date,'04.01.2026')
@@ -39,7 +39,7 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open
   assert.equal(await first.inputValue(),'0009')
   await button('Применить').click()
   await p.waitForTimeout(600)
-  await p.reload()
+  await reload()
   await ready()
   for(const [k,v] of [['Плательщик','Гамма'],['За плательщика','Альфа'],['Получатель','Альфа'],['За получателя','Бета']])
    assert.equal(await field(k).inputValue(),v)
@@ -49,7 +49,7 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open
   await p.waitForTimeout(180)
   await button('Применить').click()
   await p.waitForTimeout(580)
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await field('Плательщик').inputValue(),'Альфа')
   assert.equal(await field('Получатель').inputValue(),'Бета')

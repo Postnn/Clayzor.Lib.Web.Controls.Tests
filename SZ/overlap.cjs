@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,host,field,purpose,button,choose,ready,open,edit,stat,invoke})=>{
+require('./scenario.js')(async ({assert,p,host,field,purpose,button,choose,ready,open,edit,stat,invoke,go,reload})=>{
   const wait=async test=>{
    for(let i=0;i<80;i++){
     const facts=await stat(1)
@@ -8,7 +8,7 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,choose,ready
    throw Error('Не наступило ожидаемое состояние '+JSON.stringify(await stat(1)))
   }
   const testPage=async()=>{
-    await p.goto(host+'/test/sz?id=31')
+    await go(host+'/test/sz?id=31')
     await ready()
   }
   await testPage()
@@ -37,12 +37,14 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,choose,ready
   assert.equal(before.documentRequests+before.signatureRequests,0)
   await invoke('resume')
   await wait(v=>!v.held)
-  await p.waitForFunction(()=>document.querySelector('[data-clay-field=Получатель] input')?.value==='Гамма')
+  await p.waitForFunction(()=>document.querySelector('[data-clay-field=Получатель] input')?.value==='Гамма' &&
+    document.querySelector('[data-clay-field=RecipientInn] input')?.value==='333' &&
+    document.querySelector('[data-clay-field="Банк и счёт получателя"] input')?.value==='')
   await choose('Банк и счёт получателя','0007 · Счёт договора')
   await button('Применить').click()
   await p.waitForTimeout(710)
   assert.equal((await stat(1)).documentRequests,1)
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await field('Получатель').inputValue(),'Гамма')
   assert.equal(await field('Банк и счёт получателя').inputValue(),'0007')
@@ -77,7 +79,7 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,choose,ready
   const final=await wait(v=>v.descriptionWrites===baseline.descriptionWrites+1)
   assert.equal(final.signatureRequests-baseline.signatureRequests,1)
   assert.equal(final.signWrites-baseline.signWrites,1)
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await draft.inputValue(),'Более позднее описание')
   assert.equal(await p.locator('.clay-document-history li').count(),1)

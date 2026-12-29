@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,host,button,ready,open,edit,stat,number,invoke})=>{
+require('./scenario.js')(async ({assert,p,host,button,ready,open,edit,stat,number,invoke,go,reload})=>{
   await open(1,31)
   const vat=p.locator('[data-section=vat]')
   await vat.getByRole('button',{name:'Изменить',exact:true}).first().click()
@@ -15,10 +15,10 @@ require('./scenario.js')(async ({assert,p,host,button,ready,open,edit,stat,numbe
   await ready()
   assert.equal(await number('Amount'),120)
   console.log('PASS отзыв права чтения во время изменения НДС')
-  await p.goto(host+'/test/sz?id=31')
+  await go(host+'/test/sz?id=31')
   await ready()
   await invoke('withdraw')
-  await p.reload()
+  await reload()
   await ready()
   await invoke('hold')
   await p.getByRole('link',{name:'подписать',exact:true}).click()

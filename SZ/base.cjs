@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,b,p,host,field,button,choose,ready,edit,stat})=>{
+require('./scenario.js')(async ({assert,b,p,host,field,button,choose,ready,edit,stat,go,reload})=>{
   const base=host+'/memos/'
   for(const locale of ['ru-RU','en-US']){
     const lang=await b.newContext({locale})
@@ -31,26 +31,26 @@ require('./scenario.js')(async ({assert,b,p,host,field,button,choose,ready,edit,
   }
   const failures=[]
   p.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('favicon.ico'))failures.push([r.status(),new URL(r.url()).pathname])})
-  await p.goto(base+'master.aspx')
+  await go(base+'master.aspx')
   await p.locator('.sz-master input').first().waitFor()
   await choose('Плательщик','Альфа')
   await button('Далее').click()
   await p.locator('.sz-master[data-step="1"]').waitFor()
-  await p.reload()
+  await reload()
   await p.locator('.sz-master input').first().waitFor()
   for(const i of [1,2,3,4,5]){
    const page=base+'sz'+i+'.aspx?id=31'
-   await p.goto(page)
+   await go(page)
    await ready()
    assert.equal(await p.locator('base').getAttribute('href'),'/memos/')
-   await p.reload()
+   await reload()
    await ready()
    const calendar=p.locator('[data-clay-field=Due] .mud-input-adornment-icon-button')
    await calendar.click()
    await p.locator('.mud-picker-calendar:visible').first().waitFor()
    await p.keyboard.press('Escape')
    for(const msg of [true,false]){
-     await p.goto(page+'&prn=yes'+(msg?'&msg=yes':''))
+     await go(page+'&prn=yes'+(msg?'&msg=yes':''))
      assert.equal(await p.locator('script,input,button').count(),0)
      assert.equal(await p.locator('.barcode').count(),1)
      assert.ok(await p.locator('.barcode').evaluate(x=>x.naturalHeight>0))

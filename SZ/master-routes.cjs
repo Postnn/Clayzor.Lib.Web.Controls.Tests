@@ -1,9 +1,9 @@
-require('./scenario.js')(async ({assert,p,host,field,button,choose,ready,stat})=>{
+require('./scenario.js')(async ({assert,ctx,p,host,field,button,choose,ready,stat,go,reload})=>{
   const step=async n=>{
    await p.locator('[data-step="'+n+'"]').waitFor()
    await p.waitForTimeout(270)
   }
-  const master=async id=>{await p.goto(host+'/master.aspx'+(id?'?currentperson='+id:''));await step(0)}
+  const master=async id=>{await go(host+'/master.aspx'+(id?'?currentperson='+id:''));await step(0)}
   const next=async n=>{await button('Далее').click();await step(n)}
   await master(999)
   assert.equal(await field('Плательщик').inputValue(),'')
@@ -43,19 +43,46 @@ require('./scenario.js')(async ({assert,p,host,field,button,choose,ready,stat})=
   assert.equal(new URL(p.url()).pathname,'/sz4.aspx')
   assert.equal(await field('Плательщик').inputValue(),'Альфа')
   assert.equal(await field('Получатель').inputValue(),'')
-  await p.reload()
+  await reload()
   await ready()
   await p.goBack()
   await step(0)
   const check=await stat(4)
   assert.equal(check.documentRequests+check.numberCalls,0)
   console.log('PASS currentperson, смена валюты, возврат, налог, Enter дважды, F5 и Назад')
-  for(const [currency,bank,type,account] of [['RUB','Банк',1,'0001'],['RUB','Иностранный банк',2,'0002'],['USD','Иностранный банк',3,'0004']]){
+  for(const [recipient,variants] of [['Альфа',1],['Гамма',2],['Дельта',0]]){
    await master(11)
    await next(1)
    await p.getByText('Коммерческий платёж',{exact:true}).click()
    await next(2)
-   await choose('Получатель','Бета')
+   await choose('Получатель',recipient)
+   await next(3)
+   await choose('Валюта платежа','RUB')
+   await next(4)
+   await choose('Банк','Банк')
+   await button('Создать счёт').click()
+   await p.getByText('Нет прав на создание счёта. Обратитесь к администратору.').waitFor()
+   assert.equal(ctx.pages().length,1)
+   await next(5)
+   if(variants===1)assert.match(await field('Счёт').inputValue(),/Счёт Альфа/)
+   else{
+     assert.equal(await field('Счёт').inputValue(),'')
+     if(!variants)await p.getByText('Нет действующего счёта для выбранной валюты.').waitFor()
+     await button('Далее').click()
+     await step(5)
+     if(variants===2){
+       await choose('Счёт','Счёт приложения')
+       await next(6)
+     }
+   }
+   console.log('PASS вариантов счёта',variants)
+  }
+  for(const [currency,bank,type,account] of [['RUB','Банк',1,'0001'],['RUB','Иностранный банк',2,'0010'],['USD','Иностранный банк',3,'0004']]){
+   await master(11)
+   await next(1)
+   await p.getByText('Коммерческий платёж',{exact:true}).click()
+   await next(2)
+   await choose('Получатель',type===2?'Дельта':'Бета')
    await next(3)
    await choose('Валюта платежа',currency)
    await next(4)
@@ -66,7 +93,7 @@ require('./scenario.js')(async ({assert,p,host,field,button,choose,ready,stat})=
    await ready()
    assert.equal(new URL(p.url()).pathname,'/sz'+type+'.aspx')
    assert.equal(await field('Плательщик').inputValue(),'Альфа')
-   assert.equal(await field('Получатель').inputValue(),'Бета')
+   assert.equal(await field('Получатель').inputValue(),type===2?'Дельта':'Бета')
    assert.equal(await field('Банк и счёт получателя').inputValue(),account)
    assert.equal(await field('Валюта суммы').inputValue(),currency)
    if(type===3){

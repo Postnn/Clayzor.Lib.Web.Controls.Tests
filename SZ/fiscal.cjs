@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,host,field,purpose,button,ready,open,edit,decision,stat,number,invoke})=>{
+require('./scenario.js')(async ({assert,p,host,field,purpose,button,ready,open,edit,decision,stat,number,invoke,go,reload})=>{
   for(const form of [4,5]){
     await open(form,31)
     for(const text of ['','000000000','0012345А','00123456','00123456789']){
@@ -26,7 +26,7 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,ready,open,e
   await p.waitForTimeout(270)
   assert.equal(await purpose.inputValue(),'Новый текст')
   for(const id of [33,34]){
-    await p.goto(host+'/sz4.aspx?parentID='+id)
+    await go(host+'/sz4.aspx?parentID='+id)
     await button('Обновить').waitFor()
     assert.equal(await p.locator('.sz-fields').count(),0)
   }
@@ -39,7 +39,7 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,ready,open,e
   await edit(field('Amount'),'123')
   await button('Применить').click()
   await p.waitForTimeout(540)
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await number('Amount'),123)
   assert.equal(await field('Kbk').inputValue(),'Старый')
@@ -54,7 +54,7 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,ready,open,e
   await p.getByText(/Изменились предыдущая записка/).waitFor()
   assert.equal(await field('Reg1').inputValue(),'0987')
   await invoke('regular-previous')
-  await p.reload()
+  await reload()
   await ready()
   await copy.click()
   await p.locator('.clay-confirm-message').waitFor()

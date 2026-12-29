@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,field,purpose,button,ready,open,decision,stat,number})=>{
+require('./scenario.js')(async ({assert,p,field,purpose,button,ready,open,decision,stat,number,reload})=>{
   const add=async(fieldId,label,accept=true)=>{
    const key=p.locator('[data-clay-field=Basis'+fieldId+']')
    await key.locator('button').last().click()
@@ -23,7 +23,7 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,ready,open,decisi
    await button('Применить').click()
    await p.waitForTimeout(650)
    assert.equal((await stat(i)).documentRequests,1)
-   await p.reload()
+   await reload()
    await ready()
    assert.equal(await number('Amount'),360)
    await invoice.click()
@@ -45,7 +45,7 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,ready,open,decisi
    await button('Применить').click()
    await p.waitForTimeout(680)
    assert.equal((await stat(i)).documentRequests,2)
-   await p.reload()
+   await reload()
    await ready()
    assert.equal(await number('Amount'),180)
    await p.getByRole('button',{name:'Убрать основание № 46'}).first().waitFor()

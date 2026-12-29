@@ -48,7 +48,24 @@ module.exports = function scenario(run){
   await p.locator('[data-document-ready=yes]').waitFor()
   await p.waitForTimeout(250)
  }
- const open=async(i,id)=>{await p.goto(host+'/sz'+i+'.aspx?id='+id);await ready()}
+ // Между независимыми опытами сначала явно отменяем тестовый ввод штатной командой.
+ // F5, смена цели во время запроса и возврат на том же владельце выполняются отдельно.
+ const go=async url=>{
+   if(p.url()==='about:blank')return p.goto(url)
+   const dirty=button('Применить')
+   if(!process.env.SZ_LEAVE_DIRTY && await dirty.count() && await dirty.isEnabled() &&
+       await p.locator('[data-document-ready=yes]').count()){
+     await button('Отмена').click()
+     const dlg=p.locator('.mud-dialog:visible').last()
+     await dlg.getByRole('button',{name:/Вернуть исходные значения|Отменить мои изменения и загрузить из БД/}).click()
+     await dlg.waitFor({state:'hidden'})
+     await p.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(x=>x.textContent.trim()==='Применить'&&x.disabled))
+     await ready()
+   }
+   await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.evaluate(target=>location.assign(target),url)])
+ }
+ const reload=()=>Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.evaluate(()=>location.reload())])
+ const open=async(i,id)=>{await go(host+'/sz'+i+'.aspx?id='+id);await ready()}
  const edit=async(input,value)=>{await input.fill(value);await input.press('Tab');await p.waitForTimeout(270)}
  const decision=async(yes,expected)=>{
   const dialog=p.locator('.mud-dialog:visible').last()
@@ -66,7 +83,7 @@ module.exports = function scenario(run){
  const stat=form=>invoke('state?form='+form)
  const number=async key=>Number((await field(key).inputValue()).replace(/\s/g,'').replace(',','.'))
  try{
-  await run({assert,b,ctx,p,host,field,purpose,button,choose,ready,open,edit,decision,stat,number,invoke})
+  await run({assert,b,ctx,p,host,field,purpose,button,choose,ready,open,edit,decision,stat,number,invoke,go,reload})
   assert.deepEqual(errors,[])
  }catch(e){console.log(p.url(),(await p.locator('body').innerText()).slice(-920));throw e}
  finally{await b.close()}

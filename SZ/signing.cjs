@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,ctx,p,host,field,button,ready,open,edit,decision,stat})=>{
+require('./scenario.js')(async ({assert,ctx,p,host,field,button,ready,open,edit,decision,stat,reload})=>{
   const change=async key=>{
    const response=await ctx.request.post(host+'/_sz/'+key,{headers:{'X-SZ':'fixture'}})
    assert.ok(response.ok())
@@ -26,7 +26,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,button,ready,open,edit,
   await p.waitForURL(/Id=1001/)
   const before=await stat(4)
   assert.deepEqual([before.documentRequests,before.numberCalls,before.signWrites],[1,1,0])
-  await p.reload()
+  await reload()
   await ready()
   await finish.click()
   await decision(true,/Другие подписи/)
@@ -46,7 +46,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,button,ready,open,edit,
     await as(false)
     assert.equal((await stat(i)).signWrites,baseline.signWrites)
     await change('allow')
-    await p.reload()
+    await reload()
     await ready()
     await sign.click()
     await as()
@@ -54,7 +54,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,button,ready,open,edit,
     const actual=await history.first().innerText()
     assert.match(actual,/Автор/)
     assert.match(actual,/Представляемый/)
-    await p.reload()
+    await reload()
     await ready()
     assert.equal(await history.count(),1)
     const result=await stat(i)

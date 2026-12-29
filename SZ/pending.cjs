@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,p,host,field,button,open,edit,number})=>{
+require('./scenario.js')(async ({assert,p,host,field,button,open,edit,number,go})=>{
   await open(4,'0&parentID=31')
   await field('Получатель').fill('Непроверенный ввод')
   await button('Единый налоговый платёж').click()
@@ -48,7 +48,7 @@ require('./scenario.js')(async ({assert,p,host,field,button,open,edit,number})=>
   console.log('PASS неподтверждённое название ставки не принимает прежний ключ')
   for(const form of [4,5]){
     for(const id of [31,35]){
-      await p.goto(host+'/sz'+form+'.aspx?id='+id+'&readonly=yes&docId=44&fieldId=74')
+      await go(host+'/sz'+form+'.aspx?id='+id+'&readonly=yes&docId=44&fieldId=74')
       await button('Обновить').waitFor()
       assert.equal(await p.locator('.sz-fields').count(),0)
     }

@@ -73,6 +73,8 @@ const host='http://localhost:'+Number(process.env.SZ_TEST_PORT||15573)
    const edit=vat.getByRole('button',{name:'Изменить',exact:true}).first()
    await edit.click()
    await p.getByRole('dialog').waitFor()
+   await p.waitForFunction(()=>document.activeElement?.closest('[role=dialog]') &&
+     document.querySelector('[role=dialog][data-mud-extended=true]'))
    await p.keyboard.press('Escape')
    await p.getByRole('dialog').waitFor({state:'hidden'})
    const amount=p.locator('[data-clay-field*="/vat/"] input:visible').first()

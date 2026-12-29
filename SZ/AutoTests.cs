@@ -11,6 +11,9 @@ public class AutoTests
 {
     private sealed class Directory:ISzDirectory
     {
+        public decimal? Payment;
+        public decimal Advance;
+        public int Flows;
         public bool Calendar=true;
         public int Reads;
         public bool ReturnRate=true;
@@ -26,9 +29,16 @@ public class AutoTests
         }
         public Task<Choice[]> Find(SzFilter f,string search,int? id,CancellationToken ct)
         {
+            if(f.Source=="cash-flow")Flows++;
             Choice[] rows=f.Source switch
             {
                 "working"=>[new(){Id=Calendar?1:0}],
+                "advances"=>[new(){Id=91,Kind=2066,Currency=183,Amount=Advance}],
+                "cash-flow"=>[new(){Id=51,Kind=2283,Currency=183,Amount=100},
+                    new(){Id=52,Kind=2078,Currency=183,Amount=100},
+                    new(){Id=51,Other=52,Kind=2283,Special=1},
+                    new(){Id=80,Other=51,Kind=2066,Amount=Payment,Currency=183},
+                    new(){Id=80,Other=52,Kind=2066,Amount=Payment,Currency=183}],
                 "basis"=>[new(){Id=44,Kind=2304,Currency=Foreign?184:183,Manager=12,Other=11,Country=188,Amount=15000,Stamp=new(2025,12,15)}],
                 "prior" when Prior!=null=>[new(){Id=Prior.Value}],
                 "person"=>[new(){Id=id!.Value,Name=id==11?"Заказчик $1":"Исполнитель",Verified=true}],
@@ -41,6 +51,30 @@ public class AutoTests
             if(f.Source=="working")Reads++;
             return Task.FromResult(rows);
         }
+    }
+
+    /// <summary>Один платёж у двух оснований, аванс, двойная ссылка на тот же счёт и недоступные суммы.</summary>
+    [Fact]
+    public async Task Reconcile()
+    {
+        var definition=SzDefinitions.DomesticForm();
+        var links=new DocumentLinks(0,[],definition.Bases).Set(63,new BasisChoice(44,2304))
+            .Set(74,new BasisChoice(51,2283),new BasisChoice(52,2078));
+        var input=new Domestic {Amount=70,Currency=183,Payer=11,Recipient=12};
+        var source=new Directory {Advance=10,Payment=20};
+        Task<string[]> Run(Domestic value)=>BasisBalance.CompareAsync(value,links,new(2026,1,1),source,default);
+        Assert.Empty(await Run(input));
+        Assert.Equal(2,source.Flows);
+        source.Advance=0;
+        Assert.Contains("10",Assert.Single(await Run(input)));
+        source.Payment=30;
+        Assert.Empty(await Run(input));
+        source.Payment=40;
+        Assert.Contains("превышает",Assert.Single(await Run(input)));
+        source.Payment=null;
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>Run(input));
+        source.Payment=20;
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>Run(input with {Currency=184}));
     }
 
     /// <summary>Режимы 0, 1, 2, единственная надбавка и точность конвертации целой суммы.</summary>

@@ -159,6 +159,20 @@ public class InterruptionTests
         Assert.Equal(0,store.DocumentRequests);
     }
 
+    /// <summary>Исправление одной суммы в исторической разбивке не меняет другой набор и строку 8.</summary>
+    [Theory]
+    [InlineData(2294,"vat")]
+    [InlineData(2294,"budget")]
+    [InlineData(2327,"vat")]
+    [InlineData(2327,"budget")]
+    [InlineData(2295,"budget")]
+    public Task SingleAmount(int type,string section)=>type switch
+    {
+        2294=>Cell(definition,AccessTests.Body,section,true),
+        2327=>Cell(SzDefinitions.CorrespondentForm(),new Correspondent {CorrespondentAccount=4},section,true),
+        _=>Cell(SzDefinitions.CurrencyTransferForm(),new CurrencyTransfer {PaymentCurrency=184},section,true)
+    };
+
     /// <summary>Сырой ввод переживает новые GUID только у той же строки, секции и версии.</summary>
     [Theory]
     [InlineData(2294,"vat")]
@@ -173,12 +187,12 @@ public class InterruptionTests
         _=>Cell(SzDefinitions.CurrencyTransferForm(),new CurrencyTransfer {PaymentCurrency=184},section)
     };
 
-    private async Task Cell<T>(DocumentDefinition<T> d,T initial,string key) where T:Memo
+    private async Task Cell<T>(DocumentDefinition<T> d,T initial,string key,bool single=false) where T:Memo
     {
         var archive=SzTests.Store(d);
         var body=initial with {Amount=120,Currency=183,Due=new(2026,1,2),Payer=1,Recipient=2,Account=3,Purpose="Проверка"};
         DocumentSections Sets(long version)=>new([..d.Sections.Select(k=>SzRules.Section(k,31,
-            [new(Guid.NewGuid(),31,k,7,version,new(1,100,k=="vat"?20:null)),new(Guid.NewGuid(),31,k,8,10,new(2,20,k=="vat"?0:null))]))]);
+            [new(Guid.NewGuid(),31,k,7,version,new(1,single && k==key?90:100,null)),new(Guid.NewGuid(),31,k,8,10,new(2,20,k=="vat"?0:null))]))]);
         archive.Seed(31,body,initial:Sets(10));
         async Task<DocumentPage<T>> Fresh()
         {
@@ -203,8 +217,8 @@ public class InterruptionTests
         Assert.Equal("abc",page.Session.Raw[current.CellKey(current.Rows[0].LocalId,"Amount")]);
         Assert.Single(page.Session.Raw);
         page.Raw(path,null);
-        var next=current.Update(current.Rows[0].LocalId,current.Rows[0].Data with {Amount=90,Tax=key=="vat"?15:null})
-            .Update(current.Rows[1].LocalId,current.Rows[1].Data with {Amount=30});
+        var next=current.Update(current.Rows[0].LocalId,current.Rows[0].Data with {Amount=single?100:90});
+        if(!single)next=next.Update(current.Rows[1].LocalId,current.Rows[1].Data with {Amount=30});
         page.Session.Change(page.Session.Input with {Sections=page.Session.Input.Sections.With(next)});
         var saved=await page.Session.ExecuteAsync(DocumentIntent.Apply,new Answers());
         Assert.True(saved.Succeeded,saved.Message);
@@ -212,12 +226,13 @@ public class InterruptionTests
         foreach(var k in d.Sections)
         {
             var actual=fresh.Content.Sections.Get<Allocation>(k);
-            Assert.Equal(k==key?90:100,actual.Rows[0].Data.Amount);
-            Assert.Equal(k==key?30:20,actual.Rows[1].Data.Amount);
+            Assert.Equal(k==key && !single?90:100,actual.Rows[0].Data.Amount);
+            Assert.Equal(k==key && !single?30:20,actual.Rows[1].Data.Amount);
             Assert.Equal(7,actual.Rows[0].Id);
             Assert.Equal(8,actual.Rows[1].Id);
-            if(k!=key)Assert.All(actual.Rows,x=>Assert.Equal(10,x.Version));
+            if(k!=key || single)Assert.Equal(10,actual.Rows[1].Version);
+            if(k!=key)Assert.Equal(10,actual.Rows[0].Version);
         }
-        Assert.Equal((1,2,0),(archive.DocumentRequests,archive.SectionWrites,archive.CoreWrites));
+        Assert.Equal((1,single?1:2,0),(archive.DocumentRequests,archive.SectionWrites,archive.CoreWrites));
     }
 }

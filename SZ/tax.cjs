@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,open,edit,decision,stat,number})=>{
+require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,open,edit,decision,stat,number,go,reload})=>{
   await open(4,'0&parentID=31')
   await edit(field('Kbk'),'0123')
   await button('Единый налоговый платёж').click()
@@ -19,7 +19,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,op
   await button('Применить').click()
   await p.waitForURL(/Id=1001/)
   await ready()
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await purpose.inputValue(),'ЕНП · проверка')
   assert.ok(!await purpose.isEditable())
@@ -88,7 +88,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,op
   await edit(field('Period'),'МС.01.2010')
   await decision(false,/003.*005/s)
   assert.equal(await field('Period').inputValue(),'МС.01.2017')
-  await p.goto(host+'/sz5.aspx?Id=39&prn=yes')
+  await go(host+'/sz5.aspx?Id=39&prn=yes')
   assert.match(await p.locator('body').innerText(),/Архивная строка 3.*003.*17.*Архивная строка 5.*005.*23/s)
   assert.equal(await p.getByRole('button',{name:/Поручение ·/}).count(),0)
   console.log('PASS скрытые 3 и 5 сохранены при отмене и видны в печати')

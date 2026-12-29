@@ -1,6 +1,6 @@
-require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,edit,stat})=>{
+require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,edit,stat,go,reload})=>{
   const first=async q=>{
-   await p.goto(host+'/test/sz?id='+q)
+   await go(host+'/test/sz?id='+q)
    await ready()
   }
   const action=async key=>{
@@ -56,7 +56,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,ed
   await p.waitForTimeout(580)
   const saved=await stat(1)
   assert.deepEqual([saved.documentRequests,saved.coreWrites,saved.sectionWrites],[1,0,2])
-  await p.reload()
+  await reload()
   await ready()
   assert.deepEqual(await values(budget),[70,50])
   assert.deepEqual(await values(vat),[60,60])
@@ -104,7 +104,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,ed
   assert.equal(await fresh.locator('.clay-document-retained').count(),0)
   assert.equal(await fresh.locator('.clay-document-history li').count(),1)
   await fresh.close()
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await p.locator('.clay-document-retained').count(),0)
   assert.equal(await p.locator('.clay-document-history li').count(),1)

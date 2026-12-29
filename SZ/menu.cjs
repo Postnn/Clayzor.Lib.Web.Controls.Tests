@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,ctx,p,field,button,choose,ready,open,stat,invoke})=>{
+require('./scenario.js')(async ({assert,ctx,p,field,button,choose,ready,open,stat,invoke,reload})=>{
   const create=button('Создать поручение')
   const refresh=button('Обновить связанные документы')
   const external=async click=>{
@@ -14,7 +14,7 @@ require('./scenario.js')(async ({assert,ctx,p,field,button,choose,ready,open,sta
   await open(1,51)
   assert.ok(!await p.locator('[data-row=request] input').isEditable())
   await invoke('request-on')
-  await p.reload()
+  await reload()
   await ready()
   assert.equal(await field('Заявка').inputValue(),'Заявка 78')
   await open(1,53)
