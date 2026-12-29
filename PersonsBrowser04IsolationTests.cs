@@ -179,6 +179,120 @@ public sealed class PersonsBrowser04IsolationTests
         Assert.True(completed.GetProperty("postflightCompleted").GetBoolean());
     }
 
+    /// <summary>Ошибка Kill не мешает внешней записи измерений после тайм-аута Node.</summary>
+    [Fact]
+    public async Task ExternalPostflightIsWrittenWhenKillThrowsOnNodeTimeout()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        var runner = new RunnerStub { NeverExit = true, KillError = new InvalidOperationException("KILL_SENTINEL") };
+        var error = await Assert.ThrowsAsync<TimeoutException>(() =>
+            PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromMilliseconds(30),
+                TimeSpan.FromMilliseconds(30), () => PersonsBrowser04Tests.CapturePostflightAsync(host, output))
+            .WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Contains("KILL_SENTINEL", error.Message);
+        var evidence = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "postflight-timeout.json"))).RootElement;
+        Assert.False(evidence.GetProperty("seal").GetProperty("postflightCompleted").GetBoolean());
+        Assert.True(evidence.GetProperty("final").GetProperty("postflightCompleted").GetBoolean());
+    }
+
+    /// <summary>Незакрытый pipe и зависший Node ограничены внешним бюджетом очистки.</summary>
+    [Fact]
+    public async Task ExternalPostflightIsWrittenWhenNodeAndStdoutNeverFinish()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        var runner = new RunnerStub { NeverExit = true, Stdout = new TaskCompletionSource<string>().Task };
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromMilliseconds(30),
+                TimeSpan.FromMilliseconds(30), () => PersonsBrowser04Tests.CapturePostflightAsync(host, output))
+            .WaitAsync(TimeSpan.FromSeconds(5)));
+        var evidence = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "postflight-timeout.json"))).RootElement;
+        Assert.True(evidence.GetProperty("final").GetProperty("postflightCompleted").GetBoolean());
+    }
+
+    /// <summary>Ненулевой выход Node также вызывает независимый postflight.</summary>
+    [Fact]
+    public async Task ExternalPostflightIsWrittenOnNonZeroExit()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        var runner = new RunnerStub { HasExited = true, ExitCode = 1 };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromSeconds(1),
+                TimeSpan.FromMilliseconds(30), () => PersonsBrowser04Tests.CapturePostflightAsync(host, output)));
+        Assert.Contains("exit=1", error.Message);
+        Assert.True(File.Exists(Path.Combine(output, "postflight-timeout.json")));
+    }
+
+    /// <summary>Успешный код Node с зависшим stdout также ограничен и сохраняет postflight.</summary>
+    [Fact]
+    public async Task ExternalPostflightIsWrittenOnZeroExitWithHungStdout()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        var runner = new RunnerStub { HasExited = true, ExitCode = 0, Stdout = new TaskCompletionSource<string>().Task };
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromSeconds(1),
+                TimeSpan.FromMilliseconds(30), () => PersonsBrowser04Tests.CapturePostflightAsync(host, output))
+            .WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(File.Exists(Path.Combine(output, "postflight-timeout.json")));
+    }
+
+    /// <summary>Ошибки завершения и записи не заменяют первичную ошибку runner.</summary>
+    [Fact]
+    public async Task CleanupAndCaptureExceptionsDoNotMaskPrimaryRunnerFailure()
+    {
+        var runner = new RunnerStub
+        {
+            WaitError = new InvalidOperationException("PRIMARY_RUNNER_SENTINEL"),
+            KillError = new InvalidOperationException("KILL_MASK_SENTINEL")
+        };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            PersonsBrowser04Tests.RunRunnerProcessAsync(runner, "stub", TimeSpan.FromSeconds(1),
+                TimeSpan.FromMilliseconds(30), () => throw new InvalidOperationException("CAPTURE_MASK_SENTINEL")));
+        Assert.Equal("PRIMARY_RUNNER_SENTINEL", error.InnerException?.Message);
+        Assert.Contains("KILL_MASK_SENTINEL", error.Message);
+        Assert.Contains("CAPTURE_MASK_SENTINEL", error.Message);
+    }
+
+    /// <summary>Повторный внешний capture не затирает первый снимок открытых соединений.</summary>
+    [Fact]
+    public async Task RepeatedExternalCapturePreservesFirstOpenConnectionsAtSeal()
+    {
+        await using var host = await PersonsBrowser04TestHost.StartAsync();
+        using var connection = host.Isolation.GuardConnection("users", new ScriptedConnection(new(), false));
+        connection.Open();
+        var output = Path.Combine(Path.GetTempPath(), "clayzor-browser04-timeout", Guid.NewGuid().ToString("N"));
+        await PersonsBrowser04Tests.CapturePostflightAsync(host, output);
+        await PersonsBrowser04Tests.CapturePostflightAsync(host, output);
+        var evidence = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "postflight-timeout.json"))).RootElement;
+        Assert.Equal(1, evidence.GetProperty("seal").GetProperty("openConnectionsAtSeal").GetInt32());
+        Assert.Equal(0, evidence.GetProperty("final").GetProperty("openConnections").GetInt32());
+    }
+
+    private sealed class RunnerStub : IBrowser04RunnerProcess
+    {
+        public bool HasExited { get; set; }
+        public int ExitCode { get; set; }
+        internal bool NeverExit { get; set; }
+        internal Exception? WaitError { get; set; }
+        internal Exception? KillError { get; set; }
+        internal Task<string> Stdout { get; set; } = Task.FromResult("");
+        internal Task<string> Stderr { get; set; } = Task.FromResult("");
+        public Task WaitForExitAsync(CancellationToken cancellationToken)
+        {
+            if (WaitError is not null) throw WaitError;
+            return NeverExit ? Task.Delay(Timeout.Infinite, cancellationToken) : Task.CompletedTask;
+        }
+        public void Kill(bool entireProcessTree)
+        {
+            if (KillError is not null) throw KillError;
+        }
+        public Task<string> ReadStdoutToEndAsync() => Stdout;
+        public Task<string> ReadStderrToEndAsync() => Stderr;
+    }
+
     private sealed class CountingConnection : DbConnection
     {
         private ConnectionState _state;

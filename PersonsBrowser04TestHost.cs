@@ -458,7 +458,7 @@ internal sealed class Browser04IsolationState
     /// <summary>Пломбирует сценарий без закрытия и сохраняет исходное число подключений.</summary>
     public object SealPostflight()
     {
-        _openConnectionsAtSeal = _openConnections;
+        if (!_sealed) _openConnectionsAtSeal = _openConnections;
         _sealed = true;
         return Snapshot();
     }

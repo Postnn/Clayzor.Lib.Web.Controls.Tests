@@ -113,10 +113,15 @@ test('native exception cleans root class and listener before retry', () => {
     assert.equal(h.listeners.size, 0);
 });
 
-test('A to B leaves one root and real afterprint dispatch cleans it', () => {
+test('A to B is single-flight and each session cleans exactly once', () => {
     const h = createHarness();
     assert.equal(h.window.print('<section>A</section>'), true);
     assert.equal(h.window.print('<section>B</section>'), true);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.children.size, 1);
+    assert.equal(h.listeners.size, 1);
+    assert.match([...h.children][0].innerHTML, /A/);
+    h.dispatch();
     assert.equal(h.calls.length, 2);
     assert.equal(h.children.size, 1);
     assert.equal(h.listeners.size, 1);
@@ -129,24 +134,37 @@ test('A to B leaves one root and real afterprint dispatch cleans it', () => {
     assert.equal(h.calls.length, 2);
 });
 
-test('late afterprint from A does not clean B, but B event cleans it', () => {
+for (const timestamp of [1, 2, 3]) {
+    test(`late afterprint A at t=${timestamp} finishes A before queued B and cannot clean B`, () => {
+        const h = createHarness();
+        assert.equal(h.window.print('<section>A</section>'), true);
+        const staleListener = [...h.listeners][0].callback;
+        assert.equal(h.window.print('<section>B</section>'), true);
+        assert.equal(h.calls.length, 1);
+        assert.match([...h.children][0].innerHTML, /A/);
+        h.dispatch(timestamp);
+        assert.equal(h.calls.length, 2);
+        assert.equal(h.children.size, 1);
+        assert.equal(h.classes.size, 1);
+        assert.equal(h.listeners.size, 1);
+        assert.match([...h.children][0].innerHTML, /B/);
+        staleListener({ timeStamp: timestamp });
+        assert.equal(h.children.size, 1);
+        assert.equal(h.classes.size, 1);
+        assert.equal(h.listeners.size, 1);
+        h.dispatch(4);
+        assert.equal(h.children.size, 0);
+        assert.equal(h.classes.size, 0);
+        assert.equal(h.listeners.size, 0);
+        h.dispatch(timestamp);
+        assert.equal(h.calls.length, 2);
+    });
+}
+
+test('cancel clears active and queued sessions without native print or afterprint', () => {
     const h = createHarness();
     assert.equal(h.window.print('<section>A</section>'), true);
     assert.equal(h.window.print('<section>B</section>'), true);
-    h.dispatch(1);
-    assert.equal(h.children.size, 1);
-    assert.equal(h.classes.size, 1);
-    assert.equal(h.listeners.size, 1);
-    assert.match([...h.children][0].innerHTML, /B/);
-    h.dispatch(2);
-    assert.equal(h.children.size, 0);
-    assert.equal(h.classes.size, 0);
-    assert.equal(h.listeners.size, 0);
-});
-
-test('cancel clears an active session without native print or afterprint', () => {
-    const h = createHarness();
-    assert.equal(h.window.print('<section>A</section>'), true);
     h.window.personsDossierPrint.cancel();
     assert.equal(h.children.size, 0);
     assert.equal(h.classes.size, 0);

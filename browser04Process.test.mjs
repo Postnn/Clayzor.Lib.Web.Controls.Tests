@@ -3,223 +3,189 @@ import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import { stopOwnedChrome } from '../../promts/Persons_Clayzor_Migration/evidence/browser04-process.mjs';
 
-function fixture(entries, exitCode = 0) {
-  const kills = [];
-  const inventory = [...entries];
-  const browser = { pid: 100, exitCode: null, signalCode: null };
-  const spawnSyncImpl = () => {
-    const current = inventory.length ? inventory.shift() : [];
-    return { status: 0, stderr: '', stdout: JSON.stringify(current) };
-  };
-  let resolveExit;
-  const browserExitPromise = new Promise(resolve => { resolveExit = resolve; });
-  const spawnImpl = (name, args) => {
-    const child = new EventEmitter();
-    const id = Number(args[1]);
-    kills.push(id);
-    queueMicrotask(() => {
-      if (id === 100) {
-        browser.exitCode = exitCode;
-        resolveExit({ chromeExited: true, chromeExitCode: browser.exitCode, chromeSignal: null });
-      }
-      child.emit('exit', 0);
-    });
-    return child;
-  };
-  return { browser, browserExitPromise, spawnImpl, spawnSyncImpl, kills };
+function processEntry(commandLine, id = 200, creationDate = '20261229110000.000000+180') {
+  return { ProcessId: id, Name: 'chrome.exe', CommandLine: commandLine, CreationDate: creationDate };
 }
 
-function response(entries) {
-  return { items: entries.map(id => ({ ProcessId: id, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/owned' })) };
+function response(...items) {
+  return { items };
+}
+
+async function run(responses, options = {}) {
+  const browser = { pid: 100, exitCode: 0, signalCode: null };
+  const kills = [];
+  const queries = [];
+  const empty = response();
+  const evidence = await stopOwnedChrome({
+    browser,
+    browserExitPromise: Promise.resolve(options.exit ?? { chromeExited: true, chromeExitCode: 0, chromeSignal: null }),
+    profile: options.profile ?? '/tmp/owned',
+    gracefulClose: options.close,
+    spawnSyncImpl: (name, args) => {
+      queries.push({ name, args });
+      if (options.query) return options.query;
+      return { status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? empty) };
+    },
+    spawnImpl: () => {
+      kills.push(200);
+      const child = new EventEmitter();
+      queueMicrotask(() => child.emit('exit', options.killExitCode ?? 0));
+      return child;
+    },
+    ...options.extra
+  });
+  return { evidence, kills, queries };
+}
+
+function assertNoKill(result, stopped) {
+  assert.equal(result.evidence.chromeStopped, stopped, JSON.stringify(result.evidence));
+  assert.equal(result.evidence.stopFailure, !stopped);
+  assert.equal(result.kills.length, 0);
+  assert.equal(result.evidence.taskkillExitCode, null);
+  assert.equal(result.evidence.descendantStops.length, 0);
 }
 
 test('empty process inventory fails without killing any PID', async () => {
-  const browser = { pid: 100, exitCode: null, signalCode: null };
-  const kills = [];
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve(null), profile: '/tmp/owned',
-    spawnSyncImpl: () => ({ status: 0, stderr: '', stdout: '' }),
-    spawnImpl: () => { kills.push(100); return new EventEmitter(); } });
-  assert.equal(evidence.chromeStopped, false);
-  assert.equal(evidence.stopFailure, true);
-  assert.match(evidence.profileQueryError, /Пустой ответ/);
-  assert.equal(kills.length, 0);
+  const result = await run([], { query: { status: 0, stderr: '', stdout: '' } });
+  assertNoKill(result, false);
+  assert.match(result.evidence.profileQueryError, /Пустой ответ/);
 });
 
-test('stale descendant PID is skipped after ownership recheck', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const kills = [];
-  const responses = [response([100, 200]), response([200]), response([]), response([])];
-  const spawnSyncImpl = () => ({ status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? { items: [] }) });
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve({ chromeExited: true, chromeExitCode: 0 }),
-    profile: '/tmp/owned', spawnSyncImpl,
-    spawnImpl: () => { kills.push(1); return new EventEmitter(); } });
-  assert.equal(evidence.chromeStopped, true, JSON.stringify(evidence));
-  assert.deepEqual(evidence.stalePidsSkipped, [200]);
-  assert.equal(kills.length, 0);
+test('failed inventory fails without killing any PID', async () => {
+  const result = await run([], { query: { status: 1, stderr: 'inventory failed', stdout: '' } });
+  assertNoKill(result, false);
+  assert.match(result.evidence.profileQueryError, /inventory failed/);
 });
 
-test('graceful DevTools close avoids racy taskkill of exiting descendants', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const kills = [];
-  const inventory = [response([100, 200]), { items: [] }, { items: [] }];
-  let resolveExit;
-  const browserExitPromise = new Promise(resolve => { resolveExit = resolve; });
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise, profile: '/tmp/owned',
-    gracefulClose: async () => {
-      inventory.length = 0;
-      inventory.push({ items: [] });
-      browser.exitCode = 0;
-      resolveExit({ chromeExited: true, chromeExitCode: 0, chromeSignal: null });
-    },
-    spawnSyncImpl: () => ({ status: 0, stderr: '', stdout: JSON.stringify(inventory.shift() ?? { items: [] }) }),
-    spawnImpl: () => { kills.push(1); return new EventEmitter(); } });
-  assert.equal(evidence.chromeStopped, true, JSON.stringify(evidence));
-  assert.equal(evidence.gracefulStopAttempted, true);
-  assert.equal(evidence.gracefulStopSucceeded, true);
-  assert.equal(evidence.gracefulStopError, null);
-  assert.deepEqual(evidence.descendantStops, []);
-  assert.deepEqual(kills, []);
+test('an already exited browser with an empty profile is stopped', async () => {
+  const result = await run([response(), response()]);
+  assertNoKill(result, true);
 });
 
-test('failed graceful close is recorded and guarded taskkill remains the fallback', async () => {
-  const f = fixture([response([100]), response([]), response([])]);
-  const evidence = await stopOwnedChrome({ ...f, profile: '/tmp/owned',
-    gracefulClose: async () => { throw new Error('CDP close unavailable'); } });
-  assert.equal(evidence.chromeStopped, true, JSON.stringify(evidence));
-  assert.equal(evidence.gracefulStopAttempted, true);
-  assert.equal(evidence.gracefulStopSucceeded, false);
-  assert.match(evidence.gracefulStopError, /CDP close unavailable/);
-  assert.deepEqual(f.kills, [100]);
+test('graceful DevTools close succeeds without taskkill', async () => {
+  const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned'));
+  const result = await run([owned, response()], { close: async () => { } });
+  assertNoKill(result, true);
+  assert.equal(result.evidence.gracefulStopAttempted, true);
+  assert.equal(result.evidence.gracefulStopSucceeded, true);
 });
 
-test('owned root and descendants stop only after profile validation', async () => {
-  const f = fixture([response([100, 200]), response([200]), response([200]), response([])]);
-  const evidence = await stopOwnedChrome({ ...f, profile: '/tmp/owned' });
-  assert.equal(evidence.chromeStopped, true, JSON.stringify(evidence));
-  assert.equal(evidence.stopFailure, false);
-  assert.deepEqual(f.kills, [100, 200]);
+test('failed graceful close has no forced fallback', async () => {
+  const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned'));
+  const result = await run([owned, owned], { close: async () => { throw new Error('CDP close unavailable'); } });
+  assertNoKill(result, false);
+  assert.match(result.evidence.gracefulStopError, /CDP close unavailable/);
+  assert.match(result.evidence.profileQueryError, /taskkill отключён/);
+  assert.match(result.evidence.terminationErrors.join('; '), /taskkill отключён/);
 });
 
-test('root from another profile is not killed', async () => {
-  const browser = { pid: 100, exitCode: null, signalCode: null };
-  const kills = [];
-  const other = { items: [{ ProcessId: 100, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/other' }] };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve(null), profile: '/tmp/owned',
-    spawnSyncImpl: () => ({ status: 0, stderr: '', stdout: JSON.stringify(other) }),
-    spawnImpl: () => { kills.push(100); return new EventEmitter(); } });
-  assert.equal(evidence.chromeStopped, false);
-  assert.equal(evidence.stopFailure, true);
-  assert.equal(kills.length, 0);
+test('owned root and descendants remaining after close fail without killing', async () => {
+  const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned', 100),
+    processEntry('chrome.exe --user-data-dir=/tmp/owned', 200));
+  const result = await run([owned, owned]);
+  assertNoKill(result, false);
+  assert.deepEqual(result.evidence.profileChromeProcessIds, [100, 200]);
 });
 
-test('common profile prefix is not ownership and 255 is not success', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const kills = [];
-  const other = { items: [{ ProcessId: 200, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/owned-other' }] };
-  const responses = [other, other, other, { items: [] }];
-  const spawnSyncImpl = () => ({ status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? { items: [] }) });
-  const spawnImpl = () => {
-    kills.push(200);
-    const child = new EventEmitter();
-    queueMicrotask(() => child.emit('exit', 255));
-    return child;
-  };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve({ chromeExited: true, chromeExitCode: 0 }),
-    profile: '/tmp/owned', spawnSyncImpl, spawnImpl });
-  assert.equal(evidence.chromeStopped, false, JSON.stringify(evidence));
-  assert.equal(evidence.stopFailure, true);
-  assert.equal(kills.length, 0);
+test('stale owned PIDs are diagnosed but never killed', async () => {
+  const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned', 100),
+    processEntry('chrome.exe --user-data-dir=/tmp/owned', 200));
+  const result = await run([owned, response()]);
+  assertNoKill(result, false);
+  assert.deepEqual(result.evidence.stalePidsSkipped, [100, 200]);
 });
 
-test('owned descendant exit 255 remains a failure when final inventory is empty', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const owned = { items: [{ ProcessId: 200, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/owned' }] };
-  const responses = [owned, owned, owned, { items: [] }];
-  const spawnSyncImpl = () => ({ status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? { items: [] }) });
-  const spawnImpl = () => {
-    const child = new EventEmitter();
-    queueMicrotask(() => child.emit('exit', 255));
-    return child;
-  };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve({ chromeExited: true, chromeExitCode: 0 }),
-    profile: '/tmp/owned', spawnSyncImpl, spawnImpl });
-  assert.equal(evidence.stopFailure, true, JSON.stringify(evidence));
+test('root from another profile is ignored and not killed', async () => {
+  const other = response(processEntry('chrome.exe --user-data-dir=/tmp/other', 100));
+  const result = await run([other, other]);
+  assertNoKill(result, true);
 });
 
-test('nonzero root taskkill is a failure even when the root exits', async () => {
-  const browser = { pid: 100, exitCode: null, signalCode: null };
-  const child = new EventEmitter();
-  let resolveExit;
-  const browserExitPromise = new Promise(resolve => { resolveExit = resolve; });
-  const spawnImpl = () => {
-    queueMicrotask(() => {
-      browser.exitCode = 0;
-      resolveExit({ chromeExited: true, chromeExitCode: 0 });
-      child.emit('exit', 1);
-    });
-    return child;
-  };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise,
-    profile: '/tmp/owned', spawnImpl,
-    spawnSyncImpl: () => ({ status: 0, stderr: '', stdout: JSON.stringify(response([100])) }) });
-  assert.equal(evidence.stopFailure, true);
+test('common profile prefix is not ownership', async () => {
+  const other = response(processEntry('chrome.exe --user-data-dir=/tmp/owned-other'));
+  const result = await run([other, other]);
+  assertNoKill(result, true);
 });
 
-test('quoted profile path with spaces is matched exactly', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const owned = { items: [{ ProcessId: 200, Name: 'chrome.exe',
-    CommandLine: '"C:\\Program Files\\chrome.exe" --user-data-dir="C:\\Temp\\Owned Profile"' }] };
-  const responses = [owned, owned, owned, { items: [] }];
-  const spawnSyncImpl = () => ({ status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? { items: [] }) });
-  const spawnImpl = () => {
-    const child = new EventEmitter();
-    queueMicrotask(() => child.emit('exit', 0));
-    return child;
-  };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve({ chromeExited: true, chromeExitCode: 0 }),
-    profile: 'C:\\Temp\\Owned Profile', spawnSyncImpl, spawnImpl });
-  assert.equal(evidence.chromeStopped, true, JSON.stringify(evidence));
-  assert.equal(evidence.stopFailure, false);
+test('profile switch after end of options cannot select a process', async () => {
+  const candidate = response(processEntry('chrome.exe -- --user-data-dir=/tmp/owned'));
+  const result = await run([candidate, candidate]);
+  assertNoKill(result, false);
+  assert.match(result.evidence.profileQueryError, /Неоднозначный профиль/);
 });
 
-test('ambiguous user-data-dir argument fails closed', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const kills = [];
-  const ambiguous = { items: [{ ProcessId: 200, Name: 'chrome.exe',
-    CommandLine: 'chrome.exe --user-data-dir=/tmp/owned --user-data-dir=/tmp/owned' }] };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve(null), profile: '/tmp/owned',
-    spawnSyncImpl: () => ({ status: 0, stderr: '', stdout: JSON.stringify(ambiguous) }),
-    spawnImpl: () => { kills.push(200); return new EventEmitter(); } });
-  assert.equal(evidence.chromeStopped, false);
-  assert.equal(evidence.stopFailure, true);
-  assert.equal(kills.length, 0);
+test('dangling duplicate user-data-dir cannot select a process', async () => {
+  const candidate = response(processEntry('chrome.exe --user-data-dir=/tmp/owned --user-data-dir'));
+  const result = await run([candidate, candidate]);
+  assertNoKill(result, false);
+  assert.match(result.evidence.profileQueryError, /Неоднозначный профиль/);
+});
+
+test('repeated and empty user-data-dir arguments fail closed', async () => {
+  for (const commandLine of [
+    'chrome.exe --user-data-dir=/tmp/owned --user-data-dir=/tmp/owned',
+    'chrome.exe --user-data-dir= --note=/tmp/owned',
+    'chrome.exe --user-data-dir "" --note=/tmp/owned'
+  ]) {
+    const candidate = response(processEntry(commandLine));
+    const result = await run([candidate, candidate]);
+    assertNoKill(result, false);
+    assert.match(result.evidence.profileQueryError, /Неоднозначный профиль/);
+  }
+});
+
+test('profile text in another argument is not ownership', async () => {
+  const candidate = response(processEntry('chrome.exe --note=/tmp/owned'));
+  const result = await run([candidate, candidate]);
+  assertNoKill(result, false);
+  assert.match(result.evidence.profileQueryError, /Неоднозначный профиль/);
+});
+
+test('same PID and profile with a new creation time is never killed', async () => {
+  const candidate = response(processEntry('chrome.exe --user-data-dir=/tmp/owned', 200, '20261229120000.000000+180'));
+  const result = await run([candidate, candidate]);
+  assertNoKill(result, false);
+  assert.match(result.evidence.profileQueryError, /конкретному запуску/);
 });
 
 test('reassigned PID with a different profile is not killed', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const kills = [];
-  const owned = { items: [{ ProcessId: 200, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/owned' }] };
-  const other = { items: [{ ProcessId: 200, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/other' }] };
-  const responses = [owned, other, other];
-  const spawnSyncImpl = () => ({ status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? other) });
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve({ chromeExited: true, chromeExitCode: 0 }),
-    profile: '/tmp/owned', spawnSyncImpl, spawnImpl: () => { kills.push(200); return new EventEmitter(); } });
-  assert.equal(evidence.stopFailure, true);
-  assert.equal(kills.length, 0);
+  const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned'));
+  const other = response(processEntry('chrome.exe --user-data-dir=/tmp/other'));
+  const result = await run([owned, other]);
+  assertNoKill(result, false);
 });
 
-test('exit 128 means the owned process disappeared', async () => {
-  const browser = { pid: 100, exitCode: 0, signalCode: null };
-  const owned = { items: [{ ProcessId: 200, Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=/tmp/owned' }] };
-  const responses = [owned, owned, owned, { items: [] }];
-  const spawnSyncImpl = () => ({ status: 0, stderr: '', stdout: JSON.stringify(responses.shift() ?? { items: [] }) });
-  const spawnImpl = () => {
-    const child = new EventEmitter();
-    queueMicrotask(() => child.emit('exit', 128));
-    return child;
-  };
-  const evidence = await stopOwnedChrome({ browser, browserExitPromise: Promise.resolve({ chromeExited: true, chromeExitCode: 0 }),
-    profile: '/tmp/owned', spawnSyncImpl, spawnImpl });
-  assert.equal(evidence.chromeStopped, true, JSON.stringify(evidence));
-  assert.equal(evidence.stopFailure, false);
+test('Chromium single-dash and slash profile switches cannot be missed', async () => {
+  for (const commandLine of [
+    'chrome.exe -user-data-dir="C:/Temp/Owned Profile"',
+    'chrome.exe /user-data-dir="C:/Temp/Owned Profile"'
+  ]) {
+    const owned = response(processEntry(commandLine));
+    const result = await run([owned, owned], { profile: 'C:\\Temp\\Owned Profile', close: async () => { } });
+    assertNoKill(result, false);
+    assert.deepEqual(result.evidence.profileChromeProcessIds, [200]);
+  }
+});
+
+test('quoted profile path with spaces and case normalization succeeds', async () => {
+  const owned = response(processEntry('"C:\\Program Files\\chrome.exe" --user-data-dir="c:/temp/owned profile/"'));
+  const result = await run([owned, response()], { profile: 'C:\\Temp\\Owned Profile', close: async () => { } });
+  assertNoKill(result, true);
+  assert.equal(result.queries[0].args[1].includes('.Contains'), false);
+});
+
+test('taskkill 255 and 128 cannot be mistaken for runner success', async () => {
+  for (const killExitCode of [255, 128]) {
+    const owned = response(processEntry('chrome.exe --user-data-dir=/tmp/owned'));
+    const result = await run([owned, owned], { killExitCode });
+    assertNoKill(result, false);
+  }
+});
+
+test('browser exit error remains a failure with an empty inventory', async () => {
+  const result = await run([response(), response()], {
+    exit: { chromeExited: true, chromeExitCode: null, chromeSignal: null, chromeError: 'spawn failure' }
+  });
+  assertNoKill(result, false);
+  assert.equal(result.evidence.chromeError, 'spawn failure');
 });
