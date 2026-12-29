@@ -106,6 +106,9 @@ public class BudgetLineSqlIntegrationTests
             Assert.Equal(destinationId, moved.Parent);
             Assert.Equal("BL-Г-новое", moved.Name);
             Assert.True(moved.R > moved.L);
+            await data.Change(4, null, new(BudgetLineAction.Edit, moved, null, "BL-Г-корень"), default);
+            moved = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
+            Assert.Null(moved.Parent);
             await Cleanup(data, secondId);
         }
         finally
@@ -191,6 +194,35 @@ public class BudgetLineSqlIntegrationTests
         finally
         {
             await Cleanup(data, rootId);
+        }
+    }
+
+    [Fact]
+    public async Task RenameAreaRootAndCopyKeepTheirParents()
+    {
+        if (Environment.GetEnvironmentVariable("CLAY_BUDGET_TEST") != "1") return;
+        using var db = Db();
+        var data = new BudgetLineDirectory(db, db);
+        var containerId = await data.Change(4, null, new(BudgetLineAction.Create, null, null, "BL-SQL-AREA-CONTAINER"), default);
+        try
+        {
+            var container = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [containerId])).Single();
+            var areaId = await data.Change(4, null, new(BudgetLineAction.Create, null, container, "BL-SQL-AREA"), default);
+            var area = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [areaId])).Single();
+            var leafId = await data.Change(4, null, new(BudgetLineAction.Create, null, area, "BL-SQL-AREA-LEAF"), default);
+            area = (await data.Read(4, areaId, BudgetLineRead.Selected, default, ids: [areaId])).Single();
+            await data.Change(4, areaId, new(BudgetLineAction.Edit, area, null, "BL-SQL-AREA-RENAMED")
+            { PreserveParent = true }, default);
+            area = (await data.Read(4, areaId, BudgetLineRead.Selected, default, ids: [areaId])).Single();
+            Assert.Equal(containerId, area.Parent);
+            var leaf = (await data.Read(4, areaId, BudgetLineRead.Selected, default, ids: [leafId])).Single();
+            var copyId = await data.Change(4, areaId, new(BudgetLineAction.Copy, leaf, area, "BL-SQL-AREA-COPY"), default);
+            var copy = (await data.Read(4, areaId, BudgetLineRead.Selected, default, ids: [copyId])).Single();
+            Assert.Equal(areaId, copy.Parent);
+        }
+        finally
+        {
+            await Cleanup(data, containerId);
         }
     }
 
