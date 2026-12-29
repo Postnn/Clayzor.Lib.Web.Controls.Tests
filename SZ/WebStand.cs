@@ -30,7 +30,16 @@ public static class WebStand
             store.Mutate(35,x=>x with { Signs=new(35,1,new Dictionary<short,SignAccess>(),events,
                 events.Select(y=>y.Fact),[],false,false) });
             if(body is Contributions fund)
+            {
                 store.Seed(36,(T)(Memo)(fund with { Period="МС.01.2017" }));
+                var old=fund with {Sum1=10,Sum2=20,Sum3=30,Sum4=40,Sum5=50,Sum6=60,Sum7=70,Amount=280,
+                    Reg2="002",Reg3="003",Reg4="004",Reg5="005",Reg6="006",Reg7="007",Distributed=222};
+                store.Seed(37,(T)(Memo)old);
+                store.Seed(38,(T)(Memo)(old with {Period="МС.01.2017",Sum3=null,Sum5=null,Reg3="",Reg5="",Amount=200}));
+                store.Seed(39,(T)(Memo)(fund with {Period="МС.01.2017",Sum1=null,Reg1="",Sum3=17,Sum5=23,
+                    Reg3="003",Reg5="005",Amount=40}));
+                store.Seed(40,(T)(Memo)(fund with {Sum1=35,Amount=35,Reg1="0987",Purpose="Свой текст",Oktmo="00123456789"}));
+            }
             store.HiddenId=33;
             store.Seed(34,body,code:999);
             services.AddSingleton<IDocumentStore<T>>(store);
@@ -38,7 +47,7 @@ public static class WebStand
         Add(SzDefinitions.DomesticForm(),new Domestic { Vat=1 });
         Add(SzDefinitions.CorrespondentForm(),new Correspondent { CorrespondentAccount=15,Vat=1 });
         Add(SzDefinitions.CurrencyTransferForm(),new CurrencyTransfer { PaymentCurrency=184 });
-        Add(SzDefinitions.TaxPaymentForm(),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
+        Add(SzDefinitions.TaxPaymentForm(new(2020,12,13,"010","ЕНП · проверка")),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
         Add(SzDefinitions.ContributionsForm(),new Contributions { Period="МС.01.2010",Status=1,Oktmo="00123456",Sum1=120,Reg1="001" });
     }
 
@@ -55,7 +64,23 @@ public static class WebStand
             return Results.Json(new {active.DocumentRequests,active.SignatureRequests,active.CoreWrites,active.SignWrites,
                 active.NumberCalls,active.Reads,active.SectionWrites,waiting});
         }
-        app.MapGet("/receiver",(HttpContext context)=>Results.Json(context.Request.Query.ToDictionary(k=>k.Key,v=>v.Value.ToString())));
+        // Контракт получателя ПП воспроизведён независимо от SzRules.Lines. Доступны только данные этого стенда.
+        app.MapGet("/receiver",async (HttpContext context)=>
+        {
+            var args=context.Request.Query;
+            if(!args.ContainsKey("part"))return Results.Json(args.ToDictionary(k=>k.Key,v=>v.Value.ToString()));
+            if(!int.TryParse(args["docid"],out var id) || !int.TryParse(args["part"],out var part) || part is <0 or >11)
+                return Results.BadRequest();
+            var data=app.Services.GetRequiredService<IDocumentStore<Contributions>>();
+            var doc=await data.ReadAsync(id,context.RequestAborted);
+            var f=doc.Content.Body;
+            var (amount,reg)=part switch
+            {
+                0 or 7=>(f.Sum1,f.Reg1),1 or 8=>(f.Sum2,f.Reg2),2=>(f.Sum3,f.Reg3),
+                3 or 9=>(f.Sum4,f.Reg4),4=>(f.Sum5,f.Reg5),5 or 10=>(f.Sum6,f.Reg6),_=>(f.Sum7,f.Reg7)
+            };
+            return Results.Json(new {id,part,amount,reg,kbk=app.Configuration["SZ:KBK"+(part+1)]});
+        });
         app.MapPost("/_sz/{action}",(HttpContext context,string action)=>
         {
             if(context.Request.Headers["X-SZ"]!="fixture" || context.Connection.RemoteIpAddress is not {} ip ||
@@ -95,7 +120,8 @@ public static class WebStand
     private sealed class Directory:ISzDirectory
     {
         public Task<bool> MayCreate(int recipient,CancellationToken ct)=>Task.FromResult(recipient==12);
-        public Task<int?> Previous(int payer,int id,DateOnly day,CancellationToken ct)=>Task.FromResult<int?>(id==31?null:31);
+        public Task<int?> Previous(int payer,int id,DateOnly day,CancellationToken ct)=>
+            Task.FromResult<int?>(payer!=11 || id==31 || day<new DateOnly(2026,1,2)?null:31);
         public Task<Choice[]> Find(SzFilter f,string search,int? id,CancellationToken ct)
         {
             Choice[] rows=f.Source switch
@@ -112,8 +138,15 @@ public static class WebStand
                 "route"=>[new(){Id=50,Kind=f.Kind??2066,Manager=22,Title="http://localhost:15573/receiver"}],
                 "linked" or "materials" or "candidates"=>[],
                 "prior"=>[],
+                "breakdown" when f.Manager==45=>[new(){Id=1,Amount=120,Fraction=20}],
                 "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=1,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183}],
-                "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120}],
+                "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120},
+                    new(){Id=46,Kind=2078,Title="Акт 46",Country=188,Other=11,Manager=12,Currency=183,Amount=60},
+                    new(){Id=47,Kind=2145,Title="Накладная 47",Country=188,Other=11,Manager=12,Currency=183,Amount=180},
+                    new(){Id=48,Kind=2070,Title="Фактура 48",Country=188,Other=11,Manager=12,Currency=183,Amount=240}],
+                "invoice" when f.Manager==48=>[new(){Id=46,Kind=2078},new(){Id=47,Kind=2145}],
+                "breakdown" when f.Manager==46=>[new(){Id=1,Amount=60,Fraction=10}],
+                "breakdown" when f.Manager==47=>[new(){Id=1,Amount=180,Fraction=30}],
                 "vat"=>[new(){Id=1,Title="20 %",Fraction=.2m},new(){Id=2,Title="0 %",Fraction=0}],
                 "budget"=>[new(){Id=1,Title="Поставка"}],
                 _=>[]

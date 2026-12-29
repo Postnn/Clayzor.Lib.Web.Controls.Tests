@@ -9,6 +9,10 @@ const host='http://localhost:15573'
  await context.route('**/*',r=>new URL(r.request().url()).origin===host?r.continue():r.abort())
  const p=await context.newPage()
  p.setDefaultTimeout(4500)
+ p.on('dialog',async dialog=>{
+  if(dialog.type()==='beforeunload')await dialog.accept()
+  else {await dialog.dismiss();throw Error('Неожиданный диалог '+dialog.type())}
+ })
  p.on('pageerror',err=>console.log('error',err.message.slice(0,200)))
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))})
  try{
@@ -83,7 +87,6 @@ const host='http://localhost:15573'
    console.log('PASS dialog',i)
   }
   console.log('PASS sz'+i)
-  p.once('dialog',d=>d.accept())
   await p.goto(route+'?id=31&prn=yes')
   assert.equal(await p.locator('input,button,script').count(),0)
   assert.ok((await p.locator('body').innerText()).includes('Проверка'))

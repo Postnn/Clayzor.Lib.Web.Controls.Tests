@@ -26,7 +26,9 @@ text = text.replace("</Project>",f"""  <PropertyGroup><OutputPath>{out.as_posix(
 shutil.copyfile(Path(__file__).with_name("Recovery.razor.in"), target / "Recovery.razor")
 (target / "appsettings.Development.json").write_text(json.dumps({"ClayDraft:Enabled":"true", "URI_store_form":f"http://localhost:{port}/receiver",
     "URI_person_search":f"http://localhost:{port}/receiver","URI_person_form":f"http://localhost:{port}/receiver",
-    "URI_store_search":f"http://localhost:{port}/receiver", **{f"SZ:KBK{i}":f"test{i}" for i in range(1,13)}}), encoding="utf-8")
+    "URI_store_search":f"http://localhost:{port}/receiver",
+    "STP":{"Year":"2020","RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},
+    **{f"SZ:KBK{i}":f"test{i}" for i in range(1,13)}}), encoding="utf-8")
 path = target / "Program.cs"
 text = path.read_text(encoding="utf-8-sig")
 text = text.replace('Environment.GetEnvironmentVariable("CLAYZOR_CONFIG")','(string?)null')

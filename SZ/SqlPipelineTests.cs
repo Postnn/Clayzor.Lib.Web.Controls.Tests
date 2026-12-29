@@ -65,7 +65,25 @@ public class SqlPipelineTests
             return Read(31,2294,new(new(2026,1,1),"","0001","",NumberChoice.Text),tx.Body,[],
                 bases:[new(100,63,44,2304,31,1,1,Stamp,101)]);
         }
-        if(sql==SQLQueries.SzBasis)return Sets(Row(("Id",44),("Kind",2304),("Manager",2),("Other",1)));
+        if(sql==SQLQueries.SzBasis)
+        {
+            var id=(int)command.Value("Id")!;
+            var kind=id switch {41=>2070,51=>2078,52=>2145,_=>2304};
+            var amount=id==51?60m:id==52 && failure=="gross"?130m:id==52?120m:180m;
+            return Sets(Row(("Id",id),("Kind",kind),("Manager",2),("Other",1),("Currency",183),("Amount",amount)));
+        }
+        if(sql==SQLQueries.SzInvoice)
+        {
+            var sources=Row(("Id",51),("Kind",2078));
+            if(failure!="source")sources.Rows.Add(52,2145);
+            return Sets(sources);
+        }
+        if(sql==SQLQueries.SzBreakdown)
+        {
+            var first=(int)command.Value("Manager")! ==51;
+            return Sets(Row(("Id",7),("Amount",first?60m:failure=="gross"?130m:120m),
+                ("Fraction",first?10m:failure=="tax"?19m:20m)));
+        }
         if(sql==SQLQueries.SzBudget)return Sets(Row(("Id",command.Value("Id"))));
         if(sql.StartsWith("SELECT TOP (60) p.КодЛица",StringComparison.Ordinal) || sql.Contains("КодВалюты Id"))
             return Sets(Row(("Id",command.Value("Id")),("Verified",true)));
@@ -111,6 +129,32 @@ public class SqlPipelineTests
             return new(){Scalar=1};
         }
         throw new InvalidOperationException(sql[..Math.Min(40,sql.Length)]);
+    }
+
+    /// <summary>Изменения после составления СЗ требуют новой сверки до первой записи.</summary>
+    [Theory]
+    [InlineData("source")]
+    [InlineData("gross")]
+    [InlineData("tax")]
+    public async Task ChangedInvoice(string change)
+    {
+        body=definition.Map.Resolve(meta.Fields).Write(AccessTests.Body,DocumentValues.Empty);
+        var wire=new ScriptedConnection([],false){Respond=Reply,TransactionFactory=(db,level)=>new Tx(db,level,this)};
+        using var docs=new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>wire);
+        using var directory=new DbManager("Server=fixture",new FakeSqlErrorHandler(),
+            ()=>new ScriptedConnection([],false){Respond=_=>Sets(Row(("Id",101),("Name","Автор")))});
+        var store=SzStore.Create(new(docs,directory,directory,directory,new Vacation.VacationFixture()),definition);
+        var before=await store.ReadAsync(31,default);
+        var session=new DocumentSession<Domestic>(definition,store,before,31,101);
+        var data=await BasisImport.AddAsync(before.Content,2294,74,new(){Id=41,Kind=2070},new InvoiceTests.Directory(),default);
+        session.Change(data);
+        failure=change;
+        var result=await session.ExecuteAsync(DocumentIntent.Apply,new Answers());
+        Assert.False(result.Succeeded);
+        Assert.Empty(writes);
+        Assert.Equal((0,1),(commits,rollbacks));
+        Assert.False(session.Unknown);
+        Assert.True(before.SameVersion(await store.ReadAsync(31,default)));
     }
 
     /// <summary>Одинаковые PK независимы даже при отказе после записи шапки и НДС.</summary>

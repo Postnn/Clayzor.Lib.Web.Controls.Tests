@@ -15,6 +15,8 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
     private long _time;
     internal int Actor=101;
     internal int DocumentRequests,SignatureRequests;
+    // Для типов с метаданными ввода, не хранящимися в физических полях, имитируем перечитывание тела из архива.
+    internal bool ReadSavedValues;
     internal int CoreWrites,NumberCalls,SignWrites,DescriptionWrites,Deletes,Reads,SectionWrites;
     internal int? DuplicateTarget;
     internal bool FailSignatureText,FailAfterFinance;
@@ -161,7 +163,8 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
                 x with { ChildId=id,Id=++_rowId,ChangedBy=Actor,ChangedAt=Stamp() }),definition.Bases);
             var result=fresh with
             {
-                Id=id,Content=input with { Header=header,Links=links,Sections=accepted },
+                Id=id,Content=input with { Header=header,Links=links,Sections=accepted,
+                    Body=ReadSavedValues?definition.Map.Resolve(type.Fields).Read(command.Values):input.Body },
                 Values=command.Values,Signs=Signs(id,fresh.Signs.History),
                 Audit=command.SaveHeader ? new(Stamp(),Stamp(),Actor,"Тестовый сотрудник") : fresh.Audit
             };

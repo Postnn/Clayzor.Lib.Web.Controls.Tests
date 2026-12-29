@@ -154,6 +154,40 @@ public class SettlementTests
         Assert.All(SzRules.Lines(new(),profile:invalid),x=>Assert.Equal(-1,x.Part));
     }
 
+    /// <summary>Скрытая сумма не становится допустимой лишь от перехода на более ранний период.</summary>
+    [Fact]
+    public void ArchivedContributions()
+    {
+        var before=new Contributions {Period="МС.01.2017",Sum3=17,Sum5=23,Reg3="003",Reg5="005",Amount=40};
+        Assert.Empty(SzRules.Payable(before,Generations.Legacy));
+        var after=before with {Period="МС.01.2010"};
+        var changed=SzRules.Incompatible(before,after,Generations.Legacy);
+        Assert.Equal([3,5],changed.Select(x=>x.Number));
+        Assert.Equal(["003","005"],changed.Select(x=>x.Registration));
+        Assert.Equal(40,changed.Sum(x=>x.Amount));
+        Assert.Equal([2,6],SzRules.Incompatible(after with {Sum3=null,Sum5=null,Reg3="",Reg5="",Sum2=4,Sum6=6},before,Generations.Legacy)
+            .Select(x=>x.Number));
+    }
+
+    /// <summary>Поручение недопустимо даже по исправной строке, когда соседняя сумма или регномер не подтверждены.</summary>
+    [Fact]
+    public void InvalidSibling()
+    {
+        var fund=new Contributions {Period="МС.01.2017",Sum1=120,Reg1="001",Sum2=-20,Reg2="002",Amount=100};
+        foreach(var value in new[]{fund,fund with {Sum1=10.125m,Sum2=9.875m,Amount=20},
+            fund with {Sum1=10,Sum2=10,Reg2="",Amount=20},fund with {Sum1=100,Sum2=0}})
+            Assert.Empty(SzRules.Payable(value,Generations.Legacy));
+    }
+
+    /// <summary>Закрытые для ввода поля должны помещаться в ограничения назначения и КБК.</summary>
+    [Fact]
+    public void StpLengths()
+    {
+        Assert.Null(SinglePayment.From("2020","12","13","123",new string('А',211)));
+        Assert.Null(SinglePayment.From("2020","12","13",new string('1',51),"Платёж"));
+        Assert.NotNull(SinglePayment.From("2020","12","13",new string('1',50),new string('А',210)));
+    }
+
     /// <summary>Подстановка одного кода не разрешает ЕНП, скрытая распределяемая сумма не входит в итог.</summary>
     [Fact]
     public async Task FiscalBoundaries()

@@ -123,6 +123,42 @@ public class InterruptionTests
         Assert.Equal((1,1,0),(store.SignatureRequests,store.SignWrites,store.CoreWrites));
     }
 
+    /// <summary>Вклад основания переживает две смены представления, снятие сохраняет ручную строку с той же ставкой.</summary>
+    [Fact]
+    public async Task BasisSurvivesTwoRemounts()
+    {
+        async Task<DocumentPage<Domestic>> Fresh()
+        {
+            var page=await Read();
+            page.AttachDraft(owner,_=>Task.CompletedTask);
+            return page;
+        }
+        var first=await Fresh();
+        var input=first.Session.Input;
+        var manual=input.Sections.Get<Allocation>("vat").Add(new(7,50,8.33m));
+        input=input with {Body=input.Body with {Amount=50,Vat=7},Sections=input.Sections.With(manual)};
+        var bill=new Choice {Id=5,Kind=2283,Currency=183,Manager=2,Other=1,Amount=120};
+        first.Session.Change(Settlement.Add(input,74,bill,[new(7,120,20)]).Data);
+        for(var i=0;i<2;i++)
+        {
+            var draft=first.Draft;
+            first=await Fresh();
+            await first.RestoreAsync(draft,default);
+            Assert.Equal(170,first.Session.Input.Body.Amount);
+        }
+        var restored=first.Session.Input;
+        var receipt=Assert.Single(restored.Body.Effects!).Value;
+        var lines=restored.Sections.Get<Allocation>("vat");
+        var edited=restored with {Sections=restored.Sections.With(lines.Update(receipt.Rows.Single().LocalId,new(7,119,19.83m)))};
+        Assert.Throws<DocumentConflictException>(()=>Settlement.Remove(edited,74,receipt));
+        var result=Settlement.Remove(restored,74,receipt);
+        Assert.Null(result.Body.Effects);
+        Assert.Equal(50,result.Body.Amount);
+        Assert.Equal(manual.Rows.Single(),result.Sections.Get<Allocation>("vat").Rows.Single());
+        Assert.Empty(result.Links.Items);
+        Assert.Equal(0,store.DocumentRequests);
+    }
+
     /// <summary>Сырой ввод переживает новые GUID только у той же строки, секции и версии.</summary>
     [Theory]
     [InlineData(2294,"vat")]

@@ -125,7 +125,7 @@ public class SzTests
     });
 
     internal static MemoryDocuments<T> Store<T>(DocumentDefinition<T> d) where T:Memo =>
-        new(d,Meta(d.Map.Type),()=>new(2026,1,1),id=>new([..d.Sections.Select(k=>SzRules.Section(k,id,[]))]));
+        new(d,Meta(d.Map.Type),()=>new(2026,1,1),id=>new([..d.Sections.Select(k=>SzRules.Section(k,id,[]))])) {ReadSavedValues=true};
 
     /// <summary>Проверяет обе стороны привязки и повторное чтение всех типов.</summary>
     [Fact]

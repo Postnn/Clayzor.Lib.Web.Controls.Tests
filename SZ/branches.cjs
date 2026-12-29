@@ -9,7 +9,11 @@ const host='http://localhost:15573'
  p.setDefaultTimeout(5200)
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
  p.on('dialog',d=>d.accept())
- const ready=()=>p.locator('[data-document-ready=yes]').waitFor()
+ const ready=async()=>{
+  await p.locator('[data-document-ready=yes]').waitFor()
+  await p.waitForFunction(()=>document.querySelector('[data-clay-edit-scope]') && !document.querySelector('.clay-document[aria-busy=true]'))
+  await p.waitForTimeout(200)
+ }
  const open=async(i,q)=>{await p.goto(host+'/sz'+i+'.aspx?'+q);await ready()}
  const btn=name=>p.getByRole('button',{name}).first()
  const check=async(i,id,name,part)=>{
@@ -54,6 +58,17 @@ const host='http://localhost:15573'
   assert.equal(new URL(p.url()).searchParams.get('id'),'31')
   assert.equal(new URL(p.url()).searchParams.has('docId'),false)
   await p.waitForFunction(()=>[...document.querySelectorAll('input')].some(x=>x.value==='Договор 44'))
+  await btn('Применить').click()
+  await p.waitForTimeout(600)
+  await p.reload()
+  await ready()
+  await p.waitForFunction(()=>[...document.querySelectorAll('input')].some(x=>x.value==='Договор 44'))
+  const count=async()=>(await ctx.request.post(host+'/_sz/state',{headers:{'X-SZ':'fixture'}})).json()
+  assert.equal((await count()).documentRequests,1)
+  await p.goto(host+'/sz1.aspx?id=31&docId=44&fieldId=550')
+  await btn('Обновить').waitFor()
+  assert.equal(await p.locator('.sz-fields').count(),0)
+  assert.equal((await count()).documentRequests,1)
   console.log('PASS triple')
   for(const i of [1,2,3,4])await check(i,35,i===3?'Создать SWIFT':'Создать поручение',null)
   await check(5,31,/Поручение · П.ф. 6/,'0')
