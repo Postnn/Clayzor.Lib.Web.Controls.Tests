@@ -167,6 +167,7 @@ const assert=require("node:assert/strict")
   assert.equal(await btn(q,'Удалить').count(),0)
   assert.ok(await btn(q,'Применить').isDisabled())
   assert.equal(await q.evaluate(()=>document.activeElement?.closest('[data-clay-field]')?.dataset.clayField),'EmployeeId')
+  assert.equal(await q.locator('[data-clay-field=number]').count(),0)
   await safe(q,'new-wide')
   await q.setViewportSize({width:390,height:844})
   await safe(q,'new-narrow')
@@ -205,6 +206,8 @@ const assert=require("node:assert/strict")
   for(const [key,expected] of [['EmployeeId',petr],['KindId',leave],['First','01.03.2027'],['Days','12'],['Last','12.03.2027'],['ReturnDay','15.03.2027'],['description','Отпуск в марте & <согласование>']])await val(r,key,expected)
   const code=await field(r,'number').inputValue()
   assert.ok(code.length>0)
+  assert.equal(await field(q,'number').inputValue(),code)
+  assert.ok(!await field(q,'number').isEditable())
   assert.equal(await r.title(),'Заявление на отпуск №'+code+' от 01.02.2027')
   assert.equal(await r.title(),await r.locator("h1").first().innerText())
   await r.reload()
@@ -1453,27 +1456,39 @@ const assert=require("node:assert/strict")
   await go(p)
   assert.deepEqual(await p.locator(".clay-document-actions a").allTextContents(),["выполнено-работа завершена","подписать"])
   assert.equal(await p.locator(".clay-document-signatures button").count(),0)
-  for(const width of [1920,1155,651,650,480,390,320]){
+  for(const width of [1920,1155,651,650,601,600,480,390,320]){
    await p.setViewportSize({width,height:width>1155?1080:800})
    const sizes=await p.evaluate(()=>{
     const box=q=>document.querySelector(q).getBoundingClientRect()
     const frame=box('.clay-entity-form-layout'),form=box('.clay-document-form'),heading=box('.clay-document-heading')
     const title=document.querySelector('h1.clay-page-title'),actions=box('.clay-document-signatures')
-    const x=box('[data-clay-field=EmployeeId]'),number=box('[data-clay-field=number] input')
-    const row=[...document.querySelectorAll(".clay-document-period input:not([type=hidden])")].map(e=>e.getBoundingClientRect().top)
+    const x=box('[data-clay-field=EmployeeId]')
+    const fields=['date','EmployeeId','OrganisationId','DirectorId','KindId','First','Days','Last','ReturnDay'].map(key=>{
+     const root=document.querySelector('[data-clay-field="'+key+'"]')
+     const label=root.querySelector('.clay-field-label').getBoundingClientRect()
+     const control=root.querySelector('.clay-field-control').getBoundingClientRect()
+     return {left:control.left,top:control.top,bottom:control.bottom,labelRight:label.right,labelBottom:label.bottom}
+    })
+    const description=box('[data-clay-field=description] textarea')
     const maxOverflow=Math.max(...[...document.querySelectorAll('.clay-document-form,.clay-document,.clay-document-heading,.clay-document-fields,.clay-entity-form-content,.clay-document-period,.clay-entity-form-toolbar')].map(e=>e.scrollWidth-e.clientWidth))
-    return {row,frame:frame.width,form:form.width,title:getComputedStyle(title).fontSize,right:heading.right-actions.right,
-     dy:actions.top-heading.top,select:x.width,number:number.width,overflow:maxOverflow}
+    return {fields,description:description.width,offset:description.left-x.left,frame:frame.width,form:form.width,title:getComputedStyle(title).fontSize,right:heading.right-actions.right,
+     dy:actions.top-heading.top,select:x.width,number:document.querySelectorAll('[data-clay-field=number]').length,overflow:maxOverflow}
    })
    console.log("document-layout",width,JSON.stringify(sizes))
    assert.ok(Math.abs(sizes.frame-sizes.form)<=1)
    assert.ok(sizes.overflow<=1)
    assert.ok(sizes.right<=1)
+   assert.equal(sizes.number,0)
+   assert.ok(Math.abs(sizes.description-sizes.select)<=1 && Math.abs(sizes.offset)<=1)
+   for(const [index,field] of sizes.fields.entries()){
+    if(index)assert.ok(field.top>=sizes.fields[index-1].bottom)
+    assert.ok(Math.abs(field.left-sizes.fields[0].left)<=1)
+    if(width>600)assert.ok(field.labelRight<=field.left && field.labelBottom<=field.bottom+1)
+    else assert.ok(field.labelBottom<=field.top+1)
+   }
    if(width>=1155){
     assert.ok(sizes.dy<3)
-    assert.equal(sizes.row.length,4)
-    assert.ok(Math.max(...sizes.row)-Math.min(...sizes.row)<3)
-    assert.ok(sizes.select<=800 && sizes.number<=320)
+    assert.ok(sizes.select<=650)
     assert.ok(parseFloat(sizes.title)<=14)
    }
   }
