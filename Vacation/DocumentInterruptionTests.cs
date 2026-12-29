@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using Bunit;
+using Clayzor.Lib.Web.Controls.Services;
+using Clayzor.Lib.Web.Settings;
 using Clayzor.Lib.Entities.Documents;
 using Clayzor.Lib.Entities.Documents.Vacation;
 using Clayzor.Lib.Web.Controls.Components.Documents;
@@ -14,6 +16,98 @@ namespace Clayzor.Lib.Web.Controls.Tests.Vacation;
 /// <summary>Границы фаз отправки, прав на выбранную цель и ревизии активного редактора.</summary>
 public sealed class DocumentInterruptionTests
 {
+    /// <summary>Повтор открытия до Bind не должен менять владельца незавершённой подписи.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task RetryBeforeBind(int failures)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        source.AttachDraft(scope,ct=>{ _=source.Draft; return Task.CompletedTask;});
+        f.Store.Uncertain=true;
+        Assert.Equal(DocumentOutcome.Unknown,(await source.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Outcome);
+        await using var b=DocumentTestHost.Create("/Holiday.aspx?id=31",services=>
+            services.AddSingleton(new ClayDraftSettings { Enabled=true }));
+        b.JSInterop.Setup<ClayDraftRestore>("clayDraftStore.registerRam",_=>true)
+            .SetResult(new("retry",true,1,scope.ProtectedInput));
+        b.JSInterop.Setup<ClayDraftEditorCloseState>("clayDraftStore.readEditorCloseState",_=>true)
+            .SetResult(new(1,false,["main"]));
+        int calls=0;
+        VacationScreen? next=null;
+        var page=b.Render<ClayDocumentEditor<VacationScreen>>(p=>p
+            .AddCascadingValue(nameof(ClayDocumentDraftOwner),scope)
+            .Add(x=>x.Options,new ClayDocumentEditorOptions { FormKey="test.retry",Title="Заявление" })
+            .Add(x=>x.LoadAsync,async (entry,ct)=>
+            {
+                if (++calls<=failures) throw new InvalidOperationException();
+                return next=new VacationScreen(await f.Editors.OpenAsync(31,false,ct),f,f.Store);
+            })
+            .Add(x=>x.Body,_=>builder=>builder.AddContent(0,"Заявление")));
+        for(int i=0;i<failures;i++)
+        {
+            Assert.Empty(b.JSInterop.Invocations["clayDraftStore.registerRam"]);
+            await page.FindAll("button").Single(x=>x.TextContent.Trim()=="Обновить").ClickAsync(new MouseEventArgs());
+        }
+        var registration=Assert.Single(b.JSInterop.Invocations["clayDraftStore.registerRam"]);
+        Assert.True(scope.Instance.ToString()==(string?)registration.Arguments[5]);
+        Assert.Contains("Номер — Т-31",page.Markup);
+        Assert.False((await next!.Session.ExecuteAsync(DocumentIntent.Sign,new Answers())).Succeeded);
+        Assert.Equal((1,1),(f.Store.SignatureRequests,f.Store.SignWrites));
+    }
+
+    /// <summary>Поздний ввод не очищается, а устаревшая ревизия не допускается к форме.</summary>
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    public async Task SignatureStorageRevision(int received)
+    {
+        var f=new VacationFixture();
+        var scope=new ClayDocumentDraftOwner();
+        var source=new VacationScreen(await f.Editors.OpenAsync(31,false,default),f,f.Store);
+        string? text=null;
+        source.AttachDraft(scope,ct=>
+        {
+            text=source.Draft;
+            scope.ExpectStorage(scope.Revision,7);
+            return Task.CompletedTask;
+        });
+        var delay=new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Store.SignatureDelay=()=>{ started.SetResult(); return delay.Task; };
+        var sending=source.Session.ExecuteAsync(DocumentIntent.Sign,new Answers());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var revision=scope.Revision;
+        Assert.Equal(7L,scope.FinishedRevision(text));
+        Assert.Null(scope.FinishedRevision(text+" "));
+        await using var b=DocumentTestHost.Create("/Holiday.aspx?id=31",services=>
+            services.AddSingleton(new ClayDraftSettings { Enabled=true }));
+        b.JSInterop.Setup<ClayDraftRestore>("clayDraftStore.registerRam",_=>true)
+            .SetResult(new("late",true,received,text));
+        b.JSInterop.Setup<ClayDraftEditorCloseState>("clayDraftStore.readEditorCloseState",_=>true)
+            .SetResult(new(received,true,["main"]));
+        var page=b.Render<ClayDocumentEditor<VacationScreen>>(p=>p
+            .AddCascadingValue(nameof(ClayDocumentDraftOwner),scope)
+            .Add(x=>x.Options,new ClayDocumentEditorOptions { FormKey="test.late",Title="Заявление" })
+            .Add(x=>x.LoadAsync,async (entry,ct)=>new VacationScreen(await f.Editors.OpenAsync(31,false,ct),f,f.Store))
+            .Add(x=>x.Body,_=>builder=>builder.AddContent(0,"Заявление")));
+        Assert.Empty(b.JSInterop.Invocations["clayDraftStore.replaceEditorScope"]);
+        Assert.Equal(received>7?1:0,b.JSInterop.Invocations["clayDraftStore.applyRaw"].Count);
+        Assert.Equal(received<7,page.Markup.Contains("Повторить восстановление"));
+        Assert.True(scope.TryAdvance(revision));
+        scope.Issue(revision+1,"next");
+        scope.Delivered(revision+1);
+        delay.SetResult(null);
+        await sending;
+        scope.FinishSignature(revision);
+        Assert.Equal("next",scope.ProtectedInput);
+        Assert.Null(scope.FinishedRevision(text));
+        Assert.Equal((1,1),(f.Store.SignatureRequests,f.Store.SignWrites));
+        scope.Forget();
+        Assert.False(scope.MatchesProtected(text!,revision));
+    }
+
     /// <summary>R4. Новый снимок выдан, но живой браузер получил только предыдущий защищённый.</summary>
     [Theory]
     [InlineData(true)]

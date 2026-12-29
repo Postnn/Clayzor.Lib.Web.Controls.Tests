@@ -209,6 +209,7 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
         {
             var current=Fresh(command.Original.Id);
             command.Verify(current,definition,command.RemoveId!=null && command.Kind==SignatureKind.Final ? Effect : FinancialEffect.None);
+            if (RejectNext) { RejectNext=false; throw new DocumentRuleException("Подпись не принята."); }
             var finance=command.RemoveId!=null && command.Kind==SignatureKind.Final && !Effect.Transactions.IsEmpty;
             if (finance)
             {
@@ -235,9 +236,11 @@ internal sealed class MemoryDocuments<T>(DocumentDefinition<T> definition,Docume
         }
     }
 
+    internal Func<Task<string?>>? SignatureDelay;
+
     /// <inheritdoc/>
     public Task<string?> SignatureTextAsync(DocumentSnapshot<T> signed,SignatureKind kind,CancellationToken ct) =>
-        FailSignatureText ? throw new InvalidOperationException("Ошибка чтения шаблона") : Task.FromResult<string?>(null);
+        SignatureDelay!=null ? SignatureDelay() : FailSignatureText ? throw new InvalidOperationException("Ошибка чтения шаблона") : Task.FromResult<string?>(null);
 
     /// <inheritdoc/>
     public Task DeleteFormAsync(DocumentSnapshot<T> original,CancellationToken ct)

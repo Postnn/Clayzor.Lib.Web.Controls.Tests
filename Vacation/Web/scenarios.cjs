@@ -1068,6 +1068,12 @@ const assert=require("node:assert/strict")
   const log=window.delivery={issued:[],accepted:[],clears:0,failed:0}
   Object.defineProperty(window,"clayDraftStore",{configurable:true,set(store){
    Object.defineProperty(window,"clayDraftStore",{value:store,writable:true,configurable:true})
+   const register=store.registerRam,owners=[]
+   store.registerRam=(...args)=>{
+    if(!owners.includes(args[5]))owners.push(args[5])
+    ;(log.owners??=[]).push(owners.indexOf(args[5])+1)
+    return register.apply(store,args)
+   }
    const read=store.readEditorCloseState
    store.readEditorCloseState=async(...args)=>{
     if(log.failRegistration){
@@ -1079,8 +1085,9 @@ const assert=require("node:assert/strict")
    }
    const save=store.saveTypedScope,replace=store.replaceEditorScope
    store.replaceEditorScope=async(...args)=>{
-    if(args[1]==="main" && args[3]===null && log.issued.length)log.clears++
-    return replace.apply(store,args)
+    const accepted=await replace.apply(store,args)
+    if(accepted && args[1]==="main" && args[3]===null && log.issued.length)log.clears++
+    return accepted
    }
    store.saveTypedScope=async(...args)=>{
     const data=JSON.parse(args[2])
@@ -1099,6 +1106,81 @@ const assert=require("node:assert/strict")
   }})
  },mode)
  const deliveryState=()=>p.evaluate(()=>{const {issued,accepted,clears,failed}=window.delivery;return {issued,accepted,clears,failed}})
+ await run('owner-refusal',async start=>{
+  await injectDelivery('normal')
+  await call('alone')
+  await p.goto(host+'/test/recover?id=31')
+  await p.locator('[data-document-ready=yes] h1').waitFor()
+  await call('denyWrite')
+  await btn(p,'Подписать').click()
+  await wait(async()=>(await call('state')).signatureRequests>start.signatureRequests)
+  await detach('Заявление')
+  await btn(p,'Восстановить представление').click()
+  await p.locator('[data-document-ready=yes]').waitFor()
+  assert.ok(await btn(p,'Подписать').isEnabled())
+  assert.equal(await p.locator('.clay-document-history li').count(),0)
+  const state=await call('state')
+  assert.deepEqual([state.signatureRequests-start.signatureRequests,state.signWrites-start.signWrites],[1,0])
+ })
+ for(const timing of ['early','late','revoked','retry1','retry2']){
+  await run('owner-'+timing,async start=>{
+   const retry=timing.startsWith('retry')
+   await injectDelivery('normal')
+   await call('alone')
+   await p.goto(host+'/test/recover?id=31')
+   await p.locator('[data-document-ready=yes] h1').waitFor()
+   await call(retry?'unknown':'holdText')
+   try{
+    await btn(p,'Подписать').click()
+    await wait(async()=>retry?(await deliveryState()).issued.length===2:(await call('state')).waitingText===1)
+    await detach('Заявление')
+    assert.equal((await deliveryState()).clears,0)
+    if(!retry && timing!=='late')await call('releaseText')
+    if(timing==='revoked')await call('hide')
+    if(retry)await call('denyRead')
+    await btn(p,'Восстановить представление').click()
+    if(timing==='revoked'){
+     await btn(p,'Обновить').waitFor()
+     assert.equal(await p.locator('.clay-document-retained,h1.clay-document-title').count(),0)
+    }else{
+     if(retry)for(let i=0;i<Number(timing.at(-1));i++){
+      await btn(p,'Обновить').waitFor()
+      assert.equal(await p.locator('h1.clay-document-title').count(),0)
+      const reads=(await call('state')).reads
+      if(i+1<Number(timing.at(-1)))await call('denyRead')
+      await btn(p,'Обновить').click()
+      await wait(async()=>(await call('state')).reads>reads)
+     }
+     await p.locator('[data-document-ready=yes]').waitFor()
+     if(!retry){
+      assert.equal(await p.locator('.clay-document-history li').count(),1)
+      assert.equal((await deliveryState()).clears,1)
+     }
+     if(timing==='late'){
+      assert.equal((await call('state')).waitingText,1)
+      await call('releaseText')
+     }
+     console.log('registrations',timing,await p.evaluate(()=>window.delivery.owners))
+     assert.deepEqual(await p.evaluate(()=>window.delivery.owners),[1,1])
+     if(retry){
+      await p.locator('.clay-document-retained summary').click({timeout:1500})
+      assert.match(await p.locator('.clay-document-retained').innerText(),/Номер — Т-31/)
+      assert.ok(await btn(p,'Подписать').isDisabled())
+     }
+     const beforeRefresh=await call('state')
+     await btn(p,'Обновить').click()
+     if(!retry)await wait(async()=>(await call('state')).reads>beforeRefresh.reads)
+     await p.waitForTimeout(300)
+     if(retry)assert.equal((await deliveryState()).clears,0)
+     assert.equal(await p.locator('.clay-document-retained').count(),retry?1:0)
+     assert.equal(await btn(p,'Повторить восстановление').count(),0)
+    }
+    const state=await call('state')
+    console.log('owner',timing,await deliveryState())
+    assert.deepEqual([state.signatureRequests-start.signatureRequests,state.signWrites-start.signWrites,state.waitingText],[1,1,0])
+   }finally{await call('releaseText')}
+  })
+ }
  for(const kind of ['sign','create','service'])for(const mode of ['before','after','normal','late','protect']){
   await run('delivery-'+kind+'-'+mode,async start=>{
    await injectDelivery(mode)
@@ -1140,10 +1222,22 @@ const assert=require("node:assert/strict")
    const warning=service?/Результат записи документа №31 неизвестен/:create?/Результат создания документа неизвестен/:/Результат добавления подписи неизвестен/
    for(let i=0;i<2;i++){
     await detach(service?onlyUpdate:'Заявление')
+    const failOpen=async()=>service?btn(p,'Отказать в открытии').click():call('denyRead')
+    const retries=i===0 && ['before','after'].includes(mode)?(mode==='before'?1:2):0
+    if(retries)await failOpen()
     if(i===1 && !service)await call('temporaryVerify')
     await btn(p,"Восстановить представление").click()
+    for(let n=0;n<retries;n++){
+     await btn(p,'Обновить').waitFor()
+     assert.equal(await p.locator('h1.clay-document-title').count(),0)
+     assert.deepEqual(await p.evaluate(()=>window.delivery.owners),[1])
+     if(n+1<retries)await failOpen()
+     await btn(p,'Обновить').click()
+     if(!service)await wait(async()=>(await call('state')).reads>=start.reads+2+n)
+    }
     await p.locator('h1.clay-document-title').waitFor()
     await wait(async()=>await p.locator('[data-document-ready=yes]').count()||await btn(p,'Повторить восстановление').isVisible())
+    if(retries)assert.deepEqual(await p.evaluate(()=>window.delivery.owners),[1,1])
     if(mode==='late' && i===0)await p.evaluate(()=>window.delivery.release())
     if(await btn(p,'Повторить восстановление').isVisible()){
      if(i===1 && !service){
@@ -1258,22 +1352,57 @@ const assert=require("node:assert/strict")
     const heading=document.querySelector('.clay-document-heading'), main=document.querySelector('.clay-entity-form-content')
     return [document.documentElement.scrollHeight-innerHeight,heading.getBoundingClientRect().top,main.scrollTop,document.querySelector('.clay-form-toolbar').getBoundingClientRect().top,main.scrollHeight-main.clientHeight]
    })
+   const main=p.locator('.clay-entity-form-content')
+   await main.evaluate(el=>el.scrollTop=0)
    const before=await measure()
-   await p.locator('.clay-document-fields').evaluate(el=>el.scrollIntoView({block:'end'}))
-   await p.mouse.move(160,height-95)
-   await p.mouse.wheel(0,900)
-   await p.waitForTimeout(300)
+   await p.mouse.move(20,height-65)
+   await p.mouse.wheel(0,3000)
+   await p.waitForTimeout(450)
    const after=await measure()
    console.log('scroll',width,before,after)
+   assert.ok(after[0]<=1 && after[1]===before[1] && after[3]===before[3] && after[3]>=0 && after[2]>before[2])
+   assert.equal(await main.evaluate(el=>getComputedStyle(el).overflowY),'auto')
+   const field=p.locator('[data-clay-field="description"] textarea:visible')
+   assert.equal(await field.count(),1)
+   assert.ok(await p.locator('.clay-form-toolbar').first().evaluate(e=>{
+    const r=e.getBoundingClientRect()
+    return r.top>=0 && r.height>0 && r.bottom<=innerHeight
+   }))
+   assert.ok(await field.isEditable())
+   const visible=()=>field.evaluate(e=>{
+    const m=e.closest('.clay-entity-form-content'),r=e.getBoundingClientRect(),a=m.getBoundingClientRect()
+    const h=m.querySelector('.clay-document-heading').getBoundingClientRect()
+    return r.height>0 && r.width>0 && r.top>=Math.max(0,a.top+m.clientTop,h.bottom)-1 &&
+     r.bottom<=Math.min(innerHeight,a.top+m.clientTop+m.clientHeight)+1 && r.left>=0 && r.right<=innerWidth &&
+     [r.top+2,r.bottom-2].every(y=>document.elementFromPoint((r.left+r.right)/2,y)===e)
+   })
+   assert.ok(await visible(),'Описание после прокрутки')
+   for(const hidden of [true,false]){
+    const transform=await field.evaluate((e,hidden)=>{
+     const m=e.closest('.clay-entity-form-content'),r=e.getBoundingClientRect(),old=e.style.transform
+     const edge=m.querySelector('.clay-document-heading').getBoundingClientRect().bottom
+     const bottom=hidden?m.getBoundingClientRect().top-5:edge+r.height/2
+     e.style.transform='translateY('+(bottom-r.bottom)+'px)'
+     if(Math.abs(e.getBoundingClientRect().bottom-bottom)>1)throw Error('Не удалось сместить поле')
+     return old
+    },hidden)
+    assert.equal(await visible(),false)
+    await field.evaluate((e,old)=>e.style.transform=old,transform)
+   }
+   await field.click()
+   const focused=()=>field.evaluate(e=>document.activeElement===e)
+   assert.ok(await focused())
+   await p.keyboard.press('Shift+Tab')
+   assert.equal(await focused(),false)
+   await p.keyboard.press('Tab')
+   assert.ok(await focused() && await visible())
    await screen(p,'scroll-'+width)
-   assert.ok(await p.locator('.clay-entity-form-content').evaluate(el=>
-    getComputedStyle(el).overflowY==='auto' && el.querySelector('textarea').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom+1))
-   assert.ok(after[0]<=1 && after[1]===before[1] && after[3]===before[3] && after[2]>0)
   }
  })
  await run('scroll-history',async()=>{
-  await p.setViewportSize({width:390,height:610})
-  await call("foreign")
+  for(const [width,height] of [[508,540],[704,496],[390,610],[1100,450]]){
+  await p.setViewportSize({width,height})
+  await call("longHistory")
   await go(p,"?id=31")
   const title=p.locator("h1.clay-document-title")
   const top=(await title.boundingBox()).y
@@ -1282,7 +1411,10 @@ const assert=require("node:assert/strict")
   await p.locator('.clay-entity-form-content').evaluate(el=>el.scrollTop=el.scrollHeight)
   assert.equal((await title.boundingBox()).y,top)
   assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
-  await screen(p,'scroll-history')
+  assert.equal(await history.locator('li').count(),20)
+  assert.ok(await history.evaluate(el=>el.scrollTop>0 && el.lastElementChild.getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom+1))
+  await screen(p,'scroll-history-'+width)
+  }
  })
  await run('document-layout',async start=>{
   await go(p)

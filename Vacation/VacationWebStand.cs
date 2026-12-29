@@ -127,7 +127,8 @@ public static class VacationWebStand
             return Results.Json(new { notified=true });
         });
         TaskCompletionSource? pending=null;
-        int verifying=0;
+        int verifying=0,waitingText=0;
+        TaskCompletionSource<string?>? signature=null;
         app.MapPost("/_fixture/{action}",(HttpContext context,string action)=>
         {
             if (context.Request.Headers["X-Clay-Test"]!="vacation" || context.Connection.RemoteIpAddress is not {} remote ||
@@ -135,6 +136,16 @@ public static class VacationWebStand
             switch (action)
             {
                 case "state": break;
+                case "holdText":
+                    signature=new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    store.SignatureDelay=async ()=>
+                    {
+                        Interlocked.Increment(ref waitingText);
+                        try { return await signature.Task; }
+                        finally { Interlocked.Decrement(ref waitingText); }
+                    };
+                    break;
+                case "releaseText": signature?.TrySetResult(null); break;
                 case "start":
                     store.Seed(31,VacationFixture.Example,"Заявление «Север» & <проверка>");
                     store.Seed(32);
@@ -152,13 +163,16 @@ public static class VacationWebStand
                     store.Seed(32,description:"Описание архива");
                     store.DuplicateTarget=32;
                     break;
+                case "longHistory":
                 case "foreign":
                     var one=new DocumentSignature(new(17,31,null,202,222,new DateTime(2027,1,1,22,30,7),
                         SignatureKind.Ordinary),"Подписал","Однофамилец","Однофамилец",true);
                     var two=one with {Fact=one.Fact with {Id=18,Actor=223,EmployeeFor=224,AtUtc=new DateTime(2027,7,1,22,30,7)},
                         ActorName="",ForName=""};
-                    store.Mutate(31,s=>s with {Signs=new(31,1,new Dictionary<short,SignAccess>(),[one,two],
-                        [one.Fact,two.Fact],[],false,true)});
+                    DocumentSignature[] history=action=="longHistory" ? Enumerable.Range(0,20)
+                        .Select(i=>one with { Fact=one.Fact with { Id=17+i,AtUtc=one.Fact.AtUtc.AddDays(i) } }).ToArray() : [one,two];
+                    store.Mutate(31,s=>s with {Signs=new(31,1,new Dictionary<short,SignAccess>(),[..history],
+                        [..history.Select(x=>x.Fact)],[],false,true)});
                     break;
                 case "conflictSign":
                     store.Mutate(31,s=>s with {Audit=s.Audit with {HeaderUtc=s.Audit.HeaderUtc?.AddHours(1)}});
@@ -204,6 +218,8 @@ public static class VacationWebStand
                     pending?.TrySetResult();
                     messages.Summer=false;
                     store.Actor=fake.Role=101;
+                    signature?.TrySetResult(null);
+                    store.SignatureDelay=null;
                     store.BeforeRead=store.BeforeWrite=null;
                     fake.BeforeFind=null; fake.BeforeCalendar=null;
                     fake.BeforeVerify=null; fake.ReadReplacements=true;
@@ -216,7 +232,7 @@ public static class VacationWebStand
                     break;
                 default: return Results.BadRequest();
             }
-            return Results.Json(new { store.DocumentRequests,store.SignatureRequests,verifying,store.CoreWrites,store.SignWrites,store.Deletes,store.DescriptionWrites,store.Reads,
+            return Results.Json(new { store.DocumentRequests,store.SignatureRequests,waitingText,verifying,store.CoreWrites,store.SignWrites,store.Deletes,store.DescriptionWrites,store.Reads,
                 store.NumberCalls,fake.ReplacementWrites,fake.Attempts,MessageReads=messages.Calls });
         });
     }

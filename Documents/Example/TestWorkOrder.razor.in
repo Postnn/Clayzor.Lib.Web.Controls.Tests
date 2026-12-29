@@ -4,6 +4,7 @@
 
 <TestRecovery Report="@(()=>Stand.Report)">
     <Tools>
+        <ClayToolbarButton Options="_failOpen" OnClick="FailOpen" />
         <ClayToolbarButton Options="_fail" OnClick="Stand.LoseCommit" />
         <ClayToolbarButton Options="@(_waiting?_continue:_delay)" OnClick="Pause" />
     </Tools>
@@ -14,6 +15,8 @@
     private readonly ClayToolbarButtonOptions _fail=new() { Text="Потерять ответ после записи" };
     private readonly ClayToolbarButtonOptions _delay=new() { Text="Задержать чтение" };
     private readonly ClayToolbarButtonOptions _continue=new() { Text="Вернуть ответ" };
+    private readonly ClayToolbarButtonOptions _failOpen=new() { Text="Отказать в открытии" };
+    private void FailOpen() => Stand.Pause(()=>throw new TimeoutException());
     private bool _waiting;
     private void Pause()
     {
