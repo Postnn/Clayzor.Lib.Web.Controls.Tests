@@ -1,4 +1,5 @@
 """Build a separate web fixture with no production adapter, identity or connection strings."""
+from datetime import date
 from pathlib import Path
 import tempfile, shutil, json, sys
 
@@ -32,7 +33,7 @@ shutil.copyfile(Path(__file__).with_name("Recovery.razor.in"), target / "Recover
     "URI_person_search":f"http://localhost:{port}/receiver","URI_person_form":f"http://localhost:{port}/receiver",
     "URI_store_search":f"http://localhost:{port}/receiver",
     "URI_budgetline_form":f"http://localhost:{port}/receiver","URI_error_form":f"http://localhost:{port}/receiver",
-    "STP":{"Year":"2020","RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},
+    "STP":{"Year":str(date.today().year),"RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},
     **{f"SZ:KBK{i}":f"test{i}" for i in range(1,13)}}), encoding="utf-8")
 path = target / "Program.cs"
 text = path.read_text(encoding="utf-8-sig")

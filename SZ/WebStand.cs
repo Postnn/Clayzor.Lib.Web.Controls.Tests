@@ -23,6 +23,8 @@ public static class WebStand
             DocumentSection<Allocation> Rows(string key)=>SzRules.Section(key,31,[new(Guid.NewGuid(),31,key,7,10,new(1,120,key=="vat"?20:null))]);
             store.Seed(31,body,initial:new([..definition.Sections.Select(Rows)]));
             store.Seed(32);
+            if(body is Fiscal)
+                store.Seed(57,body,links:new(57,[new(111,74,45,2283,57,1,1,new(2026,1,1),101)],definition.Bases));
             store.Seed(35,body);
             if(body is TaxPayment ordinary)
                 store.Seed(52,(T)(Memo)(ordinary with {TaxKind=100,Kbk="Старый",Purpose="Архивный налог",Oktmo=""}));
@@ -64,7 +66,7 @@ public static class WebStand
         Add(SzDefinitions.DomesticForm(),new Domestic { Vat=1 });
         Add(SzDefinitions.CorrespondentForm(),new Correspondent { CorrespondentAccount=15,Vat=1 });
         Add(SzDefinitions.CurrencyTransferForm(),new CurrencyTransfer { PaymentCurrency=184 });
-        Add(SzDefinitions.TaxPaymentForm(new(2020,12,13,"010","ЕНП · проверка")),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
+        Add(SzDefinitions.TaxPaymentForm(new(DateTime.Today.Year,12,13,"010","ЕНП · проверка")),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
         Add(SzDefinitions.ContributionsForm(),new Contributions { Period="МС.01.2010",Status=1,Oktmo="00123456",Sum1=120,Reg1="001" });
     }
 
@@ -74,10 +76,10 @@ public static class WebStand
         if(!app.Environment.IsDevelopment())throw new InvalidOperationException();
         var store=(MemoryDocuments<Domestic>)app.Services.GetRequiredService<IDocumentStore<Domestic>>();
         var directory=(Directory)app.Services.GetRequiredService<ISzDirectory>();
-        void Signers<T>(bool allow) where T:Memo
+        void Signers<T>(bool allow,int represented=202) where T:Memo
         {
             var active=(MemoryDocuments<T>)app.Services.GetRequiredService<IDocumentStore<T>>();
-            active.Signers=allow?[new(101,"Автор"),new(202,"Представляемый")]:[new(101,"Автор")];
+            active.Signers=allow?[new(101,"Автор"),new(represented,"Представляемый")]:[new(101,"Автор")];
         }
         TaskCompletionSource<string?>? notification=null;
         int waiting=0;
@@ -130,14 +132,17 @@ public static class WebStand
                 case "release": notification?.TrySetResult(null);break;
                 case "unknown":store.Uncertain=true;break;
                 case "read":store.FailNextRead=true;break;
+                case "extra":directory.Extra=true;break;
                 case "allow":
+                case "replace":
                 case "withdraw":
-                    var allow=action=="allow";
-                    Signers<Domestic>(allow);
-                    Signers<Correspondent>(allow);
-                    Signers<CurrencyTransfer>(allow);
-                    Signers<TaxPayment>(allow);
-                    Signers<Contributions>(allow);
+                    var allow=action!="withdraw";
+                    var represented=action=="replace"?303:202;
+                    Signers<Domestic>(allow,represented);
+                    Signers<Correspondent>(allow,represented);
+                    Signers<CurrencyTransfer>(allow,represented);
+                    Signers<TaxPayment>(allow,represented);
+                    Signers<Contributions>(allow,represented);
                     break;
                 case "hide":store.HiddenId=31;break;
                 case "show":store.HiddenId=33;break;
@@ -176,7 +181,7 @@ public static class WebStand
 
     private sealed class Directory(string receiver):ISzDirectory
     {
-        internal bool Requests,Linked,Expired;
+        internal bool Requests,Linked,Expired,Extra;
         internal int Lookups,Held,Calls;
         private TaskCompletionSource? signal;
         private string? filter;
@@ -260,6 +265,12 @@ public static class WebStand
                 "budget"=>[new(){Id=1,Title="Поставка"}],
                 _=>[]
             };
+            if(Extra && f.Source=="person")
+                rows=[..rows,new(){Id=65,Verified=true,Title="Север · 5200",Name="Север",Country=188,Inn="5200",Kpp="05"},
+                    new(){Id=66,Verified=true,Title="Север · 5201",Name="Север",Country=188,Inn="5201",Kpp="06"}];
+            if(Extra && f.Source=="bank")
+                rows=[..rows,new(){Id=22,Country=188,Title="Второй банк",Name="Второй банк",Bic="009",Clearing="008",Swift="THIRD"},
+                    new(){Id=26,Country=185,Title="Второй иностранный",Name="Второй иностранный",Bic="010",Swift="FOURTH"}];
             return rows.Where(x=>(id==null || x.Id==id)
                 && (f.Source!="account" || ((f.Other==null || f.Other==x.Bank) && (f.Manager==null || f.Manager==x.Manager)
                     && f.Currency==x.Currency && (!f.Intermediary || x.Manager==21) && !(Expired && x.Id==13) &&
