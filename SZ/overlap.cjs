@@ -30,11 +30,15 @@ require('./scenario.js')(async ({assert,p,host,field,purpose,button,choose,ready
   await wait(v=>v.held===1)
   await p.waitForTimeout(200)
   assert.ok(await button('Применить').isDisabled())
+  const lookups=(await stat(1)).calendarChecks
+  assert.ok(await button('Проверить платёж').isDisabled())
+  await button('Проверить платёж').dispatchEvent('click')
   await button('Применить').dispatchEvent('click')
   await p.getByRole('link',{name:'подписать',exact:true}).dispatchEvent('click')
   await p.waitForTimeout(280)
   const before=await stat(1)
   assert.equal(before.documentRequests+before.signatureRequests,0)
+  assert.equal(before.calendarChecks,lookups)
   await invoke('resume')
   await wait(v=>!v.held)
   await p.waitForFunction(()=>document.querySelector('[data-clay-field=Получатель] input')?.value==='Гамма' &&

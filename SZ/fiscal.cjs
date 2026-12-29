@@ -1,18 +1,20 @@
 require('./scenario.js')(async ({assert,p,host,field,purpose,button,ready,open,edit,decision,stat,number,invoke,go,reload})=>{
   for(const form of [4,5]){
     await open(form,31)
-    for(const text of ['','000000000','0012345А','00123456','00123456789']){
+    for(const text of ['','000000000','0012345А','00123456789','00123456','00123456789']){
       const before=await stat(form)
       await edit(field('Oktmo'),text)
       assert.equal(await field('Oktmo').inputValue(),text)
       if(text!==''){
         assert.equal(await p.getByText('Укажите 8 или 11 цифр ОКТМО.').count(),text.length===9||text.includes('А')?1:0)
       }
-      if(text==='00123456')continue
       await button('Применить').click()
       await p.waitForTimeout(540)
       const now=await stat(form)
-      assert.equal(now.documentRequests-before.documentRequests,text==='00123456789'?1:0)
+      const valid=text.length===11||text==='00123456'
+      assert.equal(now.documentRequests-before.documentRequests,valid?1:0)
+      if(!text)await p.getByText('Укажите ОКАТО или ОКТМО.').first().waitFor()
+      if(valid){await reload();await ready()}
       assert.equal(await field('Oktmo').inputValue(),text)
     }
     console.log('PASS территориальные коды',form)

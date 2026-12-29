@@ -13,6 +13,7 @@ public class AutoTests
     {
         public decimal? Payment;
         public decimal Advance;
+        public int? AdvanceOwner;
         public int Flows;
         public bool Calendar=true;
         public int Reads;
@@ -30,6 +31,7 @@ public class AutoTests
         public Task<Choice[]> Find(SzFilter f,string search,int? id,CancellationToken ct)
         {
             if(f.Source=="cash-flow")Flows++;
+            if(f.Source=="advances")AdvanceOwner=f.Other;
             Choice[] rows=f.Source switch
             {
                 "working"=>[new(){Id=Calendar?1:0}],
@@ -75,6 +77,20 @@ public class AutoTests
         await Assert.ThrowsAsync<DocumentRuleException>(()=>Run(input));
         source.Payment=20;
         await Assert.ThrowsAsync<DocumentRuleException>(()=>Run(input with {Currency=184}));
+    }
+
+    /// <summary>Поручение текущей СЗ не может вторично попасть в аванс договора.</summary>
+    [Fact]
+    public async Task AdvanceExcludesCurrent()
+    {
+        var definition=SzDefinitions.DomesticForm();
+        var links=new DocumentLinks(31,[],definition.Bases).Set(63,new BasisChoice(44,2304))
+            .Set(74,new BasisChoice(51,2283),new BasisChoice(52,2078));
+        var source=new Directory {Advance=10,Payment=20};
+        await BasisBalance.CompareAsync(new Domestic {Amount=70,Currency=183,Payer=11,Recipient=12},
+            links,new(2026,1,1),source,default);
+        Assert.Equal(31,source.AdvanceOwner);
+        Assert.Contains("@Other",Clayzor.Lib.Entities.SQLQueries.SzAdvances);
     }
 
     /// <summary>Режимы 0, 1, 2, единственная надбавка и точность конвертации целой суммы.</summary>

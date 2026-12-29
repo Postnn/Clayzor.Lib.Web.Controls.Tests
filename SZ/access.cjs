@@ -4,7 +4,10 @@ require('./scenario.js')(async ({assert,p,host,button,ready,open,edit,stat,numbe
   await vat.getByRole('button',{name:'Изменить',exact:true}).first().click()
   const modal=p.locator('.mud-dialog:visible').last()
   await modal.waitFor()
+  await p.waitForFunction(()=>document.activeElement?.closest('[role=dialog]') &&
+    document.querySelector('[role=dialog][data-mud-extended=true]'))
   await edit(modal.locator('input:visible').last(),'90')
+  await modal.getByText(/В том числе НДС · 15[.,]00/).waitFor()
   await invoke('hide')
   await modal.getByRole('button',{name:'OK',exact:true}).click()
   await p.waitForTimeout(600)

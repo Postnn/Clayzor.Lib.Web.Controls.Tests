@@ -11,13 +11,16 @@ import time
 
 HERE = Path(__file__).resolve().parent
 CASES = {p.stem for p in HERE.glob("*.cjs")}
-PROFILES = {"base": "--base", "no-drafts": "--no-drafts"}
+EXTRA = {"windows-auth", "print-pdf"}
+PROFILES = {"base": "--base", "approval": "--base", "no-drafts": "--no-drafts", "windows-auth": "--windows"}
 
 
 def prepare(port, config, profile, logs):
     args = [sys.executable, "-X", "utf8", str(HERE / "prepare.py"), str(port), config]
     if profile:
         args.append(profile)
+    if profile == "--windows":
+        args.append("--base")
     fixture = json.loads(subprocess.check_output(args))
     path = logs / ("build" + profile + ".log")
     with path.open("wb") as stream:
@@ -49,7 +52,8 @@ def run(name, fixture, port, logs):
                 time.sleep(0.1)
             else:
                 raise TimeoutError(f"Fixture did not bind. See {out}")
-            command = ["node", str(HERE / (name + ".cjs"))]
+            suffix = ".js" if name in EXTRA else ".cjs"
+            command = ["node", str(HERE / (name + suffix))]
             if name == "layout":
                 command.append(str(logs))
             with (logs / (name + ".log")).open("wb") as trace:
@@ -63,11 +67,11 @@ def run(name, fixture, port, logs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("names", nargs="*")
+    parser.add_argument("names", nargs="*", help="Local scenarios. Explicit extras: windows-auth, print-pdf.")
     parser.add_argument("--port", type=int, default=15573)
     parser.add_argument("--configuration", choices=["Debug", "Release"], default="Release")
     options = parser.parse_args()
-    if not 1024 <= options.port <= 65535 or set(options.names) - CASES:
+    if not 1024 <= options.port <= 65535 or set(options.names) - CASES - EXTRA:
         parser.error("Choose a local unprivileged port and test file names without extensions.")
     names = list(dict.fromkeys(options.names)) or sorted(CASES)
     free(options.port)

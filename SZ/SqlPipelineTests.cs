@@ -47,6 +47,7 @@ public class SqlPipelineTests
     private readonly List<string> writes=[];
     private string? failure;
     private int commits,rollbacks;
+    private bool passport;
     private Tx? owner;
 
     private ScriptEntry Reply(DbCommand command)
@@ -63,7 +64,8 @@ public class SqlPipelineTests
         {
             Assert.Equal(31,command.Value("Id"));
             return Read(31,2294,new(new(2026,1,1),"","0001","",NumberChoice.Text),tx.Body,[],
-                bases:[new(100,63,44,2304,31,1,1,Stamp,101)]);
+                bases:passport?[new(100,63,44,2304,31,1,1,Stamp,101),new(101,676,59,2166,31,2,1,Stamp,101)]
+                    :[new(100,63,44,2304,31,1,1,Stamp,101)]);
         }
         if(sql==SQLQueries.SzBasis)
         {
@@ -84,10 +86,26 @@ public class SqlPipelineTests
             return Sets(Row(("Id",7),("Amount",first?60m:failure=="gross"?130m:120m),
                 ("Fraction",first?10m:failure=="tax"?19m:20m)));
         }
-        if(sql==SQLQueries.SzBudget)return Sets(Row(("Id",command.Value("Id"))));
+        if(sql==SQLQueries.SzPassports)
+        {
+            Assert.Equal(44,command.Value("Manager"));
+            Assert.Equal(59,command.Value("Id"));
+            var result=Row(("Id",59),("Kind",2166));
+            if(failure=="revoked-passport")result.Clear();
+            return Sets(result);
+        }
+        if(sql==SQLQueries.SzBudget)
+        {
+            var result=Row(("Id",command.Value("Id")));
+            if(failure=="budget-root")result.Clear();
+            return Sets(result);
+        }
         if(sql.StartsWith("SELECT TOP (60) p.КодЛица",StringComparison.Ordinal) || sql.Contains("КодВалюты Id"))
-            return Sets(Row(("Id",command.Value("Id")),("Verified",true)));
-        if(sql.Contains("s.КодСклада Id"))return Sets(Row(("Id",3),("Currency",183),("Country",188),("Manager",2)));
+        {
+            var id=(int)command.Value("Id")!;
+            return Sets(Row(("Id",id),("Verified",failure!=$"unverified-{id}")));
+        }
+        if(sql.Contains("s.КодСклада Id"))return Sets(Row(("Id",3),("Currency",183),("Country",188),("Manager",2),("Bank",12)));
         if(sql.Contains("КодСтавкиНДС Id"))return Sets(Row(("Id",command.Value("Id")),("Fraction",.2m)));
         if(sql==SQLQueries.SP_DocumentSave)
         {
@@ -105,6 +123,7 @@ public class SqlPipelineTests
                 var data=Row(("Id",7),("Stamp",Stamp),("Item",1),("Amount",120m),("Tax",20m));
                 data.Clear();
                 if(tx.Values.TryGetValue(key,out var item))data.Rows.Add(7,item.Stamp,item.Code,item.Amount,item.Tax);
+                if(key=="budget" && failure=="partial")throw new TimeoutException("Недоступен бюджет.");
                 return Sets(data);
             }
             if(sql==SQLQueries.SzRows(vat,"last"))return new(){Scalar=10};
@@ -129,6 +148,86 @@ public class SqlPipelineTests
             return new(){Scalar=1};
         }
         throw new InvalidOperationException(sql[..Math.Min(40,sql.Length)]);
+    }
+
+    /// <summary>Утрата права или неполный набор на границе записи не допускают даже изменения шапки.</summary>
+    [Theory]
+    [InlineData("unverified-1")]
+    [InlineData("unverified-2")]
+    [InlineData("revoked-passport")]
+    [InlineData("budget-root")]
+    [InlineData("partial")]
+    public async Task RecheckSaved(string fault)
+    {
+        passport=fault=="revoked-passport";
+        body=definition.Map.Resolve(meta.Fields).Write(AccessTests.Body,DocumentValues.Empty);
+        var wire=new ScriptedConnection([],false){Respond=Reply,TransactionFactory=(db,level)=>new Tx(db,level,this)};
+        using var docs=new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>wire);
+        using var directory=new DbManager("Server=fixture",new FakeSqlErrorHandler(),
+            ()=>new ScriptedConnection([],false){Respond=_=>Sets(Row(("Id",101),("Name","Автор")))});
+        var store=SzStore.Create(new(docs,directory,directory,directory,new Vacation.VacationFixture()),definition);
+        var before=await store.ReadAsync(31,default);
+        var session=new DocumentSession<Domestic>(definition,store,before,31,101);
+        session.Change(session.Input with {Body=session.Input.Body with {Purpose="Изменённый текст"}});
+        failure=fault;
+        var result=await session.ExecuteAsync(DocumentIntent.Apply,new Answers());
+        Assert.False(result.Succeeded);
+        Assert.Empty(writes);
+        Assert.Equal(0,commits);
+        Assert.Equal("Изменённый текст",session.Input.Body.Purpose);
+        failure=null;
+        Assert.True(before.SameVersion(await store.ReadAsync(31,default)));
+    }
+
+    /// <summary>Стороны и распорядители двух счетов независимо перепроверяются на сервере перед записью.</summary>
+    [Theory]
+    [InlineData("matched")]
+    [InlineData("wrong-recipient")]
+    [InlineData("wrong-bank")]
+    [InlineData("wrong-currency")]
+    [InlineData("foreign-correspondent")]
+    [InlineData("expired")]
+    [InlineData("no-owner")]
+    public async Task Chain(string situation)
+    {
+        var d=SzDefinitions.CorrespondentForm();
+        var input=new Correspondent {Payer=1,Recipient=2,Account=3,CorrespondentAccount=4,
+            Amount=120,Currency=183,Purpose="Проверка цепочки",Due=new(2026,1,2)};
+        var snapshot=SzTests.Store(d).Seed(31,input);
+        var visited=new List<int>();
+        ScriptEntry Answer(DbCommand command)
+        {
+            var id=(int)command.Value("Id")!;
+            if(!command.CommandText.Contains("s.КодСклада Id"))
+                return Sets(Row(("Id",id),("Verified",true),("Inn","101")));
+            visited.Add(id);
+            Assert.Equal(183,command.Value("Currency"));
+            Assert.Equal(new DateTime(2026,1,2),command.Value("Date"));
+            if(id==3)
+            {
+                Assert.Equal(2,command.Value("Manager"));
+                Assert.Equal(-1,command.Value("BankArea"));
+                return Sets(Row(("Id",3),("Currency",183),("Country",185),("Bank",situation=="no-owner"?0:12),
+                    ("Manager",situation=="wrong-recipient"?8:2)));
+            }
+            Assert.Equal(4,id);
+            Assert.Equal(1,command.Value("BankArea"));
+            Assert.True((bool)command.Value("Intermediary")!);
+            var result=Row(("Id",4),("Currency",situation=="wrong-currency"?184:183),
+                ("Country",situation=="foreign-correspondent"?185:188),("Bank",13),
+                ("Manager",situation=="wrong-bank"?8:12),("Bic","009"),("Inn","103"));
+            if(situation=="expired")result.Clear();
+            if(situation!="no-owner")Assert.Equal(12,command.Value("Manager"));
+            return Sets(result);
+        }
+        using var wire=new ScriptedConnection([],false){Respond=Answer,AllowTransactions=true};
+        wire.Open();
+        using var tx=wire.BeginTransaction(IsolationLevel.Serializable);
+        Task Verify()=>SzStore.VerifyAsync(wire,tx,snapshot,snapshot.Content,default);
+        if(situation=="matched")await Verify();
+        else await Assert.ThrowsAsync<DocumentRuleException>(Verify);
+        Assert.Equal(situation is "wrong-recipient" or "no-owner"?new[]{3}:new[]{3,4},visited);
+        Assert.Equal(0,wire.CommittedTransactions);
     }
 
     /// <summary>Изменения после составления СЗ требуют новой сверки до первой записи.</summary>

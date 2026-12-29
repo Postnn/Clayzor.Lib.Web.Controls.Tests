@@ -49,6 +49,29 @@ public class LifecycleTests
         Assert.Throws<DocumentRuleException>(()=>command.Verify(invalid,definition,FinancialEffect.None));
     }
 
+    /// <summary>Ограничение старой группы ЕНП повторяется на границе добавления, но не запрещает допустимое снятие.</summary>
+    [Theory]
+    [InlineData(SignatureKind.Ordinary)]
+    [InlineData(SignatureKind.Final)]
+    public void StoredTaxSignature(SignatureKind kind)
+    {
+        var definition=SzDefinitions.TaxPaymentForm(new(DateTime.Today.Year,12,123,"Новый","Шаблон"));
+        var archive=SzTests.Store(definition);
+        var body=new TaxPayment {TaxKind=100,Recipient=12,Account=13,Payer=11,Amount=150,Due=new(2026,1,2),
+            Kbk="Прежний код",Purpose="Архивный платёж",Status=1,Currency=183};
+        var confirmed=archive.Seed(31,body);
+        var other=archive.Seed(32,body with {Recipient=19});
+        void Add(DocumentSnapshot<TaxPayment> source)=>
+            new SignatureWrite<TaxPayment>(source,kind,101,null,FinancialEffect.None).Verify(source,definition,FinancialEffect.None);
+        Add(confirmed);
+        Assert.Throws<DocumentRuleException>(()=>Add(other));
+        var fact=new SignFact(5,32,null,101,101,new DateTime(2020,1,1),kind);
+        var signed=other with {Signs=new(32,1,new Dictionary<short,SignAccess>(),
+            [new(fact,"Подписано","Автор","Автор",true)],[fact],[],true,true)};
+        new SignatureWrite<TaxPayment>(signed,kind,101,5,FinancialEffect.None).Verify(signed,definition,FinancialEffect.None);
+        Assert.Equal(0,archive.SignWrites);
+    }
+
     /// <summary>Снятие собственной подписи с исторической неполной формы не требует правки защищённого тела.</summary>
     [Fact]
     public async Task RevokeWithIncompleteLegacyBody()

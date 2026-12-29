@@ -35,7 +35,10 @@ require('./scenario.js')(async ({assert,p,host,field,button,open,edit,number,go}
   await vat.getByRole('button',{name:'Изменить',exact:true}).first().click()
   const modal=p.locator('.mud-dialog:visible').last()
   await modal.waitFor()
+  await p.waitForFunction(()=>document.activeElement?.closest('[role=dialog]') &&
+    document.querySelector('[role=dialog][data-mud-extended=true]'))
   await edit(modal.locator('input:visible').last(),'90')
+  await modal.getByText(/В том числе НДС · 15[.,]00/).waitFor()
   await modal.getByRole('combobox').fill('Нет такой ставки')
   const ok=modal.getByRole('button',{name:'OK',exact:true})
   await ok.dispatchEvent('click')
@@ -50,6 +53,9 @@ require('./scenario.js')(async ({assert,p,host,field,button,open,edit,number,go}
     for(const id of [31,35]){
       await go(host+'/sz'+form+'.aspx?id='+id+'&readonly=yes&docId=44&fieldId=74')
       await button('Обновить').waitFor()
+      const warning=p.locator('.sz-editor [role=alert]').first()
+      await warning.waitFor()
+      assert.ok((await warning.innerText()).trim())
       assert.equal(await p.locator('.sz-fields').count(),0)
     }
   }

@@ -19,6 +19,7 @@ out = source / "bin" / "Fixture" / target.name
 for glob in ("*.razor", "*.razor.css", "*.cs"):
     for path in source.glob(glob):
         shutil.copyfile(path, target / path.name)
+shutil.copytree(source / "wwwroot", target / "wwwroot")
 (target / "web.config").write_text("<configuration />", encoding="utf-8")
 project = source / (name + ".csproj")
 text = project.read_text(encoding="utf-8-sig").replace("$(ClaySrc)/", src.as_posix()+"/")
@@ -33,6 +34,7 @@ shutil.copyfile(Path(__file__).with_name("Recovery.razor.in"), target / "Recover
     "URI_person_search":f"http://localhost:{port}/receiver","URI_person_form":f"http://localhost:{port}/receiver",
     "URI_store_search":f"http://localhost:{port}/receiver",
     "URI_budgetline_form":f"http://localhost:{port}/receiver","URI_error_form":f"http://localhost:{port}/receiver",
+    "SZ:ClearingExceptions:0":"28",
     "STP":{"Year":str(date.today().year),"RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},
     **{f"SZ:KBK{i}":f"test{i}" for i in range(1,13)}}), encoding="utf-8")
 path = target / "Program.cs"
@@ -46,6 +48,16 @@ Clayzor.Lib.Web.Controls.Tests.SZ.WebStand.Register(builder);
 var app=builder.Build();
 Clayzor.Lib.Web.Controls.Tests.SZ.WebStand.Attach(app);""")
 assert "DbManager" not in text and "Negotiate()" not in text
+if "--windows" in sys.argv[3:]:
+    # Оставляем синтетические данные и подключаем Windows только к этому временному хосту.
+    text = text.replace('var app=builder.Build();', """
+di.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+di.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
+{
+    options.DefaultAuthenticateScheme = NegotiateDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = NegotiateDefaults.AuthenticationScheme;
+});
+var app=builder.Build();""")
 if "--base" in sys.argv[3:]:
     text = text.replace('app.UseClayStaticFiles();','app.UsePathBase("/memos");\napp.UseClayStaticFiles();')
 path.write_text(text, encoding="utf-8")

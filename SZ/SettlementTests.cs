@@ -246,6 +246,56 @@ public class SettlementTests
         Assert.Equal(1,model.DocumentRequests);
     }
 
+    /// <summary>Обычный вид «Другой» с тем же или другим получателем не определяется по пустым кодам.</summary>
+    [Fact]
+    public async Task OtherIsNotSingle()
+    {
+        var settings=new SinglePayment(DateTime.Today.Year,12,123,"ЕНП","Правильное назначение");
+        var d=SzDefinitions.TaxPaymentForm(settings);
+        var archive=SzTests.Store(d);
+        var tax=new TaxPayment {TaxKind=100,Recipient=19,Account=18,Payer=11,Amount=150,Due=new(2026,1,2),
+            Kbk="Назначение",Purpose="Местный налог",Status=1,Currency=183};
+        var source=archive.Seed(31,tax);
+        var s=new DocumentSession<TaxPayment>(d,archive,source,31,101);
+        await s.ValidateAsync(default);
+        Assert.Contains(s.Issues,x=>x.Blocks);
+        s.Change(s.Input with {Body=tax with {Oktmo="00123456"}});
+        Assert.True((await s.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+        var same=tax with {Recipient=12,Account=13,Oktmo="00000001"};
+        var regular=archive.Seed(32,same);
+        var other=new DocumentSession<TaxPayment>(d,archive,regular,32,101);
+        other.Change(other.Input with {Body=same with {Amount=55}});
+        Assert.True((await other.ExecuteAsync(DocumentIntent.Apply,new Answers())).Succeeded);
+    }
+
+    /// <summary>Даже правильно пересчитанный вектор не позволяет подменить архивную группу либо перенести её на пустую карточку.</summary>
+    [Fact]
+    public async Task DirectTaxWrite()
+    {
+        var settings=new SinglePayment(DateTime.Today.Year,12,123,"Современный код","Современный платёж");
+        var d=SzDefinitions.TaxPaymentForm(settings);
+        var archive=SzTests.Store(d);
+        var tax=new TaxPayment {TaxKind=100,Recipient=12,Account=13,Payer=11,Amount=150,Due=new(2026,1,2),
+            Kbk="Сохранённый код",Purpose="Архивный платёж",Status=1,Currency=183};
+        var source=archive.Seed(31,tax);
+        DocumentContent<TaxPayment> Verify(DocumentSnapshot<TaxPayment> original,TaxPayment body)
+        {
+            var data=original.Content with {Body=body};
+            var values=d.Bind(original).Write(body,original.Values);
+            return new DocumentWrite<TaxPayment>(original,data,values,true,null,[]).Verify(original,d);
+        }
+        Assert.Equal(151,Verify(source,tax with {Amount=151}).Body.Amount);
+        var updated=tax with {Account=123,Kbk=settings.Kbk,Purpose=settings.Purpose};
+        Assert.Throws<DocumentRuleException>(()=>Verify(source,updated));
+        var empty=archive.Seed(32);
+        Assert.Throws<DocumentRuleException>(()=>Verify(empty,tax));
+        Assert.Equal(updated,Verify(empty,updated).Body);
+        var blank=await archive.ReadAsync(0,default);
+        Assert.Throws<DocumentRuleException>(()=>Verify(blank,tax));
+        Assert.Equal(updated,Verify(blank,updated).Body);
+        Assert.Equal(0,archive.DocumentRequests);
+    }
+
     /// <summary>Подстановка одного кода не разрешает ЕНП, скрытая распределяемая сумма не входит в итог.</summary>
     [Fact]
     public async Task FiscalBoundaries()

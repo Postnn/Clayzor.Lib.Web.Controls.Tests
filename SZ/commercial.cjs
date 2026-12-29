@@ -14,6 +14,8 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,choose,ready,open
   assert.equal(await p.getByText(/расчёты ведутся по приложениям/).count(),0)
   assert.equal(await field('Basis676').inputValue(),'Паспорт 59')
   await button('Убрать основание № 58').click()
+  await decision(false,/Заменить счёт получателя/)
+  assert.equal(await account.inputValue(),'0006')
   await p.getByText(/расчёты ведутся по приложениям/).waitFor()
   assert.equal((await stat(1)).documentRequests,0)
   await field('Basis63').fill('Договор 60')

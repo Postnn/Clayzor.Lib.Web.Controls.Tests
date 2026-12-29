@@ -253,3 +253,56 @@ test('an unreadable owned RAM record is replaced without losing live input or an
     await fixture.store.closeRam(attached.registrationId);
     await fixture.store.closeRam(other.registrationId);
 });
+
+test('reconciliation removes only superseded input and leaves another key intact on remount', async () => {
+    const f = createDocument();
+    const id = (await f.open()).registrationId;
+    f.field.dataset.draftKey = 'other';
+    f.input('independent');
+    f.field.dataset.draftKey = 'name';
+    f.input('declined');
+    const {revision} = await f.store.readEditorScope(id, 'main');
+    const written = await f.store.reconcileEditorFields(id, 'main', revision, ['name'], '{"name":"accepted"}');
+    assert.equal(written, revision + 1);
+    assert.deepEqual([...(await f.store.readRebaseState(id, 'main')).rawKeys], ['data:other:0']);
+    await f.store.unregister(id);
+    f.field.dataset.draftKey = 'other';
+    const attached = await f.open();
+    assert.equal(attached.typedScopes.main, '{"name":"accepted"}');
+    f.field.value = '';
+    await f.store.applyRaw(attached.registrationId, 'main', false);
+    assert.equal(f.field.value, 'independent');
+    await assert.rejects(f.store.reconcileEditorFields(id, 'main', written, ['other'], null));
+});
+
+test('a later edit to the accepted field wins and a future revision cannot acknowledge it', async () => {
+    const f = createDocument();
+    const id = (await f.open()).registrationId;
+    f.input('before');
+    const before = await f.store.readEditorScope(id, 'main');
+    f.input('after');
+    await f.store.reconcileEditorFields(id, 'main', before.revision, ['name'], '{"id":1}');
+    const current = await f.store.readEditorScope(id, 'main');
+    assert.equal(current.hasRaw, true);
+    await assert.rejects(f.store.reconcileEditorFields(id, 'main', current.revision + 1, ['name'], null));
+    f.field.value = '';
+    await f.store.applyRaw(id, 'main', false);
+    assert.equal(f.field.value, 'after');
+    await f.store.reconcileEditorFields(id, 'main', current.revision, ['name'], null);
+    assert.equal(await f.store.canReload(), true);
+});
+
+test('an accepted field never consumes input written while the browser is persisting the model', async () => {
+    const f = createDocument();
+    const id = (await f.open()).registrationId;
+    f.input('first');
+    const {revision} = await f.store.readEditorScope(id, 'main');
+    f.putHook(() => f.input('next'));
+    await f.store.reconcileEditorFields(id, 'main', revision, ['name'], '{"id":3}');
+    await f.store.unregister(id);
+    const attached = await f.open();
+    f.field.value = '';
+    await f.store.applyRaw(attached.registrationId, 'main', false);
+    assert.equal(f.field.value, 'next');
+    assert.equal(attached.typedScopes.main, '{"id":3}');
+});

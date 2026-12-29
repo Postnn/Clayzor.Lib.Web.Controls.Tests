@@ -1,11 +1,18 @@
 @page "/test/sz"
+@page "/test/period"
+@page "/test/single"
+@inject NavigationManager Address
 <a href="test/sz?id=31">Карточка А</a>
 <a href="test/sz?id=49">Карточка Б</a>
+<a href="test/sz?id=49&amp;readonly=yes&amp;ReadOnly=yes">Повтор режима</a>
+<a href="test/sz?id=49&amp;prn=1">Неверная печать</a>
 <ClayToolbarButton Options='new(){Text=show?"Скрыть":"Вернуться"}' OnClick="@(()=>show=!show)"/>
 @if(show)
 {
     <CascadingValue Name="@nameof(ClayDocumentDraftOwner)" Value="owner" IsFixed="true">
-        <Sz1/>
+        @if(Address.ToBaseRelativePath(Address.Uri).StartsWith("test/period?")){<Sz5/>}
+        else if(Address.ToBaseRelativePath(Address.Uri).StartsWith("test/single")){<Sz4/>}
+        else {<Sz1/>}
     </CascadingValue>
 }
 @code {

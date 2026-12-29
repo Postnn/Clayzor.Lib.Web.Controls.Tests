@@ -49,6 +49,8 @@ require('./scenario.js')(async ({assert,b,p,host,field,button,choose,ready,edit,
    await calendar.click()
    await p.locator('.mud-picker-calendar:visible').first().waitFor()
    await p.keyboard.press('Escape')
+   await p.locator('.mud-picker-calendar:visible').first().waitFor({state:'hidden'})
+   await p.waitForFunction(()=>document.activeElement?.closest('[data-clay-field=Due]'))
    for(const msg of [true,false]){
      await go(page+'&prn=yes'+(msg?'&msg=yes':''))
      assert.equal(await p.locator('script,input,button').count(),0)
