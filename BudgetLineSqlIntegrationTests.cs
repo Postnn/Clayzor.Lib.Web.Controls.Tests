@@ -71,11 +71,33 @@ public class BudgetLineSqlIntegrationTests
             }, default);
             var reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
             Assert.Equal([secondId, childId], reordered.Select(x => x.Id));
+            reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            await data.Change(4, null, new(BudgetLineAction.Reorder,
+                reordered.Single(x => x.Id == secondId), reordered.Single(x => x.Id == childId), "BL-Г")
+            {
+                DropTarget = reordered.Single(x => x.Id == childId),
+                Anchor = reordered.Single(x => x.Id == childId), After = true, AppendAfterEnd = true
+            }, default);
+            reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            Assert.Equal([childId, secondId], reordered.Select(x => x.Id));
+            root = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [rootId])).Single();
+            var thirdId = await data.Change(4, null, new(BudgetLineAction.Create, null, root, "BL-Д"), default);
+            reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            await data.Change(4, null, new(BudgetLineAction.Reorder,
+                reordered.Single(x => x.Id == childId), reordered.Single(x => x.Id == secondId), "BL-Я")
+            {
+                DropTarget = reordered.Single(x => x.Id == secondId),
+                Anchor = reordered.Single(x => x.Id == secondId), After = true, AppendAfterEnd = false,
+                PositionL = reordered.Single(x => x.Id == thirdId).L
+            }, default);
+            reordered = await data.Read(4, null, BudgetLineRead.Level, default, rootId);
+            Assert.Equal([secondId, childId, thirdId], reordered.Select(x => x.Id));
             var destination = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [9])).Single();
             var moving = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
-            await data.Change(4, null, new(BudgetLineAction.Move, moving, destination, moving.Name), default);
+            await data.Change(4, null, new(BudgetLineAction.Edit, moving, destination, "BL-Г-новое"), default);
             var moved = (await data.Read(4, null, BudgetLineRead.Selected, default, ids: [secondId])).Single();
             Assert.Equal(9, moved.Parent);
+            Assert.Equal("BL-Г-новое", moved.Name);
             Assert.True(moved.R > moved.L);
             await Cleanup(data, secondId);
         }

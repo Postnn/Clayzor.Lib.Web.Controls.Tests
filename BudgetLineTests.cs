@@ -2,6 +2,8 @@ using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.BudgetLines;
 using Clayzor.Lib.Entities.Tree;
+using Clayzor.Lib.Web.Controls.Components.Tree.Models;
+using Clayzor.Lib.Web.DBSelect.BudgetLines;
 using Kesco.App.Web.BudgetLines.Services;
 using Microsoft.Extensions.Configuration;
 
@@ -154,9 +156,23 @@ public class BudgetLineTests
     {
         var state = BudgetLineTree.Parse("1, 11,1");
         Assert.Equal(["1", "11"], state.ExpandedIds.Order());
-        Assert.Equal("11", state.SelectedIds.Single());
+        Assert.Empty(state.SelectedIds);
+        state.SelectedIds = ["11"];
         var roundTrip = BudgetLineTree.Parse(BudgetLineTree.Encode(state));
         Assert.Equal(state.ExpandedIds, roundTrip.ExpandedIds);
         Assert.Equal(state.SelectedIds, roundTrip.SelectedIds);
+        var longState = new ClayTreeState();
+        longState.ExpandedIds = Enumerable.Range(1, 500).Select(x => x.ToString()).ToHashSet();
+        var encoded = BudgetLineTree.Encode(longState);
+        Assert.True(encoded.Length <= 1000);
+        Assert.NotEmpty(BudgetLineTree.Parse(encoded).ExpandedIds);
+        Assert.Null(BudgetLineTree.Parse("{broken json").ExpandedIds);
+    }
+
+    [Fact]
+    public async Task ParentLookupZeroIsNotEntity()
+    {
+        Assert.Null(await new BudgetLineParentSource(null!, 1, null, 0).GetByIdAsync(0));
+        Assert.Null(await new BudgetLineParentSource(null!, 1, null, 0).GetByIdAsync(null));
     }
 }
