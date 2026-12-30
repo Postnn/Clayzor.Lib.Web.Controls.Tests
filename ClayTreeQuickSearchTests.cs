@@ -185,7 +185,7 @@ public sealed class ClayTreeQuickSearchTests
             Script.Rows(Script.Row(("Id",1),("Name","Новое"),("Parent",0),("L",1),("R",2),("Matched",true)))]),false);
         using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>remote);
         var source = new Kesco.App.Web.Residences.Services.ResidenceTree(new ResidenceData(db,db,7),
-            [new(){Id=1,Name="Старое",L=1,R=2}],1,true,[],()=>Task.CompletedTask);
+            [new(){Id=1,Name="Старое",L=1,R=2}],1,true,new(),()=>Task.CompletedTask);
         var options=Options();
         var tree=context.Render<ClayTreeView>(p=>p.Add(x=>x.Options,options).Add(x=>x.DataSource,source));
         tree.WaitForElement(".clay-tree-node-row");
