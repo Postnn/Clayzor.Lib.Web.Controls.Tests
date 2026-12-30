@@ -1,6 +1,7 @@
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities.Tree;
 using Kesco.App.Web.Residences.Services;
+using Clayzor.Lib.Web.Controls.Components.Tree.Models;
 using Microsoft.Extensions.Configuration;
 using System.Xml.Linq;
 
@@ -40,7 +41,7 @@ public class ResidenceTests
                         Script.Row(("Id",2),("Name","Новое"),("Parent",1),("L",2),("R",3),("Matched",true)))
         ]), false);
         using var db = new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>connection);
-        var tree = new ResidenceTree(new ResidenceData(db,db,7),[new(){Id=2, Name="Старое"}],1,true,[],()=>Task.CompletedTask);
+        var tree = new ResidenceTree(new ResidenceData(db,db,7),[new(){Id=2, Name="Старое"}],1,true,new(),()=>Task.CompletedTask);
         await tree.LoadFilteredAsync("Id=2",new(),100);
         Assert.True(tree.Failed);
         Assert.NotEqual(0,tree.Count);
@@ -52,6 +53,61 @@ public class ResidenceTests
         Assert.Equal(1,tree.Count);
         Assert.Equal(3,connection.CommandLog.Count);
         Assert.All(connection.CommandLog,sql=>Assert.StartsWith("SELECT",sql));
+    }
+
+    /// <summary>Раскрытие и одиночное выделение сохраняются в прежнем параметре настроек.</summary>
+    [Fact]
+    public async Task StateRoundTripAndSelectionWrite()
+    {
+        var initial = ResidenceTree.Parse("1, 11,1|11");
+        Assert.Equal(["1", "11"], initial.ExpandedIds.Order());
+        Assert.Equal(["11"], initial.SelectedIds);
+        Assert.Equal(initial.ExpandedIds, ResidenceTree.Parse(ResidenceTree.Encode(initial)).ExpandedIds);
+        Assert.Equal(initial.SelectedIds, ResidenceTree.Parse(ResidenceTree.Encode(initial)).SelectedIds);
+        var large = new ClayTreeState { ExpandedIds = Enumerable.Range(1, 500).Select(x => x.ToString()).ToHashSet(), SelectedIds = ["499"] };
+        var encoded = ResidenceTree.Encode(large);
+        Assert.True(encoded.Length <= 1000);
+        Assert.Equal(["499"], ResidenceTree.Parse(encoded).SelectedIds);
+
+        var connection = new ScriptedConnection(new([Script.Scalar(1), Script.Scalar(1)]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
+        Residence[] rows = [new() { Id = 1, Name = "Родитель", Parent = 0 }, new() { Id = 2, Name = "Дочерний", Parent = 1 }];
+        IReadOnlySet<string>? open = new HashSet<string> { "1" };
+        IReadOnlySet<string>? selected = new HashSet<string> { "2" };
+        var tree = new ResidenceTree(new ResidenceData(db, db, 7), rows, 1, false, new(), () => Task.CompletedTask)
+        {
+            Expanded = () => open,
+            Selected = () => selected
+        };
+        var state = new ClayTreeState { SelectedIds = ["2"] };
+        await tree.SaveAsync("tree", state);
+        await tree.SaveAsync("tree", state);
+        Assert.Single(connection.CommandLog);
+        Assert.Equal("1|2", connection.ParameterLog[0]["Value"]);
+        var restored = await tree.LoadAsync("tree");
+        Assert.Equal(["2"], restored!.SelectedIds);
+        Assert.Contains("1", restored.ExpandedIds);
+
+        open = new HashSet<string>();
+        selected = new HashSet<string>();
+        restored = await tree.LoadAsync("tree");
+        Assert.Equal(["2"], restored!.SelectedIds);
+        Assert.Contains("1", restored.ExpandedIds);
+        await tree.SaveAsync("tree", new ClayTreeState());
+        restored = await tree.LoadAsync("tree");
+        Assert.Empty(restored!.SelectedIds);
+        Assert.Empty(restored.ExpandedIds);
+        open = null;
+        selected = null;
+        restored = await tree.LoadAsync("tree");
+        Assert.Empty(restored!.SelectedIds);
+        Assert.Empty(restored.ExpandedIds);
+        var collapsed = new ResidenceTree(new ResidenceData(db, db, 7), rows, 1, false,
+            ResidenceTree.Parse("|2"), () => Task.CompletedTask);
+        restored = await collapsed.LoadAsync("tree");
+        Assert.Equal(["2"], restored!.SelectedIds);
+        Assert.Empty(restored.ExpandedIds);
+        Assert.Equal(2, connection.CommandLog.Count);
     }
 
     /// <summary>После обмена ветвей старый D не исчезает при отметке E.</summary>

@@ -170,6 +170,24 @@ public class BudgetLineTests
     }
 
     [Fact]
+    public async Task StateUsesExplicitSnapshotAndDoesNotEscalateSettingsFailure()
+    {
+        var connection = new ScriptedConnection(new([Script.Scalar(1)]), false);
+        using var db = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => connection);
+        var data = new BudgetLineDirectory(db, db);
+        var tree = new BudgetLineTree(data, 7, Entry(""), new(), () => new HashSet<string>(), () => "",
+            () => Task.CompletedTask, default, false);
+        await tree.SaveAsync("tree", new ClayTreeState { ExpandedIds = ["7"], SelectedIds = ["8"] });
+        Assert.Equal("7|8", Assert.Single(connection.ParameterLog)["Value"]);
+
+        var failure = new ScriptedConnection(new([Script.Error(SqlExceptionFactory.Create(229))]), false);
+        using var failingDb = new DbManager("Server=fixture", new FakeSqlErrorHandler(), () => failure);
+        var failingTree = new BudgetLineTree(new BudgetLineDirectory(failingDb, failingDb), 7, Entry(""), new(),
+            () => new HashSet<string>(), () => "", () => Task.CompletedTask, default, false);
+        await failingTree.SaveAsync("tree", new ClayTreeState { ExpandedIds = ["7"], SelectedIds = ["8"] });
+    }
+
+    [Fact]
     public async Task ParentLookupZeroIsNotEntity()
     {
         Assert.Null(await new BudgetLineParentSource(null!, 1, null, 0).GetByIdAsync(0));

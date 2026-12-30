@@ -12,6 +12,7 @@ internal sealed class BProjectFixture : ProjectDirectory
     private readonly List<int> _order = [];
     private int _next=200;
     internal bool Writable = true;
+    internal bool FailReadsAfterWrite;
     internal int Writes;
     internal int Closed => _closed.Count;
 
@@ -56,6 +57,7 @@ internal sealed class BProjectFixture : ProjectDirectory
         Func<DynamicParameters,string?>? treeFilter=null)
     {
         ct.ThrowIfCancellationRequested();
+        if (FailReadsAfterWrite && Writes>0 && mode==ProjectRead.Selected) throw SqlExceptionFactory.Create(-2);
         lock (_gate)
         {
             var active=_rows.Values.Where(x=>!_closed.Contains(x.Id)).OrderBy(x=>x.L).ToArray();
