@@ -79,10 +79,54 @@ globalThis.requestAnimationFrame = callback => {
 };
 globalThis.cancelAnimationFrame = id => frames.delete(id);
 
+let pageHide;
+globalThis.addEventListener = (name, callback) => {
+    if (name === "pagehide") pageHide = callback;
+};
 const { update, detach, claimNativeSelectionAdvance, completeNativeSelectionAdvance, claimTextEntry, completeTextEntry,
     captureDialogReturn, restoreDialogReturn, claimPopupSelection, completePopupSelection,
     captureSelectionById, completeSelectionById, focusSearchPage } =
     await import("../../src/Clayzor.Lib.Web.Controls/wwwroot/js/clayEditorFocus.js");
+
+delete globalThis.addEventListener;
+
+// После pagehide Firefox посылает последнюю потерю фокуса. До ухода и после
+// возврата обработчик формы нужен, как и для любого другого элемента.
+{
+    const handlers = new Map();
+    const browser = {
+        addEventListener(name, callback) { handlers.set(name, callback); },
+        removeEventListener(name, callback) {
+            assert.equal(handlers.get(name), callback);
+            handlers.delete(name);
+        }
+    };
+    globalThis.window = browser;
+    const date = owner => ({
+        matches: selector => selector === "input[data-clay-picker-key][data-clay-picker-kind=date]",
+        closest: selector => selector === ".clay-document" ? owner !== "outside" :
+            owner === "grid" || owner === "tree" ? selector.includes(".clay-" + owner) : false
+    });
+    for (const owner of ["outside", "grid", "tree"]) {
+        document.activeElement = date(owner);
+        pageHide();
+        assert.equal(handlers.size, 0);
+    }
+    const input = document.activeElement = date("document");
+    const stopped = (target, isTrusted = true) => {
+        let count = 0;
+        handlers.get("blur")?.({target, isTrusted, stopPropagation() { count++; }});
+        return count;
+    };
+    assert.equal(stopped(input), 0);
+    pageHide();
+    assert.equal(stopped(input), 1);
+    assert.equal(stopped(input, false), 0);
+    assert.equal(stopped(date("document")), 0);
+    handlers.get("pageshow")();
+    assert.equal(stopped(input), 0);
+    delete globalThis.window;
+}
 
 function nextFrame() {
     const pending = [...frames.values()];
