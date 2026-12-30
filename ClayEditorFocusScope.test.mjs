@@ -102,17 +102,14 @@ delete globalThis.addEventListener;
         }
     };
     globalThis.window = browser;
-    const date = owner => ({
-        matches: selector => selector === "input[data-clay-picker-key][data-clay-picker-kind=date]",
-        closest: selector => selector === ".clay-document" ? owner !== "outside" :
-            owner === "grid" || owner === "tree" ? selector.includes(".clay-" + owner) : false
-    });
-    for (const owner of ["outside", "grid", "tree"]) {
-        document.activeElement = date(owner);
+    const form = new Element("div", null, {class:"clay-document"});
+    for (const root of [null, new Element("div", form, {class:"clay-grid"}), new Element("div", form, {class:"clay-tree"}),
+        new Element("div", form, {role:"grid"}), new Element("div", form, {role:"tree"})]) {
+        document.activeElement = new Element("input", root);
         pageHide();
         assert.equal(handlers.size, 0);
     }
-    const input = document.activeElement = date("document");
+    const input = document.activeElement = new Element("input", form, {class:"clay-select-input"});
     const stopped = (target, isTrusted = true) => {
         let count = 0;
         handlers.get("blur")?.({target, isTrusted, stopPropagation() { count++; }});
@@ -122,9 +119,16 @@ delete globalThis.addEventListener;
     pageHide();
     assert.equal(stopped(input), 1);
     assert.equal(stopped(input, false), 0);
-    assert.equal(stopped(date("document")), 0);
+    assert.equal(stopped(new Element("input", form)), 0);
     handlers.get("pageshow")();
     assert.equal(stopped(input), 0);
+    for (const tag of ["textarea", "select", "input"]) {
+        const active = document.activeElement = new Element(tag, form);
+        pageHide();
+        assert.equal(stopped(active), 1);
+        handlers.get("pageshow")();
+        assert.equal(stopped(active), 0);
+    }
     delete globalThis.window;
 }
 
