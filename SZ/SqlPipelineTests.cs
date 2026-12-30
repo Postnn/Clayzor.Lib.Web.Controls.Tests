@@ -179,6 +179,43 @@ public class SqlPipelineTests
         Assert.True(before.SameVersion(await store.ReadAsync(31,default)));
     }
 
+    /// <summary>Архивный номер сохраняется без роли. Изменение и очистка требуют действующего допуска.</summary>
+    [Fact]
+    public async Task RequestWriteAccess()
+    {
+        var input=new Domestic {Payer=1,Recipient=2,Account=3,Amount=120,Currency=183,Request=21,Due=new(2026,1,2)};
+        var snapshot=SzTests.Store(definition).Seed(31,input);
+        using var wire=new ScriptedConnection([],false){Respond=Reply,TransactionFactory=(db,level)=>new Tx(db,level,this)};
+        wire.Open();
+        using var tx=wire.BeginTransaction(IsolationLevel.Serializable);
+        Task Verify(int? request)=>SzStore.VerifyAsync(wire,tx,snapshot,
+            snapshot.Content with {Body=input with {Request=request,Purpose="Правка текста"}},default);
+        await Verify(21);
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>Verify(null));
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>Verify(22));
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>Verify(0));
+        Assert.Empty(writes);
+    }
+
+    /// <summary>Совпадение распорядителя и валюты не разрешает незаметно заменить банк ЕНП.</summary>
+    [Fact]
+    public async Task SinglePaymentBank()
+    {
+        var single=new SinglePayment(2020,2,3,"999 0 00 00000 00 0000 010","Тест"){RecipientBankId=12};
+        var d=SzDefinitions.TaxPaymentForm(single);
+        var input=new TaxPayment {TaxKind=1,Recipient=2,Account=3,Payer=1,Currency=183,Amount=120,Due=new(2026,1,2),
+            Kbk=single.Kbk,Purpose=single.Purpose,Oktmo="00000001"};
+        var snapshot=SzTests.Store(d).Seed(31,input);
+        var data=snapshot.Content with {Body=input with {TaxKind=100,Oktmo=""}};
+        using var wire=new ScriptedConnection([],false){Respond=Reply,TransactionFactory=(db,level)=>new Tx(db,level,this)};
+        wire.Open();
+        using var tx=wire.BeginTransaction(IsolationLevel.Serializable);
+        await SzStore.VerifyAsync(wire,tx,snapshot,data,default,single:single);
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>
+            SzStore.VerifyAsync(wire,tx,snapshot,data,default,single:single with {RecipientBankId=14}));
+        Assert.Empty(writes);
+    }
+
     /// <summary>Поиск должен доходить до источника до ограничения видимых строк списка.</summary>
     [Theory]
     [InlineData("currency","USD","КодКлассификатораБукв")]

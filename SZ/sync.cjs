@@ -26,7 +26,7 @@ require('./scenario.js')(async({assert,p,host,field,purpose,button,ready,edit,de
     await button('Единый налоговый платёж').click()
     await decision(true,/реквизиты платежа/)
     await remount()
-    assert.equal(await field('Kbk').inputValue(),'010')
+    assert.equal(await field('Kbk').inputValue(),'999 0 00 00000 00 0000 010')
     assert.equal(await purpose.inputValue(),'ЕНП · проверка')
     assert.ok(!await field('Kbk').isEditable())
     console.log('PASS современный шаблон после восстановления')

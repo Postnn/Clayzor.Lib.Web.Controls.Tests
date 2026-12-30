@@ -93,14 +93,7 @@ require('./scenario.js')(async ({assert,ctx,p,field,button,choose,open,edit,deci
     assert.ok(!await sum.isEditable())
     await select('Поставка')
     await accept()
-    if(i===3){
-      const target=ctx.waitForEvent('page',{timeout:5500})
-      await button('Открыть статью бюджета').click()
-      const article=await target
-      await article.waitForURL(/receiver/)
-      assert.equal(new URL(article.url()).searchParams.get('id'),'1')
-      await article.close()
-    }
+    assert.equal(await button('Открыть статью бюджета').count(),0)
     await edit(field('Amount'),'120')
     await openRow('Изменить позицию бюджета')
     assert.equal(money(await sum.inputValue()),120)

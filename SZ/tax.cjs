@@ -1,4 +1,4 @@
-require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,open,edit,decision,stat,number,go,reload})=>{
+require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,open,edit,decision,stat,number,go,reload,invoke})=>{
   await open(4,'0&parentID=31')
   await edit(field('Kbk'),'0123')
   await button('Единый налоговый платёж').click()
@@ -7,8 +7,17 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,op
   assert.ok(await field('Kbk').isEditable())
   assert.equal(await field('Oktmo').inputValue(),'00123456')
   await button('Единый налоговый платёж').click()
+  await p.locator('.clay-confirm-message').waitFor()
+  await invoke('enp-change-bank')
   await decision(true,/реквизиты платежа/)
-  assert.equal(await field('Kbk').inputValue(),'010')
+  await p.getByText('Не удалось проверить получателя и счёт ЕНП.').waitFor()
+  assert.equal(await field('Kbk').inputValue(),'0123')
+  assert.ok(await field('Kbk').isEditable())
+  assert.equal((await stat(4)).documentRequests,0)
+  await invoke('enp-restore-bank')
+  await button('Единый налоговый платёж').click()
+  await decision(true,/реквизиты платежа/)
+  assert.equal(await field('Kbk').inputValue(),'999 0 00 00000 00 0000 010')
   assert.ok(!await field('Kbk').isEditable())
   assert.equal(await purpose.inputValue(),'ЕНП · проверка')
   assert.ok(!await purpose.isEditable())
@@ -39,7 +48,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,op
   for(let n=1;n<=7;n++){
    assert.equal(await number('Sum'+n),n*10)
    assert.equal(await field('Reg'+n).inputValue(),'00'+n)
-   assert.equal(await p.locator('[data-part="'+n+'"] output').innerText(),'test'+n)
+   assert.equal(await p.locator('[data-part="'+n+'"] output').innerText(),'999 0 00 00000 00 0000 '+String(n).padStart(3,'0'))
   }
   await edit(field('Reg2'),'')
   await button('Применить').click()
@@ -110,7 +119,7 @@ require('./scenario.js')(async ({assert,ctx,p,host,field,purpose,button,ready,op
     assert.equal(url.searchParams.get('part'),String(part))
     assert.equal(url.searchParams.get('docid'),String(id))
     const result=await (await ctx.request.get(child.url())).json()
-    assert.deepEqual(result,{id,part,amount:n*10,reg:'00'+n,kbk:'test'+(part+1)})
+    assert.deepEqual(result,{id,part,amount:n*10,reg:'00'+n,kbk:'999 0 00 00000 00 0000 '+String(part+1).padStart(3,'0')})
     await child.close()
    }
    console.log('PASS детерминированный получатель',id,codes.length,'частей')

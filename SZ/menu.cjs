@@ -9,24 +9,6 @@ require('./scenario.js')(async ({assert,ctx,p,field,button,choose,ready,open,sta
    return child
   }
   const params=target=>new URL(target.url()).searchParams
-  await open(1,31)
-  assert.equal(await p.locator('[data-row=request]').count(),0)
-  await open(1,51)
-  assert.ok(!await p.locator('[data-row=request] input').isEditable())
-  await invoke('request-on')
-  await reload()
-  await ready()
-  assert.equal(await field('Заявка').inputValue(),'Заявка 78')
-  await open(1,53)
-  assert.ok(!await field('Заявка').isEditable())
-  const request=await external(()=>button('Открыть заявку').click())
-  assert.equal(params(request).get('id'),'78')
-  await request.close()
-  await invoke('request-off')
-  await button('Открыть заявку').click()
-  await p.waitForTimeout(500)
-  assert.equal(ctx.pages().length,1)
-  console.log('PASS нет роли, разрешённая заявка, отзыв доступа')
   for(const mode of [11,21,12,22]){
     const single=mode%10===1
     await invoke((single?'single-':'multiple-')+mode)

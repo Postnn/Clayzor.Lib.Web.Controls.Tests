@@ -33,10 +33,10 @@ shutil.copyfile(Path(__file__).with_name("Recovery.razor.in"), target / "Recover
 (target / "appsettings.Development.json").write_text(json.dumps({"ClayDraft:Enabled":drafts, "URI_store_form":f"http://localhost:{port}/receiver",
     "URI_person_search":f"http://localhost:{port}/receiver","URI_person_form":f"http://localhost:{port}/receiver",
     "URI_store_search":f"http://localhost:{port}/receiver",
-    "URI_budgetline_form":f"http://localhost:{port}/receiver","URI_error_form":f"http://localhost:{port}/receiver",
+    "URI_budgetline_search":f"http://localhost:{port}/receiver",
     "SZ:ClearingExceptions:0":"28",
-    "STP":{"Year":str(date.today().year),"RecipientId":"12","RecipientRSId":"13","KBK":"010","Purpose":"ЕНП · проверка"},
-    **{f"SZ:KBK{i}":f"test{i}" for i in range(1,13)}}), encoding="utf-8")
+    "STP":{"Year":str(date.today().year),"RecipientId":"12","RecipientRSId":"13","RecipientBankId":"20","KBK":"999 0 00 00000 00 0000 010","Purpose":"ЕНП · проверка"},
+    **{f"SZ:KBK{i}":f"999 0 00 00000 00 0000 {i:03d}" for i in range(1,13)}}), encoding="utf-8")
 path = target / "Program.cs"
 text = path.read_text(encoding="utf-8-sig")
 text = text.replace('Environment.GetEnvironmentVariable("CLAYZOR_CONFIG")','(string?)null')

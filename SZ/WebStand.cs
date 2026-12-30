@@ -110,7 +110,7 @@ public static class WebStand
         Add(SzDefinitions.DomesticForm(),new Domestic { Vat=1 });
         Add(SzDefinitions.CorrespondentForm(),new Correspondent { CorrespondentAccount=15,Vat=1 });
         Add(SzDefinitions.CurrencyTransferForm(),new CurrencyTransfer { PaymentCurrency=184 });
-        Add(SzDefinitions.TaxPaymentForm(new(DateTime.Today.Year,12,13,"010","ЕНП · проверка")),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
+        Add(SzDefinitions.TaxPaymentForm(new(DateTime.Today.Year,12,13,"999 0 00 00000 00 0000 010","ЕНП · проверка"){RecipientBankId=20}),new TaxPayment { TaxKind=1,Kbk="001",Status=1,Oktmo="00123456" });
         Add(SzDefinitions.ContributionsForm(),new Contributions { Period="МС.01.2010",Status=1,Oktmo="00123456",Sum1=120,Reg1="001" });
     }
 
@@ -149,7 +149,7 @@ public static class WebStand
                 0 or 7=>(f.Sum1,f.Reg1),1 or 8=>(f.Sum2,f.Reg2),2=>(f.Sum3,f.Reg3),
                 3 or 9=>(f.Sum4,f.Reg4),4=>(f.Sum5,f.Reg5),5 or 10=>(f.Sum6,f.Reg6),_=>(f.Sum7,f.Reg7)
             };
-            return Results.Json(new {id,part,amount,reg,kbk=app.Configuration["SZ:KBK"+(part+1)]});
+            return Results.Json(new {id,part,amount,reg,kbk=app.Services.GetRequiredService<Kesco.App.Web.Docs.SZ.TaxSettings>().Code(part)});
         });
         app.MapPost("/_sz/{action}",(HttpContext context,string action)=>
         {
@@ -203,6 +203,12 @@ public static class WebStand
                 case "chain":directory.Chain=true;break;
                 case "plain":directory.Chain=false;break;
                 case "account-hold":directory.Hold("account");break;
+                case "recipient-hold":directory.Hold("recipient");break;
+                case "manager-changed":directory.Moved=1;break;
+                case "intermediary-changed":directory.Moved=2;break;
+                case "enp-change-bank":directory.Keeper=22;break;
+                case "enp-restore-bank":directory.Keeper=20;break;
+                case "manager-reset":directory.Moved=0;break;
                 case "calendar-hold":directory.Hold("working");break;
                 case "rate-hold":directory.Hold("rate");break;
                 case "probe-fail":store.FailAccessProbe=true;break;
@@ -231,6 +237,8 @@ public static class WebStand
                 case "self-previous":directory.PreviousId=40;break;
                 case "same-day":directory.PreviousId=73;break;
                 case "off-budget":directory.OfferBudget=true;break;
+                case "budget-reassigned":directory.Root=9;break;
+                case "budget-original":directory.Root=1;break;
                 case "moved-budget":directory.OfferBudget=false;break;
                 case "mixed-invoice":directory.Failure="currency";break;
                 case "hidden-invoice":directory.Failure="denied";break;
@@ -260,7 +268,7 @@ public static class WebStand
     private sealed class Directory(string receiver):ISzDirectory
     {
         internal bool Requests,Linked,Expired,Extra,Chain,OfferBudget;
-        internal int Lookups,Held,Calls,CalendarChecks,Paid;
+        internal int Lookups,Held,Calls,CalendarChecks,Paid,Moved;
         internal string? Failure;
         private TaskCompletionSource? signal;
         private string? filter;
@@ -287,7 +295,7 @@ public static class WebStand
             }
             return call;
         }
-        internal int Mode=22,PreviousId=31;
+        internal int Mode=22,PreviousId=31,Root=1,Keeper=20;
         public Task<bool> MayRequest(CancellationToken ct)=>Task.FromResult(Requests);
         public Task<bool> MayCreate(int recipient,CancellationToken ct)=>Task.FromResult(recipient==12);
         public Task<int?> Previous(int payer,int id,DateOnly day,CancellationToken ct)=>
@@ -297,6 +305,9 @@ public static class WebStand
             Interlocked.Increment(ref Lookups);
             if(f.Source=="working")Interlocked.Increment(ref CalendarChecks);
             if(f.Source=="person" && f.Payer && id==11)await Pause("payer");
+            if(f.Source=="person" && id==19)await Pause("recipient");
+            var changed=Moved==1 && id is 13 or 14 or 16 || Moved==2 && id is 15 or 23;
+            if(f.Source=="account-owner")return changed && f.Manager>0?[new(){ Id=id!.Value }]:[];
             if(f.Source=="account" && id==15 && f.Day==new DateOnly(2026,1,3))await Pause("bank-date");
             if(f.Source=="person" && id==19 || f.Source=="vat" && id==2)
             {
@@ -312,7 +323,7 @@ public static class WebStand
                     new(){Id=54,Verified=true,Title="Дельта",Name="Дельта",Country=188,Inn="555",Kpp="04"}],
                 "bank"=>[new(){Id=20,Country=188,Title="Банк",Name="Банк",Bic="001",Clearing="002",Swift="TESTONE",Inn="333"},new(){Id=21,Country=185,Title="Иностранный банк",Name="Иностранный банк",Bic="003",Swift="TESTTWO",Inn="444"}],
                 "account-bank" when f.Manager==12 && id is 14 or 16=>[new(){Id=id.Value,Bank=21}],
-                "account"=>[new(){Id=13,Bank=20,Country=188,Manager=12,Currency=183,Title="Банк · основной",Number="0001"},
+                "account"=>[new(){Id=13,Bank=Keeper,Country=188,Manager=12,Currency=183,Title="Банк · основной",Number="0001"},
                     new(){Id=14,Bank=21,Country=185,Manager=12,Currency=183,Title="Банк · зарубежный",Number="0002"},
                     new(){Id=15,Bank=20,Country=188,Manager=21,Currency=183,Title="Банк · корреспондент",Number="0003"},
                     new(){Id=16,Bank=21,Country=185,Manager=12,Currency=184,Title="Банк · USD",Number="0004"},
@@ -327,8 +338,6 @@ public static class WebStand
                 "rate"=>[new(){Id=184,Fraction=ordinal>0?ordinal*10:f.Day.Day==1?89:90,Amount=f.Principal*(f.Day.Day==1?89:90)}],
                 "working"=>[new(){Id=1}],
                 "cash-flow" when f.Members?.Contains(45)==true=>[new(){Id=45,Kind=2283,Currency=183,Amount=120}],
-                "request" when Requests=>[new(){Id=78,Title="Заявка 78"}],
-                "request"=>[],
                 "route"=>[new(){Id=50,Kind=f.Kind??2066,Manager=Mode,Title=receiver+"?source=test"}],
                 "linked" when Paid<0 && f.Kind==2259=>[new(){Id=92,Title="Перевод 92",Kind=2259,Manager=2,
                     Other=12,Bank=11,Currency=183,Amount=100,Fraction=1,Stamp=new(2026,1,3)},new(){Id=0,MissingBody=true}],
@@ -342,7 +351,7 @@ public static class WebStand
                 "passports" when f.Manager==57=>[new(){Id=59,Kind=2166}],
                 "passports" when f.Manager==60=>[new(){Id=61,Kind=2166}],
                 "basis" when f.Manager is 676 or 186 or 551=>[new(){Id=59,Kind=2166,Title="Паспорт 59"},new(){Id=61,Kind=2166,Title="Паспорт 61"}],
-                "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=1,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183},
+                "basis" when f.Manager is 63 or 175 or 549=>[new(){Id=44,SpecialBudget=Root,Kind=2304,Title="Договор 44",Country=188,Other=11,Manager=12,Currency=183},
                     new(){Id=57,Kind=2304,Title="Договор 57",Country=188,Other=11,Manager=19,Currency=183,ByApplication=true,Bank=19},
                     new(){Id=60,Kind=2304,Title="Договор 60",Country=188,Other=11,Manager=19,Currency=183}],
                 "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120},
@@ -355,6 +364,7 @@ public static class WebStand
                 "breakdown" when f.Manager==46=>[new(){Id=1,Amount=60,Fraction=10}],
                 "breakdown" when f.Manager==47=>[new(){Id=1,Amount=180,Fraction=30}],
                 "vat"=>[new(){Id=1,Title="20 %",Fraction=.2m},new(){Id=2,Title="0 %",Fraction=0},new(){Id=3,Title="Без НДС"}],
+                "budget" when f.BudgetRoot!=null && Root!=f.BudgetRoot=>[],
                 "budget" when OfferBudget=>[new(){Id=1,Title="Поставка"},new(){Id=3,Title="Смежная статья"}],
                 "budget" when id==2=>[new(){Id=2,Title="Таможенное оформление"}],
                 "budget"=>[new(){Id=1,Title="Поставка"}],
@@ -379,6 +389,8 @@ public static class WebStand
             if((Extra || Chain) && f.Source=="bank")
                 rows=[..rows,new(){Id=22,Country=188,Title="Второй банк",Name="Второй банк",Bic="009",Clearing="008",Swift="THIRD"},
                     new(){Id=26,Country=185,Title="Второй иностранный",Name="Второй иностранный",Bic="010",Swift="FOURTH"}];
+            if(f.Source=="account" && Moved>0)
+                rows=rows.Where(x=>Moved==1?x.Id is not (13 or 14 or 16):x.Id is not (15 or 23)).ToArray();
             return rows.Where(x=>(id==null || x.Id==id)
                 && (f.Source!="account" || ((f.Other==null || f.Other==x.Bank) && (f.Manager==null || f.Manager==x.Manager)
                     && f.Currency==x.Currency && (!f.Intermediary || x.Manager is 21 or 26) && !(Expired && x.Id==13) && !(x.Id==27 && f.Day>new DateOnly(2025,12,31)) &&

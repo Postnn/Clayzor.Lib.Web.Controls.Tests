@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Clayzor.Lib.Web.Controls.Services;
 using Microsoft.AspNetCore.WebUtilities;
 using System.Text.Json;
@@ -53,6 +54,27 @@ public sealed class StoreSelectionTests
         await second.WaitAsync(TimeSpan.FromSeconds(4));
         await service.ApplyAsync(current,1,data);
         Assert.Single(v.Persons.CommandLog);
+    }
+
+    /// <summary>Профиль разработки Stores принимает точный адрес СЗ и сохраняет ограничение остальных источников.</summary>
+    [Fact]
+    public void MemoOrigin()
+    {
+        var directory=new DirectoryInfo(AppContext.BaseDirectory);
+        while(directory!=null && !File.Exists(Path.Combine(directory.FullName,"Clayzor.sln")))directory=directory.Parent;
+        Assert.NotNull(directory);
+        var path=Path.Combine(directory.FullName,"src","Kesco.App.Web.Stores","Properties","launchSettings.json");
+        using var settings=JsonDocument.Parse(File.ReadAllText(path));
+        var profile=settings.RootElement.GetProperty("profiles").GetProperty("Development");
+        var input=profile.GetProperty("environmentVariables").EnumerateObject()
+            .ToDictionary(item=>item.Name.Replace("__",":"),item=>item.Value.GetString());
+        var config=new ConfigurationBuilder().AddInMemoryCollection(input).Build();
+        var allowed=ClayReturnOrigins.For(config,"Stores")??[];
+        var address=new Uri(profile.GetProperty("applicationUrl").GetString()!);
+        Assert.True(ClayReturnOrigins.Allows(address,"http://localhost:5030",allowed));
+        Assert.True(ClayReturnOrigins.Allows(address,address.GetLeftPart(UriPartial.Authority),allowed));
+        foreach(var other in new[]{"http://localhost:5031","http://localhost:5030/path","https://wrong.invalid"})
+            Assert.False(ClayReturnOrigins.Allows(address,other,allowed));
     }
 
     /// <summary>Нет запросов с недоверенным origin.</summary>
