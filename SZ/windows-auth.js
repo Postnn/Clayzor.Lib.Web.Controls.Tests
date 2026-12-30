@@ -53,7 +53,11 @@ const root=origin+'/memos'
       await p.getByText(/Выберите проверенное/).waitFor()
     }else{
       await p.locator('[data-clay-field=Due] .mud-input-adornment-icon-button').click()
-      await p.locator('.mud-picker-calendar:visible').first().waitFor()
+      const popup=p.locator('.mud-picker-calendar:visible').first()
+      await popup.waitFor()
+      // Проверяем готовый календарь после установки клавиатурного обработчика, как в scenarios.cjs.
+      await popup.locator('button:visible').first().waitFor()
+      await p.waitForTimeout(300)
       await p.keyboard.press('Escape')
       await p.locator('.mud-picker-calendar:visible').first().waitFor({state:'hidden'})
       if(name==='sz1'){

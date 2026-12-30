@@ -1,0 +1,60 @@
+require('./scenario.js')(async({ctx,p,assert,field,button,ready,open,stat,invoke,purpose,edit})=>{
+  const popup=async key=>{
+    if(await field(key).inputValue())await field(key).fill('')
+    await p.locator('[data-clay-field="'+key+'"]').getByRole('button',{name:'Открыть список'}).click()
+    const [child]=await Promise.all([ctx.waitForEvent('page'),button('Расширенный поиск').click()])
+    await child.waitForURL(/receiver/)
+    return child
+  }
+  const send=(child,id,n)=>child.evaluate(([id,n])=>new Promise((resolve,reject)=>{
+    const requestId=new URLSearchParams(location.search).get('requestId')
+    const timer=setTimeout(()=>reject(Error('Нет квитанции')),4600)
+    window.addEventListener('message',function read(e){
+      if(e.source!==window.opener||e.origin!==location.origin||e.data.type!=='clay-select-ack'||e.data.requestId!==requestId)return
+      clearTimeout(timer)
+      window.removeEventListener('message',read)
+      resolve(e.data.decision)
+    })
+    window.opener.postMessage({type:'clay-select-return',requestId,receipt:'c'.repeat(32),revision:n,
+       value:[{value:id,label:'Не доверять этому тексту'}]},location.origin)
+  }),[id,n])
+  const key='Банк и счёт получателя'
+  for(const [type,account,text] of [[1,13,'0001'],[2,14,'0002']]){
+    await open(type,0)
+    const child=await popup(key)
+    const url=new URL(child.url())
+    assert.equal(url.searchParams.get('clid'),'31')
+    assert.equal(url.searchParams.get('StoreResource'),'183')
+    assert.equal(url.searchParams.get('StoreType'),'1')
+    assert.equal(await send(child,999,1),'Rejected')
+    const first=await send(child,account,2)
+    assert.equal(await field(key).inputValue(),text)
+    assert.equal(await field('Получатель').inputValue(),'Бета')
+    assert.equal(await field('RecipientInn').inputValue(),'222')
+    assert.equal(first,'Accepted')
+    assert.equal(await send(child,account,2),'Accepted')
+    await child.close()
+    await p.waitForTimeout(460)
+    const check=await popup(key)
+    assert.equal(new URL(check.url()).searchParams.get('StoreManager'),'12')
+    await check.close()
+    assert.equal((await stat(type)).documentRequests,0)
+    console.log('PASS квитанция при изменении фильтра выбранным счётом',type)
+  }
+  await open(3,31)
+  const person=await popup('Плательщик')
+  assert.equal(await send(person,19,1),'Accepted')
+  await person.close()
+  assert.equal(await field('Плательщик').inputValue(),'Гамма')
+  const old=await popup(key)
+  await p.bringToFront()
+  await purpose.click()
+  await purpose.fill('Новый ввод в самой записке')
+  await p.waitForTimeout(380)
+  assert.equal(await purpose.inputValue(),'Новый ввод в самой записке')
+  assert.equal(await send(old,16,1),'Stale')
+  await old.close()
+  assert.equal(await purpose.inputValue(),'Новый ввод в самой записке')
+  assert.equal((await stat(3)).documentRequests,0)
+  console.log('PASS латинская подпись поля и отказ старому окну после ввода')
+})

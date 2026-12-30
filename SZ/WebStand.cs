@@ -188,6 +188,11 @@ public static class WebStand
                     Signers<TaxPayment>(allow,represented);
                     Signers<Contributions>(allow,represented);
                     break;
+                case "employee-a":
+                case "employee-b":
+                    var identity=app.Services.GetRequiredService<Vacation.VacationFixture>();
+                    identity.Role=store.Actor=action=="employee-b"?102:101;
+                    break;
                 case "hide":store.HiddenId=31;break;
                 case "show":store.HiddenId=33;break;
                 case "unavailable":directory.Failure="missing";break;
