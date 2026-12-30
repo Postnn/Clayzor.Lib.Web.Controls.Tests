@@ -179,6 +179,28 @@ public class SqlPipelineTests
         Assert.True(before.SameVersion(await store.ReadAsync(31,default)));
     }
 
+    /// <summary>Поиск должен доходить до источника до ограничения видимых строк списка.</summary>
+    [Theory]
+    [InlineData("currency","USD","КодКлассификатораБукв")]
+    [InlineData("vat","20","СтавкаНДС")]
+    public async Task DirectoryText(string source,string term,string column)
+    {
+        var wire=new ScriptedConnection([],false)
+        {
+            Respond=command=>
+            {
+                Assert.Contains(column+" LIKE @Search",command.CommandText);
+                Assert.Equal("%"+term+"%",command.Value("Search"));
+                return Sets(Row(("Id",184),("Title",term)));
+            }
+        };
+        using var db=new DbManager("Server=fixture",new FakeSqlErrorHandler(),()=>wire);
+        var directory=new SzDirectory(new(db,db,db,db,new Vacation.VacationFixture()));
+        var found=await directory.Find(new(source,new(2026,1,1))," "+term+" ",null,default);
+        Assert.Equal(term,Assert.Single(found).Title);
+        Assert.Single(wire.CommandLog);
+    }
+
     /// <summary>Стороны и распорядители двух счетов независимо перепроверяются на сервере перед записью.</summary>
     [Theory]
     [InlineData("matched")]
