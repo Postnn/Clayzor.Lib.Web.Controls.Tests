@@ -203,6 +203,7 @@ public static class WebStand
                 case "chain":directory.Chain=true;break;
                 case "plain":directory.Chain=false;break;
                 case "account-hold":directory.Hold("account");break;
+                case "attachment-hold":directory.Hold("attachment");break;
                 case "recipient-hold":directory.Hold("recipient");break;
                 case "manager-changed":directory.Moved=1;break;
                 case "intermediary-changed":directory.Moved=2;break;
@@ -308,6 +309,7 @@ public static class WebStand
             if(f.Source=="working")Interlocked.Increment(ref CalendarChecks);
             if(f.Source=="person" && f.Payer && id==11)await Pause("payer");
             if(f.Source=="person" && id==19)await Pause("recipient");
+            if(f.Source=="basis" && f.Manager==74 && id==58)await Pause("attachment");
             var changed=Moved==1 && id is 13 or 14 or 16 || Moved==2 && id is 15 or 23;
             if(f.Source=="account-owner")return changed && f.Manager>0?[new(){ Id=id!.Value }]:[];
             if(f.Source=="account" && id==15 && f.Day==new DateOnly(2026,1,3))await Pause("bank-date");
