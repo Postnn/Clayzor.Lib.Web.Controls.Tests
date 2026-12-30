@@ -75,6 +75,20 @@ public static class WebStand
                 }
             }
             var bases=definition.Bases.FirstOrDefault(x=>x.FieldId is 63 or 175 or 549);
+            if(body is Commercial)
+            {
+                var field=definition.Bases.Single(x=>x.FieldId is 74 or 550 or 176).FieldId;
+                foreach(var id in new[]{69,70})
+                {
+                    DocumentSection<Allocation> Current(string key)=>SzRules.Section(key,id,[
+                        new(Guid.NewGuid(),id,key,7,10,new(1,120,key=="vat"?20:null))]);
+                    // В 69 недоступно только чужое поле. В 70 недоступно основание самой формы.
+                    store.Seed(id,body,initial:new([..definition.Sections.Select(Current)]),links:new(id,[
+                        new(125,bases!.FieldId,44,2304,id,1,1,new(2026,1,1),101),
+                        new(126,field,id==69?45:998,2283,id,2,1,new(2026,1,1),101),
+                        new(127,field==74?550:74,999,2078,id,3,1,new(2026,1,1),101)],definition.Bases));
+                }
+            }
             store.Seed(61,body with {Purpose=new string('Я',207)+"ЮЭЁ"},
                 "Начало описания "+new string('А',530)+" Конец описания",new([..definition.Sections.Select(Printing)]),
                 bases==null?null:new(61,[new(104,bases.FieldId,44,2304,61,1,1,new(2026,1,1),101)],definition.Bases));

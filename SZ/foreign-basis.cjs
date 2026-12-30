@@ -1,0 +1,30 @@
+// Историческая строка из соседней формы не участвует в расчёте и не заменяет своё основание.
+require('./scenario.js')(async ({assert,p,open,decision,purpose,button,go,stat,host,reload,ready})=>{
+  for(const form of [1,2,3]){
+    const fill=p.getByText('заполнить н/п',{exact:true})
+    const before=(await stat(form)).documentRequests
+    await open(form,69)
+    await fill.click()
+    await decision(true,/Заменить введённое назначение/)
+    const actual=await purpose.inputValue()
+    assert.match(actual,form===3?/^Payment under invoice, service agreement$/:/^Оплата по счёт, договор, в том числе НДС 20[.,]00$/)
+    assert.equal(await p.getByText('Не все основания доступны для проверки.',{exact:true}).count(),0)
+    await button('Применить').click()
+    await p.getByText('Документ сохранён.',{exact:true}).first().waitFor()
+    await reload()
+    await ready()
+    assert.equal(await purpose.inputValue(),actual)
+    assert.equal((await stat(form)).documentRequests,before+1)
+    await go(host+'/sz'+form+'.aspx?id=69&prn=yes')
+    const print=await p.locator('body').innerText()
+    assert.match(print,/Договор 44/)
+    assert.match(print,/Счёт 45/)
+    assert.doesNotMatch(print,/Основание · Сведения недоступны/)
+    await open(form,70)
+    await fill.click()
+    await p.getByText('Не удалось проверить основания для назначения платежа.',{exact:true}).first().waitFor()
+    assert.equal(await purpose.inputValue(),'Проверка')
+    assert.equal((await stat(form)).documentRequests,before+1)
+    console.log('PASS',form,'своё основание и старое поле при заполнении, записи, печати и отказе')
+  }
+})
