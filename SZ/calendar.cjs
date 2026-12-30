@@ -16,7 +16,12 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,ready,open,stat,r
     const due=await field('Due').inputValue()
     // Подтверждённое название совпадает с исходным ключом. Разрешение названия при blur не означает ввод.
     await field(type===4?'Вид налога':type===5?'Плательщик':'Валюта суммы').focus()
+    await calendar.evaluate(icon=>icon.addEventListener('click',()=>{
+      const active=document.activeElement
+      icon.dataset.focusAtClick=String(active?.tagName==='INPUT'&&active.closest('[data-clay-field]')?.dataset.clayField==='Due')
+    },{once:true}))
     await calendar.click()
+    assert.equal(await calendar.getAttribute('data-focus-at-click'),'true')
     await p.locator('.mud-picker-calendar:visible').first().waitFor()
     await p.keyboard.press('Escape')
     await p.locator('.mud-picker-calendar:visible').first().waitFor({state:'hidden'})
