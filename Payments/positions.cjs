@@ -94,6 +94,11 @@ const url=origin+'/f'+kind+'.aspx?Id='+documentId+'&readonly=yes'
   assert.equal((await printed.goto(url+'&return=1&prn=yes')).status(),200)
   assert.equal(await printed.getByText('Выбрать',{exact:true}).count(),0)
   assert.ok(await printed.locator('img.barcode').count())
+  const other=url.replace('/f'+kind+'.aspx',kind==='2066'?'/f2259.aspx':'/f2066.aspx')
+  const denied=await printed.goto(other+'&prn=yes')
+  assert.equal(denied.status(),400)
+  assert.equal(await printed.locator('img.barcode').count(),0)
+  assert.equal((await printed.locator('body').innerText()).trim(),'Электронная форма недоступна.')
   console.log('Старое окно, пустые параметры и печать проверены')
  }finally{await b.close()}
 })().catch(e=>{console.error(e.message.slice(0,320));process.exitCode=1})
