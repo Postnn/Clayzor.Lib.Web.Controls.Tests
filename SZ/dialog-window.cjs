@@ -1,5 +1,11 @@
 // Редактор позиции, подтверждение и отмена используют одни параметры окна ЭФ.
 require('./scenario.js')(async ({assert,p,open,button,purpose,stat,edit,ready,go,host})=>{
+  await p.addInitScript(()=>{
+    document.addEventListener('keydown',e=>{
+      const dialog=document.querySelector('.mud-dialog:has(.sz-lookup)')
+      if(dialog && e.key==='Escape')window.positionEscape=dialog.contains(e.target)
+    },true)
+  })
   const dlg=p.locator('.mud-dialog:visible').last()
   const vat=p.locator('[data-section=vat]')
   const title=dlg.locator('.mud-dialog-title').first()
@@ -56,6 +62,7 @@ require('./scenario.js')(async ({assert,p,open,button,purpose,stat,edit,ready,go
     await selectRow()
     if(delay)await p.waitForTimeout(delay)
     await close()
+    assert.equal(await p.evaluate(()=>window.positionEscape),true)
     await go(host+'/sz2.aspx?id=31')
     await ready()
     await p.waitForTimeout(780)
