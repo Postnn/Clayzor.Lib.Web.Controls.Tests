@@ -63,6 +63,29 @@ const url=origin+'/f'+kind+'.aspx?Id='+documentId+'&readonly=yes'
     console.log(key,items?'items':'ключ','принято один раз')
    }
   }
+  const retryPopup=owner.waitForEvent('popup')
+  await owner.evaluate(address=>{
+   window.answers=[]
+   window.claySelectAdvancedSearch.open(address,crypto.randomUUID().replaceAll('-',''),{
+    invokeMethodAsync:async(name,token,revision,value)=>{
+     if(name!=='ApplyAsync')return
+     window.answers.push({revision,id:value[0].value})
+     return window.answers.length===1?'Rejected':'Accepted'
+    }
+   },false,true)
+  },url+'&returnFormat=items')
+  const retry=await retryPopup
+  await retry.locator('[data-document-ready=yes] .payment').waitFor()
+  await retry.locator('[data-section="'+section+'"] tbody tr').first().getByRole('button',{name:'Выбрать',exact:true}).press('Enter')
+  await retry.getByText('Получатель отклонил позицию.',{exact:false}).first().waitFor()
+  const accepted=retry.waitForEvent('close',{timeout:15000})
+  await press(retry,'Space')
+  await accepted
+  const answers=await owner.evaluate(()=>window.answers)
+  assert.deepEqual(answers.map(x=>x.revision),[1,2])
+  assert.notEqual(answers[0].id,answers[1].id)
+  assert.equal(answers[1].id,Number(positionId))
+  console.log('После отказа принята вторая позиция')
   await owner.goto(origin+'/')
   await owner.waitForFunction(()=>window.clayFormWindow?.openHandle instanceof Function)
   const raw=async extra=>{

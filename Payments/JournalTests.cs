@@ -7,6 +7,7 @@ using Clayzor.Lib.Web.Controls.Components.Form;
 using Clayzor.Lib.Web.Settings;
 using Kesco.App.Web.Docs.Payments.Bank;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -141,13 +142,15 @@ public sealed class JournalTests
         finally{source.Hold.TrySetResult();}
         Assert.False(await pending);
         Assert.Empty(cut.FindAll(".pager"));
-        Show(cut);
+        cut.WaitForAssertion(()=>Assert.False(Command(cut,"Показать").HasAttribute("disabled")));
+        await Command(cut,"Показать").ClickAsync(new MouseEventArgs());
         Assert.Equal(2,source.Calls);
         Assert.Contains("период",cut.Markup);
-        cut.FindAll("button").Single(x=>x.TextContent.Trim()=="День").Click();
-        Show(cut);
+        await Command(cut,"День").ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(()=>Assert.DoesNotContain("корректный период",cut.Markup));
+        await Command(cut,"Показать").ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(()=>Assert.Equal(2,cut.FindAll("tbody tr").Count));
         Assert.Equal(3,source.Calls);
-        Assert.Equal(2,cut.FindAll("tbody tr").Count);
         Assert.False(await cut.InvokeAsync(()=>cut.Instance.RefreshFromChildAsync(0)));
     }
 

@@ -51,15 +51,36 @@ function transport(invokeMethodAsync) {
         parent.claySelectAdvancedSearch.open(childOrigin + '/search.aspx' + query, id, { invokeMethodAsync }, multiple, true, recovery);
         return children.get(id);
     };
-    const choose = (child, id, value) => {
+    const choose = (child, id, value, decision = false) => {
         parent.postMessage = (data, origin) => {
             child.delivery = data;
             assert.equal(origin, parentOrigin);
             void parent.message({ origin: childOrigin, source: child, data });
         };
-        return child.claySelectAdvancedSearch.returnValue(id, value);
+        return decision ? child.claySelectAdvancedSearch.returnDecision(id, value) :
+            child.claySelectAdvancedSearch.returnValue(id, value);
     };
     return { parent, open, choose };
+}
+
+// Явный отказ разрешает другую строку, при потере квитанции повторяется прежняя.
+{
+    const received = [];
+    const fixture = transport(async (method, _, revision, value) => {
+        if (method !== 'ApplyAsync') return;
+        received.push([revision, value]);
+        return value === 41 ? 'Rejected' : 'Accepted';
+    });
+    const child = fixture.open(requestId);
+    assert.equal(await fixture.choose(child, requestId, 41, true), 'Rejected');
+    child.dropAck = true;
+    const lost = fixture.choose(child, requestId, 42, true);
+    child.timeOut();
+    assert.equal(await lost, 'Unavailable');
+    assert.equal(await fixture.choose(child, requestId, 43, true), 'Unavailable');
+    child.dropAck = false;
+    assert.equal(await fixture.choose(child, requestId, 42, true), 'Accepted');
+    assert.deepEqual(received, [[1, 41], [2, 42]]);
 }
 
 export async function runAdvancedSearchFixture() {
