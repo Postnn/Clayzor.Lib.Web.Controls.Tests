@@ -8,7 +8,11 @@ require('./scenario.js')(async ({assert,p,field,purpose,button,choose,open,edit,
   await p.getByRole('option',{name:'Приложение 58',exact:true}).click()
   for(let n=0;n<80&&(await stat(1)).held===0;n++)await p.waitForTimeout(70)
   assert.equal((await stat(1)).held,1)
-  assert.ok(await button('Применить').isDisabled())
+  // Источник уже ждёт, а обновление панели может ещё идти к браузеру.
+  // Форсированное событие проверяет и защиту обработчика до первой отрисовки блокировки.
+  await button('Применить').dispatchEvent('click')
+  await p.waitForFunction(()=>[...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Применить'&&x.disabled))
+  assert.equal((await stat(1)).documentRequests,0)
   await field('Basis63').fill('Договор 60')
   await field('Basis63').press('Enter')
   await decision(true,/Паспорт сделки не относится/)

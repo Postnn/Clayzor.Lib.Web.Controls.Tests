@@ -12,6 +12,22 @@ namespace Clayzor.Lib.Web.Controls.Tests.Vacation;
 /// <summary>Проверки двух потребителей, состояния переноса, условий при возврате из диалога и момента выдачи ID.</summary>
 public sealed class VacationAcceptanceTests
 {
+    /// <summary>У окон ЭФ сохраняется перенос за заголовок без фоновой публикации изменения размера.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DocumentDialogLifetime(bool cancel)
+    {
+        var options=ClayDocumentQuestions.Options(editorCancel:cancel);
+        Assert.Equal(MudBlazor.Extensions.MudDialogDragMode.Simple,options.DragMode);
+        Assert.False(options.Resizeable);
+        Assert.False(options.KeepRelations);
+        Assert.True(options.KeepMaxSizeConstraints);
+        Assert.Contains("clay-document-dialog",options.DialogAppearance?.Class);
+        Assert.True(options.CloseOnEscapeKey);
+        Assert.False(options.BackdropClick);
+    }
+
     /// <summary>Оба параметра процедуры склонения должности и поле описания допускают 300 символов.</summary>
     [Fact]
     public void DirectorPositionIsNotShortenedBeforePrint()
