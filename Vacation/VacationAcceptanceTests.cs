@@ -12,6 +12,14 @@ namespace Clayzor.Lib.Web.Controls.Tests.Vacation;
 /// <summary>Проверки двух потребителей, состояния переноса, условий при возврате из диалога и момента выдачи ID.</summary>
 public sealed class VacationAcceptanceTests
 {
+    /// <summary>Оба параметра процедуры склонения должности и поле описания допускают 300 символов.</summary>
+    [Fact]
+    public void DirectorPositionIsNotShortenedBeforePrint()
+    {
+        Assert.Contains("@post nvarchar(300)",SQLQueries.VacationPrintNames);
+        Assert.Contains("@title nvarchar(300)",SQLQueries.VacationPrintNames);
+    }
+
     private static VacationReplacement Request(VacationEditor m,int id) =>
         VacationReplacement.New(m.Session.Input.Body,new VacationOption { Id=id,Name="Кандидат" },m.Kind!.Name,m.Today);
 
