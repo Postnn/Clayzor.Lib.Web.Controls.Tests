@@ -38,5 +38,6 @@
     <ProjectReference Include="../../src/Kesco.App.Web.Docs.SZ/Kesco.App.Web.Docs.SZ.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.Docs.Vacation\Kesco.App.Web.Docs.Vacation.csproj" />
     <ProjectReference Include="..\..\src\Kesco.App.Web.BProjects\Kesco.App.Web.BProjects.csproj" />
+    <ProjectReference Include="..\..\src\Kesco.App.Web.BudgetLines\Kesco.App.Web.BudgetLines.csproj" />
   </ItemGroup>
 </Project>
