@@ -90,7 +90,7 @@ test('Окно платежа не принимает чужой ACK, при п�
     const sent=[]
     const opener={closed:false,postMessage:(data,origin)=>sent.push({data,origin})}
     const win={opener}
-    runInNewContext(receiver,{window:win,document:{},URL,opener,location:{href:target+'/f2066.aspx?_docAttempt='+attempt},
+    runInNewContext(receiver,{window:win,document:{},MutationObserver:class {observe(){}},URL,opener,location:{href:target+'/f2066.aspx?_docAttempt='+attempt},
         addEventListener:(name,fn)=>{listener=fn},removeEventListener:()=>{listener=null},
         setInterval:fn=>{retry=fn;return 1},clearInterval(){}})
     const result=win.paymentSaved(sender,delivery)

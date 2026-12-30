@@ -25,6 +25,9 @@ for(const [n,id,part] of [[1,ids[0]],[2,ids[1]],[3,ids[2]],[4,ids[3]],[5,ids[4],
  const btn=p.getByRole('button',{name:n==5?/Поручение ·/:n==3?'Создать SWIFT':'Создать поручение'})
  await btn.first().waitFor()
  if(n==5)assert.equal(await btn.count(),1)
+ // Список может ещё пересчитывать ширину при первых событиях показа окна.
+ await p.waitForFunction(()=>[...document.querySelectorAll('tbody')].every(x=>x.clientWidth>0))
+ await p.waitForTimeout(600)
  const before=await p.locator('tbody').allInnerTexts()
  const [q,req]=await Promise.all([p.waitForEvent('popup'),c.waitForEvent('request',{predicate:r=>r.url().startsWith(origin+'/f')&&r.isNavigationRequest()}),btn.first().click()])
  const url=new URL(req.url())
@@ -38,6 +41,11 @@ for(const [n,id,part] of [[1,ids[0]],[2,ids[1]],[3,ids[2]],[4,ids[3]],[5,ids[4],
  const dlg=q.locator('.mud-dialog:visible').last();await dlg.waitFor({timeout:6000})
  const cancel=dlg.getByRole('button',{name:/Закрыть без сохранения|Не сохранять|Отменить.*закрыть/i}).first()
  await Promise.all([q.waitForEvent('close',{timeout:5000}),cancel.click()])
+ await p.bringToFront()
+ await p.waitForFunction(expected=>{
+   const actual=[...document.querySelectorAll('tbody')].map(x=>x.innerText)
+   return JSON.stringify(expected)===JSON.stringify(actual)
+ },before,{timeout:5000})
  assert.deepEqual(before,await p.locator('tbody').allInnerTexts())
  console.log('cancelled',n,part??'',url.pathname)
 }

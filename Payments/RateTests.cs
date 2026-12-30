@@ -71,6 +71,21 @@ public class RateTests
         }));
     }
 
+    /// <summary>Смена карточки меняет КПП и ИНН, сохраняя ручное имя и контроль владельца.</summary>
+    [Fact]
+    public void CardDate()
+    {
+        var before=new Choice{Id=1,Name="Первое",Inn="001",Kpp="002"};
+        var after=new Choice{Id=1,Name="Второе",Inn="003",Kpp="004"};
+        var input=new PaymentOrder {Payer=1,PayerName="Вручную",PayerInn="001",PayerKpp="002"};
+        var next=(PaymentOrder)PaymentParties.Refresh(input,true,before,after);
+        Assert.Equal("Вручную",next.PayerName);
+        Assert.Equal("003",next.PayerInn);
+        Assert.Equal("004",next.PayerKpp);
+        Assert.Equal("Второе",PaymentParties.Refresh(input with {PayerName="Первое"},true,before,after).PayerName);
+        Assert.Throws<DocumentConflictException>(()=>PaymentParties.Refresh(input,true,before,new Choice{Id=2}));
+    }
+
     /// <summary>Смена сторон меняет связанные реквизиты целиком и обратима.</summary>
     [Fact]
     public void BothSides()
