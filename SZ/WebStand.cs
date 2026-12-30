@@ -206,6 +206,8 @@ public static class WebStand
                 case "recipient-hold":directory.Hold("recipient");break;
                 case "manager-changed":directory.Moved=1;break;
                 case "intermediary-changed":directory.Moved=2;break;
+                case "enp-directory-reset":directory.NotGovernment=false;break;
+                case "enp-directory":directory.NotGovernment=true;break;
                 case "enp-change-bank":directory.Keeper=22;break;
                 case "enp-restore-bank":directory.Keeper=20;break;
                 case "manager-reset":directory.Moved=0;break;
@@ -267,7 +269,7 @@ public static class WebStand
 
     private sealed class Directory(string receiver):ISzDirectory
     {
-        internal bool Requests,Linked,Expired,Extra,Chain,OfferBudget;
+        internal bool Requests,Linked,Expired,Extra,Chain,OfferBudget,NotGovernment;
         internal int Lookups,Held,Calls,CalendarChecks,Paid,Moved;
         internal string? Failure;
         private TaskCompletionSource? signal;
@@ -370,6 +372,7 @@ public static class WebStand
                 "budget"=>[new(){Id=1,Title="Поставка"}],
                 _=>[]
             };
+            if(NotGovernment && f.Source=="person" && f.Government)rows=rows.Where(x=>x.Id!=12).ToArray();
             if(Extra && f.Source=="person")
                 rows=[..rows,new(){Id=65,Verified=true,Title="Север · 5200",Name="Север",Country=188,Inn="5200",Kpp="05"},
                     new(){Id=66,Verified=true,Title="Север · 5201",Name="Север",Country=188,Inn="5201",Kpp="06"}];

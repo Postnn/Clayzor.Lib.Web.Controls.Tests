@@ -103,6 +103,12 @@ public class SqlPipelineTests
         if(sql.StartsWith("SELECT TOP (60) p.КодЛица",StringComparison.Ordinal) || sql.Contains("КодВалюты Id"))
         {
             var id=(int)command.Value("Id")!;
+            if(failure=="outside-government" && id==2 && Equals(command.Value("Government"),true))
+            {
+                var empty=Row(("Id",id),("Verified",true));
+                empty.Clear();
+                return Sets(empty);
+            }
             return Sets(Row(("Id",id),("Verified",failure!=$"unverified-{id}")));
         }
         if(sql.Contains("s.КодСклада Id"))return Sets(Row(("Id",3),("Currency",183),("Country",188),("Manager",2),("Bank",12)));
@@ -210,6 +216,8 @@ public class SqlPipelineTests
         using var wire=new ScriptedConnection([],false){Respond=Reply,TransactionFactory=(db,level)=>new Tx(db,level,this)};
         wire.Open();
         using var tx=wire.BeginTransaction(IsolationLevel.Serializable);
+        failure="outside-government";
+        await Assert.ThrowsAsync<DocumentRuleException>(()=>SzStore.VerifyAsync(wire,tx,snapshot,snapshot.Content,default,single:single));
         await SzStore.VerifyAsync(wire,tx,snapshot,data,default,single:single);
         await Assert.ThrowsAsync<DocumentRuleException>(()=>
             SzStore.VerifyAsync(wire,tx,snapshot,data,default,single:single with {RecipientBankId=14}));
