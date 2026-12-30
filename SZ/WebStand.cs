@@ -91,6 +91,10 @@ public static class WebStand
                 store.Seed(39,(T)(Memo)(fund with {Period="МС.01.2017",Sum1=null,Reg1="",Sum3=17,Sum5=23,
                     Reg3="003",Reg5="005",Amount=40}));
                 store.Seed(40,(T)(Memo)(fund with {Sum1=35,Amount=35,Reg1="0987",Purpose="Свой текст",Oktmo="00123456789"}));
+                store.Seed(70,(T)(Memo)(fund with {Payer=12,Reg1="070"}));
+                store.Seed(71,(T)(Memo)(fund with {Due=new(2026,1,3),Reg1="071"}));
+                store.Seed(72,(T)(Memo)(fund with {Reg1="072"}));
+                store.Seed(73,(T)(Memo)(fund with {Reg1="073"}));
             }
             if(body is Domestic inherited)
             {
@@ -214,6 +218,17 @@ public static class WebStand
                 case "paid-partial":directory.Paid=-1;break;
                 case "stale-previous":directory.PreviousId=37;break;
                 case "regular-previous":directory.PreviousId=31;break;
+                case "missing-previous":directory.PreviousId=0;break;
+                case "wrong-type":directory.PreviousId=34;break;
+                case "other-payer":directory.PreviousId=70;break;
+                case "future-previous":directory.PreviousId=71;break;
+                case "closed-previous":directory.PreviousId=33;break;
+                case "self-previous":directory.PreviousId=40;break;
+                case "same-day":directory.PreviousId=73;break;
+                case "off-budget":directory.OfferBudget=true;break;
+                case "moved-budget":directory.OfferBudget=false;break;
+                case "mixed-invoice":directory.Failure="currency";break;
+                case "hidden-invoice":directory.Failure="denied";break;
                 case "expired":directory.Expired=true;break;
                 case "similar":store.DuplicateTarget=32;break;
                 case "another":store.DuplicateTarget=49;break;
@@ -239,7 +254,7 @@ public static class WebStand
 
     private sealed class Directory(string receiver):ISzDirectory
     {
-        internal bool Requests,Linked,Expired,Extra,Chain;
+        internal bool Requests,Linked,Expired,Extra,Chain,OfferBudget;
         internal int Lookups,Held,Calls,CalendarChecks,Paid;
         internal string? Failure;
         private TaskCompletionSource? signal;
@@ -271,7 +286,7 @@ public static class WebStand
         public Task<bool> MayRequest(CancellationToken ct)=>Task.FromResult(Requests);
         public Task<bool> MayCreate(int recipient,CancellationToken ct)=>Task.FromResult(recipient==12);
         public Task<int?> Previous(int payer,int id,DateOnly day,CancellationToken ct)=>
-            Task.FromResult<int?>(payer!=11 || id==PreviousId || day<new DateOnly(2026,1,2)?null:PreviousId);
+            Task.FromResult<int?>(payer!=11 || id==PreviousId || PreviousId==0 || day<new DateOnly(2026,1,2)?null:PreviousId);
         public async Task<Choice[]> Find(SzFilter f,string search,int? id,CancellationToken ct)
         {
             Interlocked.Increment(ref Lookups);
@@ -328,12 +343,14 @@ public static class WebStand
                 "basis" when f.Manager is 74 or 550 or 176=>[new(){Id=45,Kind=2283,Title="Счёт 45",Country=188,Other=11,Manager=12,Currency=183,Amount=120},
                     new(){Id=46,Kind=2078,Title="Акт 46",Country=188,Other=11,Manager=12,Currency=183,Amount=60,CuratorSigned=false},
                     new(){Id=58,Kind=2324,Title="Приложение 58",Other=11,Manager=19,AgreementId=57,Bank=18},
-                    new(){Id=47,Kind=2145,Title="Накладная 47",Country=188,Other=11,Manager=12,Currency=183,Amount=180},
+                    new(){Id=47,Kind=2145,Title="Накладная 47",Country=188,Other=11,Manager=12,
+                        Currency=Failure=="currency"?184:183,MissingBody=Failure=="denied",Amount=180},
                     new(){Id=48,Kind=2070,Title="Фактура 48",Country=188,Other=11,Manager=12,Currency=183,Amount=240}],
                 "invoice" when f.Manager==48=>[new(){Id=46,Kind=2078},new(){Id=47,Kind=2145}],
                 "breakdown" when f.Manager==46=>[new(){Id=1,Amount=60,Fraction=10}],
                 "breakdown" when f.Manager==47=>[new(){Id=1,Amount=180,Fraction=30}],
                 "vat"=>[new(){Id=1,Title="20 %",Fraction=.2m},new(){Id=2,Title="0 %",Fraction=0},new(){Id=3,Title="Без НДС"}],
+                "budget" when OfferBudget=>[new(){Id=1,Title="Поставка"},new(){Id=3,Title="Смежная статья"}],
                 "budget" when id==2=>[new(){Id=2,Title="Таможенное оформление"}],
                 "budget"=>[new(){Id=1,Title="Поставка"}],
                 _=>[]
