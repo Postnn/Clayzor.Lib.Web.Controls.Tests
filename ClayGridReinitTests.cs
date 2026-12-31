@@ -620,6 +620,7 @@ internal sealed class FakeNavigationManager : NavigationManager
         Initialize(root, root);
     }
     public void NavigateTo(string uri) { Uri = uri; NotifyLocationChanged(false); }
+    public Task<bool> CanNavigateAsync(string uri) => NotifyLocationChangingAsync(uri, null, false).AsTask();
     protected override void NavigateToCore(string uri, bool forceLoad) => Uri = uri;
     protected override void NavigateToCore(string uri, NavigationOptions options)
     {

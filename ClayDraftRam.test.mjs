@@ -253,3 +253,34 @@ test('an unreadable owned RAM record is replaced without losing live input or an
     await fixture.store.closeRam(attached.registrationId);
     await fixture.store.closeRam(other.registrationId);
 });
+
+
+test('two tabs with the same entity and employee keep typed and raw scopes isolated', async () => {
+    const drafts = new Map();
+    const left = createDocument(drafts, new Map());
+    const right = createDocument(drafts, new Map());
+    const open = fixture => fixture.store.registerRam(
+        'Transactions.FinOp', '42', '27', 1, '#editor', fixture === left ? first : second);
+    const leftHandle = await open(left);
+    const rightHandle = await open(right);
+    assert.notEqual(leftHandle.registrationId, rightHandle.registrationId);
+    await left.store.saveTypedScope(leftHandle.registrationId, 'main', '{"Model":{"Description":"left"}}');
+    await right.store.saveTypedScope(rightHandle.registrationId, 'main', '{"Model":{"Description":"right"}}');
+    left.input('left raw');
+    right.input('right raw');
+    assert.equal(drafts.size, 2);
+    assert.notEqual(left.reads[0], right.reads[0]);
+
+    await left.store.closeRam(leftHandle.registrationId);
+    assert.equal(drafts.size, 1);
+    assert.equal(left.session.size, 0);
+    assert.equal(right.session.size, 1);
+    await right.store.unregister(rightHandle.registrationId);
+    const restored = await open(right);
+    assert.equal(restored.typedScopes.main, '{"Model":{"Description":"right"}}');
+    right.field.value = '';
+    await right.store.applyRaw(restored.registrationId, 'main', false);
+    assert.equal(right.field.value, 'right raw');
+    await right.store.closeRam(restored.registrationId);
+    assert.equal(drafts.size, 0);
+});
