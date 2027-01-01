@@ -26,6 +26,13 @@ test('pendingInput compares only current expected fields and accepts unchanged i
     assert.equal(window.transactionsEditor.pendingInput(root, { Description: 'new', Amount: '1.25' }), false);
     assert.equal(window.transactionsEditor.pendingInput(root, { Amount: '1.25' }), false);
     assert.equal(window.transactionsEditor.pendingInput(null, {}), false);
+    const technical = [{
+        getAttribute: () => 'StoreAfter',
+        querySelector: () => ({ value: '#-1' }),
+    }];
+    assert.equal(window.transactionsEditor.pendingInput({ querySelectorAll: () => technical }, { StoreAfter: '#-1' }), false);
+    technical[0].querySelector = () => ({ value: '#-1 ' });
+    assert.equal(window.transactionsEditor.pendingInput({ querySelectorAll: () => technical }, { StoreAfter: '#-1' }), true);
 });
 
 test('refreshParent distinguishes no opener, refused refresh and exact acknowledged target', async () => {

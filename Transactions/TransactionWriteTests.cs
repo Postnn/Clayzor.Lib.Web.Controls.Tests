@@ -1,6 +1,7 @@
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
 using Clayzor.Lib.Entities.Inventory;
+using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Transactions;
 
 namespace Clayzor.Lib.Web.Controls.Tests.Transactions;
@@ -95,7 +96,7 @@ public sealed class TransactionWriteTests
         stored.Id = 501;
         stored.ChangedBy = 54;
         stored.ChangedAt = Stamp;
-        var connection = Connection(Grant(), Type(), Script.Scalar(501), Row(stored), Row(stored));
+        var connection = Connection(Grant(), Type(), Script.Rows(), Script.Scalar(501), Row(stored), Row(stored));
         using var db = Manager(connection);
         var result = await Save(db, null, target, AllWarnings(target));
         Assert.Equal(TransactionWriteStatus.Saved, result.Status);
@@ -131,7 +132,7 @@ public sealed class TransactionWriteTests
         var stored = target.Clone();
         stored.ChangedBy = 54;
         stored.ChangedAt = Stamp.AddSeconds(1);
-        var connection = Connection(Grant(), Type(), Row(original), Script.Scalar(1), Row(stored), Row(stored));
+        var connection = Connection(Grant(), Type(), Script.Rows(), Row(original), Script.Scalar(1), Row(stored), Row(stored));
         using var db = Manager(connection);
         var result = await Save(db, original, target, AllWarnings(target));
         Assert.Equal(TransactionWriteStatus.Saved, result.Status);
@@ -153,7 +154,7 @@ public sealed class TransactionWriteTests
         current.Description = "Чужая правка";
         var target = original.Clone();
         target.Description = "Моя правка";
-        var connection = Connection(Grant(), Type(), missing ? Script.Rows() : Row(current));
+        var connection = Connection(Grant(), Type(), Script.Rows(), missing ? Script.Rows() : Row(current));
         using var db = Manager(connection);
         var result = await Save(db, original, target, AllWarnings(target));
         Assert.Equal(expected, result.Status);
@@ -170,7 +171,7 @@ public sealed class TransactionWriteTests
         stored.Id = 501;
         stored.ChangedBy = 54;
         stored.ChangedAt = Stamp;
-        var connection = new ScriptedConnection(new Queue<ScriptEntry>([Grant(), Type(), Script.Scalar(501), Row(stored)]))
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([Grant(), Type(), Script.Rows(), Script.Scalar(501), Row(stored)]))
         {
             AllowTransactions = true,
             CommitFailure = new InvalidOperationException("commit unknown")
@@ -191,7 +192,7 @@ public sealed class TransactionWriteTests
         stored.Id = 501;
         stored.ChangedBy = 54;
         stored.ChangedAt = Stamp;
-        var connection = Connection(Grant(), Type(), Script.Scalar(501), Row(stored), Script.Error(new InvalidOperationException("read")));
+        var connection = Connection(Grant(), Type(), Script.Rows(), Script.Scalar(501), Row(stored), Script.Error(new InvalidOperationException("read")));
         using var db = Manager(connection);
         var result = await Save(db, null, target, AllWarnings(target));
         Assert.Equal(TransactionWriteStatus.ReadFailed, result.Status);
@@ -205,10 +206,10 @@ public sealed class TransactionWriteTests
     {
         var target = Valid();
         target.Id = 0;
-        var connection = Connection(Grant(), Type());
+        var connection = Connection(Grant(), Type(), Script.Rows());
         using var db = Manager(connection);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => TransactionWriteCoordinator.SaveCoreAsync(db,
-            new Employee { Id = 54 }, new TransactionAccess { CanBrowse = true, CanCreate = true, WritePayments = true },
+            Actor(Роли.Финансист_платежей), new TransactionAccess { CanBrowse = true, CanCreate = true, WritePayments = true },
             null, target, AllWarnings(target), default));
         Assert.Equal(1, connection.RolledBackTransactions);
         Assert.DoesNotContain(connection.CommandLog, x => x.Contains("INSERT INTO dbo.vwТранзакции"));
@@ -220,16 +221,201 @@ public sealed class TransactionWriteTests
         var original = Existing();
         var connection = Connection(Grant(), Row(original), Script.Scalar(1), Script.Rows());
         using var db = Manager(connection);
-        var result = await TransactionWriteCoordinator.DeleteCoreAsync(db, new Employee { Id = 54 },
+        var result = await TransactionWriteCoordinator.DeleteCoreAsync(db, Actor(),
             new TransactionAccess { CanBrowse = true, CanDelete = true, WriteRealization = true }, original, default);
         Assert.Equal(TransactionWriteStatus.Deleted, result.Status);
         Assert.Equal(1, connection.CommittedTransactions);
         Assert.Contains(connection.CommandLog, x => x.Contains("DELETE FROM dbo.vwТранзакции"));
     }
 
+    [Theory]
+    [InlineData(999, false)]
+    [InlineData(201, true)]
+    public async Task SavePublic_RoleScopeIsCheckedOnOriginalAndTarget(int rolePerson, bool changeTarget)
+    {
+        DapperColumnMapper.Initialize();
+        var original = Existing();
+        var target = original.Clone();
+        target.Description = "scope";
+        if (changeTarget)
+        {
+            target.PersonBeforeId = 999;
+            target.PersonAfterId = 998;
+        }
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", rolePerson)))
+        ]), false));
+        var connection = Connection(Grant(), Type());
+        using var documents = Manager(connection);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => TransactionWriteCoordinator.SaveAsync(
+            documents, users, Manager(new ScriptedConnection(new Queue<ScriptEntry>())), "TEST\\user",
+            original, target, AllWarnings(target)));
+
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("UPDATE dbo.vwТранзакции"));
+        Assert.Equal(0, connection.CommittedTransactions);
+    }
+
+    [Fact]
+    public async Task SavePublic_RevokedRoleBeforeDmlIsRejected()
+    {
+        DapperColumnMapper.Initialize();
+        var original = Existing();
+        var target = original.Clone();
+        target.Description = "scope";
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0))),
+            Script.Rows(Script.Row(("КодСотрудника", 54))), Script.Rows()
+        ]), false));
+        var connection = Connection(Grant(), Type(), Grant(), Type());
+        using var documents = Manager(connection);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => TransactionWriteCoordinator.SaveAsync(
+            documents, users, Manager(new ScriptedConnection(new Queue<ScriptEntry>())), "TEST\\user",
+            original, target, AllWarnings(target)));
+
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("UPDATE dbo.vwТранзакции"));
+        Assert.Equal(0, connection.CommittedTransactions);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SavePublic_DuplicateCompositionRequiresCurrentConsent(bool changed)
+    {
+        DapperColumnMapper.Initialize();
+        var original = Existing();
+        var target = original.Clone();
+        target.Description = "duplicate";
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0))),
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0)))
+        ]), false));
+        var existing = changed ? new[] { 77, 88 } : new[] { 77 };
+        var connection = Connection(Grant(), Type(), Grant(), Type(), Script.Rows(existing.Select(id => Script.Row(("Value", id))).ToArray()));
+        using var documents = Manager(connection);
+        string[] consent = changed
+            ? [TransactionDuplicateConfirmationRequiredException.CompositionToken(102, [77])]
+            : [];
+
+        var error = await Assert.ThrowsAsync<TransactionDuplicateConfirmationRequiredException>(() =>
+            TransactionWriteCoordinator.SaveAsync(documents, users,
+                Manager(new ScriptedConnection(new Queue<ScriptEntry>())), "TEST\\user", original, target,
+                AllWarnings(target), acknowledgedDuplicates: consent));
+
+        Assert.Equal(changed ? [77, 88] : [77], error.Rows[102]);
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("UPDATE dbo.vwТранзакции"));
+        Assert.Equal(1, connection.RolledBackTransactions);
+        Assert.Equal(0, connection.CommittedTransactions);
+    }
+
+    [Fact]
+    public async Task SavePublic_DocumentSystemStoreAfterPassesWithoutBypassFlag()
+    {
+        DapperColumnMapper.Initialize();
+        var target = Valid();
+        target.Id = 0;
+        target.BasisDocumentId = target.ProofDocumentId = target.ContractDocumentId = target.AnnexDocumentId = null;
+        target.ProjectBeforeId = target.ProjectAfterId = null;
+        target.StoreAfterId = (int)Склады.Потери;
+        target.TypeId = (int)ТипыТранзакций.Перемещение;
+        target.GroupId = 2;
+        var stored = target.Clone();
+        stored.Id = 501;
+        stored.ChangedBy = 54;
+        stored.ChangedAt = Stamp;
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0))),
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0)))
+        ]), false));
+        using var people = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("Id", 201), ("Name", "ДО"))),
+            Script.Rows(Script.Row(("Id", 202), ("Name", "ПОСЛЕ"))),
+            Script.Rows(Script.Row(("Id", 301), ("Name", "Склад")))
+        ]), false));
+        var moveType = Script.Rows(Script.Row(("Id", (int)ТипыТранзакций.Перемещение), ("GroupId", 2)));
+        var connection = Connection(Grant(), moveType, Grant(), moveType, Script.Scalar(501), Row(stored), Row(stored));
+        using var documents = Manager(connection);
+
+        var result = await TransactionWriteCoordinator.SaveAsync(documents, users, people, "TEST\\user", null,
+            target, AllWarnings(target));
+
+        Assert.Equal(TransactionWriteStatus.Saved, result.Status);
+        Assert.Equal(1, connection.CommittedTransactions);
+        Assert.Single(connection.CommandLog, x => x.Contains("INSERT INTO dbo.vwТранзакции"));
+    }
+
+    [Fact]
+    public async Task SavePublic_ManualRealizationCannotSelectLossStore()
+    {
+        DapperColumnMapper.Initialize();
+        var target = Valid();
+        target.Id = 0;
+        target.BasisDocumentId = target.ProofDocumentId = target.ContractDocumentId = target.AnnexDocumentId = null;
+        target.ProjectBeforeId = target.ProjectAfterId = null;
+        target.StoreAfterId = (int)Склады.Потери;
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0)))
+        ]), false));
+        using var people = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("Id", 201), ("Name", "ДО"))),
+            Script.Rows(Script.Row(("Id", 202), ("Name", "ПОСЛЕ"))),
+            Script.Rows(Script.Row(("Id", 301), ("Name", "Склад")))
+        ]), false));
+        var connection = Connection(Grant(), Type());
+        using var documents = Manager(connection);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => TransactionWriteCoordinator.SaveAsync(
+            documents, users, people, "TEST\\user", null, target, AllWarnings(target)));
+
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("INSERT INTO dbo.vwТранзакции"));
+        Assert.Equal(0, connection.CommittedTransactions);
+    }
+
+    [Fact]
+    public async Task UpdateSetPublic_WithoutEditRightRejectsBeforeDml()
+    {
+        DapperColumnMapper.Initialize();
+        var original = Existing();
+        var primary = original.Clone();
+        primary.Description = "changed";
+        var additional = Valid();
+        additional.Id = 0;
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0)))
+        ]), false));
+        var denied = Script.Rows(Script.Row(("CanBrowse", true), ("CanSelect", true),
+            ("CanInsert", true), ("CanUpdate", false), ("CanDelete", false)));
+        var connection = Connection(denied);
+        using var documents = Manager(connection);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => TransactionWriteCoordinator.UpdateSetAsync(
+            documents, users, Manager(new ScriptedConnection(new Queue<ScriptEntry>())), "TEST\\user",
+            original, [primary, additional], 0, AllWarnings(primary)));
+
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("UPDATE dbo.vwТранзакции") ||
+            x.Contains("INSERT INTO dbo.vwТранзакции") || x.Contains("DELETE FROM dbo.vwТранзакции"));
+        Assert.Equal(0, connection.CommittedTransactions);
+    }
+
+    private static Employee Actor(Роли role = Роли.Финансист_реализации)
+    {
+        var employee = new Employee { Id = 54 };
+        employee.SetRoleGrants([new EmployeeRoleGrant { RoleId = (int)role, PersonId = 0 }]);
+        return employee;
+    }
+
     private static Task<TransactionWriteResult> Save(DbManager db, FinancialTransaction? original,
         FinancialTransaction target, IReadOnlyCollection<TransactionWarningKind> warnings) =>
-        TransactionWriteCoordinator.SaveCoreAsync(db, new Employee { Id = 54 },
+        TransactionWriteCoordinator.SaveCoreAsync(db, Actor(),
             new TransactionAccess { CanBrowse = true, CanCreate = true, CanEdit = true, WriteRealization = true }, original, target, warnings, default);
 
     private static TransactionWarningKind[] AllWarnings(FinancialTransaction target) =>

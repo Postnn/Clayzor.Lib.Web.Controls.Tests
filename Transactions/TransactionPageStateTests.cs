@@ -2,17 +2,21 @@ using System.Reflection;
 using System.Text.Json;
 using Clayzor.Lib.DALC;
 using Clayzor.Lib.Entities;
+using Clayzor.Lib.Entities.BProjects;
 using Clayzor.Lib.Entities.Inventory;
 using Clayzor.Lib.Entities.Documents;
 using Clayzor.Lib.Entities.MedicalTests;
 using Clayzor.Lib.Entities.Transactions;
 using Clayzor.Lib.Web.Controls.Components.Filter;
+using Clayzor.Lib.Web.Controls.Components.Form;
+using Clayzor.Lib.Web.Controls.Components.Presence;
 using Clayzor.Lib.Web.Controls.Components.Grid;
 using Clayzor.Lib.Web.Controls.Components.Grid.Dynamic;
 using Clayzor.Lib.Web.Controls.Components.Select;
 using Clayzor.Lib.Web.Controls.Services;
 using Clayzor.Lib.Web.Settings;
 using Bunit;
+using Dapper;
 using Kesco.App.Web.Transactions.Components.Pages;
 using Kesco.App.Web.Transactions.Services;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -46,6 +50,348 @@ public sealed class TransactionPageStateTests
         await Invoke(page, "Write", false, Array.Empty<TransactionWarningKind>());
 
         Assert.Empty(js.Calls);
+    }
+
+    [Theory]
+    [InlineData(999, false)]
+    [InlineData(201, true)]
+    [InlineData(0, true)]
+    public void FinOpScope_UiUsesSameLocalOrGlobalAreaAsServer(int rolePerson, bool expected)
+    {
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
+        var session = new TransactionUserContext(users);
+        var employee = new Employee { Id = 54 };
+        employee.SetRoleGrants([new EmployeeRoleGrant { RoleId = (int)Роли.Финансист_реализации, PersonId = rolePerson }]);
+        SetMember(session, "CurrentUser", employee);
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var page = new FinOp();
+        SetMember(page, "Session", session);
+        SetMember(page, "_entry", new FinOpEntry { Id = 42 });
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_access", new TransactionAccess { CanBrowse = true, CanEdit = true, WriteRealization = true });
+
+        Assert.Equal(expected, Call<bool>(page, "get_Writable"));
+    }
+
+    [Fact]
+    public void FinOpPresence_UsesOnlyConfirmedSavedEntity()
+    {
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", new Employee { Id = 54 });
+        var page = new FinOp();
+        SetMember(page, "Session", session);
+        SetMember(page, "_loaded", true);
+        SetMember(page, "_access", new TransactionAccess { CanBrowse = true });
+        SetMember(page, "_original", new FinancialTransaction());
+        SetMember(page, "_model", new FinancialTransaction());
+        Assert.Null(Call<ClayPresenceTarget?>(page, "GetPresenceTarget"));
+
+        var row = new FinancialTransaction { Id = 42 };
+        SetMember(page, "_original", row);
+        SetMember(page, "_model", row.Clone());
+        var target = Call<ClayPresenceTarget?>(page, "GetPresenceTarget");
+        Assert.NotNull(target);
+        Assert.Equal(ClayPresenceKey.Create("DS_doc", "vwТранзакции", 42), target!.Key);
+        SetMember(page, "_model", new FinancialTransaction { Id = 43 });
+        Assert.Null(Call<ClayPresenceTarget?>(page, "GetPresenceTarget"));
+    }
+
+    [Fact]
+    public async Task FinOpReadState_InputAndPendingDeliveryAreNotClean()
+    {
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var js = new PageJsRuntime();
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+
+        CallVoid(page, "TrackInput");
+        js.Responses.Enqueue(true);
+        var inputState = await (Task<ClayEditorState?>)Start(page, "ReadState");
+        Assert.True(inputState!.Modified);
+
+        SetMember(page, "_rawPending", false);
+        SetMember(page, "_pendingParentRefresh", Guid.NewGuid().ToString("N"));
+        js.Responses.Enqueue(false);
+        var deliveryState = await (Task<ClayEditorState?>)Start(page, "ReadState");
+        Assert.True(deliveryState!.Modified);
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpReadState_ReturnedRawValueDoesNotCountAsChange()
+    {
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var js = new PageJsRuntime();
+        await using var drafts = new ClayDraftService(js);
+        var registration = await drafts.RegisterRamHandleAsync("Transactions.FinOp", "42", "54", 1,
+            "#finop-test", Guid.NewGuid());
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "_draft", registration);
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+        CallVoid(page, "TrackInput");
+        js.Responses.Enqueue(false);
+        js.Responses.Enqueue(new ClayDraftEditorCloseState(7, true, ["main"]));
+
+        var state = await (Task<ClayEditorState?>)Start(page, "ReadState");
+
+        Assert.NotNull(state);
+        Assert.False(state!.Modified);
+        Assert.False(GetMember<bool>(page, "_rawPending"));
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpBeforeNavigation_CleanSavedDraftIsClosed()
+    {
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var js = new PageJsRuntime();
+        await using var drafts = new ClayDraftService(js);
+        var registration = await drafts.RegisterRamHandleAsync("Transactions.FinOp", "42", "54", 1,
+            "#finop-test", Guid.NewGuid());
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "_draft", registration);
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+        js.Responses.Enqueue(false);
+        var navigation = new LocationChangingContext { TargetLocation = "http://localhost/finop.aspx" };
+
+        await Invoke(page, "BeforeNavigationAsync", navigation);
+
+        Assert.False(NavigationPrevented(navigation));
+        Assert.True(GetMember<bool>(page, "_allowConfirmedNavigation"));
+        Assert.Null(GetMember<ClayDraftRegistration?>(page, "_draft"));
+        Assert.Single(js.Calls, x => x.Name == "clayDraftStore.closeRam");
+        await page.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FinOpBeforeNavigation_UndeliveredParentRefreshRequiresExplicitChoice(bool abandon)
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        var dialogs = context.Render<MudDialogProvider>();
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var parent = Guid.NewGuid().ToString("N");
+        var js = new PageJsRuntime();
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "Dialogs", context.Services.GetRequiredService<IDialogService>());
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+        SetMember(page, "_pendingParentRefresh", parent);
+        js.Responses.Enqueue(false);
+        var navigation = new LocationChangingContext { TargetLocation = "http://localhost/finop.aspx" };
+
+        var operation = dialogs.InvokeAsync(() => Start(page, "BeforeNavigationAsync", navigation));
+        var choice = abandon ? "Перейти без передачи" : "Остаться";
+        dialogs.WaitForAssertion(() => Assert.Contains(choice, dialogs.Markup));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == choice).ClickAsync());
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(!abandon, NavigationPrevented(navigation));
+        Assert.Equal(abandon, GetMember<bool>(page, "_allowConfirmedNavigation"));
+        Assert.Equal(abandon, GetMember<string?>(page, "_pendingParentRefresh") is null);
+        Assert.Single(js.Calls, x => x.Name == "transactionsEditor.refreshParent");
+        Assert.DoesNotContain(js.Calls, x => x.Name.StartsWith("clayDialogResult.finish", StringComparison.Ordinal));
+        await page.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FinOpBeforeNavigation_RawInputRequiresConfirmation(bool confirmed)
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        var dialogs = context.Render<MudDialogProvider>();
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var js = new PageJsRuntime();
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "Dialogs", context.Services.GetRequiredService<IDialogService>());
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+        CallVoid(page, "TrackInput");
+        js.Responses.Enqueue(true);
+        var navigation = new LocationChangingContext { TargetLocation = "http://localhost/finop.aspx" };
+
+        var operation = dialogs.InvokeAsync(() => Start(page, "BeforeNavigationAsync", navigation));
+        var choice = confirmed ? "Перейти" : "Остаться";
+        dialogs.WaitForAssertion(() => Assert.Contains("Несохранённые изменения", dialogs.Markup));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == choice).ClickAsync());
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(!confirmed, NavigationPrevented(navigation));
+        Assert.Equal(confirmed, GetMember<bool>(page, "_allowConfirmedNavigation"));
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpBeforeNavigation_DraftCleanupFailurePreventsConfirmedExit()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        var dialogs = context.Render<MudDialogProvider>();
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var js = new PageJsRuntime { FailNextClose = true };
+        await using var drafts = new ClayDraftService(js);
+        var registration = await drafts.RegisterRamHandleAsync("Transactions.FinOp", "42", "54", 1,
+            "#finop-test", Guid.NewGuid());
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "Dialogs", context.Services.GetRequiredService<IDialogService>());
+        SetMember(page, "_draft", registration);
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+        CallVoid(page, "TrackInput");
+        js.Responses.Enqueue(true);
+        var navigation = new LocationChangingContext { TargetLocation = "http://localhost/finop.aspx" };
+
+        var operation = dialogs.InvokeAsync(() => Start(page, "BeforeNavigationAsync", navigation));
+        dialogs.WaitForAssertion(() => Assert.Contains("Несохранённые изменения", dialogs.Markup));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Перейти").ClickAsync());
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(NavigationPrevented(navigation));
+        Assert.False(GetMember<bool>(page, "_allowConfirmedNavigation"));
+        Assert.True(GetMember<bool>(page, "_draftCleanupPending"));
+        Assert.NotNull(GetMember<ClayDraftRegistration?>(page, "_draft"));
+        Assert.Single(js.Calls, x => x.Name == "clayDraftStore.closeRam");
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpBeforeNavigation_CancellingSecondDialogKeepsDeliveryRetry()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        var dialogs = context.Render<MudDialogProvider>();
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var parent = Guid.NewGuid().ToString("N");
+        var js = new PageJsRuntime();
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "Dialogs", context.Services.GetRequiredService<IDialogService>());
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", original.Clone());
+        SetMember(page, "_loaded", true);
+        SetMember(page, "_pendingParentRefresh", parent);
+        CallVoid(page, "TrackInput");
+        js.Responses.Enqueue(false);
+        js.Responses.Enqueue(true);
+        var navigation = new LocationChangingContext { TargetLocation = "http://localhost/finop.aspx" };
+
+        var operation = dialogs.InvokeAsync(() => Start(page, "BeforeNavigationAsync", navigation));
+        dialogs.WaitForAssertion(() => Assert.Contains("Перейти без передачи", dialogs.Markup));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Перейти без передачи").ClickAsync());
+        dialogs.WaitForAssertion(() => Assert.Contains("Несохранённые изменения", dialogs.Markup));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Остаться").ClickAsync());
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(NavigationPrevented(navigation));
+        Assert.False(GetMember<bool>(page, "_allowConfirmedNavigation"));
+        Assert.Equal(parent, GetMember<string?>(page, "_pendingParentRefresh"));
+        Assert.Single(js.Calls, x => x.Name == "transactionsEditor.refreshParent");
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpClose_PageCloseFailureKeepsDeliveryRetry()
+    {
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        var dialogs = context.Render<MudDialogProvider>();
+        var parent = Guid.NewGuid().ToString("N");
+        var js = new PageJsRuntime { FailNextPageClose = true };
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "Dialogs", context.Services.GetRequiredService<IDialogService>());
+        SetMember(page, "_pendingParentRefresh", parent);
+        js.Responses.Enqueue(false);
+
+        var operation = dialogs.InvokeAsync(() => Start(page, "Close"));
+        dialogs.WaitForAssertion(() => Assert.Contains("Закрыть без передачи", dialogs.Markup));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Закрыть без передачи").ClickAsync());
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(GetMember<bool>(page, "_done"));
+        Assert.True(GetMember<bool>(page, "_pendingReturn"));
+        Assert.Equal(parent, GetMember<string?>(page, "_pendingParentRefresh"));
+        js.Responses.Enqueue(true);
+        await Invoke(page, "Close");
+        Assert.True(GetMember<bool>(page, "_done"));
+        Assert.Null(GetMember<string?>(page, "_pendingParentRefresh"));
+        Assert.Equal(2, js.Calls.Count(x => x.Name == "transactionsEditor.refreshParent"));
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public void FinOpTechnicalStore_ExpectedInputUsesSameHashIdFallbackAsSelect()
+    {
+        var page = new FinOp();
+        SetMember(page, "_model", new FinancialTransaction { StoreBeforeId = -1, StoreAfterId = 555 });
+        SetMember(page, "_selectedText", new Dictionary<string, string>
+        {
+            ["StoreBefore"] = "", ["StoreAfter"] = ""
+        });
+
+        var expected = Call<Dictionary<string, string>>(page, "ExpectedInput");
+
+        Assert.Equal("#-1", expected["StoreBefore"]);
+        Assert.Equal("#555", expected["StoreAfter"]);
+    }
+
+    [Fact]
+    public async Task FinOpInvalidEntry_CleanStateAllowsRefreshAndCloseWithoutDml()
+    {
+        var js = new PageJsRuntime();
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "_loaded", true);
+        SetMember(page, "_error", "Параметр «id» должен содержать целый код.");
+
+        var state = await (Task<ClayEditorState?>)Start(page, "ReadState");
+        Assert.NotNull(state);
+        Assert.False(state!.Modified);
+
+        await Invoke(page, "Close");
+
+        Assert.True(GetMember<bool>(page, "_done"));
+        Assert.Single(js.Calls.Where(x => x.Name == "transactionsEditor.close"));
+        await page.DisposeAsync();
     }
 
     [Fact]
@@ -121,7 +467,7 @@ public sealed class TransactionPageStateTests
     {
         DapperColumnMapper.Initialize();
         using var documents = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
-            Script.Rows(Script.Row(("Id", 12), ("Name", "Реализация"), ("GroupId", 2))), Script.Rows()
+            Script.Rows(Script.Row(("Id", 12), ("Name", "Реализация"), ("GroupId", 2))), Script.Rows(), Script.Rows(), Script.Rows()
         ])));
         using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
         using var people = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
@@ -190,6 +536,83 @@ public sealed class TransactionPageStateTests
         Assert.False(GetMember<bool>(page.Instance, "_draftConflict"));
     }
 
+    [Fact]
+    public async Task Extraction_AddRemoveTwoCompaniesAndProjectsAndBuildReport()
+    {
+        DapperColumnMapper.Initialize();
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>(), false)
+        {
+            Respond = command => command.CommandText == SQLQueries.SELECT_ТекущийСотрудникПоPrincipal
+                ? Script.Rows(Script.Row(("КодСотрудника", 54)))
+                : Script.Rows(Script.Row(("Value", 71)))
+        });
+        using var persons = Manager(new ScriptedConnection(new Queue<ScriptEntry>(), false)
+        {
+            Respond = command => command.CommandText == SQLQueries.SELECT_ТипыВыписки
+                ? Script.Rows(Script.Row(("Id", 5), ("Name", "Выписка")))
+                : Script.Rows(Script.Row(("Id", 12), ("Name", "Компания 12")),
+                    Script.Row(("Id", 13), ("Name", "Компания 13")))
+        });
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", new Employee { Id = 54 });
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<bool>("clayFormWindow.open", _ => true).SetResult(true);
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        context.Services.AddSingleton(new ClayErrorService());
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["rpt_PaysExtraction"] = "https://reports.invalid/extraction" }).Build());
+        context.Services.AddSingleton(new ClayAppSettings());
+        context.Services.AddKeyedSingleton("DS_user", users);
+        context.Services.AddKeyedSingleton("DS_person", persons);
+        context.Services.AddSingleton(session);
+        context.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        context.Services.AddSingleton(new ClayFormWindowService(context.JSInterop.JSRuntime));
+        var navigation = new FakeNavigationManager();
+        navigation.NavigateTo("http://localhost/extraction.aspx");
+        context.Services.AddSingleton<Microsoft.AspNetCore.Components.NavigationManager>(navigation);
+        var page = context.Render<Extraction>();
+        page.WaitForAssertion(() => Assert.True(GetMember<bool>(page.Instance, "_loaded")));
+
+        foreach (var id in new[] { 12, 13, 12 })
+        {
+            var select = page.FindComponent<ClaySelect<ExtractionCompanyInfo, int?>>();
+            await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(id));
+            await page.InvokeAsync(() => page.FindAll("button").Single(x => x.TextContent.Trim() == "Добавить компанию").ClickAsync());
+        }
+        foreach (var id in new[] { 15, 16, 15 })
+        {
+            var select = page.FindComponent<ClaySelect<BusinessProject, int?>>();
+            await page.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(id));
+            await page.InvokeAsync(() => select.Instance.SelectedItemChanged.InvokeAsync(new BusinessProject { Id = id, Name = $"Проект {id}" }));
+            await page.InvokeAsync(() => page.FindAll("button").Single(x => x.TextContent.Trim() == "Добавить проект").ClickAsync());
+        }
+
+        Assert.Equal(2, page.FindAll("div[aria-label='Выбранные компании'] > span").Count);
+        Assert.Equal(2, page.FindAll("div[aria-label='Выбранные проекты'] > span").Count);
+        await page.InvokeAsync(() => page.FindAll("div[aria-label='Выбранные компании'] button").First().ClickAsync());
+        await page.InvokeAsync(() => page.FindAll("div[aria-label='Выбранные проекты'] button").First().ClickAsync());
+        Assert.Contains("Компания 13", page.Markup);
+        Assert.Contains("Проект 16", page.Markup);
+        Assert.True(Call<bool>(page.Instance, "get_CanRun"));
+        var reportButton = page.FindAll("button").Single(x => x.TextContent.Trim() == "Выписка");
+        Assert.False(reportButton.HasAttribute("disabled"));
+        await page.InvokeAsync(() => reportButton.ClickAsync());
+        var reportIssue = GetMember<string?>(page.Instance, "_error");
+        Assert.True(reportIssue is null, reportIssue);
+
+        Assert.True(Call<bool>(page.Instance, "get_CanRun"), GetMember<string?>(page.Instance, "_error") ?? "CanRun=false");
+        var open = Assert.Single(context.JSInterop.Invocations["clayFormWindow.open"]);
+        var url = Assert.IsType<string>(open.Arguments[0]);
+        Assert.Contains("Persons=13", url);
+        Assert.Contains("BProjects=16", url);
+        Assert.Contains("Detail=2", url);
+        Assert.Contains("BreakByCompany=1", url);
+        Assert.Equal(13, Assert.Single(GetMember<List<int>>(page.Instance, "_companiesSelected")));
+        Assert.Equal(16, Assert.Single(GetMember<List<int>>(page.Instance, "_projectsSelected")));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -229,9 +652,15 @@ public sealed class TransactionPageStateTests
         Assert.Empty(context.JSInterop.Invocations["clayFormWindow.open"]);
 
         await page.InvokeAsync(() => Invoke(page.Instance, "RunExternal",
-            (Func<Task>)(() => Task.FromException(SqlExceptionFactory.Create(53, "fixture")))));
+            (Func<Task>)(() =>
+            {
+                var error = SqlExceptionFactory.Create(53, "fixture");
+                context.Services.GetRequiredService<ClayErrorService>().HandleSqlError(error, "Server=synthetic", "SELECT 1", []);
+                return Task.FromException(error);
+            })));
 
-        Assert.Contains("Не удалось повторно проверить права выписки.", page.Markup);
+        Assert.True(context.Services.GetRequiredService<ClayErrorService>().HasError);
+        Assert.DoesNotContain("Не удалось повторно проверить права выписки.", page.Markup);
         Assert.Empty(context.JSInterop.Invocations["clayFormWindow.open"]);
 
         GetMember<List<int>>(page.Instance, "_companiesSelected").Add(10);
@@ -451,6 +880,27 @@ public sealed class TransactionPageStateTests
     }
 
     [Fact]
+    public async Task FinOpDelivery_NullParentAckKeepsPendingUntilExplicitTrue()
+    {
+        var parent = Guid.NewGuid().ToString("N");
+        var js = new PageJsRuntime();
+        var page = new FinOp();
+        SetMember(page, "JS", js);
+        SetMember(page, "_entry", new FinOpEntry { Id = 42, ParentRefresh = parent });
+        SetMember(page, "_pendingParentRefresh", parent);
+
+        js.Responses.Enqueue(null);
+        await Invoke(page, "DeliverPendingResultAsync");
+        Assert.Equal(parent, GetMember<string?>(page, "_pendingParentRefresh"));
+
+        js.Responses.Enqueue(true);
+        await Invoke(page, "RetryDelivery");
+        Assert.Null(GetMember<string?>(page, "_pendingParentRefresh"));
+        Assert.Equal(2, js.Calls.Count(x => x.Name == "transactionsEditor.refreshParent"));
+        await page.DisposeAsync();
+    }
+
+    [Fact]
     public async Task FinOpDelivery_RetriesOnlyResultAndParentRefreshWithoutDml()
     {
         var parent = Guid.NewGuid().ToString("N");
@@ -508,11 +958,13 @@ public sealed class TransactionPageStateTests
             Rows = [WriteRow(stored)], Started = started, Release = release, IgnoreCancellation = true
         };
         var connection = new ScriptedConnection(new Queue<ScriptEntry>([
-            Grant(), WriteType(), Grant(), WriteType(), Script.Rows(WriteRow(original)),
+            Grant(), WriteType(), Grant(), WriteType(), Script.Rows(), Script.Rows(WriteRow(original)),
             Script.Scalar(1), Script.Rows(WriteRow(stored)), afterCommit
         ])) { AllowTransactions = true };
         using var documents = Manager(connection);
         using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0))),
             Script.Rows(Script.Row(("КодСотрудника", 54))),
             Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0)))
         ]), false));
@@ -525,6 +977,9 @@ public sealed class TransactionPageStateTests
         SetMember(page, "Documents", documents);
         SetMember(page, "Users", users);
         SetMember(page, "People", people);
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", ActorWithRealization());
+        SetMember(page, "Session", session);
         SetMember(page, "Auth", new TestAuthenticationStateProvider());
         SetMember(page, "JS", js);
         SetMember(page, "Nav", navigation);
@@ -583,11 +1038,13 @@ public sealed class TransactionPageStateTests
         stored.ChangedBy = 54;
         stored.ChangedAt = stamp.AddSeconds(1);
         var connection = new ScriptedConnection(new Queue<ScriptEntry>([
-            Grant(), WriteType(), Grant(), WriteType(), Script.Rows(WriteRow(original)),
+            Grant(), WriteType(), Grant(), WriteType(), Script.Rows(), Script.Rows(WriteRow(original)),
             Script.Scalar(1), Script.Rows(WriteRow(stored)), readFailed ? Script.Rows() : Script.Rows(WriteRow(stored))
         ])) { AllowTransactions = true };
         using var documents = Manager(connection);
         using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))),
+            Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0))),
             Script.Rows(Script.Row(("КодСотрудника", 54))),
             Script.Rows(Script.Row(("RoleId", (int)Роли.Финансист_реализации), ("PersonId", 0)))
         ]), false));
@@ -600,6 +1057,9 @@ public sealed class TransactionPageStateTests
         SetMember(page, "Documents", documents);
         SetMember(page, "Users", users);
         SetMember(page, "People", people);
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", ActorWithRealization());
+        SetMember(page, "Session", session);
         SetMember(page, "Auth", new TestAuthenticationStateProvider());
         SetMember(page, "JS", js);
         SetMember(page, "Nav", navigation);
@@ -641,7 +1101,7 @@ public sealed class TransactionPageStateTests
     {
         DapperColumnMapper.Initialize();
         var documentConnection = new ScriptedConnection(new Queue<ScriptEntry>([
-            Script.Rows(Script.Row(("Id", 12), ("Name", "Реализация"), ("GroupId", 2))), Script.Rows()
+            Script.Rows(Script.Row(("Id", 12), ("Name", "Реализация"), ("GroupId", 2))), Script.Rows(), Script.Rows(), Script.Rows()
         ]));
         using var documents = Manager(documentConnection);
         using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
@@ -719,7 +1179,7 @@ public sealed class TransactionPageStateTests
         var model = GetMember<FinancialTransaction>(page.Instance, "_model");
         Assert.Equal(101, model.PersonBeforeId);
         Assert.Equal(202, model.PersonAfterId);
-        Assert.Equal(2, documentConnection.CommandLog.Count);
+        Assert.Equal(4, documentConnection.CommandLog.Count);
     }
 
     [Fact]
@@ -817,7 +1277,7 @@ public sealed class TransactionPageStateTests
         Assert.Equal(10, model.PersonBeforeId);
         Assert.Equal(20, model.PersonAfterId);
         Assert.Equal(900, model.ContractDocumentId);
-        Assert.Equal((2066, GetMember<long>(page.Instance, "_edit")), GetMember<(int, long)?>(page.Instance, "_duplicateConsent"));
+        Assert.Null(GetMember<(int, long)?>(page.Instance, "_duplicateConsent"));
         Assert.DoesNotContain(documentConnection.CommandLog, x => x.Contains("INSERT", StringComparison.OrdinalIgnoreCase) ||
             x.Contains("UPDATE", StringComparison.OrdinalIgnoreCase) || x.Contains("DELETE", StringComparison.OrdinalIgnoreCase));
         Assert.Empty(context.JSInterop.Invocations["clayDraftStore.saveTypedScope"]);
@@ -884,8 +1344,8 @@ public sealed class TransactionPageStateTests
         };
         var connection = new ScriptedConnection(new Queue<ScriptEntry>([
             Script.Rows(), Script.Rows(),
-            Grant(), old,
-            Grant(), Script.Rows(Aggregate(3, 13)), Grant(), Script.Rows()
+            Grant(), Grant(), old,
+            Grant(), Grant(), Script.Rows(Aggregate(3, 13)), Grant(), Grant(), Script.Rows()
         ]));
         using var documents = Manager(connection);
         using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
@@ -943,6 +1403,270 @@ public sealed class TransactionPageStateTests
         Assert.False(GetMember<bool>(page.Instance, "_loading"));
     }
 
+    [Fact]
+    public void SearchUrl_FixedDocumentPersonAndCurrencyReachDomainSqlAfterReset()
+    {
+        var page = new Search();
+        SetMember(page, "_entry", TransactionSearchEntry.Parse(new Uri(
+            "http://localhost/search.aspx?TransactionDocument=71&TransactionPersonB=201&TransactionValuta=183"), null));
+        var root = new ClayFilterGroupNode();
+
+        var filter = Call<TransactionFilterNode?>(page, "DomainFilter", root);
+        var parameters = new DynamicParameters();
+        var sql = TransactionFilter.BuildSql(filter, parameters);
+        var values = parameters.ParameterNames.Select(name => parameters.Get<object>(name)).ToArray();
+
+        Assert.Contains("BasisDocumentId", sql);
+        Assert.Contains("ProofDocumentId", sql);
+        Assert.Contains("ContractDocumentId", sql);
+        Assert.Contains("AnnexDocumentId", sql);
+        Assert.Contains("PersonBeforeId", sql);
+        Assert.Contains("CurrencyId", sql);
+        Assert.Contains(71, values);
+        Assert.Contains(201, values);
+        Assert.Contains(183, values);
+    }
+
+    [Fact]
+    public void SearchPeriod_UsesOneTwoClauseLeafForLeapDay()
+    {
+        var page = new Search();
+        var changed = Call<bool>(page, "UpdatePeriod", "Date",
+            new ClayPeriod(ClayPeriodKind.Day, new DateTime(2024, 2, 29), new DateTime(2024, 2, 29)), "tx-date");
+
+        Assert.True(changed);
+        var leaf = Assert.IsType<ColumnFilter>(Assert.Single(
+            GetMember<ClayDataQuery>(page, "_query").CompositeFilter!.Nodes));
+        Assert.True(leaf.HasSecondClause);
+        Assert.Equal(new DateTime(2024, 2, 29), leaf.Value);
+        Assert.Equal(new DateTime(2024, 3, 1), leaf.SecondValue);
+    }
+
+    [Fact]
+    public void SearchPeriod_MultipleDateLeavesUseNeutralStateInsteadOfFirstLeaf()
+    {
+        var page = new Search();
+        SetMember(page, "_operationPeriod", new ClayPeriod(ClayPeriodKind.Day, DateTime.Today, DateTime.Today));
+        var query = new ClayDataQuery
+        {
+            CompositeFilter = new()
+            {
+                Nodes =
+                [
+                    new ColumnFilter { Column = "Date", Operator = ColumnFilterOperator.GreaterThanOrEqual, Value = new DateTime(2026, 1, 1) },
+                    new ColumnFilter { Column = "Date", Operator = ColumnFilterOperator.LessThan, Value = new DateTime(2026, 2, 1) }
+                ]
+            }
+        };
+
+        CallVoid(page, "SynchronizePeriods", query);
+
+        var period = GetMember<ClayPeriod>(page, "_operationPeriod");
+        Assert.Equal(ClayPeriodKind.Custom, period.Kind);
+        Assert.Null(period.From);
+        Assert.Null(period.To);
+    }
+
+    [Fact]
+    public async Task SearchPreferences_FullCatalogSurvivesAndVisibilityIsSavedWithoutStaleGrid()
+    {
+        DapperColumnMapper.Initialize();
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("Name", "TransactionColumns"), ("Value", "1,2,3,6,9")))
+        ]), false)
+        {
+            Respond = command => command.CommandText == SQLQueries.INSERT_PersonPreference
+                ? Script.NonQuery() : Script.Rows(Script.Row(("КодСотрудника", 54)))
+        };
+        using var users = Manager(connection);
+        var page = new Search();
+        SetMember(page, "Users", users);
+        SetMember(page, "Auth", new TestAuthenticationStateProvider());
+        SetMember(page, "CurrentUser", new Employee { Id = 54 });
+        SetMember(page, "_access", new TransactionAccess { CanBrowse = true, CanUseProjects = true });
+        var navigation = new FakeNavigationManager();
+        navigation.NavigateTo("http://localhost/search.aspx");
+        SetMember(page, "Nav", navigation);
+
+        await Invoke(page, "LoadPreferencesAsync", CancellationToken.None);
+        Assert.Equal(14, GetMember<int[]>(page, "_columnProfile").Length);
+        Assert.Equal([0, 1, 2, 3, 6, 9], GetMember<int[]>(page, "_visibleColumns"));
+        SetMember(page, "_visibleColumns", new[] { 0, 1, 2, 3, 6, 7, 9 });
+        await Invoke(page, "SavePreferencesAsync", CancellationToken.None);
+
+        var write = connection.ParameterLog.Single(x => x.ContainsKey("Name") && Equals(x["Name"], "TransactionColumns"));
+        Assert.Equal("1,2,3,6,7,9", write["Value"]);
+    }
+
+    [Fact]
+    public async Task FinOpPlan_ChangingDependentAmountRequiresFreshCalculation()
+    {
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", ActorWithRealization());
+        using var resources = Manager(new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()])));
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        var model = original.Clone();
+        model.CurrencyId = (int)Валюты.Рубль;
+        var additional = original.Clone();
+        additional.Id = 0;
+        additional.Amount = 3;
+        var page = new FinOp();
+        SetMember(page, "Session", session);
+        SetMember(page, "Resources", resources);
+        SetMember(page, "_model", model);
+        SetMember(page, "_original", original);
+        SetMember(page, "_operations", new[] { model.Clone(), additional });
+        SetMember(page, "_entry", new FinOpEntry { Id = 42 });
+        SetMember(page, "_access", new TransactionAccess { CanBrowse = true, CanEdit = true, WriteRealization = true });
+        SetMember(page, "_loaded", true);
+        SetMember(page, "_documentCalculation", true);
+
+        await Invoke(page, "ChangeAmount", 80m);
+
+        Assert.True(GetMember<bool>(page, "_operationsStale"));
+        Assert.Equal(3, GetMember<IReadOnlyList<FinancialTransaction>>(page, "_operations")[1].Amount);
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpChangeDocument_AccessFailureSetsGuardBeforeWrite()
+    {
+        DapperColumnMapper.Initialize();
+        var stamp = new DateTime(2028, 3, 1);
+        var original = ValidWriteRow(stamp);
+        original.Id = 42;
+        var model = original.Clone();
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>()));
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", ActorWithRealization());
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(), Script.Error(new UnauthorizedAccessException("source revoked"))
+        ]));
+        using var documents = Manager(connection);
+        var page = new FinOp();
+        SetMember(page, "Documents", documents);
+        SetMember(page, "Session", session);
+        SetMember(page, "_entry", new FinOpEntry { Id = 42 });
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", model);
+        SetMember(page, "_access", new TransactionAccess { CanBrowse = true, CanEdit = true, WriteRealization = true });
+        SetMember(page, "_loaded", true);
+
+        await Invoke(page, "ChangeDocument", "Proof", 2066);
+
+        Assert.True(GetMember<bool>(page, "_operationsStale"));
+        Assert.Equal(2066, GetMember<FinancialTransaction>(page, "_model").ProofDocumentId);
+        Assert.Null(GetMember<(int, long)?>(page, "_duplicateConsent"));
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("UPDATE dbo.vwТранзакции") || x.Contains("INSERT INTO dbo.vwТранзакции"));
+        await Invoke(page, "Write", false, Array.Empty<TransactionWarningKind>());
+        Assert.DoesNotContain(connection.CommandLog, x => x.Contains("UPDATE dbo.vwТранзакции") || x.Contains("INSERT INTO dbo.vwТранзакции"));
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task FinOpWrite_FailedOrDeferredFillBlocksSingleSave()
+    {
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>());
+        using var documents = Manager(connection);
+        var original = ValidWriteRow(new DateTime(2028, 3, 1));
+        original.Id = 42;
+        var model = original.Clone();
+        model.Amount = 500;
+        model.ProofDocumentId = 2066;
+        var page = new FinOp();
+        SetMember(page, "Documents", documents);
+        SetMember(page, "_entry", new FinOpEntry { Id = 42 });
+        SetMember(page, "_original", original);
+        SetMember(page, "_model", model);
+        SetMember(page, "_access", new TransactionAccess { CanBrowse = true, CanEdit = true, WriteRealization = true });
+        SetMember(page, "_loaded", true);
+        SetMember(page, "_operationsStale", true);
+
+        await Invoke(page, "Write", false, Array.Empty<TransactionWarningKind>());
+
+        Assert.Empty(connection.CommandLog);
+        Assert.Contains("Повторно выберите документ-источник", GetMember<string>(page, "_error"));
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task SearchExport_RevokedBrowseDoesNotReleaseCachedPage()
+    {
+        DapperColumnMapper.Initialize();
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))), Script.Rows()
+        ]), false));
+        var denied = Script.Rows(Script.Row(("CanBrowse", false), ("CanSelect", false),
+            ("CanInsert", false), ("CanUpdate", false), ("CanDelete", false)));
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([denied]), false);
+        using var documents = Manager(connection);
+        var page = new Search();
+        SetMember(page, "Users", users);
+        SetMember(page, "Documents", documents);
+        SetMember(page, "Auth", new TestAuthenticationStateProvider());
+        SetMember(page, "CurrentUser", new Employee { Id = 54 });
+        SetMember(page, "_gridRows", new IClayGridRow[]
+        {
+            new DetailRow<TransactionSearchRow> { Item = new TransactionSearchRow { Id = 200 } }
+        });
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await (Task<IReadOnlyList<IClayGridRow>>)Start(page, "ExportRowsAsync", ExcelExportMode.CurrentPage,
+                Array.Empty<int>()));
+
+        Assert.Single(connection.CommandLog);
+        await page.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task SearchRead_CurrentSqlFailureClearsRowsTotalsAndMarksUnsuccessful()
+    {
+        DapperColumnMapper.Initialize();
+        using var documents = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(), Script.Rows(), Script.Error(SqlExceptionFactory.Create(53, "read failure"))
+        ]), false));
+        using var users = Manager(new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("КодСотрудника", 54))), Script.Rows()
+        ]), false));
+        using var resources = Manager(new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()])));
+        var session = new TransactionUserContext(users);
+        SetMember(session, "CurrentUser", new Employee { Id = 54 });
+        await using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+        context.Services.AddMudExtensions();
+        context.Services.AddSingleton(new ClayErrorService());
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        context.Services.AddSingleton(new ClayAppSettings());
+        context.Services.AddSingleton(Options.Create(new ClayGridDynamicSettings()));
+        context.Services.AddSingleton(documents);
+        context.Services.AddKeyedSingleton("DS_user", users);
+        context.Services.AddKeyedSingleton("DS_person", users);
+        context.Services.AddKeyedSingleton("DS_resource", resources);
+        context.Services.AddSingleton(session);
+        context.Services.AddSingleton<AuthenticationStateProvider>(new TestAuthenticationStateProvider());
+        context.Services.AddSingleton<TransactionDirectory>(new DeferredDirectory());
+        context.Services.AddSingleton(new ClayFormWindowService(context.JSInterop.JSRuntime));
+        var page = context.Render<Search>();
+        page.WaitForAssertion(() => Assert.True(GetMember<bool>(page.Instance, "_loaded")));
+        SetMember(page.Instance, "_hasSearched", true);
+        SetMember(page.Instance, "_lastReadSucceeded", true);
+        SetMember(page.Instance, "_gridRows", new IClayGridRow[]
+        {
+            new DetailRow<TransactionSearchRow> { Item = new TransactionSearchRow { Id = 200 } }
+        });
+        SetMember(page.Instance, "_totals", new[] { new TransactionCurrencyTotal { Amount = 10 } });
+
+        var refreshed = await page.InvokeAsync(() => page.Instance.RefreshFromChildAsync());
+
+        Assert.False(refreshed);
+        Assert.False(GetMember<bool>(page.Instance, "_lastReadSucceeded"));
+        Assert.Empty(GetMember<IReadOnlyList<IClayGridRow>>(page.Instance, "_gridRows"));
+        Assert.Empty(GetMember<IReadOnlyList<TransactionCurrencyTotal>>(page.Instance, "_totals"));
+        Assert.Equal(0, GetMember<ClayDataQuery>(page.Instance, "_query").TotalCount);
+    }
+
     private static ScriptEntry Grant() => Script.Rows(Script.Row(("CanBrowse", true), ("CanSelect", true),
         ("CanInsert", true), ("CanUpdate", true), ("CanDelete", true)));
 
@@ -951,6 +1675,8 @@ public sealed class TransactionPageStateTests
         var result = new Queue<ScriptEntry>();
         result.Enqueue(Script.Rows(Script.Row(("Id", 6), ("Name", "Заём"), ("GroupId", 1)),
             Script.Row(("Id", 3), ("Name", "Проценты"), ("GroupId", 1))));
+        result.Enqueue(Script.Rows());
+        result.Enqueue(Script.Rows());
         result.Enqueue(Script.Rows());
         result.Enqueue(duplicate ? Script.Rows(Script.Row(("Value", 42))) : Script.Rows());
         result.Enqueue(Script.Rows(Script.Row(("Value", 2066))));
@@ -964,6 +1690,11 @@ public sealed class TransactionPageStateTests
             AddSourceRead(result, stamp);
             result.Enqueue(Script.Rows(Script.Row(("Value", 2313))));
             AddSourceRead(result, stamp);
+        }
+        if (!duplicate)
+        {
+            result.Enqueue(Script.Rows());
+            result.Enqueue(Script.Rows());
         }
         return result;
     }
@@ -1075,6 +1806,10 @@ public sealed class TransactionPageStateTests
         return (T)method.Invoke(target, arguments)!;
     }
 
+    private static bool NavigationPrevented(LocationChangingContext context) =>
+        (bool)(typeof(LocationChangingContext).GetProperty("DidPreventNavigation",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(context) ?? false);
+
     private static void SetMember(object target, string name, object? value)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -1094,6 +1829,13 @@ public sealed class TransactionPageStateTests
         var field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new MissingFieldException(target.GetType().Name, name);
         return (T)field.GetValue(target)!;
+    }
+
+    private static Employee ActorWithRealization()
+    {
+        var employee = new Employee { Id = 54 };
+        employee.SetRoleGrants([new EmployeeRoleGrant { RoleId = (int)Роли.Финансист_реализации, PersonId = 0 }]);
+        return employee;
     }
 
     private sealed class DeferredDirectory : TransactionDirectory
@@ -1121,6 +1863,7 @@ public sealed class TransactionPageStateTests
         public List<JsCall> Calls { get; } = [];
         public Queue<object?> Responses { get; } = new();
         public bool FailNextClose { get; set; }
+        public bool FailNextPageClose { get; set; }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => Invoke<TValue>(identifier, args);
 
@@ -1135,6 +1878,11 @@ public sealed class TransactionPageStateTests
             {
                 FailNextClose = false;
                 return ValueTask.FromException<TValue>(new JSException("delete refused"));
+            }
+            if (identifier == "transactionsEditor.close" && FailNextPageClose)
+            {
+                FailNextPageClose = false;
+                return ValueTask.FromException<TValue>(new JSException("close refused"));
             }
             if (Responses.Count > 0) return new ValueTask<TValue>((TValue)Responses.Dequeue()!);
             object? result = identifier switch

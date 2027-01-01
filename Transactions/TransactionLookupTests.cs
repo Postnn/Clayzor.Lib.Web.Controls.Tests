@@ -114,6 +114,68 @@ public sealed class TransactionLookupTests
         Assert.Contains("r.L<=selected.L AND r.R>=selected.R", connection.CommandLog.Single());
     }
 
+    [Theory]
+    [InlineData(TransactionDocumentKind.Basis, 1, 5)]
+    [InlineData(TransactionDocumentKind.Basis, 12, 1)]
+    [InlineData(TransactionDocumentKind.Proof, 1, 4)]
+    [InlineData(TransactionDocumentKind.Proof, 12, 2)]
+    [InlineData(TransactionDocumentKind.Contract, 1, 1)]
+    [InlineData(TransactionDocumentKind.Annex, 12, 1)]
+    public void DocumentFixedTypes_AreSharedBySearchAndCreateRules(TransactionDocumentKind kind,
+        int type, int count)
+    {
+        Assert.Equal(count, TransactionDocuments.FixedTypes(kind, type).Count);
+    }
+
+    [Fact]
+    public async Task DocumentCreate_RequiresSingleFixedTypeAndConfiguredUrl()
+    {
+        var empty = new ScriptedConnection(new Queue<ScriptEntry>());
+        using var db = Manager(empty);
+        Assert.Null(await TransactionDocuments.CreateAddressAsync(db, TransactionDocumentKind.Basis, 1));
+        Assert.Empty(empty.CommandLog);
+
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([
+            Script.Rows(Script.Row(("Value", "https://docs.invalid/create")))
+        ]));
+        using var documents = Manager(connection);
+        Assert.Equal("https://docs.invalid/create", await TransactionDocuments.CreateAddressAsync(
+            documents, TransactionDocumentKind.Contract, 1));
+        Assert.Single(connection.CommandLog);
+    }
+
+    [Theory]
+    [InlineData(202, true, 502)]
+    [InlineData(303, true, 503)]
+    [InlineData(505, true, null)]
+    [InlineData(999, false, null)]
+    [InlineData(null, false, null)]
+    public void ContractStoreMatch_UsesFirstParticipantIndex(int? person, bool matched, int? store)
+    {
+        var contract = new ContractPartyStores
+        {
+            Person1 = 101, Person2 = 202, Person3 = 303, Person5 = 505,
+            Store1 = 501, Store2 = 502, Store3 = 503
+        };
+        var result = TransactionParties.MatchContractStore(contract, person);
+        Assert.Equal(matched, result.Matched);
+        Assert.Equal(store, result.StoreId);
+    }
+
+    [Fact]
+    public async Task StoreQuery_ZeroUeResourceMeansNoResourceRestriction()
+    {
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>([Script.Rows()]));
+        using var db = Manager(connection);
+
+        await TransactionParties.StoresAsync(db, new TransactionStoreScope
+        {
+            PersonId = 10, KeeperId = 20, ResourceId = 0, Day = new DateTime(2028, 5, 20)
+        }, "", 42, 3);
+
+        Assert.Equal(DBNull.Value, connection.ParameterLog.Single()["ResourceId"]);
+    }
+
     private static TransactionDocumentScope Scope(int type) => new() { Kind = TransactionDocumentKind.Basis, TransactionTypeId = type };
 
     private static Dictionary<string, object?> Document(int id) => Document(id, "D" + id);

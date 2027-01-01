@@ -102,4 +102,33 @@ public sealed class TransactionEntryTests
         Assert.Equal(23, second.Clid);
         Assert.Null(second.TransactionType);
     }
+
+    [Fact]
+    public void SearchEntry_FixedRootParametersUseLegacySemantics()
+    {
+        var entry = TransactionSearchEntry.Parse(new Uri(
+            "http://localhost/search.aspx?TRANSACTIONDOCUMENT=71&TransactionPersonB=201&TransactionValuta=183"), null);
+
+        Assert.Equal("71", entry.FixedFilter["TransactionDocument"]);
+        Assert.Equal("201", entry.FixedFilter["TransactionPersonB"]);
+        var root = TransactionLegacyFilter.Parse(entry.FixedFilter);
+        Assert.NotNull(root);
+        var zero = TransactionSearchEntry.Parse(new Uri("http://localhost/search.aspx?TransactionValuta=0"), null);
+        Assert.Equal("0", zero.FixedFilter["TransactionValuta"]);
+        var empty = TransactionSearchEntry.Parse(new Uri("http://localhost/search.aspx?TransactionValuta=&TransactionType="), null);
+        Assert.Null(empty.TransactionType);
+        Assert.False(empty.TypeActive);
+        Assert.True(empty.TypeFixed);
+    }
+
+    [Fact]
+    public void SearchEntry_UnknownKeysIgnoredAndKnownDuplicatesRejected()
+    {
+        var entry = TransactionSearchEntry.Parse(new Uri(
+            "http://localhost/search.aspx?foo=1&foo=2&FOO=&TransactionDocument=71"), null);
+        Assert.Equal("71", entry.FixedFilter["TransactionDocument"]);
+        Assert.Single(entry.FixedFilter);
+        Assert.Throws<FormatException>(() => TransactionSearchEntry.Parse(new Uri(
+            "http://localhost/search.aspx?TransactionDocument=71&transactiondocument=72"), null));
+    }
 }

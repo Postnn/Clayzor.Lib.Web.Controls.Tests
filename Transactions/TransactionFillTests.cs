@@ -92,6 +92,29 @@ public sealed class TransactionFillTests
         Assert.Throws<FormatException>(() => TransactionFill.ApplyPayment(new FinancialTransaction(), source with { BasisIds = [70, 71] }));
     }
 
+    [Fact]
+    public async Task PaymentPlan_RubRateTwoPreservesDocumentRubResourceAndQuantityForWrite()
+    {
+        var source = new PaymentSource
+        {
+            DocumentId = 1, DocumentTypeId = (int)ТипыДокументов.Платёжное_поручение,
+            DocumentDate = new DateTime(2028, 1, 2), CurrencyId = (int)Валюты.Рубль,
+            Amount = 100, Rate = 2, CurrencyScale = 2, PayerBy = 10, RecipientBy = 20
+        };
+        var connection = new ScriptedConnection(new Queue<ScriptEntry>());
+        using var db = new DbManager("Server=synthetic", new FakeSqlErrorHandler(), () => connection);
+
+        var row = (await TransactionFill.BuildPaymentPlanAsync(db, new FinancialTransaction(), source)).Main;
+        TransactionWriteCoordinator.NormalizeForSave(row, preserveDocumentCalculation: true);
+
+        Assert.Equal(0, row.CurrencyId);
+        Assert.Equal(50m, row.Amount);
+        Assert.Equal(100m, row.AmountRub);
+        Assert.Equal((int)Валюты.Рубль, row.ResourceId);
+        Assert.Equal(100m, row.Quantity);
+        Assert.Empty(connection.CommandLog);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(2)]

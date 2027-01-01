@@ -22,6 +22,50 @@ public sealed class CorrectionChainTests
         Assert.True(result.RequiresCorrection);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Traverse_RootBranchFailsIdenticallyFromEveryNode(int start)
+    {
+        var nodes = new[]
+        {
+            new CorrectionNode { Id = 1, TypeId = 2078, Next = [2, 3] },
+            new CorrectionNode { Id = 2, TypeId = 2078, Previous = [1] },
+            new CorrectionNode { Id = 3, TypeId = 2078, Previous = [1] }
+        };
+        await Assert.ThrowsAsync<FormatException>(() => CorrectionChain.TraverseAsync(start, 2078,
+            (id, _) => Task.FromResult(nodes.SingleOrDefault(x => x.Id == id))));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Traverse_MergedParentsFailIdenticallyFromEveryNode(int start)
+    {
+        var nodes = new[]
+        {
+            new CorrectionNode { Id = 1, TypeId = 2078, Next = [3] },
+            new CorrectionNode { Id = 2, TypeId = 2078, Next = [3] },
+            new CorrectionNode { Id = 3, TypeId = 2078, Previous = [1, 2] }
+        };
+        await Assert.ThrowsAsync<FormatException>(() => CorrectionChain.TraverseAsync(start, 2078,
+            (id, _) => Task.FromResult(nodes.SingleOrDefault(x => x.Id == id))));
+    }
+
+    [Fact]
+    public async Task Traverse_AsymmetricLinkFailsClosed()
+    {
+        var nodes = new[]
+        {
+            new CorrectionNode { Id = 1, TypeId = 2078, Next = [2] },
+            new CorrectionNode { Id = 2, TypeId = 2078, Previous = [] }
+        };
+        await Assert.ThrowsAsync<FormatException>(() => CorrectionChain.TraverseAsync(1, 2078,
+            (id, _) => Task.FromResult(nodes.SingleOrDefault(x => x.Id == id))));
+    }
+
     [Fact]
     public async Task Traverse_RejectsCycleBranchMissingAndTypeChange()
     {

@@ -26,6 +26,25 @@ public sealed class TransactionGridQueryTests
     }
 
     [Fact]
+    public void EmptyNestedGroups_ArePrunedWithoutDroppingKnownConditions()
+    {
+        var root = TransactionGridQuery.ToDomain(new()
+        {
+            Nodes =
+            [
+                new ClayFilterGroupNode { Logic = LogicalOperator.Or },
+                new ColumnFilter { Column = "Id", Operator = ColumnFilterOperator.Equals, Value = 103 }
+            ]
+        });
+        var parameters = new DynamicParameters();
+        var sql = TransactionFilter.BuildSql(root, parameters);
+
+        Assert.Contains("_src.Id", sql);
+        Assert.Equal(103, parameters.Get<int>("tx0"));
+        Assert.Null(TransactionGridQuery.ToDomain(new()));
+    }
+
+    [Fact]
     public void UserTextIsAlwaysAParameter()
     {
         var root = TransactionGridQuery.ToDomain(new()

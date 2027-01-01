@@ -12,7 +12,7 @@ public sealed class TransactionSetWriteTests
     {
         var rows = Rows();
         var stored = rows.Select((x, i) => Stored(x, 501 + i)).ToArray();
-        var connection = Connection(Grant(), Type(), Script.Scalar(501), Row(stored[0]),
+        var connection = Connection(Grant(), Script.Rows(), Type(), Script.Scalar(501), Row(stored[0]),
             Type(), Script.Scalar(502), Row(stored[1]), Row(stored[0]), Row(stored[1]));
         using var db = Manager(connection);
         var result = await Core(db, rows);
@@ -28,7 +28,7 @@ public sealed class TransactionSetWriteTests
     {
         var rows = Rows();
         var first = Stored(rows[0], 501);
-        var connection = Connection(Grant(), Type(), Script.Scalar(501), Row(first), Type(),
+        var connection = Connection(Grant(), Script.Rows(), Type(), Script.Scalar(501), Row(first), Type(),
             Script.Error(new InvalidOperationException("second")));
         using var db = Manager(connection);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Core(db, rows));
@@ -42,7 +42,7 @@ public sealed class TransactionSetWriteTests
         var rows = Rows();
         var stored = rows.Select((x, i) => Stored(x, 501 + i)).ToArray();
         var connection = new ScriptedConnection(new Queue<ScriptEntry>([
-            Grant(), Type(), Script.Scalar(501), Row(stored[0]), Type(), Script.Scalar(502), Row(stored[1])
+            Grant(), Script.Rows(), Type(), Script.Scalar(501), Row(stored[0]), Type(), Script.Scalar(502), Row(stored[1])
         ]))
         { AllowTransactions = true, CommitFailure = new InvalidOperationException("unknown") };
         using var db = Manager(connection);
@@ -56,7 +56,7 @@ public sealed class TransactionSetWriteTests
     {
         var rows = Rows();
         var stored = rows.Select((x, i) => Stored(x, 501 + i)).ToArray();
-        var connection = Connection(Grant(), Type(), Script.Scalar(501), Row(stored[0]),
+        var connection = Connection(Grant(), Script.Rows(), Type(), Script.Scalar(501), Row(stored[0]),
             Type(), Script.Scalar(502), Row(stored[1]), Script.Error(new InvalidOperationException("read")));
         using var db = Manager(connection);
         var result = await Core(db, rows);
@@ -65,8 +65,15 @@ public sealed class TransactionSetWriteTests
         Assert.Equal(1, connection.CommittedTransactions);
     }
 
+    private static Employee Actor()
+    {
+        var employee = new Employee { Id = 54 };
+        employee.SetRoleGrants([new EmployeeRoleGrant { RoleId = (int)Роли.Финансист_реализации, PersonId = 0 }]);
+        return employee;
+    }
+
     private static Task<TransactionSetWriteResult> Core(DbManager db, FinancialTransaction[] rows) =>
-        TransactionWriteCoordinator.CreateSetCoreAsync(db, new Employee { Id = 54 },
+        TransactionWriteCoordinator.CreateSetCoreAsync(db, Actor(),
             new TransactionAccess { CanBrowse = true, CanCreate = true, WriteRealization = true }, rows, default);
 
     private static FinancialTransaction[] Rows() => [Valid("A"), Valid("B")];
